@@ -1,0 +1,36 @@
+name: TFT Meta Crawler Worker
+
+on:
+  schedule:
+    # Run every 30 minutes
+    - cron: '*/30 * * * *'
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+jobs:
+  crawl-and-cluster:
+    name: Crawl Riot High-ELO Matches & Cluster Meta Comps
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Meta Crawler & Clustering Worker
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18' }}
+          CURRENT_PATCH: ${{ secrets.CURRENT_PATCH || '14.23' }}
+        run: npx tsx scripts/crawl-meta.ts
