@@ -1,0 +1,37 @@
+# Project Tasks & Verification Checklist
+
+- [x] **Task 1: Fix Supabase upsert error in `scripts/sync-cdragon.ts` and sync all 4,330 TFT18 entities.**
+  - [x] Deduplicate by entity `id` via `Map` to prevent PostgreSQL batch collision.
+  - [x] Implement chunked upserts of 250 items with real-time progress logging.
+  - [x] Sanitize Supabase admin client URL/Key (clean trailing slashes and quotes).
+  - [x] Diagnose and resolve transient HTTP 555 gateway response when connecting with `sb_secret_` service role key, verifying all 18 batches complete cleanly.
+  - [x] Verified exact row count: all 4,330 entities (91 champions, 36 traits, 2,365 items, 1,838 augments) synced in Supabase `public.static_entities`.
+
+- [ ] **Task 2: Configure Riot API Key & verify `scripts/crawl-meta.ts` (Round-Robin + Jaccard clustering + Spicy Off-Meta flag).**
+  - [x] Build token-bucket rate limiter with exponential backoff on HTTP 429.
+  - [x] Implement Jaccard similarity ($\ge 70\%$) clustering and 3-BiS item calculation.
+  - [x] Implement admin column preservation logic on upsert.
+  - [ ] Test full live crawler crawl across `vn2`, `kr`, `na1`, and `euw1` with active Riot key.
+
+- [ ] **Task 3: Wire Home Page (`src/app/page.tsx`) to live Supabase `meta_comps` & `static_entities` with Tier/Region/Spicy filters.**
+  - [x] Create starter mock and live database fallback query.
+  - [ ] Implement client-side interactive filter tabs (Tất Cả, Tier S, Tier A, Tier B, Bài Dị Leo Rank).
+  - [ ] Implement real-time champion name & comp name search input.
+
+- [ ] **Task 4: Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`).**
+  - [ ] Build interactive 2–4 component selector for bench items.
+  - [ ] Compute craftable completed items and match with top 3 meta compositions.
+  - [ ] Build searchable directory for Champions, Traits, Items, and Augments.
+
+- [ ] **Task 5: Build lightweight Secret-Key Admin Editor (`/admin`) for custom Vietnamese comp names, tier overrides, and tips.**
+  - [ ] Implement secret key gate (`ADMIN_SECRET_KEY`) without requiring complex Auth setup.
+  - [ ] Create editor form to rename comps, toggle `is_pinned`, set `tier_override`, and write Vietnamese bullet tips.
+
+- [ ] **Task 6: Build VN2 Player Lookup (`/player`) with 5-min Supabase/ISR caching & URL-encoded Team Builder (`/builder`).**
+  - [ ] Fetch recent match history for `vn2` summoners.
+  - [ ] Build drag-and-drop 28-hex positioning builder with shareable URL state.
+
+- [ ] **Task 7: Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow.**
+  - [ ] Configure repository secrets on GitHub (`RIOT_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+  - [ ] Trigger manual workflow test on GitHub Actions and verify execution.
+  - [ ] Deploy frontend to Vercel with environment variable configuration.

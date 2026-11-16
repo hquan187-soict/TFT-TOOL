@@ -1,3 +1,8 @@
+---
+name: cdragon-sync
+description: Synchronizes TFT champions, traits, items, and augments from CommunityDragon into Supabase static_entities with Vietnamese localization.
+---
+
 # Skill: CommunityDragon Static Data Synchronizer
 
 ## Purpose

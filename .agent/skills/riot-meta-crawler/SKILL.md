@@ -1,3 +1,8 @@
+---
+name: riot-meta-crawler
+description: Crawls high-ELO TFT matches across 4 regions, groups comps via Jaccard similarity clustering, and flags Spicy off-meta boards.
+---
+
 # Skill: Riot API Meta Crawler & Clustering Engine
 
 ## Purpose
