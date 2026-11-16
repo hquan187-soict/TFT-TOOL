@@ -10,19 +10,26 @@ let cachedAdminClient: SupabaseClient | null = null;
 export function getSupabaseAdmin(): SupabaseClient {
   if (cachedAdminClient) return cachedAdminClient;
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '';
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '';
+  const rawKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
-  if (!supabaseUrl || !serviceRoleKey) {
+  if (!rawUrl || !rawKey) {
     throw new Error(
-      '[Supabase Admin] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables.'
+      '[Supabase Admin] Missing SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) or SUPABASE_SERVICE_ROLE_KEY environment variables.'
     );
   }
 
-  cachedAdminClient = createClient(supabaseUrl, serviceRoleKey, {
+  // Sanitize URL (remove trailing slashes and surrounding quotes/whitespace)
+  const cleanUrl = rawUrl.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+  const cleanKey = rawKey.trim().replace(/^["']|["']$/g, '');
+
+  cachedAdminClient = createClient(cleanUrl, cleanKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
+    },
+    db: {
+      schema: 'public',
     },
   });
 
