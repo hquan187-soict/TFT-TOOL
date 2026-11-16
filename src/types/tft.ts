@@ -1,0 +1,239 @@
+/**
+ * TFT Tool — Core Type Definitions & Single Source of Truth
+ *
+ * All data structures for champions, items, traits, compositions,
+ * positioning boards, and set-agnostic mechanics are defined here.
+ * STRICT MODE: No `any` allowed.
+ */
+
+// ============================================================================
+// 1. BASIC ENUMS & LITERAL TYPES
+// ============================================================================
+
+export type EntityType = 'champion' | 'trait' | 'item' | 'augment';
+
+export type ChampionCost = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export type TierRating = 'S' | 'A' | 'B' | 'C' | 'Spicy';
+
+export type PlaystyleTag =
+  | 'Fast 8'
+  | 'Slow Roll Lvl 5'
+  | 'Slow Roll Lvl 6'
+  | 'Slow Roll Lvl 7'
+  | 'Hyper Roll'
+  | 'Lên 9 Exodia'
+  | 'Standard 4 Tiền';
+
+export type RegionCode = 'vn2' | 'kr' | 'na1' | 'euw1';
+export type RegionalRouting = 'sea' | 'asia' | 'americas' | 'europe';
+
+// ============================================================================
+// 2. SET MECHANIC ABSTRACTIONS (SET-AGNOSTIC)
+// ============================================================================
+
+/**
+ * Standard champion with no extra set-specific unlock/mechanic
+ */
+export interface StandardMechanic {
+  type: 'standard';
+}
+
+/**
+ * Set 18 mechanic representation (Charms / Bùa / Anomaly)
+ */
+export interface Set18CharmMechanic {
+  type: 'charm';
+  charmTier?: number;
+  costInGold?: number;
+  anomalyEligible?: boolean;
+}
+
+/**
+ * Set 19 mechanic representation (Unlockable Champions / Nhiệm Vụ Mở Khóa)
+ */
+export interface Set19UnlockableMechanic {
+  type: 'unlockable';
+  unlockCondition: string;       // English condition
+  unlockConditionVi: string;     // Vietnamese condition (e.g. "Kích hoạt 4 Trùm Hóa Kỹ và đạt cấp 8")
+  isQuestReward: boolean;
+  questStepCount?: number;
+  secretTier?: 'exclusive' | 'quest' | 'legendary';
+}
+
+/**
+ * Extensible union for set-specific champion mechanics
+ */
+export type ChampionMechanic =
+  | StandardMechanic
+  | Set18CharmMechanic
+  | Set19UnlockableMechanic;
+
+// ============================================================================
+// 3. STATIC ENTITIES (DATABASE: static_entities)
+// ============================================================================
+
+export interface ChampionStats {
+  hp: number;
+  armor: number;
+  magicResist: number;
+  attackDamage: number;
+  attackSpeed: number;
+  range: number;
+  initialMana: number;
+  maxMana: number;
+  critChance?: number;
+  critMultiplier?: number;
+}
+
+export interface TraitEffectTier {
+  minUnits: number;
+  maxUnits?: number;
+  style: 'bronze' | 'silver' | 'gold' | 'prismatic';
+  variables?: Record<string, number>;
+  descriptionVi?: string;
+}
+
+export interface StaticEntity {
+  id: string;                    // e.g. 'TFT18_Corki', 'TFT19_Silco', 'TFT_Item_InfinityEdge'
+  set_id: string;                // e.g. 'TFT18', 'TFT19'
+  entity_type: EntityType;
+  name: string;                  // Vietnamese localized name
+  icon_url: string;
+  cost: number;                  // 1-5 for champions, 0 for others
+  traits: string[];              // List of trait IDs/names
+  stats: Partial<ChampionStats>;
+  mechanics: ChampionMechanic;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// ============================================================================
+// 4. ITEMS & RECIPES
+// ============================================================================
+
+export interface ItemRecipe {
+  id: string;
+  name: string;                  // Vietnamese name (e.g., 'Vô Cực Kiếm')
+  icon_url: string;
+  is_component: boolean;
+  is_radiant?: boolean;
+  is_artifact?: boolean;
+  components?: [string, string]; // [componentId1, componentId2]
+  descriptionVi: string;
+}
+
+// ============================================================================
+// 5. COMPOSITION UNITS & POSITIONING (28-HEX BOARD)
+// ============================================================================
+
+export interface CompUnit {
+  champion_id: string;
+  name: string;                  // Vietnamese name for fallback
+  cost: ChampionCost;
+  icon_url: string;
+  star_level: 1 | 2 | 3;
+  is_carry?: boolean;
+  is_main_tank?: boolean;
+  bis_items: string[];           // Array of up to 3 item IDs or icon URLs
+  mechanic_badge?: string;       // Dynamic label e.g., 'Mở Khóa'
+}
+
+export interface HexPosition {
+  champion_id: string;
+  row: 0 | 1 | 2 | 3;            // 4 rows (0 = Frontline, 3 = Backline)
+  col: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 7 columns (0 to 6)
+  cost?: ChampionCost;
+  icon_url?: string;
+}
+
+export interface CompTraitInfo {
+  trait_id: string;
+  name: string;
+  count: number;
+  style: 'bronze' | 'silver' | 'gold' | 'prismatic';
+}
+
+export interface CompGuideNotes {
+  playstyle: PlaystyleTag;
+  early_game_units?: CompUnit[];
+  vietnamese_tips: string[];
+  recommended_augments?: string[];
+  item_priority?: string[];
+}
+
+// ============================================================================
+// 6. META COMPOSITION (DATABASE: meta_comps)
+// ============================================================================
+
+export interface MetaComp {
+  comp_signature: string;        // Stable hash identifier
+  set_id: string;                // e.g. 'TFT18', 'TFT19'
+  patch: string;                 // e.g. '14.23'
+  core_units: CompUnit[];
+  core_traits: CompTraitInfo[];
+  games_count: number;
+  avg_placement: number;         // e.g. 4.12
+  top4_rate: number;             // e.g. 54.2%
+  win_rate: number;              // e.g. 14.8%
+  regions_seen: RegionCode[];
+  custom_name?: string;          // Vietnamese curated name
+  tier_override?: TierRating;
+  is_pinned?: boolean;
+  board_positioning: HexPosition[];
+  guide_notes: CompGuideNotes;
+  created_at?: string;
+  updated_at?: string;
+}
+
+// ============================================================================
+// 7. MATCH & CRAWLER PIPELINE TYPES
+// ============================================================================
+
+export interface ProcessedMatch {
+  match_id: string;
+  region: RegionCode;
+  set_id: string;
+  patch: string;
+  played_at: string;
+  created_at?: string;
+}
+
+export interface RiotMatchDto {
+  metadata: {
+    data_version: string;
+    match_id: string;
+    participants: string[];
+  };
+  info: {
+    game_datetime: number;
+    game_length: number;
+    game_version: string;
+    tft_set_number: number;
+    tft_set_core_name?: string;
+    participants: RiotParticipantDto[];
+  };
+}
+
+export interface RiotParticipantDto {
+  puuid: string;
+  placement: number;
+  level: number;
+  gold_left: number;
+  last_round: number;
+  time_eliminated: number;
+  traits: Array<{
+    name: string;
+    num_units: number;
+    style: number;
+    tier_current: number;
+    tier_total: number;
+  }>;
+  units: Array<{
+    character_id: string;
+    itemNames: string[];
+    name: string;
+    rarity: number;
+    tier: number;
+  }>;
+}
