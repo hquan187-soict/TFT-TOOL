@@ -38,6 +38,7 @@ import {
 } from '../src/types/tft';
 import { getSupabaseAdmin } from '../src/lib/supabase/admin';
 import { TFT18_BASELINE_COMPS } from '../src/lib/data/baseline-comps';
+import { resolveItemEntity } from '../src/lib/adapters/item-resolver';
 
 // ============================================================================
 // 1. CONFIGURATION & REGION ROUTING
@@ -174,9 +175,9 @@ export function normalizeChampionId(characterId: string): string {
 /**
  * Normalizes item names to standard CDragon icon URLs
  */
-export function normalizeItemIcon(itemName: string): string {
-  const cleanName = itemName.toLowerCase().replace('.png', '').replace('.dds', '');
-  return `https://raw.communitydragon.org/latest/game/assets/items/tft/${cleanName}.png`;
+export function normalizeItemIcon(itemName: string, entityMap?: Map<string, StaticEntity>): string {
+  const resolved = resolveItemEntity(itemName, entityMap);
+  return resolved.icon_url;
 }
 
 /**
@@ -351,8 +352,7 @@ export class CompCluster {
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
         .map(([itemName]) => {
-          const itemEntity = entityMap?.get(itemName.toLowerCase());
-          return itemEntity?.icon_url || normalizeItemIcon(itemName);
+          return normalizeItemIcon(itemName, entityMap);
         });
 
       // Calculate average star level

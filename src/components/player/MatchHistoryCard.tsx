@@ -144,7 +144,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
           {unit.itemUrls.slice(0, 3).map((itemUrl, idx) => (
             <ItemIcon
               key={idx}
-              item={itemUrl}
+              item={unit.itemNames?.[idx] || itemUrl}
               size={14}
               showTooltip={true}
               className="shadow-sm"

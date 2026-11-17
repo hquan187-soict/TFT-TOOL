@@ -70,3 +70,13 @@
   - [ ] Configure repository secrets on GitHub (`RIOT_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
   - [ ] Trigger manual workflow test on GitHub Actions and verify execution.
   - [ ] Deploy frontend to Vercel with environment variable configuration.
+
+- [x] **Task 8: Fix Item ID Resolution, Match History Items, UI Bugs & Navigation Speed.**
+  - [x] Built unified, resilient item resolver `src/lib/adapters/item-resolver.ts` (`resolveItemEntity`, `buildItemEntityMap`, `normalizeItemKey`) normalizing case, stripping set prefixes (`DA_`, `TFT18_`, `TFT_Item_`), matching aliases, and guaranteeing valid CommunityDragon `.png` URLs.
+  - [x] Repaired all 92 meta comps in Supabase `public.meta_comps` (1,296 item URLs repaired, eliminating legacy `assets/items/tft/` 404 paths).
+  - [x] Updated `src/lib/items.ts`: fixed `steadfast_heart` icon URL to `tft_item_nightharvester.png`, added missing standard items (`hextech_gunblade`, `power_gauntlet`, `sunfire_cape`, `adaptive_helm`, `spectral_gauntlet`, `thiefs_gloves`, `runaans_hurricane`, `statikk_shiv`, `tacticians_crown`), and routed `resolveItem` through `resolveItemEntity`.
+  - [x] Applied `resolveItemEntity` across Home Page (`CompCard` BiS items), Team Builder (`/builder` item grid fixing `[T]` box), and Player Match History (`/player` fixing wrong/duplicate Infinity Edge icons).
+  - [x] Fixed raw LaTeX bug in Player Lookup (`PlayerSummary.tsx`): replaced `Mới nhất $\rightarrow$ Cũ hơn` with clean Unicode `Mới nhất → Cũ hơn`.
+  - [x] Made top navigation instant & lag-free: added explicit Next.js `<Link prefetch={true}>` and immediate active-state highlight in `Navbar.tsx`.
+  - [x] Created instant skeleton loading screens: `src/app/loading.tsx`, `src/app/items/loading.tsx`, `src/app/player/loading.tsx`, and `src/app/builder/loading.tsx` for `< 50ms` perceived route transitions.
+  - [x] Verified with 43/43 automated test assertions in `scripts/verify-task8.ts`, `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).

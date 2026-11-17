@@ -49,7 +49,7 @@ export const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         {/* Left: Brand Wordmark & Set Pill */}
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2 group">
+          <Link href="/" prefetch={true} className="flex items-center gap-2 group">
             {/* Geometric Wordmark TFT.VN */}
             <div className="flex items-center tracking-tight">
               <span className="text-base font-black text-white group-hover:text-sky-400 transition-colors">
@@ -71,12 +71,16 @@ export const Navbar: React.FC = () => {
         <nav className="hidden md:flex items-center gap-1">
           {navLinks.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(item.href);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors duration-150 ${
                   isActive
                     ? 'text-white bg-white/[0.08] border border-white/[0.12] shadow-xs'

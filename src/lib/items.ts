@@ -5,6 +5,8 @@
  * Vietnamese localized names, and recipe components.
  */
 
+import { resolveItemEntity } from './adapters/item-resolver';
+
 export interface ItemMeta {
   id: string;
   name: string;
@@ -178,7 +180,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
   steadfast_heart: {
     id: 'TFT_Item_SteadfastHeart',
     name: 'Trái Tim Kiên Định',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_steadfastheart.png',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_nightharvester.png',
     recipe: ['Găng Đấu Tập', 'Giáp Lưới'],
     description: '+250 Máu, +20 Giáp, +20% Chí mạng. Giảm 8% sát thương gánh chịu (tăng lên 15% khi dưới 50% Máu).',
   },
@@ -217,24 +219,87 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     recipe: ['Áo Choàng Bạc', 'Găng Đấu Tập'],
     description: '+30 Kháng phép, +20% Chí mạng. Miễn nhiễm khống chế trong 14 giây đầu giao tranh.',
   },
+  sunfire_cape: {
+    id: 'TFT_Item_SunfireCape',
+    name: 'Áo Choàng Lửa',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_redbuff.png',
+    recipe: ['Giáp Lưới', 'Đai Khổng Lồ'],
+    description: '+20 Giáp, +150 Máu. Mỗi 2 giây thiêu đốt kẻ địch trong phạm vi 2 ô gây sát thương chuẩn.',
+  },
+  spectral_gauntlet: {
+    id: 'TFT_Item_SpectralGauntlet',
+    name: 'Giáp Vai Nguyệt Thần',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spectralgauntlet.png',
+    recipe: ['Áo Choàng Bạc', 'Đai Khổng Lồ'],
+    description: '+150 Máu, +20 Kháng phép. Kẻ địch trong phạm vi 2 ô chịu Phân Tách 30% Giáp.',
+  },
+  adaptive_helm: {
+    id: 'TFT_Item_AdaptiveHelm',
+    name: 'Mũ Thích Nghi',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_adaptivehelm.png',
+    recipe: ['Nước Mắt Nữ Thần', 'Áo Choàng Bạc'],
+    description: '+15 Năng lượng, +20 Kháng phép, +15 SMPT. Hàng trước nhận Giáp/Kháng phép, hàng sau nhận SMPT.',
+  },
+  hextech_gunblade: {
+    id: 'TFT_Item_HextechGunblade',
+    name: 'Kiếm Súng Hextech',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_hextechgunblade.png',
+    recipe: ['Kiếm B.F', 'Gậy Quá Khổ'],
+    description: '+10 SMCK, +10 SMPT. Nhận 22% Hút máu toàn phần và hồi máu cho đồng minh thấp máu nhất.',
+  },
+  guardbreaker: {
+    id: 'TFT_Item_PowerGauntlet',
+    name: 'Chùy Đoản Côn',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_powergauntlet.png',
+    recipe: ['Găng Đấu Tập', 'Đai Khổng Lồ'],
+    description: '+150 Máu, +20% Chí mạng, +10 SMPT, +10% Tốc đánh. Tấn công lá chắn giúp tăng 25% sát thương.',
+  },
+  thiefs_gloves: {
+    id: 'TFT_Item_ThiefsGloves',
+    name: 'Găng Đạo Tặc',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_thiefsgloves.png',
+    recipe: ['Găng Đấu Tập', 'Găng Đấu Tập'],
+    description: '+150 Máu, +20% Tỉ lệ Chí mạng. Mỗi vòng nhận 2 trang bị tạm thời ngẫu nhiên.',
+  },
+  runaans_hurricane: {
+    id: 'TFT_Item_RunaansHurricane',
+    name: 'Cuồng Cung Runaan',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_krakenslayer.png',
+    recipe: ['Cung Gỗ', 'Áo Choàng Bạc'],
+    description: '+20% Tốc đánh, +20 Kháng phép. Đòn đánh bắn tia phụ gây 55% SMCK lên kẻ địch kề cận.',
+  },
+  statikk_shiv: {
+    id: 'TFT_Item_StatikkShiv',
+    name: 'Dao Điện Statikk',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_stattikshiv.png',
+    recipe: ['Cung Gỗ', 'Nước Mắt Nữ Thần'],
+    description: '+15 Năng lượng, +15% Tốc đánh, +15 SMPT. Mỗi đòn đánh thứ 3 giật sét Phân Tách 30% Kháng phép.',
+  },
+  tacticians_crown: {
+    id: 'TFT_Item_ForceOfNature',
+    name: 'Vương Miện Chiến Thuật',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_forceofnature.png',
+    recipe: ['Xẻng Vàng', 'Xẻng Vàng'],
+    description: 'Tăng quy mô tối đa của đội hình thêm +1 vị trí tướng.',
+  },
 };
 
 /**
  * Normalizes item inputs (can be an item ID, Vietnamese name, or raw icon URL)
- * into a safe, valid CommunityDragon URL and metadata.
+ * into a safe, valid CommunityDragon URL and metadata using resolveItemEntity.
  */
 export function resolveItem(itemInput: string): ItemMeta {
   if (!itemInput) {
     return {
       id: 'unknown',
       name: 'Trang Bị',
-      icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_infinityedge.png',
+      icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_unknown.png',
     };
   }
 
   const cleanInput = itemInput.trim().toLowerCase();
 
-  // 1. Direct key match in our dictionary
+  // 1. Check exact dictionary match to preserve rich recipes & descriptions
   for (const [key, item] of Object.entries(TFT_STANDARD_ITEMS)) {
     if (
       key === cleanInput ||
@@ -245,46 +310,28 @@ export function resolveItem(itemInput: string): ItemMeta {
     }
   }
 
-  // 2. URL normalizer: fix old broken paths e.g. assets/items/tft/tft_item_...
-  if (itemInput.startsWith('http://') || itemInput.startsWith('https://')) {
-    let normalizedUrl = itemInput.toLowerCase();
-    if (normalizedUrl.includes('assets/items/tft/')) {
-      normalizedUrl = normalizedUrl.replace(
-        'assets/items/tft/',
-        'assets/maps/tft/icons/items/hexcore/'
-      );
-    }
-    // Check if filename matches any known item
-    for (const item of Object.values(TFT_STANDARD_ITEMS)) {
-      const fileName = item.icon_url.split('/').pop();
-      if (fileName && normalizedUrl.includes(fileName.toLowerCase())) {
-        return {
-          ...item,
-          icon_url: item.icon_url,
-        };
-      }
-    }
-    return {
-      id: itemInput,
-      name: 'Trang Bị',
-      icon_url: normalizedUrl,
-    };
-  }
+  // 2. Delegate to unified resolveItemEntity
+  const resolvedEntity = resolveItemEntity(itemInput);
 
-  // 3. Fallback: try mapping partial words
+  // Cross-reference with standard dictionary for recipe info if matching
   for (const item of Object.values(TFT_STANDARD_ITEMS)) {
     if (
-      cleanInput.includes(item.name.toLowerCase()) ||
-      item.id.toLowerCase().includes(cleanInput)
+      item.id.toLowerCase() === resolvedEntity.id.toLowerCase() ||
+      item.name.toLowerCase() === resolvedEntity.name.toLowerCase() ||
+      (resolvedEntity.icon_url && item.icon_url.toLowerCase() === resolvedEntity.icon_url.toLowerCase())
     ) {
-      return item;
+      return {
+        ...item,
+        name: resolvedEntity.name || item.name,
+        icon_url: resolvedEntity.icon_url || item.icon_url,
+      };
     }
   }
 
-  // 4. Default return
   return {
-    id: itemInput,
-    name: itemInput,
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_infinityedge.png',
+    id: resolvedEntity.id,
+    name: resolvedEntity.name,
+    icon_url: resolvedEntity.icon_url,
+    description: resolvedEntity.name,
   };
 }

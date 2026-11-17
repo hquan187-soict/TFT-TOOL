@@ -233,8 +233,8 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
           <div className="text-xs font-bold text-slate-300 uppercase tracking-wider">
             Xu Hướng Thứ Hạng Gần Nhất
           </div>
-          <div className="text-[10px] text-slate-500">
-            Mới nhất $\rightarrow$ Cũ hơn
+          <div className="text-[10px] text-slate-500 font-medium">
+            Mới nhất → Cũ hơn
           </div>
         </div>
 
