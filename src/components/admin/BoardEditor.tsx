@@ -4,7 +4,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import type { HexPosition, StaticEntity, ChampionCost } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
-import { Search, Trash2, X, Plus, Check } from 'lucide-react';
+import { Search, Trash2, X, Plus, Check, RefreshCw } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -303,37 +303,47 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
           <span className="text-xs text-slate-500">
             Đã đặt: <span className="text-slate-200 font-bold">{positions.length}</span>/28 ô
           </span>
-          {positions.map((pos) => (
-            <button
-              key={`placed-${pos.row}-${pos.col}`}
-              onClick={() => {
-                setSelectedPlacedHex({ row: pos.row, col: pos.col });
-                setSelectedEmptyHex(null);
-              }}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors border ${
-                selectedPlacedHex?.row === pos.row && selectedPlacedHex?.col === pos.col
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
-              }`}
-            >
-              {pos.icon_url && (
-                <Image
-                  src={pos.icon_url}
-                  alt={pos.champion_id}
-                  width={14}
-                  height={14}
-                  className="w-3.5 h-3.5 rounded"
-                  unoptimized
-                />
-              )}
-              <span>{pos.champion_id.replace(/^TFT\d+_/, '')}</span>
-              {pos.items && pos.items.length > 0 && (
-                <span className="text-[10px] bg-slate-900 px-1 rounded text-amber-400">
-                  {pos.items.length} đồ
-                </span>
-              )}
-            </button>
-          ))}
+          {positions.map((pos) => {
+            const champ = champions.find((c) => c.id === pos.champion_id);
+            const label =
+              champ?.name ||
+              pos.champion_id
+                .replace(/^TFT\d+_/, '')
+                .replace(/^DA_18_/, '')
+                .replace(/^DA_/, '');
+
+            return (
+              <button
+                key={`placed-${pos.row}-${pos.col}`}
+                onClick={() => {
+                  setSelectedPlacedHex({ row: pos.row, col: pos.col });
+                  setSelectedEmptyHex(null);
+                }}
+                className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors border ${
+                  selectedPlacedHex?.row === pos.row && selectedPlacedHex?.col === pos.col
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`}
+              >
+                {pos.icon_url && (
+                  <Image
+                    src={pos.icon_url}
+                    alt={pos.champion_id}
+                    width={14}
+                    height={14}
+                    className="w-3.5 h-3.5 rounded"
+                    unoptimized
+                  />
+                )}
+                <span>{label}</span>
+                {pos.items && pos.items.length > 0 && (
+                  <span className="text-[10px] bg-slate-900 px-1 rounded text-amber-400">
+                    {pos.items.length} đồ
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {positions.length > 0 && (
@@ -414,66 +424,88 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
       )}
 
       {/* ── Item Assignment Panel (when placed champion is clicked) ─── */}
-      {selectedPlacedHex && activeUnit && (
-        <div className="bg-slate-900/80 border border-amber-500/40 rounded-xl p-4 space-y-4 animate-fadeIn">
-          {/* Header of Active Unit */}
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-3">
-              <div
-                className="w-12 h-12 rounded-lg overflow-hidden bg-slate-950 shrink-0"
-                style={{
-                  border: `2px solid ${getCostBorderColor(activeUnit.cost ?? 1)}`,
-                }}
-              >
-                {activeUnit.icon_url ? (
-                  <Image
-                    src={activeUnit.icon_url}
-                    alt={activeUnit.champion_id}
-                    width={48}
-                    height={48}
-                    className="w-full h-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-300">
-                    {activeUnit.champion_id.slice(0, 3)}
-                  </div>
-                )}
-              </div>
+      {selectedPlacedHex && activeUnit && (() => {
+        const champEntity = champions.find((c) => c.id === activeUnit.champion_id);
+        const champName =
+          champEntity?.name ||
+          activeUnit.champion_id
+            .replace(/^TFT\d+_/, '')
+            .replace(/^DA_18_/, '')
+            .replace(/^DA_/, '');
 
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-white">
-                    {activeUnit.champion_id.replace(/^TFT\d+_/, '')}
-                  </h4>
-                  <span className="text-[11px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">
-                    Hàng {selectedPlacedHex.row + 1}, Cột {selectedPlacedHex.col + 1}
-                  </span>
+        return (
+          <div className="bg-slate-900/80 border border-amber-500/40 rounded-xl p-4 space-y-4 animate-fadeIn">
+            {/* Header of Active Unit */}
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-12 h-12 rounded-lg overflow-hidden bg-slate-950 shrink-0"
+                  style={{
+                    border: `2px solid ${getCostBorderColor(activeUnit.cost ?? 1)}`,
+                  }}
+                >
+                  {activeUnit.icon_url ? (
+                    <Image
+                      src={activeUnit.icon_url}
+                      alt={activeUnit.champion_id}
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover"
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-300">
+                      {activeUnit.champion_id.slice(0, 3)}
+                    </div>
+                  )}
                 </div>
-                <p className="text-xs text-amber-300 mt-0.5">
-                  Click vào trang bị bên dưới để gán (Tối đa 3 món). Click vào trang bị đã gán để gỡ.
-                </p>
+
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-bold text-white">
+                      {champName}
+                    </h4>
+                    <span className="text-[11px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">
+                      Hàng {selectedPlacedHex.row + 1}, Cột {selectedPlacedHex.col + 1}
+                    </span>
+                  </div>
+                  <p className="text-xs text-amber-300 mt-0.5">
+                    Click vào trang bị bên dưới để gán (Tối đa 3 món). Click vào trang bị đã gán để gỡ.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setSelectedEmptyHex({
+                      row: selectedPlacedHex.row,
+                      col: selectedPlacedHex.col,
+                    });
+                    setSelectedPlacedHex(null);
+                  }}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-900/30 text-sky-400 hover:bg-sky-900/50 text-xs font-semibold border border-sky-800/40 transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Đổi tướng</span>
+                </button>
+                <button
+                  onClick={() =>
+                    handleRemoveChampion(selectedPlacedHex.row, selectedPlacedHex.col)
+                  }
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 text-xs font-semibold border border-red-900/40 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Xóa tướng</span>
+                </button>
+                <button
+                  onClick={() => setSelectedPlacedHex(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() =>
-                  handleRemoveChampion(selectedPlacedHex.row, selectedPlacedHex.col)
-                }
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 text-xs font-semibold border border-red-900/40 transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Xóa tướng</span>
-              </button>
-              <button
-                onClick={() => setSelectedPlacedHex(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
 
           {/* 3 Item Slots */}
           <div className="flex items-center gap-3 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
@@ -576,7 +608,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
             </div>
           </div>
         </div>
-      )}
+      ); })()}
     </div>
   );
 };

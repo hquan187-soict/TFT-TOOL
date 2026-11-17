@@ -55,15 +55,30 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   // Toast state
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // ── Sync localStorage ──────────────────────────────────────────────────────
+  // ── Sync localStorage & Auto Rehydration ───────────────────────────────────
 
   useEffect(() => {
-    if (isAuthed) {
-      localStorage.setItem(LOCAL_STORAGE_KEY, 'true');
-    } else {
-      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    // If not authed via server cookie, check if key is stored in localStorage
+    if (!initialAuthed && !isAuthed) {
+      const savedKey = localStorage.getItem('tft_admin_key');
+      if (savedKey) {
+        setAuthLoading(true);
+        verifyAdminKey(savedKey)
+          .then((result) => {
+            if (result.success) {
+              setIsAuthed(true);
+            } else {
+              localStorage.removeItem('tft_admin_key');
+              localStorage.removeItem(LOCAL_STORAGE_KEY);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            setAuthLoading(false);
+          });
+      }
     }
-  }, [isAuthed]);
+  }, [initialAuthed, isAuthed]);
 
   // ── Login handler ──────────────────────────────────────────────────────────
 
@@ -74,6 +89,8 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       const result = await verifyAdminKey(keyInput);
       if (result.success) {
         setIsAuthed(true);
+        localStorage.setItem('tft_admin_key', keyInput.trim());
+        localStorage.setItem(LOCAL_STORAGE_KEY, 'true');
         setKeyInput('');
       } else {
         setAuthError(result.error ?? 'Lỗi không xác định.');
@@ -89,6 +106,8 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
   const handleLogout = useCallback(async () => {
     await logoutAdmin();
+    localStorage.removeItem('tft_admin_key');
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
     setIsAuthed(false);
     setComps([]);
     setChampions([]);

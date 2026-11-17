@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { saveComp } from '@/app/admin/actions';
 import type {
@@ -107,6 +107,23 @@ export const CompEditor: React.FC<CompEditorProps> = ({
   // Save state
   const [saving, setSaving] = useState(false);
   const [showBoardEditor, setShowBoardEditor] = useState(false);
+
+  // Synchronize local state when comp prop updates (e.g. after background refresh)
+  useEffect(() => {
+    setCustomName(comp.custom_name ?? '');
+    setTierOverride(comp.tier_override ?? 'Auto');
+    setIsPinned(comp.is_pinned ?? false);
+    setBoardPositioning(
+      Array.isArray(comp.board_positioning) ? comp.board_positioning : []
+    );
+    const notes = comp.guide_notes ?? ({} as Partial<CompGuideNotes>);
+    setPlaystyle(notes.playstyle ?? 'Fast 8');
+    setEarlyGame(notes.early_game ?? '');
+    setRollTiming(notes.roll_timing ?? '');
+    setVietnameseTips((notes.vietnamese_tips ?? []).join('\n'));
+    setItemPriority((notes.item_priority ?? []).join(', '));
+    setRecommendedAugments((notes.recommended_augments ?? []).join(', '));
+  }, [comp]);
 
   // ── Auto-generated comp name ───────────────────────────────────────────────
 
