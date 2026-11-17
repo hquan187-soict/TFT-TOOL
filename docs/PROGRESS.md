@@ -44,5 +44,32 @@
 
 ---
 
+5. **Home Page Live Data & Tactical Filters (Task 3 Complete):**
+   - **`src/app/page.tsx` (Server Component, ISR `revalidate=300`):**
+     - Fetches `meta_comps` and `static_entities` from Supabase in parallel using `Promise.all`.
+     - Enriches `core_units` and `board_positioning` with Vietnamese names and CDragon icons from `static_entities` champion map.
+     - Sorts comps server-side: `is_pinned` first → `tier_override` (S>A>B>C>Spicy) → `avg_placement` ascending.
+     - Falls back gracefully to curated mock data when DB is empty or unreachable.
+     - Hero banner now shows comp count alongside match sample count + live DB status badge.
+   - **`src/components/meta/MetaFilterBar.tsx` (new Client Component):**
+     - **Hạng (Tier):** Tất Cả / S / A / B pill filters.
+     - **Khu vực (Region):** Tất Cả / VN2 / KR / NA1 / EUW1 pill filters.
+     - **Chế độ xem:** Tất Cả / 🔥 Bài Dị Đang Leo Rank / 📌 Đã Ghim.
+     - **Tìm theo Tướng:** Live search input (matches champion name, trait name, or comp name).
+     - Displays real-time `X/Y đội hình` counter.
+   - **`src/components/meta/CompListClient.tsx` (new Client Component):**
+     - Wraps `MetaFilterBar` + filtered `CompCard` list with `useMemo` for zero-re-render overhead.
+     - Spicy detection: `games_count < 500 && avg_placement < 3.6`.
+     - Empty state with 🔍 icon and Vietnamese guidance text.
+   - **`src/components/meta/CompCard.tsx` (enhanced):**
+     - Accepts `isSpicy` prop; auto-applies Spicy tier badge when no manual override is set.
+     - Region badges (VN2/KR/NA1/EUW1) with per-region color coding.
+     - 🌶️ Off-Meta badge alongside HOT META pin badge.
+     - Auto-generated comp name from top 2 trait names + carry name when `custom_name` is absent.
+     - Expanded view: color-coded trait style dots (bronze/silver/gold/prismatic), Vietnamese augment section, early-game units row.
+   - **Verification:** `npm run typecheck` → 0 errors; `npm run build` → ✓ 4/4 static pages, 12.1 kB bundle, ISR 5-minute revalidation.
+
+---
+
 ## Next Immediate Action
-- **Task 3:** Wire Home Page (`src/app/page.tsx`) to live Supabase `meta_comps` & `static_entities` with Tier/Region/Spicy filters.
+- **Task 4:** Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`) with 2–4 component selector and searchable entity directory.

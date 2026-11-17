@@ -15,10 +15,16 @@
   - [x] Resolve PostgreSQL batch collision error (`ON CONFLICT DO UPDATE cannot affect row a second time`) via signature merging and chunking.
   - [x] Test live crawler crawl with active Riot API key on `vn2`: successfully crawled 50 matches (46 unique recorded) and upserted 90 live meta comps into Supabase.
 
-- [ ] **Task 3: Wire Home Page (`src/app/page.tsx`) to live Supabase `meta_comps` & `static_entities` with Tier/Region/Spicy filters.**
+- [x] **Task 3: Wire Home Page (`src/app/page.tsx`) to live Supabase `meta_comps` & `static_entities` with Tier/Region/Spicy filters.**
   - [x] Create starter mock and live database fallback query.
-  - [ ] Implement client-side interactive filter tabs (Tất Cả, Tier S, Tier A, Tier B, Bài Dị Leo Rank).
-  - [ ] Implement real-time champion name & comp name search input.
+  - [x] Fetch `meta_comps` + `static_entities` in parallel with ISR `revalidate = 300`.
+  - [x] Enrich `core_units` and `board_positioning` with Vietnamese names/icons from `static_entities`.
+  - [x] Sort comps: `is_pinned` → `tier_override` (S>A>B>C) → `avg_placement` ascending.
+  - [x] Implement `MetaFilterBar` client component: Hạng (Tier), Khu vực (Region), Chế độ xem, Tìm theo Tướng.
+  - [x] Implement `CompListClient` client component with `useMemo` filter + zero-reload filtering.
+  - [x] Add region badges (VN2/KR/NA1/EUW1), spicy off-meta badge 🌶️, and HOT META pin to `CompCard`.
+  - [x] Enhanced `CompCard` expanded view: trait style dots, augment section, early-game units row.
+  - [x] Verified with `npm run typecheck` (0 errors) and `npm run build` (✓ 4/4 pages, ISR 5min).
 
 - [ ] **Task 4: Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`).**
   - [ ] Build interactive 2–4 component selector for bench items.
