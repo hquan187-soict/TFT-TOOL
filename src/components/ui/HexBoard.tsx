@@ -10,6 +10,42 @@ interface HexBoardProps {
   className?: string;
 }
 
+const HexUnitAvatar: React.FC<{ iconUrl?: string; championId: string }> = ({
+  iconUrl,
+  championId,
+}) => {
+  const [imgError, setImgError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgError(false);
+  }, [iconUrl]);
+
+  if (!iconUrl || imgError) {
+    const label = championId
+      .replace(/^TFT\d+_/, '')
+      .replace(/^DA_\d+_/, '')
+      .replace(/^DA_/, '')
+      .slice(0, 3);
+    return (
+      <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-300">
+        {label}
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={iconUrl}
+      alt={championId}
+      width={38}
+      height={38}
+      className="w-full h-full object-cover rounded"
+      unoptimized
+      onError={() => setImgError(true)}
+    />
+  );
+};
+
 export const HexBoard: React.FC<HexBoardProps> = ({ positions, className = '' }) => {
   // Create 4x7 grid map
   const positionMap = new Map<string, HexPosition>();
@@ -63,20 +99,10 @@ export const HexBoard: React.FC<HexBoardProps> = ({ positions, className = '' })
                   >
                     {placedUnit ? (
                       <div className="relative w-full h-full rounded-md overflow-hidden p-0.5">
-                        {placedUnit.icon_url ? (
-                          <Image
-                            src={placedUnit.icon_url}
-                            alt={placedUnit.champion_id}
-                            width={38}
-                            height={38}
-                            className="w-full h-full object-cover rounded"
-                            unoptimized
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-300">
-                            {placedUnit.champion_id.slice(0, 3)}
-                          </div>
-                        )}
+                        <HexUnitAvatar
+                          iconUrl={placedUnit.icon_url}
+                          championId={placedUnit.champion_id}
+                        />
                         {/* Mini items row on bottom */}
                         {placedUnit.items && placedUnit.items.length > 0 && (
                           <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 bg-black/70 py-0.5">

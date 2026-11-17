@@ -214,16 +214,43 @@ function sortComps(comps: MetaComp[]): MetaComp[] {
 
 // ─── Enrich comps with Vietnamese names/icons from static_entities ───────────
 
+function normalizeChampionKey(idOrName: string): string {
+  return idOrName
+    .toLowerCase()
+    .replace(/^tft\d+_/, '')
+    .replace(/^tft_/, '')
+    .replace(/^da_\d+_/, '')
+    .replace(/^da_/, '')
+    .replace(/\d+$/, '') // strip trailing set numbers e.g. karma18 -> karma
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function findChampionEntity(
+  idOrName: string,
+  entityMap: Map<string, StaticEntity>
+): StaticEntity | undefined {
+  if (!idOrName) return undefined;
+  const rawKey = idOrName.toLowerCase();
+  const cleanKey = normalizeChampionKey(idOrName);
+  return (
+    entityMap.get(idOrName) ??
+    entityMap.get(rawKey) ??
+    entityMap.get(cleanKey) ??
+    entityMap.get(`da_18_${cleanKey}`) ??
+    entityMap.get(`da_${cleanKey}`) ??
+    entityMap.get(`tft18_${cleanKey}`) ??
+    entityMap.get(`tft_${cleanKey}`)
+  );
+}
+
 function enrichCompUnits(
   units: CompUnit[],
   entityMap: Map<string, StaticEntity>
 ): CompUnit[] {
   return units.map((unit) => {
-    // Try ID match (e.g. 'TFT18_Corki') or simple name match
     const entity =
-      entityMap.get(unit.champion_id) ??
-      entityMap.get(`TFT18_${unit.champion_id}`) ??
-      entityMap.get(`TFT19_${unit.champion_id}`);
+      findChampionEntity(unit.champion_id, entityMap) ??
+      findChampionEntity(unit.name, entityMap);
 
     if (!entity) return unit;
     return {
@@ -240,10 +267,7 @@ function enrichBoardPositioning(
   entityMap: Map<string, StaticEntity>
 ): HexPosition[] {
   return positions.map((pos) => {
-    const entity =
-      entityMap.get(pos.champion_id) ??
-      entityMap.get(`TFT18_${pos.champion_id}`) ??
-      entityMap.get(`TFT19_${pos.champion_id}`);
+    const entity = findChampionEntity(pos.champion_id, entityMap);
 
     if (!entity) return pos;
     return {
@@ -282,10 +306,18 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
       return { comps: sortComps(FALLBACK_COMPS), isLiveDb: false };
     }
 
-    // Build champion lookup map
+    // Build champion lookup map with multiple normalized indexing keys
     const entityMap = new Map<string, StaticEntity>();
     for (const e of entitiesResult.data ?? []) {
-      entityMap.set(e.id as string, e as StaticEntity);
+      const entity = e as StaticEntity;
+      entityMap.set(entity.id, entity);
+      entityMap.set(entity.id.toLowerCase(), entity);
+      entityMap.set(normalizeChampionKey(entity.id), entity);
+      if (entity.name) {
+        entityMap.set(entity.name, entity);
+        entityMap.set(entity.name.toLowerCase(), entity);
+        entityMap.set(normalizeChampionKey(entity.name), entity);
+      }
     }
 
     // Enrich and sort

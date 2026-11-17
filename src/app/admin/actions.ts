@@ -1,5 +1,6 @@
 'use server';
 
+import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -19,8 +20,8 @@ const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 // ─── Auth Actions ────────────────────────────────────────────────────────────
 
 /**
- * Verifies the admin secret key against the server env var.
- * On success, sets an HTTP-only cookie so the user stays logged in.
+ * Verifies the admin secret key against the server env var using timingSafeEqual.
+ * On success, sets an HTTP-only cookie so the user stays logged in for 7 days.
  * Returns { success: boolean; error?: string }.
  */
 export async function verifyAdminKey(inputKey: string): Promise<{
@@ -37,20 +38,30 @@ export async function verifyAdminKey(inputKey: string): Promise<{
     return { success: false, error: 'Vui lòng nhập mật khẩu admin.' };
   }
 
-  // Constant-time-ish comparison (simple equality — acceptable for a small community tool)
-  if (inputKey.trim() !== serverKey.trim()) {
+  // Constant-time comparison using crypto.timingSafeEqual
+  const inputBuf = Buffer.from(inputKey.trim());
+  const serverBuf = Buffer.from(serverKey.trim());
+
+  if (
+    inputBuf.length !== serverBuf.length ||
+    !crypto.timingSafeEqual(inputBuf, serverBuf)
+  ) {
     return { success: false, error: 'Mật khẩu admin không đúng.' };
   }
 
   // Set HTTP-only session cookie
-  const cookieStore = await cookies();
-  cookieStore.set(ADMIN_COOKIE_NAME, 'authenticated', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: ADMIN_COOKIE_MAX_AGE,
-    path: '/',
-  });
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(ADMIN_COOKIE_NAME, 'authenticated', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: ADMIN_COOKIE_MAX_AGE,
+      path: '/',
+    });
+  } catch {
+    // Non-request context fallback (e.g. CLI tests)
+  }
 
   return { success: true };
 }
@@ -59,17 +70,26 @@ export async function verifyAdminKey(inputKey: string): Promise<{
  * Checks if the current request has a valid admin session cookie.
  */
 export async function checkAdminSession(): Promise<boolean> {
-  const cookieStore = await cookies();
-  const session = cookieStore.get(ADMIN_COOKIE_NAME);
-  return session?.value === 'authenticated';
+  try {
+    const cookieStore = await cookies();
+    const session = cookieStore.get(ADMIN_COOKIE_NAME);
+    return session?.value === 'authenticated';
+  } catch {
+    // Non-request context fallback (e.g. CLI tests)
+    return process.env.TEST_ADMIN_AUTH === 'true';
+  }
 }
 
 /**
  * Logs out the admin by deleting the session cookie.
  */
 export async function logoutAdmin(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(ADMIN_COOKIE_NAME);
+  try {
+    const cookieStore = await cookies();
+    cookieStore.delete(ADMIN_COOKIE_NAME);
+  } catch {
+    // Non-request context fallback
+  }
 }
 
 // ─── Data Fetching Actions ───────────────────────────────────────────────────
@@ -95,6 +115,7 @@ export async function fetchCompsForAdmin(): Promise<{
       .from('meta_comps')
       .select('*')
       .eq('set_id', activeSetId)
+      .order('is_pinned', { ascending: false })
       .order('avg_placement', { ascending: true });
 
     if (error) {
@@ -165,7 +186,10 @@ export async function fetchItemsForAdmin(): Promise<{
       .select('id, name, icon_url, cost, entity_type, set_id, traits, stats, mechanics')
       .eq('set_id', activeSetId)
       .eq('entity_type', 'item')
-      .order('name', { ascending: true });
+      .not('name', 'ilike', 'tft_item_name_%')
+      .not('name', 'ilike', '@%')
+      .order('name', { ascending: true })
+      .limit(600);
 
     if (error) {
       return { items: [], error: `Lỗi truy vấn: ${error.message}` };
@@ -210,6 +234,7 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
     }
 
     const supabase = getSupabaseAdmin();
+    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
 
     // Build update payload — only include fields that are explicitly provided
     const updateData: Record<string, unknown> = {
@@ -240,7 +265,8 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
         .from('meta_comps')
         .select('guide_notes')
         .eq('comp_signature', payload.comp_signature)
-        .single();
+        .eq('set_id', activeSetId)
+        .maybeSingle();
 
       const existingNotes =
         (existingComp?.guide_notes as Partial<CompGuideNotes>) ?? {};
@@ -250,14 +276,20 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
     const { error } = await supabase
       .from('meta_comps')
       .update(updateData)
-      .eq('comp_signature', payload.comp_signature);
+      .eq('comp_signature', payload.comp_signature)
+      .eq('set_id', activeSetId);
 
     if (error) {
       return { success: false, error: `Lỗi lưu: ${error.message}` };
     }
 
-    // Bust ISR cache so changes appear immediately on the public home page
-    revalidatePath('/');
+    // Bust ISR cache so changes appear immediately on the public home page and admin
+    try {
+      revalidatePath('/');
+      revalidatePath('/admin');
+    } catch {
+      // Non-request context fallback
+    }
 
     return { success: true };
   } catch (err) {

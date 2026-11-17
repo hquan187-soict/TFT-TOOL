@@ -332,11 +332,18 @@ export class CompCluster {
 
     const coreUnits: CompUnit[] = sortedUnits.map((u, idx) => {
       // Resolve entity from static_entities if available
-      const entity = entityMap?.get(u.championId.toLowerCase());
+      const cleanId = normalizeChampionId(u.championId).toLowerCase();
+      const entity =
+        entityMap?.get(cleanId) ??
+        entityMap?.get(u.championId.toLowerCase()) ??
+        entityMap?.get(u.championId) ??
+        entityMap?.get(u.name.toLowerCase());
+
       const championName = entity?.name || u.name;
       const championCost = (entity?.cost as ChampionCost) || u.cost;
-      const championIcon = entity?.icon_url ||
-        `https://raw.communitydragon.org/latest/game/assets/characters/tft_${u.championId.toLowerCase()}/hud/tft_${u.championId.toLowerCase()}_square.png`;
+      const championIcon =
+        entity?.icon_url ||
+        'https://raw.communitydragon.org/latest/game/assets/ux/tft/championsplashes/tft_placeholder.png';
 
       // Calculate top 3 BiS items for this champion
       const sortedItems = Array.from(u.itemCounts.entries())
@@ -483,20 +490,41 @@ export async function loadStaticEntitiesMap(): Promise<Map<string, StaticEntity>
   const entityMap = new Map<string, StaticEntity>();
   try {
     const admin = getSupabaseAdmin();
-    const { data, error } = await admin
-      .from('static_entities')
-      .select('*')
-      .eq('set_id', ACTIVE_SET_ID);
+    // Fetch champions and traits first to ensure they are never pushed out by item rows
+    const [champsRes, traitsRes, itemsRes] = await Promise.all([
+      admin
+        .from('static_entities')
+        .select('*')
+        .eq('set_id', ACTIVE_SET_ID)
+        .eq('entity_type', 'champion'),
+      admin
+        .from('static_entities')
+        .select('*')
+        .eq('set_id', ACTIVE_SET_ID)
+        .eq('entity_type', 'trait'),
+      admin
+        .from('static_entities')
+        .select('*')
+        .eq('set_id', ACTIVE_SET_ID)
+        .eq('entity_type', 'item')
+        .limit(1000),
+    ]);
 
-    if (error) {
-      console.warn(`[Meta Crawler] Warning loading static entities: ${error.message}`);
-      return entityMap;
-    }
+    const allEntities = [
+      ...(champsRes.data || []),
+      ...(traitsRes.data || []),
+      ...(itemsRes.data || []),
+    ];
 
-    for (const entity of data || []) {
+    for (const entity of allEntities) {
       const cleanId = normalizeChampionId(entity.id).toLowerCase();
-      entityMap.set(cleanId, entity);
-      entityMap.set(entity.id.toLowerCase(), entity);
+      entityMap.set(cleanId, entity as StaticEntity);
+      entityMap.set(entity.id.toLowerCase(), entity as StaticEntity);
+      entityMap.set(entity.id, entity as StaticEntity);
+      if (entity.name) {
+        entityMap.set(entity.name.toLowerCase(), entity as StaticEntity);
+        entityMap.set(normalizeChampionId(entity.name).toLowerCase(), entity as StaticEntity);
+      }
     }
   } catch (err) {
     console.warn(`[Meta Crawler] Failed to load static entities: ${(err as Error).message}`);

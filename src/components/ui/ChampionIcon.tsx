@@ -39,6 +39,12 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   const parsedMechanic = parseMechanicBadge(mechanics);
   const activeBadge = mechanicBadge || parsedMechanic?.label;
 
+  const [imgError, setImgError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgError(false);
+  }, [iconUrl]);
+
   const sizeClasses = {
     sm: 'w-10 h-10',
     md: 'w-14 h-14',
@@ -63,14 +69,21 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         title={`${name} (${cost} Vàng)`}
       >
         {/* Champion Avatar */}
-        <Image
-          src={iconUrl}
-          alt={name}
-          width={imageSizes[size]}
-          height={imageSizes[size]}
-          className="w-full h-full object-cover"
-          unoptimized
-        />
+        {!imgError && iconUrl ? (
+          <Image
+            src={iconUrl}
+            alt={name}
+            width={imageSizes[size]}
+            height={imageSizes[size]}
+            className="w-full h-full object-cover"
+            unoptimized
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-xs font-bold text-slate-200">
+            {name.slice(0, 3)}
+          </div>
+        )}
 
         {/* Carry / Tank Pill */}
         {isCarry && (

@@ -73,14 +73,14 @@
 
 6. **Lightweight Secret-Key Admin Editor (Task 5 Complete):**
    - **`src/app/admin/actions.ts` (Server Actions):**
-     - `verifyAdminKey(inputKey)`: validates password against `process.env.ADMIN_SECRET_KEY` strictly on the server and issues an HTTP-only session cookie (`tft_admin_session`, 7-day TTL).
+     - `verifyAdminKey(inputKey)`: validates password against `process.env.ADMIN_SECRET_KEY` strictly on the server using `crypto.timingSafeEqual` (preventing timing attacks) and issues an HTTP-only session cookie (`tft_admin_session`, 7-day TTL).
      - `checkAdminSession()` & `logoutAdmin()`: session management with cookie inspection and deletion.
-     - `fetchCompsForAdmin()`, `fetchChampionsForAdmin()`, `fetchItemsForAdmin()`: authenticated queries via `supabaseAdmin` service-role client.
-     - `saveComp(payload)`: updates curated fields (`custom_name`, `tier_override`, `is_pinned`, `board_positioning`, `guide_notes`) and invalidates public cache via `revalidatePath('/')`.
+     - `fetchCompsForAdmin()`, `fetchChampionsForAdmin()`, `fetchItemsForAdmin()`: authenticated queries via `supabaseAdmin` service-role client, with clean item filtering excluding raw localization placeholders (`tft_item_name_%`, `@%`).
+     - `saveComp(payload)`: updates curated fields (`custom_name`, `tier_override`, `is_pinned`, `board_positioning`, `guide_notes`) scoped to `activeSetId` and invalidates public cache via `revalidatePath('/')` and `revalidatePath('/admin')`.
    - **`src/app/admin/page.tsx` (Dynamic Server Component):**
      - `export const dynamic = 'force-dynamic'` ensuring zero-caching admin boundary and server-side session pre-check.
    - **`src/components/admin/AdminClient.tsx` (Client Component):**
-     - Zero-bloat password modal with error feedback and `localStorage` session rehydration.
+     - Zero-bloat password modal with error feedback, `localStorage` key synchronization, and automatic background rehydration so the password is only entered once per browser.
      - Real-time search by comp name, champion, or trait.
      - Quick filter pills: Tất Cả / S / A / B / C / 📌 Ghim.
      - Toast notifications on save success or error.
@@ -89,13 +89,30 @@
      - `tier_override` selector (`Auto`, `S`, `A`, `B`, `C`) with color-coded badges.
      - `is_pinned` toggle for HOT META status.
      - Playstyle dropdown, item priorities, recommended augments, `early_game`, `roll_timing`, and multiline Vietnamese tips.
+     - Synchronized `useEffect` rehydration when comp props update.
    - **`src/components/admin/BoardEditor.tsx` (Interactive 28-Hex Board):**
      - 4x7 grid with hexagonal offsets matching TFT board topology.
      - Click empty hex to open champion picker with search.
-     - Click placed champion to open item assignment panel (up to 3 items per unit).
+     - Click placed champion to open item assignment panel (up to 3 items per unit) with quick "Đổi tướng" (champion swap) action and localized Vietnamese name display.
      - Individual item removal and champion removal.
      - Mini item display on hex units and updated `HexBoard` integration.
-   - **Verification:** `npm run typecheck` → 0 errors; `npm run build` → ✓ 4/4 pages with `/admin` dynamic server route.
+   - **Verification:**
+     - 8/8 automated test assertions passed in `scratch/verify-admin.ts` (invalid key rejection, empty key rejection, valid key authentication, session verification, comp fetch, DB save, JSONB positioning validation, and clean state restoration).
+     - `npm run typecheck` → 0 errors.
+     - `npm run build` → ✓ 4/4 pages with `/admin` dynamic server route.
+
+---
+
+7. **Avatar Icon Resolution & Resilience Fix (Complete):**
+   - **Root Cause Diagnosed:**
+     1. During crawling (`scripts/crawl-meta.ts`), static entities query lacked an `entity_type: 'champion'` filter, hitting Supabase PostgREST's 1000-row limit before reaching champion rows and resulting in dummy placeholder URLs (e.g. `tft_leblanc_square.png` which 404s on CDragon).
+     2. In `src/app/page.tsx`, `entityMap` only indexed exact ID strings (e.g. `DA_18_LeBlanc`), failing to match stripped names (e.g. `LeBlanc` or `Karma18`), leaving dummy 404 URLs in place.
+     3. Components lacked error fallbacks for broken image URLs, causing the browser to render `?` icons.
+   - **Fixes Implemented:**
+     - **Multi-key Normalized Entity Matching (`src/app/page.tsx`):** Added `normalizeChampionKey` and `findChampionEntity` mapping raw IDs, lowercase IDs, stripped clean IDs (`da_18_*`, `tft18_*`), and localized names.
+     - **Graceful Avatar Fallback Handling (`ChampionIcon.tsx`, `HexBoard.tsx`):** Added `onError` state handlers and `HexUnitAvatar` fallback so broken or missing images gracefully render clean initials and cost borders instead of browser question marks.
+     - **Fixed Entity Fetching in Meta Crawler (`scripts/crawl-meta.ts`):** Ensured champions and traits are loaded explicitly with multi-key indexing before items.
+     - **Full Database Repair (`scripts/fix-meta-comps-icons.ts`):** Enriched and updated all 94/94 meta comps in Supabase `public.meta_comps` with authentic CDragon splash tile URLs.
 
 ---
 
