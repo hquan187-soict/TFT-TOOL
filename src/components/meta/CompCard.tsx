@@ -310,6 +310,25 @@ export const CompCard: React.FC<CompCardProps> = ({
                   </div>
                 )}
 
+                {/* Early game & Roll timing guidance */}
+                {comp.guide_notes?.early_game && (
+                  <div className="mb-2.5 text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
+                    <span className="text-[11px] font-bold text-emerald-400 uppercase block mb-0.5">
+                      Đầu trận:
+                    </span>
+                    <p className="leading-relaxed">{comp.guide_notes.early_game}</p>
+                  </div>
+                )}
+
+                {comp.guide_notes?.roll_timing && (
+                  <div className="mb-2.5 text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
+                    <span className="text-[11px] font-bold text-sky-400 uppercase block mb-0.5">
+                      Thời điểm roll / lên cấp:
+                    </span>
+                    <p className="leading-relaxed">{comp.guide_notes.roll_timing}</p>
+                  </div>
+                )}
+
                 <ul className="space-y-2 text-xs text-slate-300">
                   {comp.guide_notes?.vietnamese_tips?.map((tip, tipIdx) => (
                     <li key={tipIdx} className="flex items-start gap-2 leading-relaxed">

@@ -145,6 +145,7 @@ export interface HexPosition {
   col: 0 | 1 | 2 | 3 | 4 | 5 | 6; // 7 columns (0 to 6)
   cost?: ChampionCost;
   icon_url?: string;
+  items?: string[];              // Up to 3 item IDs or icon URLs
 }
 
 export interface CompTraitInfo {
@@ -156,6 +157,8 @@ export interface CompTraitInfo {
 
 export interface CompGuideNotes {
   playstyle: PlaystyleTag;
+  early_game?: string;           // Early game strategy notes
+  roll_timing?: string;          // Level & roll timing guidelines
   early_game_units?: CompUnit[];
   vietnamese_tips: string[];
   recommended_augments?: string[];

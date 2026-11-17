@@ -77,6 +77,26 @@ export const HexBoard: React.FC<HexBoardProps> = ({ positions, className = '' })
                             {placedUnit.champion_id.slice(0, 3)}
                           </div>
                         )}
+                        {/* Mini items row on bottom */}
+                        {placedUnit.items && placedUnit.items.length > 0 && (
+                          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 bg-black/70 py-0.5">
+                            {placedUnit.items.slice(0, 3).map((itemUrl, iIdx) => (
+                              <div
+                                key={iIdx}
+                                className="w-2.5 h-2.5 rounded-sm overflow-hidden border border-slate-700 bg-slate-800"
+                              >
+                                <Image
+                                  src={itemUrl}
+                                  alt="Item"
+                                  width={10}
+                                  height={10}
+                                  className="w-full h-full object-cover"
+                                  unoptimized
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <span className="text-[9px] text-slate-700 select-none">·</span>
