@@ -6,10 +6,8 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutList,
   Shuffle,
-  Search,
   Grid3X3,
   Shield,
-  Activity,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -24,14 +22,9 @@ export const Navbar: React.FC = () => {
       icon: LayoutList,
     },
     {
-      href: '/item-builder',
-      label: 'Xoay Bài Theo Đồ',
+      href: '/items',
+      label: 'Xoay Bài & Tra Cứu',
       icon: Shuffle,
-    },
-    {
-      href: '/database',
-      label: 'Tra Cứu',
-      icon: Search,
     },
     {
       href: '/team-builder',
