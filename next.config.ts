@@ -51,6 +51,15 @@ if (fs.promises && fs.promises.readlink) {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      {
+        source: '/team-builder',
+        destination: '/builder',
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
