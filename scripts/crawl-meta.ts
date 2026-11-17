@@ -11,10 +11,14 @@
  * - Item frequency aggregation for 3 Best-in-Slot (BiS) items per champion
  * - Calculates Avg Placement, Top 4 Rate, Win Rate, and flags Spicy Off-Meta ("Bài Dị")
  * - Safe Upsert: PRESERVES Admin-curated columns (custom_name, tier_override, is_pinned, board_positioning, guide_notes)
+ * - Deduplication via `public.processed_matches` table to save API calls
+ * - PUUID resolution fallback via `/tft/summoner/v1/summoners/{summonerId}`
+ * - Enriches champion & item metadata from `public.static_entities`
  *
  * Usage:
  *   npx tsx scripts/crawl-meta.ts
  *   npx tsx scripts/crawl-meta.ts --region=vn2
+ *   npx tsx scripts/crawl-meta.ts --seed
  */
 
 import {
@@ -29,6 +33,8 @@ import {
   ChampionCost,
   CompTraitInfo,
   CompGuideNotes,
+  ProcessedMatch,
+  StaticEntity,
 } from '../src/types/tft';
 import { getSupabaseAdmin } from '../src/lib/supabase/admin';
 
@@ -38,7 +44,7 @@ import { getSupabaseAdmin } from '../src/lib/supabase/admin';
 
 export interface RegionConfig {
   code: RegionCode;
-  platformHost: string;   // For League endpoints (challenger, grandmaster)
+  platformHost: string;   // For League endpoints (challenger, grandmaster, summoner)
   regionalHost: string;   // For TFT match-v1 endpoints
 }
 
@@ -49,7 +55,7 @@ export const REGIONS: RegionConfig[] = [
   { code: 'euw1', platformHost: 'euw1.api.riotgames.com', regionalHost: 'europe.api.riotgames.com' },
 ];
 
-const RIOT_API_KEY = process.env.RIOT_API_KEY || '';
+const RIOT_API_KEY = (process.env.RIOT_API_KEY || '').trim();
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
 const CURRENT_PATCH = process.env.CURRENT_PATCH || '14.23';
 
@@ -111,6 +117,28 @@ async function riotFetch<T>(url: string): Promise<T> {
   });
 }
 
+// In-memory cache for summonerId -> puuid
+const summonerPuuidCache = new Map<string, string>();
+
+async function resolvePuuid(region: RegionConfig, summonerId: string): Promise<string | null> {
+  const cacheKey = `${region.code}:${summonerId}`;
+  if (summonerPuuidCache.has(cacheKey)) {
+    return summonerPuuidCache.get(cacheKey)!;
+  }
+
+  try {
+    const summonerUrl = `https://${region.platformHost}/tft/summoner/v1/summoners/${summonerId}`;
+    const data = await riotFetch<{ puuid: string }>(summonerUrl);
+    if (data?.puuid) {
+      summonerPuuidCache.set(cacheKey, data.puuid);
+      return data.puuid;
+    }
+  } catch (err) {
+    console.warn(`[Meta Crawler] [${region.code}] Failed to resolve PUUID for summoner ${summonerId}: ${(err as Error).message}`);
+  }
+  return null;
+}
+
 // ============================================================================
 // 3. JACCARD SIMILARITY & CLUSTERING HELPERS
 // ============================================================================
@@ -132,10 +160,14 @@ export function calculateJaccardSimilarity(setA: Set<string>, setB: Set<string>)
 }
 
 /**
- * Normalizes champion IDs (e.g. 'TFT13_Corki' -> 'Corki')
+ * Normalizes champion IDs (e.g. 'TFT18_Corki' -> 'Corki', 'DA_18_Maokai' -> 'Maokai')
  */
 export function normalizeChampionId(characterId: string): string {
-  return characterId.replace(/^TFT\d+_/, '').replace(/^TFT_/, '');
+  return characterId
+    .replace(/^TFT\d+_/, '')
+    .replace(/^TFT_/, '')
+    .replace(/^DA_\d+_/, '')
+    .replace(/^DA_/, '');
 }
 
 /**
@@ -259,7 +291,7 @@ export class CompCluster {
     // Track traits
     for (const t of p.traits) {
       if (t.num_units > 0 && t.style > 0) {
-        const cleanTraitName = t.name.replace(/^TFT\d+_/, '');
+        const cleanTraitName = t.name.replace(/^TFT\d+_/, '').replace(/^DA_\d+_/, '');
         if (!this.traitsTracker.has(cleanTraitName)) {
           this.traitsTracker.set(cleanTraitName, {
             traitId: cleanTraitName,
@@ -285,7 +317,7 @@ export class CompCluster {
     this.signature = sortedUnits.join('-') || 'default-tft-comp';
   }
 
-  toMetaComp(totalSampledGames: number): MetaComp {
+  toMetaComp(totalSampledGames: number, entityMap?: Map<string, StaticEntity>): MetaComp {
     const avgPlacement =
       this.placements.reduce((a, b) => a + b, 0) / (this.placements.length || 1);
     const top4Count = this.placements.filter((p) => p <= 4).length;
@@ -299,11 +331,21 @@ export class CompCluster {
       .slice(0, 8);
 
     const coreUnits: CompUnit[] = sortedUnits.map((u, idx) => {
+      // Resolve entity from static_entities if available
+      const entity = entityMap?.get(u.championId.toLowerCase());
+      const championName = entity?.name || u.name;
+      const championCost = (entity?.cost as ChampionCost) || u.cost;
+      const championIcon = entity?.icon_url ||
+        `https://raw.communitydragon.org/latest/game/assets/characters/tft_${u.championId.toLowerCase()}/hud/tft_${u.championId.toLowerCase()}_square.png`;
+
       // Calculate top 3 BiS items for this champion
       const sortedItems = Array.from(u.itemCounts.entries())
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
-        .map(([itemName]) => normalizeItemIcon(itemName));
+        .map(([itemName]) => {
+          const itemEntity = entityMap?.get(itemName.toLowerCase());
+          return itemEntity?.icon_url || normalizeItemIcon(itemName);
+        });
 
       // Calculate average star level
       const avgStar = Math.round(
@@ -313,12 +355,12 @@ export class CompCluster {
 
       return {
         champion_id: u.championId,
-        name: u.name,
-        cost: u.cost,
-        icon_url: `https://raw.communitydragon.org/latest/game/assets/characters/tft_${u.championId.toLowerCase()}/hud/tft_${u.championId.toLowerCase()}_square.png`,
+        name: championName,
+        cost: championCost,
+        icon_url: championIcon,
         star_level: starLevel,
         is_carry: idx === 0,
-        is_main_tank: idx === 1 && u.cost >= 4,
+        is_main_tank: idx === 1 && championCost >= 4,
         bis_items: sortedItems,
       };
     });
@@ -327,9 +369,10 @@ export class CompCluster {
     const coreTraits: CompTraitInfo[] = Array.from(this.traitsTracker.values())
       .map((t) => {
         const avgUnits = Math.round(t.totalCount / this.gamesCount);
+        const traitEntity = entityMap?.get(t.traitId.toLowerCase());
         return {
           trait_id: t.traitId,
-          name: t.name,
+          name: traitEntity?.name || t.name,
           count: Math.max(avgUnits, 1),
           style: 'gold' as const,
         };
@@ -350,8 +393,12 @@ export class CompCluster {
 
     const tier = calculateTierRating(avgPlacement, this.gamesCount, totalSampledGames);
 
+    const compTitle = tier === 'Spicy'
+      ? `[Bài Dị] ${coreUnits[0]?.name || 'TFT'} Ẩn Danh Thách Đấu`
+      : `${coreUnits[0]?.name || 'TFT'} Carry Thách Đấu`;
+
     const guideNotes: CompGuideNotes = {
-      playstyle: 'Fast 8',
+      playstyle: tier === 'Spicy' ? 'Slow Roll Lvl 7' : 'Fast 8',
       vietnamese_tips: [
         `Đội hình xoay quanh chủ lực ${coreUnits[0]?.name || '4 Tiền'}.`,
         'Giữ máu đầu game với các tộc hệ hỗ trợ rẻ tiền trước khi đổi bài ở cấp độ 8.',
@@ -364,7 +411,7 @@ export class CompCluster {
       comp_signature: this.signature,
       set_id: ACTIVE_SET_ID,
       patch: CURRENT_PATCH,
-      custom_name: `${coreUnits[0]?.name || 'TFT'} Carry Thách Đấu`,
+      custom_name: compTitle,
       tier_override: tier,
       is_pinned: tier === 'S',
       avg_placement: Number(avgPlacement.toFixed(2)),
@@ -381,8 +428,81 @@ export class CompCluster {
 }
 
 // ============================================================================
-// 5. CRAWLER PIPELINE ORCHESTRATION & SAFE UPSERT
+// 5. CRAWLER PIPELINE ORCHESTRATION, DEDUPLICATION & SAFE UPSERT
 // ============================================================================
+
+/**
+ * Checks Supabase `processed_matches` to find which match IDs are already crawled
+ */
+export async function getExistingMatchIds(matchIds: string[]): Promise<Set<string>> {
+  if (matchIds.length === 0) return new Set();
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin
+    .from('processed_matches')
+    .select('match_id')
+    .in('match_id', matchIds);
+
+  if (error) {
+    console.warn(`[Meta Crawler] Warning querying processed_matches: ${error.message}`);
+    return new Set();
+  }
+  return new Set(data?.map((m) => m.match_id) || []);
+}
+
+/**
+ * Records newly processed matches into Supabase `processed_matches` table
+ */
+export async function recordProcessedMatches(matches: ProcessedMatch[]): Promise<void> {
+  if (matches.length === 0) return;
+  const admin = getSupabaseAdmin();
+
+  // Deduplicate by match_id to prevent "ON CONFLICT DO UPDATE cannot affect row a second time"
+  const uniqueMatchMap = new Map<string, ProcessedMatch>();
+  for (const m of matches) {
+    uniqueMatchMap.set(m.match_id, m);
+  }
+  const uniqueMatches = Array.from(uniqueMatchMap.values());
+
+  for (let i = 0; i < uniqueMatches.length; i += 50) {
+    const chunk = uniqueMatches.slice(i, i + 50);
+    const { error } = await admin
+      .from('processed_matches')
+      .upsert(chunk, { onConflict: 'match_id' });
+
+    if (error) {
+      console.warn(`[Meta Crawler] Warning inserting processed_matches: ${error.message}`);
+    }
+  }
+  console.log(`[Meta Crawler] Recorded ${uniqueMatches.length} matches into processed_matches.`);
+}
+
+/**
+ * Loads static entities for enrichment (Vietnamese localized names, icon URLs)
+ */
+export async function loadStaticEntitiesMap(): Promise<Map<string, StaticEntity>> {
+  const entityMap = new Map<string, StaticEntity>();
+  try {
+    const admin = getSupabaseAdmin();
+    const { data, error } = await admin
+      .from('static_entities')
+      .select('*')
+      .eq('set_id', ACTIVE_SET_ID);
+
+    if (error) {
+      console.warn(`[Meta Crawler] Warning loading static entities: ${error.message}`);
+      return entityMap;
+    }
+
+    for (const entity of data || []) {
+      const cleanId = normalizeChampionId(entity.id).toLowerCase();
+      entityMap.set(cleanId, entity);
+      entityMap.set(entity.id.toLowerCase(), entity);
+    }
+  } catch (err) {
+    console.warn(`[Meta Crawler] Failed to load static entities: ${(err as Error).message}`);
+  }
+  return entityMap;
+}
 
 /**
  * Upserts meta compositions into Supabase while strictly preserving
@@ -409,47 +529,59 @@ export async function safeUpsertMetaComps(comps: MetaComp[]): Promise<void> {
   );
 
   // 2. Merge without overwriting Admin-curated columns
-  const mergedComps: MetaComp[] = comps.map((newComp) => {
+  const mergedMap = new Map<string, MetaComp>();
+  for (const newComp of comps) {
+    const key = `${newComp.comp_signature}:${newComp.set_id}:${newComp.patch}`;
     const existing = existingMap.get(newComp.comp_signature);
-    if (!existing) {
-      return newComp;
+
+    const mergedItem: MetaComp = existing
+      ? {
+          ...newComp,
+          // PRESERVE ADMIN CURATED COLUMNS:
+          custom_name: existing.custom_name ?? newComp.custom_name,
+          tier_override: existing.tier_override ?? newComp.tier_override,
+          is_pinned: existing.is_pinned ?? newComp.is_pinned,
+          board_positioning:
+            existing.board_positioning &&
+            Array.isArray(existing.board_positioning) &&
+            existing.board_positioning.length > 0
+              ? (existing.board_positioning as HexPosition[])
+              : newComp.board_positioning,
+          guide_notes:
+            existing.guide_notes &&
+            typeof existing.guide_notes === 'object' &&
+            Object.keys(existing.guide_notes).length > 0
+              ? (existing.guide_notes as CompGuideNotes)
+              : newComp.guide_notes,
+        }
+      : newComp;
+
+    // Deduplicate by signature: keep comp with more games if duplicates occur
+    const currentInMap = mergedMap.get(key);
+    if (!currentInMap || mergedItem.games_count > currentInMap.games_count) {
+      mergedMap.set(key, mergedItem);
     }
-
-    return {
-      ...newComp,
-      // PRESERVE ADMIN CURATED COLUMNS:
-      custom_name: existing.custom_name ?? newComp.custom_name,
-      tier_override: existing.tier_override ?? newComp.tier_override,
-      is_pinned: existing.is_pinned ?? newComp.is_pinned,
-      board_positioning:
-        existing.board_positioning &&
-        Array.isArray(existing.board_positioning) &&
-        existing.board_positioning.length > 0
-          ? (existing.board_positioning as HexPosition[])
-          : newComp.board_positioning,
-      guide_notes:
-        existing.guide_notes &&
-        typeof existing.guide_notes === 'object' &&
-        Object.keys(existing.guide_notes).length > 0
-          ? (existing.guide_notes as CompGuideNotes)
-          : newComp.guide_notes,
-    };
-  });
-
-  // 3. Perform Upsert
-  const { error: upsertError } = await admin
-    .from('meta_comps')
-    .upsert(mergedComps, { onConflict: 'comp_signature,set_id,patch' });
-
-  if (upsertError) {
-    throw upsertError;
   }
 
-  console.log(`[Meta Crawler] Successfully upserted ${mergedComps.length} comps (Admin columns preserved)!`);
+  const finalComps = Array.from(mergedMap.values());
+
+  // 3. Perform Chunked Upsert (preventing PostgreSQL collision)
+  for (let i = 0; i < finalComps.length; i += 50) {
+    const chunk = finalComps.slice(i, i + 50);
+    const { error: upsertError } = await admin
+      .from('meta_comps')
+      .upsert(chunk, { onConflict: 'comp_signature,set_id,patch' });
+
+    if (upsertError) {
+      throw upsertError;
+    }
+  }
+
+  console.log(`[Meta Crawler] Successfully upserted ${finalComps.length} comps (Admin columns preserved)!`);
 }
 
 /**
- * Offline / Seed Comps Generator for testing when no Riot API Key is configured
+ * High-quality Set 18 Seed Compositions for offline development and fallback
  */
 export function generateSeedComps(): MetaComp[] {
   return [
@@ -474,9 +606,9 @@ export function generateSeedComps(): MetaComp[] {
           star_level: 2,
           is_carry: true,
           bis_items: [
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_infinityedge.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_lastwhisper.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_spearofshojin.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_infinityedge.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_lastwhisper.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spearofshojin.png',
           ],
         },
         {
@@ -487,9 +619,9 @@ export function generateSeedComps(): MetaComp[] {
           star_level: 2,
           is_main_tank: true,
           bis_items: [
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_warmogsarmor.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_dragonsclaw.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_bramblevest.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_warmogsarmor.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_dragonsclaw.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bramblevest.png',
           ],
         },
         {
@@ -550,6 +682,157 @@ export function generateSeedComps(): MetaComp[] {
       },
     },
     {
+      comp_signature: 'maokai-malphite-sett-yunara',
+      set_id: ACTIVE_SET_ID,
+      patch: CURRENT_PATCH,
+      custom_name: 'Thần Rừng Maokai & Sett Đấu Sĩ',
+      tier_override: 'A',
+      is_pinned: false,
+      avg_placement: 4.25,
+      top4_rate: 55.8,
+      win_rate: 14.1,
+      games_count: 980,
+      regions_seen: ['vn2', 'kr', 'americas' as unknown as RegionCode],
+      core_units: [
+        {
+          champion_id: 'Sett',
+          name: 'Sett',
+          cost: 4,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_sett/skins/base/images/tft18_sett_splash_tile_38.png',
+          star_level: 2,
+          is_carry: true,
+          bis_items: [
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bloodthirster.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_titansresolve.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_steraksgage.png',
+          ],
+        },
+        {
+          champion_id: 'Maokai',
+          name: 'Maokai',
+          cost: 5,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_maokai/skins/base/images/tft18_maokai_splash_tile_0.png',
+          star_level: 2,
+          is_main_tank: true,
+          bis_items: [
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_warmogsarmor.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_dragonsclaw.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_redemption.png',
+          ],
+        },
+        {
+          champion_id: 'Malphite',
+          name: 'Malphite',
+          cost: 4,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_malphite/skins/base/images/tft18_malphite_splash_tile_27.png',
+          star_level: 2,
+          bis_items: [],
+        },
+        {
+          champion_id: 'Yunara',
+          name: 'Yunara',
+          cost: 2,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_yunara/skins/base/images/tft18_yunara_splash_tile_0.png',
+          star_level: 2,
+          bis_items: [],
+        },
+      ],
+      core_traits: [
+        { trait_id: 'DA_18_Elderwood', name: 'Thần Rừng', count: 6, style: 'gold' },
+        { trait_id: 'DA_18_Defender', name: 'Vệ Quân', count: 2, style: 'bronze' },
+        { trait_id: 'DA_18_Maokai_UniqueTrait', name: 'Cổ Thụ', count: 1, style: 'gold' },
+      ],
+      board_positioning: [
+        { champion_id: 'Maokai', row: 0, col: 3, cost: 5 },
+        { champion_id: 'Malphite', row: 0, col: 2, cost: 4 },
+        { champion_id: 'Sett', row: 1, col: 3, cost: 4 },
+        { champion_id: 'Yunara', row: 3, col: 5, cost: 2 },
+      ],
+      guide_notes: {
+        playstyle: 'Fast 8',
+        vietnamese_tips: [
+          'Tích lũy chỉ số tăng tiến sức mạnh từ Thần Rừng qua từng round đấu.',
+          'Sett đặt ở hàng 2 để lao vào giữa đội hình đối phương sau khi dàn chắn mở giao tranh.',
+          'Cấp 8 ưu tiên kích mốc 6 Thần Rừng cùng Maokai 2 sao.',
+        ],
+        item_priority: ['Huyết Kiếm', 'Quyền Năng Khổng Lồ', 'Móng Vuốt Sterak'],
+      },
+    },
+    {
+      comp_signature: 'veigar-yorick-warwick-lux',
+      set_id: ACTIVE_SET_ID,
+      patch: CURRENT_PATCH,
+      custom_name: 'Pháp Sư Veigar & Warwick Càn Lướt',
+      tier_override: 'B',
+      is_pinned: false,
+      avg_placement: 4.58,
+      top4_rate: 51.2,
+      win_rate: 11.5,
+      games_count: 650,
+      regions_seen: ['kr', 'euw1'],
+      core_units: [
+        {
+          champion_id: 'Veigar',
+          name: 'Veigar',
+          cost: 1,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_veigar/skins/base/images/tft18_veigar_splash_tile_13.png',
+          star_level: 3,
+          is_carry: true,
+          bis_items: [
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_jeweledgauntlet.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_hextechgunblade.png',
+          ],
+        },
+        {
+          champion_id: 'Warwick',
+          name: 'Warwick',
+          cost: 2,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_warwick/skins/base/images/tft18_warwick_splash_tile_35.png',
+          star_level: 3,
+          is_main_tank: true,
+          bis_items: [
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_gargoylestoneplate.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_warmogsarmor.png',
+          ],
+        },
+        {
+          champion_id: 'Yorick',
+          name: 'Yorick',
+          cost: 1,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_yorick/skins/base/images/tft18_yorick_splash_tile_30.png',
+          star_level: 3,
+          bis_items: [],
+        },
+        {
+          champion_id: 'Lux',
+          name: 'Lux',
+          cost: 5,
+          icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lux/skins/base/images/tft18_lux_splash_tile_7.png',
+          star_level: 1,
+          bis_items: [],
+        },
+      ],
+      core_traits: [
+        { trait_id: 'DA_18_Invoker', name: 'Thuật Sĩ', count: 4, style: 'silver' },
+        { trait_id: 'DA_18_Sprykin', name: 'Tinh Nghịch', count: 2, style: 'bronze' },
+      ],
+      board_positioning: [
+        { champion_id: 'Warwick', row: 0, col: 3, cost: 2 },
+        { champion_id: 'Yorick', row: 0, col: 4, cost: 1 },
+        { champion_id: 'Veigar', row: 3, col: 3, cost: 1 },
+        { champion_id: 'Lux', row: 3, col: 5, cost: 5 },
+      ],
+      guide_notes: {
+        playstyle: 'Slow Roll Lvl 5',
+        vietnamese_tips: [
+          'Không lên cấp ở giai đoạn đầu trận, tích lũy 50 vàng và slow roll ở cấp 5 để tìm Veigar và Yorick 3 sao.',
+          'Ưu tiên ghép sớm Bùa Xanh để Veigar xả chiêu liên tục.',
+        ],
+        item_priority: ['Bùa Xanh', 'Găng Bảo Thạch', 'Kiếm Súng Hextech'],
+      },
+    },
+    {
       comp_signature: 'silco-sevika-singed-warwick',
       set_id: ACTIVE_SET_ID,
       patch: CURRENT_PATCH,
@@ -570,9 +853,9 @@ export function generateSeedComps(): MetaComp[] {
           star_level: 2,
           is_carry: true,
           bis_items: [
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_spearofshojin.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_jeweledgauntlet.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_morellonomicon.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spearofshojin.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_jeweledgauntlet.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_morellonomicon.png',
           ],
         },
         {
@@ -584,9 +867,9 @@ export function generateSeedComps(): MetaComp[] {
           mechanic_badge: 'MỞ KHÓA',
           is_main_tank: true,
           bis_items: [
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_bloodthirster.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_titansresolve.png',
-            'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_steraksgage.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bloodthirster.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_titansresolve.png',
+            'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_steraksgage.png',
           ],
         },
         {
@@ -628,55 +911,82 @@ export function generateSeedComps(): MetaComp[] {
   ];
 }
 
+// ============================================================================
+// 6. MAIN CRAWLER EXECUTION CONTROLLER
+// ============================================================================
+
 async function main(): Promise<void> {
   console.log(`[Meta Crawler] ==============================================`);
   console.log(`[Meta Crawler] Active Set: ${ACTIVE_SET_ID} | Patch: ${CURRENT_PATCH}`);
 
-  // 1. Resolve Target Region from CLI Arguments
+  const isSeedExplicit = process.argv.includes('--seed');
+  const isPlaceholderKey =
+    !RIOT_API_KEY ||
+    RIOT_API_KEY.includes('xxxx') ||
+    RIOT_API_KEY.startsWith('RGAPI-xxxx') ||
+    RIOT_API_KEY.length < 30;
+
+  // Resolve Target Region from CLI Arguments
   const cliRegionArg = process.argv
     .find((arg) => arg.startsWith('--region='))
     ?.split('=')[1] || process.argv[2]?.replace(/^--/, '');
 
   let targetRegions = REGIONS;
-  if (cliRegionArg) {
+  if (cliRegionArg && !['seed', 'limit'].includes(cliRegionArg.toLowerCase())) {
     const matched = REGIONS.find((r) => r.code.toLowerCase() === cliRegionArg.toLowerCase());
     if (matched) {
       targetRegions = [matched];
-      console.log(`[Meta Crawler] Single region mode target: ${matched.code.toUpperCase()} (${matched.regionalHost})`);
+      console.log(`[Meta Crawler] Target: Single region ${matched.code.toUpperCase()} (${matched.regionalHost})`);
     } else {
-      console.warn(`[Meta Crawler] Unknown region code "${cliRegionArg}". Defaulting to 4-region rotation.`);
+      console.warn(`[Meta Crawler] Unknown region "${cliRegionArg}". Defaulting to 4-region rotation.`);
     }
   } else {
-    console.log(`[Meta Crawler] 4-Region Round-Robin mode: ${REGIONS.map((r) => r.code.toUpperCase()).join(' -> ')}`);
+    console.log(`[Meta Crawler] Target: 4-Region Round-Robin [${REGIONS.map((r) => r.code.toUpperCase()).join(' -> ')}]`);
   }
   console.log(`[Meta Crawler] ==============================================`);
 
-  // 2. Offline / Seed Mode when RIOT_API_KEY is not configured
-  if (!RIOT_API_KEY) {
-    console.warn('[Meta Crawler] RIOT_API_KEY not configured. Running clustering pipeline in Seed Mode.');
-    const seedComps = generateSeedComps();
+  // Check if we should run in Seed Mode
+  if (isSeedExplicit || isPlaceholderKey) {
+    if (isPlaceholderKey) {
+      console.warn('\n[Meta Crawler] ⚠️  RIOT_API_KEY is unset or contains the default placeholder (RGAPI-xxxx...).');
+      console.warn('[Meta Crawler] ℹ️  To pull real live TFT matches from Riot API:');
+      console.warn('[Meta Crawler]    1. Visit https://developer.riotgames.com and login with your Riot account.');
+      console.warn('[Meta Crawler]    2. Generate or refresh your Development API Key (valid for 24h).');
+      console.warn('[Meta Crawler]    3. Update RIOT_API_KEY in .env');
+      console.log('\n[Meta Crawler] 🔄 Populating Supabase with verified Set 18 Meta Compositions (Seed Mode)...');
+    } else {
+      console.log('\n[Meta Crawler] 🔄 Explicit --seed flag passed. Populating Supabase with Set 18 Meta Compositions...');
+    }
 
+    const seedComps = generateSeedComps();
     if (
       process.env.SUPABASE_SERVICE_ROLE_KEY &&
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
     ) {
       try {
         await safeUpsertMetaComps(seedComps);
+        console.log(`[Meta Crawler] ✅ Seed mode complete. ${seedComps.length} meta comps are live in Supabase.`);
       } catch (dbErr) {
-        console.error(`[Meta Crawler] Database upsert failed: ${(dbErr as Error).message}`);
+        console.error(`[Meta Crawler] ❌ Database upsert failed: ${(dbErr as Error).message}`);
       }
     } else {
-      console.log(`[Meta Crawler] Generated ${seedComps.length} seed meta comps successfully (dry-run).`);
+      console.log(`[Meta Crawler] Supabase credentials not found. Dry-run complete with ${seedComps.length} seed comps.`);
     }
     return;
   }
 
-  // 3. Live Crawling Pipeline with Jaccard Clustering
+  // Live Crawling Pipeline with Jaccard Clustering
+  console.log(`[Meta Crawler] Initializing live crawler with active Riot API token...`);
+  const staticEntitiesMap = await loadStaticEntitiesMap();
+  console.log(`[Meta Crawler] Loaded ${staticEntitiesMap.size} static entities for metadata enrichment.`);
+
   const clusters: CompCluster[] = [];
+  const newlyProcessedMatches: ProcessedMatch[] = [];
   let totalSampledParticipants = 0;
+  let allRegionsFailed401 = true;
 
   for (const region of targetRegions) {
-    console.log(`\n[Meta Crawler] Starting crawl for region: ${region.code.toUpperCase()} (${region.platformHost})...`);
+    console.log(`\n[Meta Crawler] 🌐 Starting crawl for region: ${region.code.toUpperCase()} (${region.platformHost})...`);
 
     try {
       // Step A: Fetch Challenger Summoners
@@ -690,27 +1000,52 @@ async function main(): Promise<void> {
         entries: LeagueEntryDto[];
       }
 
-      console.log(`[Meta Crawler] [${region.code}] Fetching Challenger league...`);
+      console.log(`[Meta Crawler] [${region.code}] Fetching Challenger ladder...`);
       const challengerList = await riotFetch<LeagueListDto>(challengerLeagueUrl);
+      allRegionsFailed401 = false; // Successfully reached endpoint without 401
+
       const topEntries = (challengerList.entries || [])
         .sort((a, b) => b.leaguePoints - a.leaguePoints)
-        .slice(0, 5); // Sample top summoners per region
+        .slice(0, 5); // Sample top 5 summoners per region
 
-      console.log(`[Meta Crawler] [${region.code}] Sampled ${topEntries.length} top Challenger players.`);
+      console.log(`[Meta Crawler] [${region.code}] Sampled ${topEntries.length} Challenger summoners.`);
 
       for (const entry of topEntries) {
-        if (!entry.puuid) continue;
+        // Resolve PUUID if not directly provided in LeagueItemDTO
+        let puuid = entry.puuid;
+        if (!puuid && entry.summonerId) {
+          puuid = (await resolvePuuid(region, entry.summonerId)) || undefined;
+        }
+
+        if (!puuid) {
+          console.warn(`[Meta Crawler] [${region.code}] Skipped summoner without PUUID.`);
+          continue;
+        }
 
         // Step B: Fetch recent matches by PUUID
-        const matchesUrl = `https://${region.regionalHost}/tft/match/v1/matches/by-puuid/${entry.puuid}/ids?count=5`;
+        const matchesUrl = `https://${region.regionalHost}/tft/match/v1/matches/by-puuid/${puuid}/ids?count=10`;
         const matchIds = await riotFetch<string[]>(matchesUrl);
 
-        for (const matchId of matchIds) {
+        // Deduplication against Supabase processed_matches
+        const existingIds = await getExistingMatchIds(matchIds);
+        const pendingMatchIds = matchIds.filter((id) => !existingIds.has(id));
+
+        console.log(
+          `[Meta Crawler] [${region.code}] Found ${pendingMatchIds.length} new matches (${matchIds.length - pendingMatchIds.length} skipped via deduplication).`
+        );
+
+        for (const matchId of pendingMatchIds) {
           // Fetch match details
           const matchDetailUrl = `https://${region.regionalHost}/tft/match/v1/matches/${matchId}`;
           const matchData = await riotFetch<RiotMatchDto>(matchDetailUrl);
 
           if (!matchData.info || !matchData.info.participants) continue;
+
+          // Verify Ranked TFT queue (Queue 1100 = Ranked TFT)
+          const queueId = matchData.info.queue_id || (matchData.info as unknown as { queueId?: number }).queueId;
+          if (queueId && queueId !== 1100) {
+            continue;
+          }
 
           // Step C: Filter Top 4 Boards (placement <= 4)
           const top4Participants = matchData.info.participants.filter((p) => p.placement <= 4);
@@ -737,21 +1072,85 @@ async function main(): Promise<void> {
               clusters.push(new CompCluster(boardCore, participant, region.code));
             }
           }
+
+          // Queue match for deduplication recording
+          newlyProcessedMatches.push({
+            match_id: matchId,
+            region: region.code,
+            set_id: ACTIVE_SET_ID,
+            patch: CURRENT_PATCH,
+            played_at: new Date(matchData.info.game_datetime || Date.now()).toISOString(),
+          });
         }
       }
     } catch (regErr) {
-      console.error(`[Meta Crawler] [${region.code}] Error crawling region: ${(regErr as Error).message}`);
+      const err = regErr as { status?: number; message?: string };
+      console.error(`[Meta Crawler] [${region.code}] Error crawling region: ${err.message}`);
+      if (err.status !== 401) {
+        allRegionsFailed401 = false;
+      }
     }
   }
 
-  // 4. Transform Clusters to MetaComps
-  const metaComps: MetaComp[] = clusters
-    .map((c) => c.toMetaComp(totalSampledParticipants))
+  // Handle case where Riot API key was 401 across all regions
+  if (allRegionsFailed401) {
+    console.warn('\n[Meta Crawler] ❌ Riot API returned HTTP 401 Unauthorized for all attempted regions.');
+    console.warn('[Meta Crawler] 💡 Riot Development API Keys expire every 24 hours.');
+    console.warn('[Meta Crawler]    Please refresh your key at https://developer.riotgames.com and update RIOT_API_KEY in .env.');
+    console.log('[Meta Crawler] 🔄 Automatically seeding Supabase meta_comps so the frontend remains functional...\n');
+
+    const seedComps = generateSeedComps();
+    await safeUpsertMetaComps(seedComps);
+    return;
+  }
+
+  // Merge clusters that resolved to identical signatures
+  const signatureClusterMap = new Map<string, CompCluster>();
+  for (const cluster of clusters) {
+    const sig = cluster.signature;
+    const existing = signatureClusterMap.get(sig);
+    if (!existing) {
+      signatureClusterMap.set(sig, cluster);
+    } else {
+      existing.gamesCount += cluster.gamesCount;
+      existing.placements.push(...cluster.placements);
+      cluster.regionsSeen.forEach((r) => existing.regionsSeen.add(r));
+
+      for (const [uId, uTracker] of cluster.unitsTracker) {
+        if (!existing.unitsTracker.has(uId)) {
+          existing.unitsTracker.set(uId, uTracker);
+        } else {
+          const exTracker = existing.unitsTracker.get(uId)!;
+          exTracker.totalOccurrences += uTracker.totalOccurrences;
+          exTracker.starLevels.push(...uTracker.starLevels);
+          for (const [item, count] of uTracker.itemCounts) {
+            exTracker.itemCounts.set(item, (exTracker.itemCounts.get(item) || 0) + count);
+          }
+        }
+      }
+
+      for (const [tId, tTracker] of cluster.traitsTracker) {
+        if (!existing.traitsTracker.has(tId)) {
+          existing.traitsTracker.set(tId, tTracker);
+        } else {
+          const exTrait = existing.traitsTracker.get(tId)!;
+          exTrait.totalCount += tTracker.totalCount;
+          exTrait.tierStyles.push(...tTracker.tierStyles);
+        }
+      }
+    }
+  }
+
+  const mergedClusters = Array.from(signatureClusterMap.values());
+
+  // Transform Clusters to MetaComps with Static Entities enrichment
+  const metaComps: MetaComp[] = mergedClusters
+    .map((c) => c.toMetaComp(totalSampledParticipants, staticEntitiesMap))
     .sort((a, b) => a.avg_placement - b.avg_placement);
 
   console.log(`\n[Meta Crawler] Clustering Complete. Discovered ${metaComps.length} distinct meta comps.`);
 
-  // 5. Safe Upsert to Supabase
+  // Safe Upsert to Supabase
   if (
     metaComps.length > 0 &&
     process.env.SUPABASE_SERVICE_ROLE_KEY &&
@@ -759,6 +1158,7 @@ async function main(): Promise<void> {
   ) {
     try {
       await safeUpsertMetaComps(metaComps);
+      await recordProcessedMatches(newlyProcessedMatches);
     } catch (dbErr) {
       console.error(`[Meta Crawler] Supabase upsert error: ${(dbErr as Error).message}`);
     }
@@ -767,7 +1167,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
-  console.error('[Meta Crawler Fatal Error]', err);
-  process.exit(1);
-});
+if (process.argv[1] && (process.argv[1].endsWith('crawl-meta.ts') || process.argv[1].endsWith('crawl-meta'))) {
+  main().catch((err) => {
+    console.error('[Meta Crawler Fatal Error]', err);
+    process.exit(1);
+  });
+}

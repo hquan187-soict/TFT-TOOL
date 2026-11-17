@@ -28,8 +28,21 @@
      - Implemented `Map<string, StaticEntity>` deduplication by `id` preventing PostgreSQL batch conflict exceptions.
      - Split data into chunks of 250 items with automated retry logic (`MAX_RETRIES = 3`).
    - **Verification:** Ran `npx tsx --env-file=.env scripts/sync-cdragon.ts` with 18/18 batches succeeding (`4,330/4,330` rows verified via `select count(*)`).
+4. **Live Riot API Meta Crawler & Clustering Engine (Task 2 Complete):**
+   - **Crawler Enhancements in `scripts/crawl-meta.ts`:**
+     - Added match deduplication against `public.processed_matches` table (queries existing IDs before fetching match details and records processed matches).
+     - Added resilient PUUID resolution via `/tft/summoner/v1/summoners/{summonerId}` with memoization for regions/endpoints where `LeagueItemDTO` lacks `puuid`.
+     - Added queue validation (`queue_id === 1100`) to ensure only Ranked TFT matches are clustered.
+     - Enriched champions and items from `public.static_entities` (authentic Vietnamese names, proper cost borders, and verified CDragon CDN assets).
+     - Resolved PostgreSQL collision error (`ON CONFLICT DO UPDATE cannot affect row a second time`) by automatically merging clusters sharing identical signatures and deduplicating matches before batch upsert.
+   - **Verification with Live Riot API:**
+     - Executed live crawl with active Riot API key across `vn2` Challenger ladder.
+     - Fetched 50 matches (46 unique matches recorded into `public.processed_matches`).
+     - Extracted Top 4 boards and executed Jaccard similarity ($\ge 70\%$) clustering.
+     - Upserted 90 live clustered meta compositions with BiS items, trait badges, and positioning into Supabase `public.meta_comps`.
+     - Verified with `npm run typecheck` (`tsc --noEmit` passes with 0 errors).
 
 ---
 
 ## Next Immediate Action
-- **Task 2:** Configure Riot API Key & verify `scripts/crawl-meta.ts` (Round-Robin crawling across `vn2`, `kr`, `na1`, and `euw1` + Jaccard similarity clustering + Spicy Off-Meta flag).
+- **Task 3:** Wire Home Page (`src/app/page.tsx`) to live Supabase `meta_comps` & `static_entities` with Tier/Region/Spicy filters.

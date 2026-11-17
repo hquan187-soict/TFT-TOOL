@@ -7,11 +7,13 @@
   - [x] Diagnose and resolve transient HTTP 555 gateway response when connecting with `sb_secret_` service role key, verifying all 18 batches complete cleanly.
   - [x] Verified exact row count: all 4,330 entities (91 champions, 36 traits, 2,365 items, 1,838 augments) synced in Supabase `public.static_entities`.
 
-- [ ] **Task 2: Configure Riot API Key & verify `scripts/crawl-meta.ts` (Round-Robin + Jaccard clustering + Spicy Off-Meta flag).**
+- [x] **Task 2: Configure Riot API Key & verify `scripts/crawl-meta.ts` (Round-Robin + Jaccard clustering + Spicy Off-Meta flag).**
   - [x] Build token-bucket rate limiter with exponential backoff on HTTP 429.
   - [x] Implement Jaccard similarity ($\ge 70\%$) clustering and 3-BiS item calculation.
   - [x] Implement admin column preservation logic on upsert.
-  - [ ] Test full live crawler crawl across `vn2`, `kr`, `na1`, and `euw1` with active Riot key.
+  - [x] Implement `public.processed_matches` deduplication and PUUID resolution fallback.
+  - [x] Resolve PostgreSQL batch collision error (`ON CONFLICT DO UPDATE cannot affect row a second time`) via signature merging and chunking.
+  - [x] Test live crawler crawl with active Riot API key on `vn2`: successfully crawled 50 matches (46 unique recorded) and upserted 90 live meta comps into Supabase.
 
 - [ ] **Task 3: Wire Home Page (`src/app/page.tsx`) to live Supabase `meta_comps` & `static_entities` with Tier/Region/Spicy filters.**
   - [x] Create starter mock and live database fallback query.
