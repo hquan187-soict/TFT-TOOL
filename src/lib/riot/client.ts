@@ -18,6 +18,7 @@ import {
   PlayerTraitMatch,
 } from './types';
 import { resolveItem } from '@/lib/items';
+import { resolveItemEntity, buildItemEntityMap } from '@/lib/adapters/item-resolver';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
 export interface RegionRoute {
@@ -99,12 +100,14 @@ async function riotApiRequest<T>(url: string, retries = 2): Promise<T> {
 let staticEntityCache: {
   champions: Map<string, StaticEntity>;
   traits: Map<string, StaticEntity>;
+  items: Map<string, StaticEntity>;
   timestamp: number;
 } | null = null;
 
 async function loadStaticEntityMaps(): Promise<{
   champions: Map<string, StaticEntity>;
   traits: Map<string, StaticEntity>;
+  items: Map<string, StaticEntity>;
 }> {
   const now = Date.now();
   if (staticEntityCache && now - staticEntityCache.timestamp < 10 * 60 * 1000) {
@@ -113,11 +116,12 @@ async function loadStaticEntityMaps(): Promise<{
 
   const champMap = new Map<string, StaticEntity>();
   const traitMap = new Map<string, StaticEntity>();
+  let itemMap = new Map<string, StaticEntity>();
 
   try {
     const supabase = getSupabaseClient();
     if (supabase) {
-      const [champsRes, traitsRes] = await Promise.all([
+      const [champsRes, traitsRes, itemsRes] = await Promise.all([
         supabase
           .from('static_entities')
           .select('*')
@@ -128,6 +132,12 @@ async function loadStaticEntityMaps(): Promise<{
           .select('*')
           .eq('set_id', ACTIVE_SET_ID)
           .eq('entity_type', 'trait'),
+        supabase
+          .from('static_entities')
+          .select('id, name, icon_url, cost, entity_type, mechanics')
+          .eq('set_id', ACTIVE_SET_ID)
+          .eq('entity_type', 'item')
+          .limit(1000),
       ]);
 
       if (champsRes.data) {
@@ -161,6 +171,10 @@ async function loadStaticEntityMaps(): Promise<{
           if (t.name) traitMap.set(t.name.toLowerCase(), t);
         }
       }
+
+      if (itemsRes.data) {
+        itemMap = buildItemEntityMap(itemsRes.data as StaticEntity[]);
+      }
     }
   } catch (err) {
     console.warn('[RiotClient] Warning loading static entities:', err);
@@ -169,6 +183,7 @@ async function loadStaticEntityMaps(): Promise<{
   staticEntityCache = {
     champions: champMap,
     traits: traitMap,
+    items: itemMap,
     timestamp: now,
   };
 
@@ -278,7 +293,7 @@ export async function fetchRawPlayerProfile(
   const rawMatches = await Promise.all(matchPromises);
 
   // 5. Load static entities for Vietnamese names & icons
-  const { champions: champEntities, traits: traitEntities } = await loadStaticEntityMaps();
+  const { champions: champEntities, traits: traitEntities, items: itemEntities } = await loadStaticEntityMaps();
 
   // 6. Process player match history
   const detailedMatches: PlayerMatchDetail[] = [];
@@ -317,10 +332,10 @@ export async function fetchRawPlayerProfile(
         champEntity?.icon_url ||
         `https://raw.communitydragon.org/latest/game/assets/characters/tft18_${cleanCharId}/skins/base/images/tft18_${cleanCharId}_splash_tile_13.png`;
 
-      // Map item icons
+      // Map item icons with resilient CDragon resolver
       const itemNames = u.itemNames || [];
       const itemUrls = itemNames.map((item) => {
-        const resolved = resolveItem(item);
+        const resolved = resolveItemEntity(item, itemEntities);
         return resolved.icon_url;
       });
 

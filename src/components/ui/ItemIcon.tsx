@@ -23,6 +23,10 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
   const resolved: ItemMeta = resolveItem(item);
   const displayName = name || resolved.name;
 
+  React.useEffect(() => {
+    setImgError(false);
+  }, [item]);
+
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 group select-none ${className}`}

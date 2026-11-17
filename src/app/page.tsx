@@ -3,6 +3,7 @@ import { MetaComp, StaticEntity, CompUnit, HexPosition } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { CompListClient } from '@/components/meta/CompListClient';
 import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { resolveItemEntity, buildItemEntityMap } from '@/lib/adapters/item-resolver';
 import { Activity, ShieldCheck, Database } from 'lucide-react';
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
@@ -67,35 +68,46 @@ function findChampionEntity(
 
 function enrichCompUnits(
   units: CompUnit[],
-  entityMap: Map<string, StaticEntity>
+  championMap: Map<string, StaticEntity>,
+  itemMap: Map<string, StaticEntity>
 ): CompUnit[] {
   return units.map((unit) => {
     const entity =
-      findChampionEntity(unit.champion_id, entityMap) ??
-      findChampionEntity(unit.name, entityMap);
+      findChampionEntity(unit.champion_id, championMap) ??
+      findChampionEntity(unit.name, championMap);
 
-    if (!entity) return unit;
+    const resolvedBisItems = (unit.bis_items || []).map((rawItem) => {
+      const resolved = resolveItemEntity(rawItem, itemMap);
+      return resolved.icon_url || rawItem;
+    });
+
     return {
       ...unit,
-      name: entity.name || unit.name,
-      icon_url: entity.icon_url || unit.icon_url,
-      cost: (entity.cost as CompUnit['cost']) || unit.cost,
+      name: entity?.name || unit.name,
+      icon_url: entity?.icon_url || unit.icon_url,
+      cost: (entity?.cost as CompUnit['cost']) || unit.cost,
+      bis_items: resolvedBisItems,
     };
   });
 }
 
 function enrichBoardPositioning(
   positions: HexPosition[],
-  entityMap: Map<string, StaticEntity>
+  championMap: Map<string, StaticEntity>,
+  itemMap: Map<string, StaticEntity>
 ): HexPosition[] {
   return positions.map((pos) => {
-    const entity = findChampionEntity(pos.champion_id, entityMap);
+    const entity = findChampionEntity(pos.champion_id, championMap);
+    const resolvedItems = (pos.items || []).map((rawItem) => {
+      const resolved = resolveItemEntity(rawItem, itemMap);
+      return resolved.icon_url || rawItem;
+    });
 
-    if (!entity) return pos;
     return {
       ...pos,
-      icon_url: entity.icon_url || pos.icon_url,
-      cost: (entity.cost as HexPosition['cost']) || pos.cost,
+      icon_url: entity?.icon_url || pos.icon_url,
+      cost: (entity?.cost as HexPosition['cost']) || pos.cost,
+      items: resolvedItems,
     };
   });
 }
@@ -111,8 +123,8 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
 
     const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
 
-    // Fetch meta_comps and static_entities in parallel
-    const [compsResult, entitiesResult] = await Promise.all([
+    // Fetch meta_comps, champions, and items in parallel
+    const [compsResult, championsResult, itemsResult] = await Promise.all([
       supabase
         .from('meta_comps')
         .select('*')
@@ -122,6 +134,12 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
         .select('id, name, icon_url, cost, entity_type, mechanics')
         .eq('set_id', activeSetId)
         .eq('entity_type', 'champion'),
+      supabase
+        .from('static_entities')
+        .select('id, name, icon_url, cost, entity_type, mechanics')
+        .eq('set_id', activeSetId)
+        .eq('entity_type', 'item')
+        .limit(1000),
     ]);
 
     if (compsResult.error || !compsResult.data || compsResult.data.length === 0) {
@@ -129,29 +147,34 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
     }
 
     // Build champion lookup map with normalized indexing keys
-    const entityMap = new Map<string, StaticEntity>();
-    for (const e of entitiesResult.data ?? []) {
+    const championMap = new Map<string, StaticEntity>();
+    for (const e of championsResult.data ?? []) {
       const entity = e as StaticEntity;
-      entityMap.set(entity.id, entity);
-      entityMap.set(entity.id.toLowerCase(), entity);
-      entityMap.set(normalizeChampionKey(entity.id), entity);
+      championMap.set(entity.id, entity);
+      championMap.set(entity.id.toLowerCase(), entity);
+      championMap.set(normalizeChampionKey(entity.id), entity);
       if (entity.name) {
-        entityMap.set(entity.name, entity);
-        entityMap.set(entity.name.toLowerCase(), entity);
-        entityMap.set(normalizeChampionKey(entity.name), entity);
+        championMap.set(entity.name, entity);
+        championMap.set(entity.name.toLowerCase(), entity);
+        championMap.set(normalizeChampionKey(entity.name), entity);
       }
     }
+
+    // Build item lookup map
+    const itemMap = buildItemEntityMap((itemsResult.data as StaticEntity[]) ?? []);
 
     // Enrich and sort
     const enriched: MetaComp[] = (compsResult.data as MetaComp[]).map((comp) => ({
       ...comp,
       core_units: enrichCompUnits(
         Array.isArray(comp.core_units) ? comp.core_units : [],
-        entityMap
+        championMap,
+        itemMap
       ),
       board_positioning: enrichBoardPositioning(
         Array.isArray(comp.board_positioning) ? comp.board_positioning : [],
-        entityMap
+        championMap,
+        itemMap
       ),
     }));
 
