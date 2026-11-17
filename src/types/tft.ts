@@ -209,6 +209,8 @@ export interface RiotMatchDto {
     game_datetime: number;
     game_length: number;
     game_version: string;
+    queue_id?: number;
+    queueId?: number;
     tft_set_number: number;
     tft_set_core_name?: string;
     participants: RiotParticipantDto[];
