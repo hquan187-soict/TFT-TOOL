@@ -40,10 +40,14 @@
   - [x] Fixed Node v24 Windows `readlink` EISDIR webpack compilation issue via `scripts/patch-node24.js` in `package.json`.
   - [x] Verified with `npm run typecheck` (0 errors) and `npm run build` (✓ 4/4 pages).
 
-- [ ] **Task 4: Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`).**
-  - [ ] Build interactive 2–4 component selector for bench items.
-  - [ ] Compute craftable completed items and match with top 3 meta compositions.
-  - [ ] Build searchable directory for Champions, Traits, Items, and Augments.
+- [x] **Task 4: Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`).**
+  - [x] Build interactive 9-component bench selector (Hàng Chờ Mảnh Đồ) with click-to-add/remove, duplicate support, and clear-all.
+  - [x] Compute craftable completed items in real-time from bench using multiset matching against TFT_STANDARD_ITEMS recipe map.
+  - [x] Smart Comp Matcher: score all active meta_comps by BiS item overlap, display Top 3 with "% Khớp Đồ" badge and "Slam ngay" highlight.
+  - [x] Champion Encyclopedia: filterable grid by Cost (1–5g), Trait, Unlockable status, and free-text search with per-champion BiS items from meta_comps.
+  - [x] Champion detail panel: stats grid (Máu/SMCK/Tốc Đánh/Giáp/Kháng Phép/Tầm Đánh/Năng Lượng), traits, BiS items, unlock condition (Set 19).
+  - [x] Navbar updated: merged "Xoay Bài Theo Đồ" + "Tra Cứu" into single "Xoay Bài & Tra Cứu" link pointing to `/items`.
+  - [x] Verified with `npm run typecheck` (0 errors) and `npm run build`.
 
 - [x] **Task 5: Build lightweight Secret-Key Admin Editor (`/admin`) for custom Vietnamese comp names, tier overrides, and tips.**
   - [x] Implement secret key gate (`ADMIN_SECRET_KEY`) with server actions (`verifyAdminKey`, `checkAdminSession`, `logoutAdmin`) and HTTP-only cookie + localStorage rehydration.

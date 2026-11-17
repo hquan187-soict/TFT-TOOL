@@ -129,5 +129,25 @@
 
 ---
 
+9. **Smart Item Flex & Encyclopedia Page — Task 4 Complete (`src/app/items/page.tsx`):**
+   - **Architecture:** ISR Server Component (`revalidate = 300`) fetching champions, items, traits, and meta_comps from Supabase `static_entities` and `meta_comps` in parallel via `Promise.all`. Graceful baseline fallback when DB is unavailable.
+   - **`src/components/items/ItemFlexClient.tsx` (Orchestrator Client):**
+     - Tab-switched layout: "Xoay Bài" (bench flex tool) ↔ "Trang Bị" (encyclopedia).
+     - `computeCraftableItems(bench)`: multiset-aware recipe matching using `COMPONENT_NAME_TO_ID` lookup against `TFT_STANDARD_ITEMS`.
+     - `scoreCompMatch(comp, craftable)`: scores each `MetaComp` by BiS item overlap (carry units only), producing `% Khớp Đồ` and `slamItem` (highest-priority craftable BiS).
+   - **`src/components/items/BenchSelector.tsx`:**
+     - 9-piece component grid (Kiếm B.F → Xẻng/Chảo) with CommunityDragon icons.
+     - Click-to-add bench bar supporting duplicates; click-to-remove with hover X button; Trash2 clear-all; `/9` counter.
+   - **`src/components/items/CraftableItems.tsx`:** Live display of all craftable completed items from current bench, with 36px `ItemIcon`, Vietnamese names, and recipe labels.
+   - **`src/components/items/CompMatcher.tsx`:** Top 3 comp rows with `% Khớp Đồ` badge (emerald ≥70%, amber ≥40%, sky otherwise), 7-unit champion bar with cost borders, "Slam ngay" Zap indicator for first matched BiS item, full matched items tray.
+   - **`src/components/items/ChampionEncyclopedia.tsx`:**
+     - Filter bar: free-text search, Cost 1–5g pills (cost-colored), Trait dropdown, Unlockable toggle, live `X/Y tướng` counter.
+     - Expandable champion rows: 40px avatar with cost border, name + cost badge + mechanic badge, up to 4 trait pills, BiS items preview (from meta_comps).
+     - Expanded detail panel: 7-cell stats grid (Máu/SMCK/Tốc Đánh/Giáp/Kháng Phép/Tầm Đánh/Năng Lượng), unlock condition block (amber, Set 19), trait pills, BiS items row.
+   - **Navbar updated:** Merged "Xoay Bài Theo Đồ" + "Tra Cứu" into single "Xoay Bài & Tra Cứu" → `/items`.
+   - **Verification:** `npm run typecheck` → 0 errors; `npm run build` → ✓ 5/5 pages (ISR 5-minute revalidation on `/items`).
+
+---
+
 ## Next Immediate Action
-- **Task 4:** Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx` or `/item-builder`) with 2–4 component selector and searchable entity directory.
+- **Task 6:** Build VN2 Player Lookup (`/player`) with 5-min Supabase/ISR caching & URL-encoded Team Builder (`/builder`).
