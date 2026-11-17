@@ -4,57 +4,42 @@ import React, { useState } from 'react';
 import { MetaComp, TierRating, RegionCode } from '@/types/tft';
 import { ChampionIcon } from '../ui/ChampionIcon';
 import { HexBoard } from '../ui/HexBoard';
-import {
-  ChevronDown,
-  ChevronUp,
-  Flame,
-  Sparkles,
-  Trophy,
-  TrendingUp,
-  Lightbulb,
-  ShieldAlert,
-  Pin,
-} from 'lucide-react';
+import { ItemIcon } from '../ui/ItemIcon';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 interface CompCardProps {
   comp: MetaComp;
   defaultExpanded?: boolean;
-  /** Externally computed spicy flag (low games_count + great avg_placement) */
   isSpicy?: boolean;
 }
 
-// ─── Region badge helpers ───────────────────────────────────────────────────
+// ─── Region Badges (Text only, zero emoji) ───────────────────────────────────
 
 const REGION_STYLES: Record<RegionCode, string> = {
-  vn2: 'bg-red-900/40 text-red-300 border-red-800/60',
-  kr: 'bg-blue-900/40 text-blue-300 border-blue-800/60',
-  na1: 'bg-purple-900/40 text-purple-300 border-purple-800/60',
-  euw1: 'bg-emerald-900/40 text-emerald-300 border-emerald-800/60',
-};
-
-const REGION_LABELS: Record<RegionCode, string> = {
-  vn2: 'VN2',
-  kr: 'KR',
-  na1: 'NA1',
-  euw1: 'EUW1',
+  vn2: 'text-red-300 bg-red-950/60 border-red-800/50',
+  kr: 'text-blue-300 bg-blue-950/60 border-blue-800/50',
+  na1: 'text-purple-300 bg-purple-950/60 border-purple-800/50',
+  euw1: 'text-emerald-300 bg-emerald-950/60 border-emerald-800/50',
 };
 
 function RegionBadge({ region }: { region: RegionCode }) {
   return (
     <span
-      className={`text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wide ${REGION_STYLES[region]}`}
+      className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider select-none ${
+        REGION_STYLES[region] || 'text-slate-400 bg-slate-900 border-slate-700'
+      }`}
     >
-      {REGION_LABELS[region]}
+      {region.toUpperCase()}
     </span>
   );
 }
 
-// ─── Trait style dot helper ─────────────────────────────────────────────────
+// ─── Trait Style Dot ────────────────────────────────────────────────────────
 
 function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-gradient-to-br from-pink-400 to-purple-400';
+      return 'bg-gradient-to-tr from-purple-400 to-pink-400';
     case 'gold':
       return 'bg-amber-400';
     case 'silver':
@@ -65,41 +50,37 @@ function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): strin
   }
 }
 
-// ─── Tier badge helper ──────────────────────────────────────────────────────
+// ─── Crisp Tier Square (No gradients or glowing slop) ─────────────────────────
 
-function getTierBadge(t: TierRating) {
-  switch (t) {
+function TierSquare({ tier }: { tier: TierRating }) {
+  switch (tier) {
     case 'S':
       return (
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-rose-600 to-pink-600 text-white font-extrabold text-xs shadow-md shadow-rose-900/30 shrink-0">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>TIER S</span>
+        <div className="w-8 h-8 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-black text-sm flex items-center justify-center shrink-0 tracking-tight">
+          S
         </div>
       );
     case 'Spicy':
       return (
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-extrabold text-xs shadow-md shadow-emerald-900/30 shrink-0">
-          <Flame className="w-3.5 h-3.5 text-amber-300" />
-          <span>BÀI DỊ</span>
+        <div className="w-8 h-8 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-black text-xs flex items-center justify-center shrink-0 tracking-tight uppercase">
+          DỊ
         </div>
       );
     case 'A':
       return (
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-xs shadow-md shadow-amber-900/30 shrink-0">
-          <span>TIER A</span>
+        <div className="w-8 h-8 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-black text-sm flex items-center justify-center shrink-0 tracking-tight">
+          A
         </div>
       );
     case 'B':
     default:
       return (
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-extrabold text-xs shadow-md shadow-blue-900/30 shrink-0">
-          <span>TIER B</span>
+        <div className="w-8 h-8 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 font-black text-sm flex items-center justify-center shrink-0 tracking-tight">
+          B
         </div>
       );
   }
 }
-
-// ─── Component ──────────────────────────────────────────────────────────────
 
 export const CompCard: React.FC<CompCardProps> = ({
   comp,
@@ -108,69 +89,67 @@ export const CompCard: React.FC<CompCardProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
-  // Tier: spicy badge wins over tier_override when isSpicy and no manual tier set
+  // Compute tier
   const tier: TierRating =
     isSpicy && !comp.tier_override
       ? 'Spicy'
       : (comp.tier_override ?? 'B');
 
-  // Auto-generated comp name: 2 main traits + carry name fallback
+  // Auto fallback name
   const autoName = (() => {
     const traitPart = comp.core_traits
       ?.slice(0, 2)
       .map((t) => t.name)
       .join(' + ');
     const carryName = comp.core_units?.find((u) => u.is_carry)?.name;
-    return [traitPart, carryName].filter(Boolean).join(' · ') || comp.comp_signature;
+    return [traitPart, carryName].filter(Boolean).join(' • ') || comp.comp_signature;
   })();
 
   const displayName = comp.custom_name || autoName;
   const regions = (comp.regions_seen ?? []) as RegionCode[];
 
   return (
-    <div className="w-full bg-[#131B2E] border border-[#1E293B] rounded-xl overflow-hidden transition-all duration-200 hover:border-[#334155] shadow-lg shadow-black/20">
+    <div className="w-full bg-[#11141D] border border-white/[0.08] rounded-lg overflow-hidden transition-colors hover:border-white/[0.16] shadow-sm">
       {/* ================================================================ */}
-      {/* COLLAPSED HEADER / SUMMARY VIEW                                   */}
+      {/* ── HIGH-DENSITY COLLAPSED ROW (~72px - 84px Height) ─────────── */}
       {/* ================================================================ */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
-        className="p-4 cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-4 select-none hover:bg-slate-800/20 transition-colors"
+        className="px-3.5 py-2.5 sm:py-3 cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-3 select-none hover:bg-[#161B26] transition-colors"
       >
-        {/* Left: Tier badge + Name + Playstyle + Region Badges */}
-        <div className="flex items-start sm:items-center gap-3 min-w-[260px]">
-          {getTierBadge(tier)}
+        {/* Left: Tier Square + Comp Name + Badges */}
+        <div className="flex items-center gap-3 min-w-[250px] max-w-sm">
+          <TierSquare tier={tier} />
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base font-bold text-slate-100 hover:text-white truncate max-w-[300px]">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-100 hover:text-white truncate">
                 {displayName}
               </h3>
 
-              {/* HOT META pin */}
+              {/* HOT META Tag */}
               {comp.is_pinned && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-semibold border border-amber-500/30 shrink-0">
-                  <Pin className="w-2.5 h-2.5" />
-                  HOT META
+                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+                  HOT
                 </span>
               )}
 
-              {/* Spicy off-meta badge */}
-              {isSpicy && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] bg-emerald-500/15 text-emerald-300 px-1.5 py-0.5 rounded font-semibold border border-emerald-500/30 shrink-0">
-                  🌶️ Off-Meta
+              {/* Bài Dị Tag */}
+              {isSpicy && !comp.is_pinned && (
+                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
+                  BÀI DỊ
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="text-[11px] font-medium text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700/60">
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              <span className="text-[10px] font-medium text-slate-400 bg-white/[0.04] px-1.5 py-0.2 rounded border border-white/[0.06]">
                 {comp.guide_notes?.playstyle || 'Standard'}
               </span>
-              <span className="text-[11px] text-slate-500">
-                Bản {comp.patch} • {comp.games_count.toLocaleString()} trận
+              <span className="text-[10px] text-slate-500 font-medium">
+                {comp.games_count.toLocaleString()} trận
               </span>
-              {/* Region badges */}
-              <div className="flex items-center gap-1 flex-wrap">
+              <div className="flex items-center gap-1 ml-0.5">
                 {regions.map((r) => (
                   <RegionBadge key={r} region={r} />
                 ))}
@@ -179,8 +158,8 @@ export const CompCard: React.FC<CompCardProps> = ({
           </div>
         </div>
 
-        {/* Center: Core Lineup with BiS Items */}
-        <div className="flex items-end gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none flex-1 justify-center">
+        {/* Center: Core Lineup with Exact Cost Borders & BiS Items */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 scrollbar-none flex-1 justify-start lg:justify-center">
           {comp.core_units?.map((unit, idx) => (
             <ChampionIcon
               key={`${unit.champion_id}-${idx}`}
@@ -192,76 +171,85 @@ export const CompCard: React.FC<CompCardProps> = ({
               isMainTank={unit.is_main_tank}
               bisItems={unit.bis_items}
               mechanicBadge={unit.mechanic_badge}
-              size="md"
+              size="sm"
             />
           ))}
         </div>
 
-        {/* Right: Stats & Toggle */}
-        <div className="flex items-center justify-between lg:justify-end gap-5 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800 shrink-0">
-          <div className="flex items-center gap-4 text-center">
+        {/* Right: Aligned Tabular Telemetry Columns + Chevron */}
+        <div className="flex items-center justify-between lg:justify-end gap-4 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/[0.06] shrink-0">
+          <div className="grid grid-cols-4 gap-3 text-center sm:gap-4">
             {/* Avg Placement */}
             <div>
-              <div className="text-[10px] uppercase font-semibold text-slate-500">
-                Thứ Hạng TB
+              <div className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
+                Hạng TB
               </div>
-              <div className="text-sm font-extrabold text-emerald-400 flex items-center justify-center gap-1">
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span>#{Number(comp.avg_placement).toFixed(2)}</span>
+              <div className="text-xs sm:text-sm font-black text-emerald-400 tabular-nums">
+                #{Number(comp.avg_placement).toFixed(2)}
               </div>
             </div>
 
             {/* Top 4 Rate */}
             <div>
-              <div className="text-[10px] uppercase font-semibold text-slate-500">
-                Tỉ Lệ Top 4
+              <div className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
+                Top 4
               </div>
-              <div className="text-sm font-extrabold text-sky-400 flex items-center justify-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>{Number(comp.top4_rate).toFixed(1)}%</span>
+              <div className="text-xs sm:text-sm font-black text-sky-400 tabular-nums">
+                {Number(comp.top4_rate).toFixed(1)}%
               </div>
             </div>
 
             {/* Win Rate */}
-            <div className="hidden sm:block">
-              <div className="text-[10px] uppercase font-semibold text-slate-500">
-                Tỉ Lệ Thắng
+            <div>
+              <div className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
+                Top 1
               </div>
-              <div className="text-sm font-extrabold text-amber-400">
+              <div className="text-xs sm:text-sm font-black text-amber-400 tabular-nums">
                 {Number(comp.win_rate).toFixed(1)}%
+              </div>
+            </div>
+
+            {/* Sample Size */}
+            <div>
+              <div className="text-[9px] uppercase font-bold text-slate-500 tracking-wider">
+                Số trận
+              </div>
+              <div className="text-xs sm:text-sm font-bold text-slate-300 tabular-nums">
+                {comp.games_count > 999
+                  ? `${(comp.games_count / 1000).toFixed(1)}k`
+                  : comp.games_count}
               </div>
             </div>
           </div>
 
-          {/* Toggle chevron */}
-          <div className="p-1.5 rounded-lg bg-slate-800 text-slate-400 transition-colors">
+          {/* Toggle Chevron */}
+          <div className="p-1 rounded bg-white/[0.04] text-slate-400 hover:text-white transition-colors">
             {isExpanded ? (
-              <ChevronUp className="w-5 h-5 text-slate-300" />
+              <ChevronUp className="w-4 h-4" />
             ) : (
-              <ChevronDown className="w-5 h-5 text-slate-300" />
+              <ChevronDown className="w-4 h-4" />
             )}
           </div>
         </div>
       </div>
 
       {/* ================================================================ */}
-      {/* EXPANDED TACTICAL VIEW                                            */}
+      {/* ── EXPANDED TACTICAL VIEW ────────────────────────────────────── */}
       {/* ================================================================ */}
       {isExpanded && (
-        <div className="border-t border-[#1E293B] bg-[#0E1524] p-5 space-y-5 animate-fadeIn">
-
-          {/* Active Traits Row */}
+        <div className="border-t border-white/[0.08] bg-[#0D1017] p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
+          {/* Active Traits Bar */}
           {comp.core_traits && comp.core_traits.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider mr-1">
-                Mốc Tộc/Hệ:
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mr-1">
+                Mốc Kích Hoạt:
               </span>
               {comp.core_traits.map((trait, tIdx) => (
                 <div
                   key={tIdx}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800/90 border border-slate-700 text-xs font-medium text-slate-200"
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#11141D] border border-white/[0.07] text-[11px] font-semibold text-slate-200"
                 >
-                  <span className={`w-2 h-2 rounded-full ${traitStyleDot(trait.style)}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${traitStyleDot(trait.style)}`} />
                   <span>{trait.name}</span>
                   <span className="text-slate-400 font-bold">({trait.count})</span>
                 </div>
@@ -269,108 +257,97 @@ export const CompCard: React.FC<CompCardProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left: 28-Hex Positioning Board */}
-            <div className="lg:col-span-7 bg-[#131B2E] p-4 rounded-xl border border-[#1E293B]">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-sky-400" />
-                  <span>Xếp Trận Địa 28 Ô (Giai Đoạn Cuối Trận)</span>
-                </h4>
-                <span className="text-[11px] text-slate-500">Mẫu chuẩn Thách Đấu</span>
+          {/* Two-Column Tactical Layout: 28-Hex Board + Strategy Notes */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Left: 28-Hex Positioning Board (True Hexagonal CSS) */}
+            <div className="lg:col-span-7 bg-[#11141D] p-3 sm:p-4 rounded-lg border border-white/[0.08]">
+              <div className="flex items-center justify-between mb-2 px-1">
+                <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                  Trận Địa 28 Ô (Giai Đoạn Cuối Trận)
+                </span>
+                <span className="text-[10px] text-slate-500">Mẫu chuẩn Thách Đấu</span>
               </div>
               <HexBoard positions={comp.board_positioning} />
             </div>
 
-            {/* Right: Pro Tips + Augments + Item Priority */}
-            <div className="lg:col-span-5 flex flex-col gap-4">
-              {/* Vietnamese Tips */}
-              <div className="bg-[#131B2E] p-4 rounded-xl border border-[#1E293B] flex-1">
-                <h4 className="text-sm font-bold text-amber-400 flex items-center gap-2 mb-3">
-                  <Lightbulb className="w-4 h-4" />
-                  <span>Lưu Ý &amp; Mẹo Leo Rank</span>
-                </h4>
+            {/* Right: Tactical Notes & Item Priorities */}
+            <div className="lg:col-span-5 flex flex-col gap-3">
+              {/* Tactical Notes */}
+              <div className="bg-[#11141D] p-3 sm:p-4 rounded-lg border border-white/[0.08] space-y-3 flex-1">
+                <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">
+                  Lưu Ý &amp; Mẹo Leo Rank
+                </span>
 
-                {/* Guide sections with structured keys when available */}
-                {comp.guide_notes?.early_game_units && comp.guide_notes.early_game_units.length > 0 && (
-                  <div className="mb-3">
-                    <div className="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">
-                      Mở trận:
-                    </div>
-                    <div className="flex gap-1.5 flex-wrap">
-                      {comp.guide_notes.early_game_units.map((u, i) => (
-                        <span
-                          key={i}
-                          className="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700"
-                        >
-                          {u.name}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Early game & Roll timing guidance */}
+                {/* Early game note */}
                 {comp.guide_notes?.early_game && (
-                  <div className="mb-2.5 text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-                    <span className="text-[11px] font-bold text-emerald-400 uppercase block mb-0.5">
-                      Đầu trận:
+                  <div className="bg-[#090B10] p-2.5 rounded border border-white/[0.06] text-xs">
+                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide block mb-0.5">
+                      Đầu Trận:
                     </span>
-                    <p className="leading-relaxed">{comp.guide_notes.early_game}</p>
+                    <p className="text-slate-300 leading-relaxed text-[11px]">
+                      {comp.guide_notes.early_game}
+                    </p>
                   </div>
                 )}
 
+                {/* Roll timing note */}
                 {comp.guide_notes?.roll_timing && (
-                  <div className="mb-2.5 text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
-                    <span className="text-[11px] font-bold text-sky-400 uppercase block mb-0.5">
-                      Thời điểm roll / lên cấp:
+                  <div className="bg-[#090B10] p-2.5 rounded border border-white/[0.06] text-xs">
+                    <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wide block mb-0.5">
+                      Thời Điểm Lên Cấp / Roll:
                     </span>
-                    <p className="leading-relaxed">{comp.guide_notes.roll_timing}</p>
+                    <p className="text-slate-300 leading-relaxed text-[11px]">
+                      {comp.guide_notes.roll_timing}
+                    </p>
                   </div>
                 )}
 
-                <ul className="space-y-2 text-xs text-slate-300">
-                  {comp.guide_notes?.vietnamese_tips?.map((tip, tipIdx) => (
-                    <li key={tipIdx} className="flex items-start gap-2 leading-relaxed">
-                      <span className="text-sky-400 font-bold mt-0.5 shrink-0">•</span>
-                      <span>{tip}</span>
-                    </li>
-                  ))}
-                </ul>
+                {/* Bullet Tips */}
+                {comp.guide_notes?.vietnamese_tips && comp.guide_notes.vietnamese_tips.length > 0 && (
+                  <ul className="space-y-1.5 text-[11px] text-slate-300">
+                    {comp.guide_notes.vietnamese_tips.map((tip, tipIdx) => (
+                      <li key={tipIdx} className="flex items-start gap-2 leading-relaxed">
+                        <span className="text-sky-400 font-bold shrink-0">•</span>
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
-              {/* Augment Priorities */}
-              {comp.guide_notes?.recommended_augments && comp.guide_notes.recommended_augments.length > 0 && (
-                <div className="bg-[#131B2E] p-3.5 rounded-xl border border-[#1E293B] text-xs">
-                  <div className="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">
-                    Ấn / Tăng Cường Khuyến Nghị:
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {comp.guide_notes.recommended_augments.map((aug, idx) => (
-                      <span
+              {/* Carousel Item Priority with Real Item Icons */}
+              {comp.guide_notes?.item_priority && comp.guide_notes.item_priority.length > 0 && (
+                <div className="bg-[#11141D] p-3 rounded-lg border border-white/[0.08]">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
+                    Ưu Tiên Đồ Vòng Đi Chợ:
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {comp.guide_notes.item_priority.map((it, idx) => (
+                      <div
                         key={idx}
-                        className="bg-purple-900/30 text-purple-300 border border-purple-800/50 px-2 py-0.5 rounded text-[11px]"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#090B10] border border-white/[0.07]"
                       >
-                        {aug}
-                      </span>
+                        <ItemIcon item={it} size={16} />
+                        <span className="text-[11px] text-slate-300 font-medium">{it}</span>
+                      </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Item Priorities */}
-              {comp.guide_notes?.item_priority && comp.guide_notes.item_priority.length > 0 && (
-                <div className="bg-[#131B2E] p-3.5 rounded-xl border border-[#1E293B] text-xs">
-                  <div className="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">
-                    Ưu tiên đồ vòng đi chợ:
-                  </div>
+              {/* Recommended Augments */}
+              {comp.guide_notes?.recommended_augments && comp.guide_notes.recommended_augments.length > 0 && (
+                <div className="bg-[#11141D] p-3 rounded-lg border border-white/[0.08]">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                    Ấn &amp; Lõi Khuyến Nghị:
+                  </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {comp.guide_notes.item_priority.map((it, idx) => (
+                    {comp.guide_notes.recommended_augments.map((aug, idx) => (
                       <span
                         key={idx}
-                        className="bg-slate-800 text-amber-300 px-2 py-0.5 rounded text-[11px] border border-slate-700"
+                        className="text-[10px] font-semibold text-purple-300 bg-purple-950/40 border border-purple-800/40 px-2 py-0.5 rounded"
                       >
-                        {it}
+                        {aug}
                       </span>
                     ))}
                   </div>

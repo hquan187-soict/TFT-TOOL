@@ -412,7 +412,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 type="text"
                 value={recommendedAugments}
                 onChange={(e) => setRecommendedAugments(e.target.value)}
-                placeholder="Vương Miện Tái Chế, Vé Trúng Thưởng"
+                placeholder="Huy Hiệu Thần Rừng, Mầm Sống Sinh Sôi"
                 className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
               />
             </div>
@@ -428,7 +428,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 type="text"
                 value={earlyGame}
                 onChange={(e) => setEarlyGame(e.target.value)}
-                placeholder="Giữ máu bằng khung Tái Chế cấp thấp với Trundle và Powder..."
+                placeholder="Khởi đầu với khung 3 Thần Rừng và Tiên Linh giữ máu..."
                 className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
               />
             </div>
@@ -455,7 +455,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
             <textarea
               value={vietnameseTips}
               onChange={(e) => setVietnameseTips(e.target.value)}
-              placeholder="Giữ máu đầu trận bằng khung Tái Chế cấp thấp&#10;Lên cấp 8 ở vòng 4-2, roll cạn tiền để tìm carry&#10;Ưu tiên kích mốc 6 để nhận tối đa khiên ảo"
+              placeholder="Xếp Ezreal ở góc an toàn để tránh bị sốc sát thương&#10;Lên cấp 8 ở vòng 4-2, hoàn thiện dàn chắn Hecarim/Taric&#10;Ưu tiên kích mốc 6 Thần Rừng để tối đa hóa chỉ số"
               rows={4}
               className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors resize-y"
             />

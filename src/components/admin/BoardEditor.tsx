@@ -5,6 +5,7 @@ import Image from 'next/image';
 import type { HexPosition, StaticEntity, ChampionCost } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
 import { Search, Trash2, X, Plus, Check, RefreshCw } from 'lucide-react';
+import { ItemIcon } from '@/components/ui/ItemIcon';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -261,21 +262,14 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
                         {/* Equipped Items Bar on Hex */}
                         {placedUnit.items && placedUnit.items.length > 0 && (
-                          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 bg-black/80 py-0.5">
+                          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 bg-black/80 py-0.5 z-10">
                             {placedUnit.items.slice(0, 3).map((itemUrl, idx) => (
-                              <div
+                              <ItemIcon
                                 key={idx}
-                                className="w-2.5 h-2.5 rounded-sm overflow-hidden border border-slate-700 bg-slate-900 shrink-0"
-                              >
-                                <Image
-                                  src={itemUrl}
-                                  alt="Item"
-                                  width={10}
-                                  height={10}
-                                  className="w-full h-full object-cover"
-                                  unoptimized
-                                />
-                              </div>
+                                item={itemUrl}
+                                size={12}
+                                showTooltip={false}
+                              />
                             ))}
                           </div>
                         )}
