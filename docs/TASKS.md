@@ -31,9 +31,13 @@
   - [ ] Compute craftable completed items and match with top 3 meta compositions.
   - [ ] Build searchable directory for Champions, Traits, Items, and Augments.
 
-- [ ] **Task 5: Build lightweight Secret-Key Admin Editor (`/admin`) for custom Vietnamese comp names, tier overrides, and tips.**
-  - [ ] Implement secret key gate (`ADMIN_SECRET_KEY`) without requiring complex Auth setup.
-  - [ ] Create editor form to rename comps, toggle `is_pinned`, set `tier_override`, and write Vietnamese bullet tips.
+- [x] **Task 5: Build lightweight Secret-Key Admin Editor (`/admin`) for custom Vietnamese comp names, tier overrides, and tips.**
+  - [x] Implement secret key gate (`ADMIN_SECRET_KEY`) with server actions (`verifyAdminKey`, `checkAdminSession`, `logoutAdmin`) and HTTP-only cookie + localStorage rehydration.
+  - [x] Build comp list for active set (`TFT18`) with real-time search, tier pills (S/A/B/C/Pinned), and refresh/logout controls.
+  - [x] Create comprehensive comp editor (`CompEditor`): rename comps (`custom_name`), toggle `is_pinned` (HOT META), override tier (`Auto`, `S`, `A`, `B`, `C`), playstyle, item priority, recommended augments, `early_game`, `roll_timing`, and multiline Vietnamese tips.
+  - [x] Build interactive 28-hex (4x7) mini board editor (`BoardEditor`): click empty hex to place champions, click placed champion to assign up to 3 items with item picker, remove individual items, remove champion, or clear board, saving to `board_positioning` JSONB.
+  - [x] Invalidate public home page ISR cache immediately via `revalidatePath('/')` on save.
+  - [x] Verified with `npm run typecheck` (0 errors) and `npm run build` (✓ 4/4 pages, /admin dynamic server route).
 
 - [ ] **Task 6: Build VN2 Player Lookup (`/player`) with 5-min Supabase/ISR caching & URL-encoded Team Builder (`/builder`).**
   - [ ] Fetch recent match history for `vn2` summoners.

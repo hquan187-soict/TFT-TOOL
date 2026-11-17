@@ -71,5 +71,33 @@
 
 ---
 
+6. **Lightweight Secret-Key Admin Editor (Task 5 Complete):**
+   - **`src/app/admin/actions.ts` (Server Actions):**
+     - `verifyAdminKey(inputKey)`: validates password against `process.env.ADMIN_SECRET_KEY` strictly on the server and issues an HTTP-only session cookie (`tft_admin_session`, 7-day TTL).
+     - `checkAdminSession()` & `logoutAdmin()`: session management with cookie inspection and deletion.
+     - `fetchCompsForAdmin()`, `fetchChampionsForAdmin()`, `fetchItemsForAdmin()`: authenticated queries via `supabaseAdmin` service-role client.
+     - `saveComp(payload)`: updates curated fields (`custom_name`, `tier_override`, `is_pinned`, `board_positioning`, `guide_notes`) and invalidates public cache via `revalidatePath('/')`.
+   - **`src/app/admin/page.tsx` (Dynamic Server Component):**
+     - `export const dynamic = 'force-dynamic'` ensuring zero-caching admin boundary and server-side session pre-check.
+   - **`src/components/admin/AdminClient.tsx` (Client Component):**
+     - Zero-bloat password modal with error feedback and `localStorage` session rehydration.
+     - Real-time search by comp name, champion, or trait.
+     - Quick filter pills: Tất Cả / S / A / B / C / 📌 Ghim.
+     - Toast notifications on save success or error.
+   - **`src/components/admin/CompEditor.tsx` (Comp Form):**
+     - Editable `custom_name` with example placeholders.
+     - `tier_override` selector (`Auto`, `S`, `A`, `B`, `C`) with color-coded badges.
+     - `is_pinned` toggle for HOT META status.
+     - Playstyle dropdown, item priorities, recommended augments, `early_game`, `roll_timing`, and multiline Vietnamese tips.
+   - **`src/components/admin/BoardEditor.tsx` (Interactive 28-Hex Board):**
+     - 4x7 grid with hexagonal offsets matching TFT board topology.
+     - Click empty hex to open champion picker with search.
+     - Click placed champion to open item assignment panel (up to 3 items per unit).
+     - Individual item removal and champion removal.
+     - Mini item display on hex units and updated `HexBoard` integration.
+   - **Verification:** `npm run typecheck` → 0 errors; `npm run build` → ✓ 4/4 pages with `/admin` dynamic server route.
+
+---
+
 ## Next Immediate Action
-- **Task 4:** Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`) with 2–4 component selector and searchable entity directory.
+- **Task 4:** Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx` or `/item-builder`) with 2–4 component selector and searchable entity directory.
