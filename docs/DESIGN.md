@@ -1,25 +1,33 @@
-# Design System & UI/UX Specifications
+# Design System & UI/UX Specifications (Pro Esports Telemetry)
 
-## 1. Aesthetic Foundations & Color Palette
-Designed for competitive TFT players prioritizing rapid glanceability, high contrast, and dense information hierarchy.
+## 1. Aesthetic Foundations & Professional Palette
+Designed for competitive TFT players prioritizing rapid glanceability, high contrast, and dense information hierarchy — inspired by TFT Academy and Tactics.tools. Enforces `design-taste-frontend`, `impeccable`, and `frontend-design` craft standards.
 
-### Core Surface Colors
-- **Main App Canvas:** `#0B0F19` (Deep Void Blue)
-- **Card / Table Surface:** `#131B2E` (Navy Slate)
-- **Elevated / Popover / Tooltip Surface:** `#1B253D`
-- **Default Border:** `#1E293B` (Slate 800)
-- **Interactive Border / Hover:** `#334155` (Slate 700)
-- **Accent Glow:** `#38BDF8` (Sky Blue) & `#F59E0B` (Amber)
+### Ban on "AI Slop" & Generic Visual Habits
+- **NO generic glowing gradient app icons or radial colored halos** behind cards.
+- **NO emoji clutter** in titles, buttons, tags, or stats (`🔥`, `💡`, `🏆`, `📈`, `📌`, `🌶️`). Use crisp SVG icons (stroke width 1.5–1.75px) or clean micro-text badges.
+- **NO bloated `rounded-2xl` cards** with wasted empty padding.
+- **NO clipped top titles or headers.** Ensure clear viewport clearance and disciplined visual breathing room.
+- **NO fake placeholder item paths** (`assets/items/tft/` 404s). All CDragon assets must resolve cleanly.
 
-### Typography & Contrast
-- **Headings & Metric Numbers:** Slate 50 (`#F8FAFC`), bold to black font weight.
-- **Body & Trait Labels:** Slate 400 (`#94A3B8`).
-- **Muted Notes & Dates:** Slate 500 (`#64748B`).
+### Core Surface Hierarchy
+- **Main App Canvas:** Deep Obsidian `#090B10`
+- **Elevated Comp Row Surface:** Dark Slate Obsidian `#11141D`
+- **Hover Surface:** `#161B26`
+- **Expanded Panel Surface:** `#0D1017`
+- **Default Borders:** Razor-thin `1px` border `border-white/[0.08]` (or `#1E2536`)
+- **Interactive Border / Hover:** `border-white/[0.18]` (or `#2D3748`)
+- **Corners:** Sharp, compact geometry (`rounded-md` / `rounded-lg`).
+
+### Typography & Telemetry Precision
+- **Data & Stats:** Always render numerical metrics (`Avg Placement`, `Top 4%`, `Win%`, `Games`) with `tabular-nums` for precise columnar scanning.
+- **Headings & Hierarchy:** High-contrast off-white (`#F1F5F9`), tight letter-spacing (`tracking-tight` / `-0.02em`), bold to heavy font weight without arbitrary gradient text.
+- **Labels & Micro-Tags:** Subtle muted slate (`#94A3B8` / `#64748B`), uppercase tracking (`tracking-wider`), crisp micro-font sizes (`9px`–`11px`).
 
 ---
 
 ## 2. Champion Cost Border Colors (Strict Mandate)
-Every champion avatar across all UI components (icons, comp cards, hex boards) must feature a 2px colored border indicating unit cost:
+Every champion avatar across all UI components (icons, comp cards, hex boards) must feature an exact 2px colored border indicating unit cost:
 
 | Cost Tier | Hex Code | Visual Tone | Vietnamese Term |
 |---|---|---|---|
@@ -32,28 +40,40 @@ Every champion avatar across all UI components (icons, comp cards, hex boards) m
 ---
 
 ## 3. Tier & Status Badges
-- **Tier S:** Crimson to Magenta Gradient (`from-rose-600 to-pink-600`, bold, drop shadow).
-- **Tier A:** Amber Orange Gradient (`from-amber-500 to-orange-500`).
-- **Tier B:** Blue Cyan Gradient (`from-blue-600 to-cyan-600`).
-- **Bài Dị (Spicy Off-Meta):** Glowing Emerald Teal (`from-emerald-600 to-teal-500` with 🌶️ icon).
-- **Mở Khóa (Set 19 Unlockable):** Amber tag (`bg-amber-500/90 text-slate-950 font-bold`).
+- **Tier S:** Clean solid or subtle badge in rose/crimson (`bg-rose-500/15 text-rose-300 border-rose-500/30`), bold square or pill, zero emoji.
+- **Tier A:** Amber gold (`bg-amber-500/15 text-amber-300 border-amber-500/30`).
+- **Tier B:** Sky blue (`bg-sky-500/15 text-sky-300 border-sky-500/30`).
+- **Bài Dị (Spicy Off-Meta):** Teal emerald micro-badge (`bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-semibold`).
+- **HOT META / Pinned:** Slate gold micro-badge (`bg-amber-500/20 text-amber-200 border-amber-500/40`).
+- **Carry / Tank Micro-Pills:** Placed cleanly outside `overflow-hidden` container boundaries (centered above or below avatar) to prevent text clipping:
+  - `CARRY`: `bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[8px] font-black tracking-wider`
+  - `TANK`: `bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[8px] font-black tracking-wider`
 
 ---
 
 ## 4. Meta Comp Accordion Pattern (`CompCard`)
 
-### A. Collapsed View (Glanceable Summary)
-1. **Left:** Tier Badge (S/A/B/Spicy), Curated Comp Name (Vietnamese, e.g. "Tái Chế Corki Carry Siêu Cấp"), Playstyle tag ("Fast 8", "Slow Roll Lvl 7"), Patch & Game sample count.
-2. **Center:** Core champion lineup (8 champions) rendered with dynamic cost borders; carries and main tanks display up to 3 Best-in-Slot (BiS) item icons underneath.
-3. **Right:** Statistical metrics (Average Placement `#X.XX`, Top 4 Rate `XX.X%`, Win Rate `XX.X%`) with toggle chevron.
+### A. High-Density Collapsed Row (`~72px–84px` Height)
+Engineered for rapid competitive scanning so 5–6 meta comps are scannable above the fold without scrolling:
+1. **Left (Identification):** Crisp Tier square (`S`, `A`, `B`, `DỊ`), Curated Vietnamese Comp Name, Playstyle pill (`Fast 8`, `Slow Roll 7`), Region tags (`VN2`, `KR`, `NA1`, `EUW1`), and Match Sample Count.
+2. **Center (Core Lineup):** Tightly grouped row of 7–8 champion avatars (44px–48px) with mandatory cost borders, star ratings, and 3 sharp `16x16px`–`18x18px` BiS item icons nested underneath carries and tanks.
+3. **Right (Telemetry Columns):** Aligned `tabular-nums` stats:
+   - `Hạng TB` (`#3.82`)
+   - `Top 4` (`61.4%`)
+   - `Top 1` (`18.2%`)
+   - `Số Trận` (`1,420`)
+   - Chevron toggle with smooth micro-interaction.
 
-### B. Expanded View (Deep Tactical Intel)
-1. **28-Hex Positioning Board (`HexBoard`):** Authentic TFT 4-row $\times$ 7-column hex representation with odd-row offsets.
-2. **Vietnamese Pro Tips ("Lưu Ý & Mẹo Leo Rank"):** Strategic bullet points detailing early game openers, leveling cadence, item slam priorities, and augment selections.
-3. **Item Priorities:** Recommended items from carousel and shopping stages.
+### B. Deep Tactical Expanded Panel
+1. **True CSS Hexagon 28-Hex Board (`HexBoard`):** 4 rows $\times$ 7 columns with authentic TFT staggered offsets and `clip-path: polygon(...)` hexagonal cells. Includes clear tactical labels (`Tiền Tuyến / Hàng Đầu` and `Hậu Phương / Hàng Sau`).
+2. **Tactical Notes & Priority Panel:**
+   - Active Traits with clean style indicator dots (`bronze`, `silver`, `gold`, `prismatic`).
+   - Carousel Item Priority featuring real `ItemIcon` graphics (not just text pills).
+   - Recommended Augments with subtle tier borders.
+   - Vietnamese Pro Tips (`Lưu Ý & Mẹo Leo Rank`) structured cleanly without emoji clutter.
 
 ---
 
-## 5. Mobile & Responsive Guidelines
-- Ensure full touch responsiveness; on screens `< 640px`, stat numbers wrap into a neat 2-column grid.
-- Keep the 28-hex board scrollable horizontally on mobile viewports without causing layout overflow.
+## 5. Responsive Behavior
+- **Desktop (>= 1024px):** Single horizontal row layout for maximum scannability.
+- **Tablet / Mobile (< 1024px):** Fluid wrapping where lineup scrolls horizontally or wraps compactly, stats remain aligned in clean 2-column or 4-column telemetry blocks, and 28-hex board maintains authentic aspect ratio with horizontal scrolling.

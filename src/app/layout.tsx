@@ -3,10 +3,10 @@ import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 
 export const metadata: Metadata = {
-  title: 'TFT Tool — Phân Tích Meta & Hướng Dẫn Đội Hình ĐTCL',
+  title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
   description:
-    'Nền tảng phân tích meta Đấu Trường Chân Lý (TFT) thời gian thực từ rank Thách Đấu các khu vực Việt Nam, Hàn Quốc, Bắc Mỹ. Tự động gom cụm đội hình, gợi ý xoay bài theo trang bị.',
-  keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT Tool'],
+    'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
+  keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT.VN'],
 };
 
 export default function RootLayout({
@@ -16,18 +16,16 @@ export default function RootLayout({
 }) {
   return (
     <html lang="vi" className="dark">
-      <body className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col antialiased">
+      <body className="min-h-screen bg-[#090B10] text-slate-100 flex flex-col antialiased selection:bg-sky-500/20 selection:text-white">
         <Navbar />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
           {children}
         </main>
-        <footer className="w-full border-t border-[#1E293B] py-6 text-center text-xs text-slate-500">
-          <p>
-            TFT Tool © {new Date().getFullYear()} — Dữ liệu meta tổng hợp từ Riot Games API & CommunityDragon.
-          </p>
-          <p className="mt-1">
-            Thiết kế phục vụ cộng đồng ĐTCL Việt Nam với chi phí hạ tầng $0/tháng.
-          </p>
+        <footer className="w-full border-t border-white/[0.06] py-5 text-center text-xs text-slate-500">
+          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>TFT.VN — Hệ thống Telemetry &amp; Meta ĐTCL Mùa 18</span>
+            <span className="text-[11px] text-slate-600">Dữ liệu Riot Games API &amp; CommunityDragon • Hạ tầng $0/tháng</span>
+          </div>
         </footer>
       </body>
     </html>

@@ -2,188 +2,10 @@ import React from 'react';
 import { MetaComp, StaticEntity, CompUnit, HexPosition } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { CompListClient } from '@/components/meta/CompListClient';
-import {
-  Activity,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
+import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { Activity, ShieldCheck, Database } from 'lucide-react';
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
-
-// ─── Fallback mock data (used only when DB is empty / unavailable) ───────────
-
-const FALLBACK_COMPS: MetaComp[] = [
-  {
-    comp_signature: 'corki-rumble-gangplank-vi',
-    set_id: 'TFT18',
-    patch: '14.23',
-    custom_name: 'Tái Chế Corki Carry Siêu Cấp',
-    tier_override: 'S',
-    is_pinned: true,
-    avg_placement: 3.82,
-    top4_rate: 61.4,
-    win_rate: 18.2,
-    games_count: 1420,
-    regions_seen: ['vn2', 'kr', 'na1', 'euw1'],
-    core_units: [
-      {
-        champion_id: 'Corki',
-        name: 'Corki',
-        cost: 4,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_corki/hud/tft13_corki_square.png',
-        star_level: 2,
-        is_carry: true,
-        bis_items: [
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_infinityedge.png',
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_lastwhisper.png',
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_spearofshojin.png',
-        ],
-      },
-      {
-        champion_id: 'Rumble',
-        name: 'Rumble',
-        cost: 5,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_rumble/hud/tft13_rumble_square.png',
-        star_level: 2,
-        is_main_tank: true,
-        bis_items: [
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_warmogsarmor.png',
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_dragonsclaw.png',
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_bramblevest.png',
-        ],
-      },
-      {
-        champion_id: 'Gangplank',
-        name: 'Gangplank',
-        cost: 3,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_gangplank/hud/tft13_gangplank_square.png',
-        star_level: 3,
-        bis_items: [],
-      },
-      {
-        champion_id: 'Vi',
-        name: 'Vi',
-        cost: 4,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_vi/hud/tft13_vi_square.png',
-        star_level: 2,
-        bis_items: [],
-      },
-    ],
-    core_traits: [
-      { trait_id: 'Scrap', name: 'Tái Chế', count: 6, style: 'gold' },
-      { trait_id: 'Artillery', name: 'Pháo Thủ', count: 2, style: 'bronze' },
-    ],
-    board_positioning: [
-      {
-        champion_id: 'Rumble',
-        row: 0,
-        col: 3,
-        cost: 5,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_rumble/hud/tft13_rumble_square.png',
-      },
-      {
-        champion_id: 'Vi',
-        row: 0,
-        col: 2,
-        cost: 4,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_vi/hud/tft13_vi_square.png',
-      },
-      {
-        champion_id: 'Corki',
-        row: 3,
-        col: 5,
-        cost: 4,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_corki/hud/tft13_corki_square.png',
-      },
-    ],
-    guide_notes: {
-      playstyle: 'Fast 8',
-      vietnamese_tips: [
-        'Giữ máu đầu trận bằng khung Tái Chế cấp thấp với Trundle và Powder.',
-        'Lên cấp 8 ở vòng 4-2, roll cạn tiền để tìm Corki 2 sao.',
-        'Nếu có ấn Tái Chế, ưu tiên kích mốc 6 để nhận tối đa khiên ảo.',
-      ],
-      item_priority: ['Vô Cực Kiếm', 'Cung Xanh', 'Giáp Máu Warmog'],
-      recommended_augments: ['Vương Miện Tái Chế', 'Vé Trúng Thưởng'],
-    },
-  },
-  {
-    comp_signature: 'silco-sevika-singed-warwick',
-    set_id: 'TFT18',
-    patch: '14.23',
-    custom_name: 'Trùm Hóa Kỹ Silco & Warwick Mở Khóa',
-    tier_override: 'Spicy',
-    is_pinned: false,
-    avg_placement: 3.52,
-    top4_rate: 68.2,
-    win_rate: 22.4,
-    games_count: 310,
-    regions_seen: ['vn2', 'kr'],
-    core_units: [
-      {
-        champion_id: 'Silco',
-        name: 'Silco',
-        cost: 4,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_silco/hud/tft13_silco_square.png',
-        star_level: 2,
-        is_carry: true,
-        bis_items: [
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_spearofshojin.png',
-          'https://raw.communitydragon.org/latest/game/assets/items/tft/tft_item_jeweledgauntlet.png',
-        ],
-      },
-      {
-        champion_id: 'Warwick',
-        name: 'Warwick',
-        cost: 5,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_warwick/hud/tft13_warwick_square.png',
-        star_level: 2,
-        mechanic_badge: 'MỞ KHÓA',
-        is_main_tank: true,
-        bis_items: [],
-      },
-    ],
-    core_traits: [
-      { trait_id: 'ChemBaron', name: 'Trùm Hóa Kỹ', count: 5, style: 'gold' },
-    ],
-    board_positioning: [
-      {
-        champion_id: 'Warwick',
-        row: 0,
-        col: 2,
-        cost: 5,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_warwick/hud/tft13_warwick_square.png',
-      },
-      {
-        champion_id: 'Silco',
-        row: 3,
-        col: 3,
-        cost: 4,
-        icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft13_silco/hud/tft13_silco_square.png',
-      },
-    ],
-    guide_notes: {
-      playstyle: 'Standard 4 Tiền',
-      vietnamese_tips: [
-        'Bài dị leo rank cực kỳ hiệu quả khi phòng thủ chuỗi thua để nhận trang bị Hóa Kỹ xịn.',
-        'Silco trang bị Shojin và Quỷ Thư Morello để tối đa hóa sát thương diện rộng.',
-      ],
-      item_priority: ['Ngọn Giáo Shojin', 'Găng Bảo Thạch'],
-      recommended_augments: ['Trái Tim Hóa Kỹ', 'Độc Dược Lan Tỏa'],
-    },
-  },
-];
 
 // ─── Tier sort order ─────────────────────────────────────────────────────────
 
@@ -212,7 +34,7 @@ function sortComps(comps: MetaComp[]): MetaComp[] {
   });
 }
 
-// ─── Enrich comps with Vietnamese names/icons from static_entities ───────────
+// ─── Champion key normalizer for Supabase static_entities ───────────────────
 
 function normalizeChampionKey(idOrName: string): string {
   return idOrName
@@ -284,7 +106,7 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
   try {
     const supabase = getSupabaseClient();
     if (!supabase) {
-      return { comps: sortComps(FALLBACK_COMPS), isLiveDb: false };
+      return { comps: sortComps(TFT18_BASELINE_COMPS), isLiveDb: false };
     }
 
     const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
@@ -303,10 +125,10 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
     ]);
 
     if (compsResult.error || !compsResult.data || compsResult.data.length === 0) {
-      return { comps: sortComps(FALLBACK_COMPS), isLiveDb: false };
+      return { comps: sortComps(TFT18_BASELINE_COMPS), isLiveDb: false };
     }
 
-    // Build champion lookup map with multiple normalized indexing keys
+    // Build champion lookup map with normalized indexing keys
     const entityMap = new Map<string, StaticEntity>();
     for (const e of entitiesResult.data ?? []) {
       const entity = e as StaticEntity;
@@ -335,7 +157,7 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
 
     return { comps: sortComps(enriched), isLiveDb: true };
   } catch {
-    return { comps: sortComps(FALLBACK_COMPS), isLiveDb: false };
+    return { comps: sortComps(TFT18_BASELINE_COMPS), isLiveDb: false };
   }
 }
 
@@ -346,66 +168,71 @@ export default async function HomePage() {
   const totalMatchesSampled = comps.reduce((acc, c) => acc + (c.games_count || 0), 0);
 
   return (
-    <div className="space-y-6">
-      {/* ── Hero Banner ─────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#131B2E] via-[#101827] to-[#131B2E] border border-[#1E293B] p-6 shadow-xl">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+    <div className="space-y-4">
+      {/* ── Compact Tactical Telemetry Header (Zero Clipped Text) ── */}
+      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="flex h-2.5 w-2.5 relative">
+              <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">
+              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
                 Dữ Liệu Thách Đấu Toàn Cầu
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
               Bảng Xếp Hạng Đội Hình Meta ĐTCL
             </h1>
-            <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
+
+            <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
               Tự động phân tích các trận đấu Rank Thách Đấu &amp; Đại Cao Thủ từ 4 khu vực
-              (Việt Nam, Hàn Quốc, Bắc Mỹ, Tây Âu). Gom cụm bằng thuật toán Jaccard để tìm
-              ra những đội hình tối ưu nhất.
+              (VN2, KR, NA1, EUW1). Gom cụm bằng thuật toán Jaccard để tìm ra những đội hình tối ưu nhất.
             </p>
           </div>
 
-          {/* Quick Metrics */}
-          <div className="flex items-center gap-4 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 shrink-0">
+          {/* Precision Telemetry Badges */}
+          <div className="flex items-center gap-3 sm:gap-4 bg-[#090B10] px-3.5 py-2.5 rounded-md border border-white/[0.06] shrink-0 self-start md:self-auto">
             <div>
-              <div className="text-[11px] text-slate-500 font-semibold uppercase">
+              <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
                 Trận Phân Tích
               </div>
-              <div className="text-lg font-black text-slate-100 flex items-center gap-1.5">
-                <Activity className="w-4 h-4 text-sky-400" />
+              <div className="text-sm sm:text-base font-black text-slate-100 tabular-nums flex items-center gap-1.5 mt-0.5">
+                <Activity className="w-3.5 h-3.5 text-sky-400" />
                 <span>{totalMatchesSampled.toLocaleString()}</span>
               </div>
             </div>
-            <div className="w-[1px] h-8 bg-slate-800" />
+
+            <div className="w-px h-6 bg-white/[0.08]" />
+
             <div>
-              <div className="text-[11px] text-slate-500 font-semibold uppercase">
+              <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
                 Trạng Thái DB
               </div>
-              <div className="text-sm font-bold flex items-center gap-1">
+              <div className="text-xs sm:text-sm font-bold flex items-center gap-1.5 mt-0.5">
                 {isLiveDb ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                     <span className="text-emerald-400">Trực Tiếp</span>
                   </>
                 ) : (
                   <>
-                    <AlertTriangle className="w-4 h-4 text-amber-400" />
-                    <span className="text-amber-400">Mẫu Chuẩn</span>
+                    <Database className="w-3.5 h-3.5 text-sky-400" />
+                    <span className="text-sky-300">Chuẩn Mùa 18</span>
                   </>
                 )}
               </div>
             </div>
-            <div className="w-[1px] h-8 bg-slate-800" />
+
+            <div className="w-px h-6 bg-white/[0.08]" />
+
             <div>
-              <div className="text-[11px] text-slate-500 font-semibold uppercase">
+              <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
                 Đội Hình
               </div>
-              <div className="text-lg font-black text-slate-100">
+              <div className="text-sm sm:text-base font-black text-slate-100 tabular-nums mt-0.5">
                 {comps.length}
               </div>
             </div>
@@ -413,7 +240,7 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* ── Filter + Comp List (Client Component) ───────────────────── */}
+      {/* ── Filter + Comp List (High-Density Client Component) ──────── */}
       <CompListClient comps={comps} />
     </div>
   );

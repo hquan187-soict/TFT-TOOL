@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next dev",
+    "build": "node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next build",
+    "start": "node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "sync:cdragon": "tsx scripts/sync-cdragon.ts",
-    "crawl:meta": "tsx scripts/crawl-meta.ts"
+    "crawl:meta": "tsx scripts/crawl-meta.ts",
+    "seed:comps": "tsx scripts/seed-tft18-comps.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

@@ -26,6 +26,20 @@
   - [x] Enhanced `CompCard` expanded view: trait style dots, augment section, early-game units row.
   - [x] Verified with `npm run typecheck` (0 errors) and `npm run build` (✓ 4/4 pages, ISR 5min).
 
+- [x] **Task 3.5: Critical Data Pipeline Fix, Set 13 Deletion & Pro Esports UI/UX Overhaul.**
+  - [x] Completely removed all hardcoded Set 13 mock data (`Corki`, `Rumble`, `Tái Chế`, `Silco`) from `src/app/page.tsx`, `scripts/crawl-meta.ts`, `scripts/sync-cdragon.ts`, and `CompEditor.tsx`.
+  - [x] Created `src/lib/data/baseline-comps.ts` with 6 authentic `TFT18` meta comps (*Thần Rừng Ezreal*, *Hoa Linh Sett*, *Tiên Hắc Ám Morgana*, *Gai Đen Malphite*, *Tiên Linh Rakan*, *Lên 9 Exodia Lux*) strictly verified against CDragon HTTP 200 URLs.
+  - [x] Created `scripts/seed-tft18-comps.ts` (`npm run seed:comps`) to seed baseline comps directly into Supabase.
+  - [x] Created `src/lib/items.ts` and `src/components/ui/ItemIcon.tsx` with recipe tooltips and automatic URL normalization fixing 404s.
+  - [x] Fixed `ChampionIcon.tsx` carry/tank clipped badges with dedicated non-clipped micro-pills above avatars.
+  - [x] Updated `AGENTS.md` and `docs/DESIGN.md` with `design-taste-frontend`, `impeccable`, and `frontend-design` standards (banning AI slop, emojis in stats/buttons, glowing app halos).
+  - [x] Streamlined top navbar (`52px` height) with geometric `TFT.VN` wordmark, `MÙA 18` badge, and live telemetry dot.
+  - [x] Fixed clipped title header on Home Page (`src/app/page.tsx`).
+  - [x] Built compact single-row `MetaFilterBar` and high-density collapsed `CompCard` (`~76px` height) with `tabular-nums` columns.
+  - [x] Built True CSS Hexagonal 28-Hex Board (`HexBoard.tsx`) with `clip-path: polygon(...)`, authentic odd-row offsets, cost borders, and tactical labels.
+  - [x] Fixed Node v24 Windows `readlink` EISDIR webpack compilation issue via `scripts/patch-node24.js` in `package.json`.
+  - [x] Verified with `npm run typecheck` (0 errors) and `npm run build` (✓ 4/4 pages).
+
 - [ ] **Task 4: Build Smart Item Flex & Encyclopedia Page (`src/app/items/page.tsx`).**
   - [ ] Build interactive 2–4 component selector for bench items.
   - [ ] Compute craftable completed items and match with top 3 meta compositions.

@@ -114,6 +114,19 @@
      - **Fixed Entity Fetching in Meta Crawler (`scripts/crawl-meta.ts`):** Ensured champions and traits are loaded explicitly with multi-key indexing before items.
      - **Full Database Repair (`scripts/fix-meta-comps-icons.ts`):** Enriched and updated all 94/94 meta comps in Supabase `public.meta_comps` with authentic CDragon splash tile URLs.
 
+8. **Critical Data Pipeline Fix & Pro Esports UI/UX Overhaul (Complete):**
+   - **Root Cause of `Mẫu Chuẩn` Fallback:** When Supabase credentials are missing or cold-starting, `src/app/page.tsx` and `scripts/crawl-meta.ts` fell back to hardcoded `FALLBACK_COMPS` / `generateSeedComps()`. These contained outdated Set 13 mock data (`Corki`, `Rumble`, `Gangplank`, `Vi`, `Silco`, `Warwick`, `Tái Chế`) with non-existent CDragon URLs (`assets/items/tft/` which returned 404).
+   - **Actions Implemented:**
+     - **Complete Set 13 Deletion:** Removed all Set 13 mock data across `src/app/page.tsx`, `scripts/crawl-meta.ts`, `scripts/sync-cdragon.ts`, and `CompEditor.tsx`.
+     - **Production-Grade Set 18 Baseline (`src/lib/data/baseline-comps.ts`):** Authored 6 curated, realistic `TFT18` compositions (*Thần Rừng Ezreal & Hecarim*, *Hoa Linh Sett & Ahri*, *Tiên Hắc Ám Morgana*, *Gai Đen Malphite & Azir*, *Bài Dị: Tiên Linh Rakan*, *Lên 9 Exodia Thế Thần Lux*) using verified CDragon splash URLs (100% HTTP 200) and authentic item assets.
+     - **Supabase Baseline Seeder (`scripts/seed-tft18-comps.ts`):** Created `npm run seed:comps` script to upsert baseline comps into `public.meta_comps`.
+     - **Resilient ItemIcon Component (`src/components/ui/ItemIcon.tsx`):** Sharp 18x18px rendering with recipe tooltips and automatic URL normalization from `assets/items/tft/` to `assets/maps/tft/icons/items/hexcore/`.
+     - **ChampionIcon Badge Fix:** Centered role micro-pills (`CARRY` in amber, `TANK` in cyan) cleanly outside `overflow-hidden` containers, eliminating text clipping.
+     - **True CSS Hexagon 28-Hex Board (`src/components/ui/HexBoard.tsx`):** Rendered 4x7 grid using CSS `clip-path: polygon(...)`, authentic odd-row offsets, cost borders, placed champion sprites, mini items, and tactical labels.
+     - **Pro Esports Telemetry Design Overhaul:** Updated `AGENTS.md` and `docs/DESIGN.md` enforcing `design-taste-frontend`, `impeccable`, and `frontend-design` standards (deep obsidian `#090B10`, `#11141D` rows, razor-thin borders, `tabular-nums` columns, collapsed row height `~76px`, streamlined 52px navbar with `TFT.VN` wordmark, and zero AI slop / zero emojis in stats).
+     - **Node v24 Windows Fix:** Resolved `EISDIR: illegal operation on a directory, readlink` webpack compilation error via `scripts/patch-node24.js` configured in `package.json`.
+   - **Verification:** `npm run typecheck` (`tsc --noEmit`) → 0 errors; `npm run build` → ✓ 4/4 pages successfully compiled.
+
 ---
 
 ## Next Immediate Action

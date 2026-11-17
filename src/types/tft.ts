@@ -95,7 +95,7 @@ export interface TraitEffectTier {
 }
 
 export interface StaticEntity {
-  id: string;                    // e.g. 'TFT18_Corki', 'TFT19_Silco', 'TFT_Item_InfinityEdge'
+  id: string;                    // e.g. 'DA_18_Ezreal', 'TFT18_Sett', 'TFT_Item_InfinityEdge'
   set_id: string;                // e.g. 'TFT18', 'TFT19'
   entity_type: EntityType;
   name: string;                  // Vietnamese localized name

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { ChampionCost, ChampionMechanic } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
 import { parseMechanicBadge } from '@/lib/adapters/set-mechanic';
+import { ItemIcon } from './ItemIcon';
 
 export interface ChampionIconProps {
   name: string;
@@ -47,24 +48,38 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
   const sizeClasses = {
     sm: 'w-10 h-10',
-    md: 'w-14 h-14',
-    lg: 'w-16 h-16',
+    md: 'w-12 h-12',
+    lg: 'w-14 h-14',
   };
 
   const imageSizes = {
     sm: 40,
-    md: 56,
-    lg: 64,
+    md: 48,
+    lg: 56,
   };
 
   return (
     <div className={`flex flex-col items-center group relative select-none ${className}`}>
-      {/* Champion Container with Cost Border */}
+      {/* ── Role Micro-Pill (Cleanly Centered Above Avatar, Zero Clipping) ── */}
+      <div className="h-4 flex items-center justify-center mb-0.5">
+        {isCarry && (
+          <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 leading-none shadow-sm">
+            CARRY
+          </span>
+        )}
+        {isMainTank && !isCarry && (
+          <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 leading-none shadow-sm">
+            TANK
+          </span>
+        )}
+      </div>
+
+      {/* ── Champion Container with Cost Border ── */}
       <div
         className={`relative rounded-md overflow-hidden bg-slate-900 shadow-md transition-transform duration-200 group-hover:scale-105 ${sizeClasses[size]}`}
         style={{
           border: `2px solid ${borderColor}`,
-          boxShadow: `0 0 10px ${borderColor}22`,
+          boxShadow: `0 0 8px ${borderColor}25`,
         }}
         title={`${name} (${cost} Vàng)`}
       >
@@ -80,30 +95,18 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-xs font-bold text-slate-200">
+          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-[11px] font-bold text-slate-200">
             {name.slice(0, 3)}
           </div>
         )}
 
-        {/* Carry / Tank Pill */}
-        {isCarry && (
-          <div className="absolute top-0 right-0 bg-rose-600 text-[9px] font-bold text-white px-1 rounded-bl leading-tight shadow">
-            CARRY
-          </div>
-        )}
-        {isMainTank && (
-          <div className="absolute top-0 right-0 bg-blue-600 text-[9px] font-bold text-white px-1 rounded-bl leading-tight shadow">
-            TANK
-          </div>
-        )}
-
-        {/* Star Level Indicator */}
+        {/* Star Level Indicator (Top Left) */}
         {starLevel > 1 && (
-          <div className="absolute top-0 left-0 bg-black/75 px-1 rounded-br flex items-center gap-0.5">
+          <div className="absolute top-0.5 left-0.5 bg-black/80 px-1 py-0.5 rounded flex items-center gap-0.5 leading-none backdrop-blur-xs">
             {Array.from({ length: starLevel }).map((_, i) => (
               <span
                 key={i}
-                className={`text-[9px] leading-tight ${
+                className={`text-[8px] ${
                   starLevel === 3 ? 'text-amber-400 font-extrabold' : 'text-slate-300'
                 }`}
               >
@@ -113,10 +116,10 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
           </div>
         )}
 
-        {/* Mechanic Badge (Set 19 Unlockable / Set 18 Charm) */}
+        {/* Mechanic Badge (e.g. Set 18 Charm / Set 19 Unlockable) */}
         {activeBadge && (
           <div
-            className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-slate-950 uppercase tracking-tighter shadow backdrop-blur-sm"
+            className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-slate-950 uppercase tracking-tighter shadow backdrop-blur-xs"
             title={parsedMechanic?.tooltip}
           >
             {activeBadge}
@@ -124,31 +127,23 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         )}
       </div>
 
-      {/* BiS Items Row (Up to 3 items) */}
+      {/* ── BiS Items Row (Underneath Champion) ── */}
       {bisItems.length > 0 && (
-        <div className="flex items-center gap-0.5 mt-1">
-          {bisItems.slice(0, 3).map((itemUrl, idx) => (
-            <div
+        <div className="flex items-center gap-1 mt-1">
+          {bisItems.slice(0, 3).map((item, idx) => (
+            <ItemIcon
               key={idx}
-              className="w-4 h-4 rounded border border-slate-700 bg-slate-800 overflow-hidden shadow-sm"
-            >
-              <Image
-                src={itemUrl}
-                alt="Trang bị"
-                width={16}
-                height={16}
-                className="w-full h-full object-cover"
-                unoptimized
-              />
-            </div>
+              item={item}
+              size={16}
+            />
           ))}
         </div>
       )}
 
-      {/* Champion Name */}
+      {/* ── Champion Name ── */}
       {showName && (
         <span
-          className="text-[11px] font-medium text-slate-300 truncate max-w-[58px] mt-0.5 group-hover:text-white"
+          className="text-[11px] font-semibold text-slate-300 truncate max-w-[54px] mt-0.5 group-hover:text-white transition-colors text-center"
           title={name}
         >
           {name}
