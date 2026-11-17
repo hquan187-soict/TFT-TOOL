@@ -7,6 +7,7 @@ import {
   LayoutList,
   Shuffle,
   Grid3X3,
+  User,
   Shield,
 } from 'lucide-react';
 
@@ -27,9 +28,14 @@ export const Navbar: React.FC = () => {
       icon: Shuffle,
     },
     {
-      href: '/team-builder',
+      href: '/builder',
       label: 'Xếp Đội Hình',
       icon: Grid3X3,
+    },
+    {
+      href: '/player',
+      label: 'Lịch Sử Đấu',
+      icon: User,
     },
     {
       href: '/admin',

@@ -57,9 +57,14 @@
   - [x] Invalidate public home page ISR cache immediately via `revalidatePath('/')` on save.
   - [x] Verified with `npm run typecheck` (0 errors) and `npm run build` (✓ 4/4 pages, /admin dynamic server route).
 
-- [ ] **Task 6: Build VN2 Player Lookup (`/player`) with 5-min Supabase/ISR caching & URL-encoded Team Builder (`/builder`).**
-  - [ ] Fetch recent match history for `vn2` summoners.
-  - [ ] Build drag-and-drop 28-hex positioning builder with shareable URL state.
+- [x] **Task 6: Build VN2 Player Lookup (`/player`) with 5-min Supabase/ISR caching & URL-encoded Team Builder (`/builder`).**
+  - [x] Implemented multi-region player lookup (`VN2`, `KR`, `NA1`, `EUW1`) via Riot Account-v1 (`by-riot-id`) -> TFT-Summoner-v1 -> TFT-Match-v1 (last 10 matches).
+  - [x] Added 5-minute Rate-Limit Shield using Next.js `unstable_cache` keyed by `region:gameName:tagLine` and manual "Làm mới" action respecting 5-minute cooldown.
+  - [x] Enriched player match history with Vietnamese localized champion names, cost borders, star ratings, and CommunityDragon item icons.
+  - [x] Built interactive 28-hex (4x7) Team Builder (`/builder`) with click-to-place and drag-and-drop units, 3-item equipping, and 1★/2★/3★ star toggling.
+  - [x] Implemented dynamic trait synergy calculator respecting the TFT duplicate champion rule (duplicates do not double-count traits) with bronze/silver/gold/prismatic style badges.
+  - [x] Implemented Zero-DB compressed Base64 URL parameter serialization (`?code=...`) with one-click "Sao chép Link Chia Sẻ" button.
+  - [x] Verified with 24/24 automated test assertions in `scripts/verify-task6.ts`, `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
 
 - [ ] **Task 7: Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow.**
   - [ ] Configure repository secrets on GitHub (`RIOT_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).

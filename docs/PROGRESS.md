@@ -149,5 +149,28 @@
 
 ---
 
+10. **VN2 Player Lookup & URL-Encoded Team Builder — Task 6 Complete:**
+    - **`src/app/player/page.tsx` & Player Lookup Engine:**
+      - Multi-region routing supporting `VN2` (default), `KR`, `NA1`, and `EUW1`.
+      - 3-step Riot API pipeline: Account-v1 (`by-riot-id`) $\rightarrow$ TFT-Summoner-v1 (`by-puuid`) $\rightarrow$ TFT-Match-v1 (last 10 matches).
+      - **Rate-Limit Shield:** Responses cached for 5 minutes via Next.js `unstable_cache` (`revalidate: 300`, tag `player-profile`). Manual "Làm mới" Server Action respects a strict 5-minute client cooldown with live countdown timer so concurrent users never breach Riot rate limits.
+      - Telemetry & visual badges: Recent placement badges (1st gold, 2nd–4th emerald, 5th–8th slate), average placement (`tabular-nums`), Top 4 rate, and Win rate.
+      - Detailed match cards: Final board champion avatars with mandatory 2px cost borders (`1g=#64748b`, `2g=#22c55e`, `3g=#3b82f6`, `4g=#a855f7`, `5g=#eab308`), star ratings (1★, 2★, 3★), equipped items rendered via `ItemIcon`, active traits with style badges, game duration, and relative timestamps.
+      - URL search params support: Direct SSR pre-fetch when loading `/player?region=vn2&q=...`.
+    - **`src/app/builder/page.tsx` & 28-Hex Team Builder:**
+      - Interactive 4-row $\times$ 7-column hex grid with authentic TFT honeycomb staggered offsets (`translate-x-[36px]` on odd rows) and CSS `clip-path: polygon(...)`.
+      - Champion roster picker grouped by cost (1–5g) and trait filters with drag-and-drop and click-to-place support.
+      - Completed item picker with recipe tooltips and click/drag item equipping (up to 3 items per champion).
+      - Clickable star rating cycle (1★ $\rightarrow$ 2★ $\rightarrow$ 3★ $\rightarrow$ 1★), unit drag-to-move/swap, and item removal.
+      - **Dynamic Trait Calculator (`src/lib/traits.ts`):** Evaluates active trait breakpoints (bronze, silver, gold, prismatic) and strictly enforces the TFT duplicate champion rule (duplicate units do not double-count traits).
+      - **Zero-DB Link Sharing (`src/lib/builder-codec.ts`):** Serializes the entire board state (hex coordinates, champion IDs, item IDs, star levels, board title) into a compressed URL-safe Base64 parameter (`?code=...`) with seamless `window.history.replaceState` updates and a one-click "Sao chép Link Chia Sẻ" button.
+    - **Navigation Updates:** Added "Lịch Sử Đấu" (`/player`) and linked "Xếp Đội Hình" (`/builder`) in `Navbar.tsx` with permanent redirect from `/team-builder` in `next.config.ts`.
+    - **Verification:**
+      - 24/24 automated test assertions passed in `scripts/verify-task6.ts` (100% pass rate).
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 7/7 pages successfully compiled.
+
+---
+
 ## Next Immediate Action
-- **Task 6:** Build VN2 Player Lookup (`/player`) with 5-min Supabase/ISR caching & URL-encoded Team Builder (`/builder`).
+- **Task 7:** Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow (`.github/workflows/crawl-meta.yml`).
