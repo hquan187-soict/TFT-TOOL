@@ -162,3 +162,42 @@
   - [x] **Hero Slimdown & Light-Mode Slot Sweep:**
     - [x] Slimmed bloated hero headers across `/`, `/items`, `/database`, `/builder`, `/player`, `/admin` to single-row `py-3` headers, removed decorative uppercase AI badges, `animate-ping` dots, heavy gradients, and `14.23` patches, and swept hardcoded dark slots (including inline styles in `HexBoard.tsx`, `InteractiveHexBoard.tsx`, `BoardEditor.tsx`) to semantic CSS variables.
   - [x] **Build & Audit Verification:** `npx tsc --noEmit` (`0` errors) and `npm run build` (`✓ 10/10` routes compiled cleanly).
+
+- [x] **Task 15 (Phase 3): Singleton 60fps Global Rich Tooltip Engine & MetaTFT-Grade Homepage Redesign.**
+  - [x] **Singleton Tooltip State, Collision Engine & Trigger (`src/contexts/EntityTooltipContext.tsx`, `src/components/ui/EntityTrigger.tsx`):**
+    - [x] Built `EntityTooltipProvider` managing a single active payload (`unit | item | trait | augment`) with `70ms` open intent delay, `100ms` close grace period, `0ms` instant swap, and immediate `scroll`/`Escape` dismissal.
+    - [x] Built pure `computeTooltipPosition` with `top`/`bottom` flip and `>= 12px` viewport edge clamping, plus O(1) `telemetryMap`, `getUnitsByTrait`, and `resolveItemByIconUrl` helpers.
+    - [x] Built lightweight `inline-flex` `<EntityTrigger>` (`onMouseEnter`, `onMouseLeave`, `onFocus`, `onBlur`, `focusable` guard for `<button>` nesting).
+  - [x] **Singleton Portal & 4 Rich Bilingual Tooltip Cards (`src/components/tooltips/`):**
+    - [x] Built `EntityTooltipPortal` (`createPortal(..., document.body)`, `z-[100]`, `pointer-events-none`, `120ms` fade+scale transition, `sanitizeTooltipText` token stripper).
+    - [x] Built `UnitTooltipCard` (`310px`), `ItemTooltipCard` (`290px`), `TraitTooltipCard` (`300px`), and `AugmentTooltipCard` (`280px`) with Cream Stone / Smoked Basalt tokens, Muted Jade active trait highlights, and clean omission of unavailable `entity_telemetry`.
+  - [x] **Homepage Data Wiring, `MetaFilterToolbar` & MetaTFT-Grade `CompCard` (`src/app/page.tsx`, `src/components/comps/`):**
+    - [x] Preserved canonical item IDs/slugs in `src/app/page.tsx` and passed resolved `staticEntities` + `entityTelemetry` into `CompListClient` for `0ms` client tooltip access with zero hover network requests.
+    - [x] Replaced bloated hero with single-line telemetry bar and built single-bar `MetaFilterToolbar` (Tier `All/S–D`, Region, Mode `All/Spicy/Pinned`, Sort selector, VI/EN instant search).
+    - [x] Built `CompCard` (`lg:grid-cols-[228px_minmax(0,1fr)_288px]` with earned status pill, `TraitBadgeHex`, 8–9 cost-bordered portraits + docked `15px` BiS items, Pin / Copy Team Planner Code / Open in `/builder` / Expand, `tabular-nums` stats) and `CompExpandedPanel` (28-hex CSS board, Carousel Priority, Leveling & Roll Timing, Flex Unit Options).
+  - [x] **Global `AppShell` Portal & Alt-Tab Wing Integration (`src/components/layout/AppShell.tsx`, `src/components/wings/`):**
+    - [x] Mounted `<EntityTooltipProvider>` + `<EntityTooltipPortal />` once inside `AppShell.tsx` covering every route and both Alt-Tab Wings.
+    - [x] Wired `<EntityTrigger>` into `PinnedCompsWidget.tsx` (`showTooltip={false}` on `ItemIcon`), `HoverItemMatrixWidget.tsx` (10 base components + click-to-inspect recipe items, disabling competing hover popover), and `QuickAugmentTierWidget.tsx` (augment/wisp buttons with `focusable={false}`, removing competing widget-local `role="tooltip"` popover).
+  - [x] **Verification:** `npm run typecheck` (`npx tsc --noEmit` → `0` errors, `0` `any`) and `npm run build` (clean Next.js production build across all routes).
+
+- [x] **Task 16 (Phase 4): Full `/tier-list` 3-Tab MetaTFT-Grade Implementation (Comps, Champions & Augments).**
+  - [x] **Data Architecture & Resilient Fallbacks (`src/app/tier-list/page.tsx`, `src/lib/data/baseline-telemetry.ts`):**
+    - [x] Extended `fetchTierListData` to fetch `entity_telemetry` for units and augments in parallel alongside comps and static entities with 5-minute ISR caching (`revalidate = 300`).
+    - [x] Authored `src/lib/data/baseline-telemetry.ts` with 65 Set 18 units from Challenger match telemetry, guaranteeing graceful offline/cold-start operation when remote Supabase table is pending migration 002.
+    - [x] Expanded `TelemetryEntityType` in `src/types/tft.ts` and `supabase/migrations/002_telemetry_and_bilingual.sql` to include `'augment'`.
+  - [x] **3-Tab Pill Switcher & Zero-Layout-Shift UI (`src/components/meta/TierListClient.tsx`):**
+    - [x] Built 3-tab pill switcher (Đội Hình / Comps, Tướng / Champions, Tăng Cường / Augments) with real-time entity counts, Muted Jade active indicator, and full bilingual VI/EN support.
+    - [x] Standardized single-row telemetry header and removed temporary "coming soon" banner.
+  - [x] **Tab 1 — Đội Hình (Comps):**
+    - [x] Integrated real-time client search filtering by Vietnamese or English comp name.
+    - [x] Converted comp cards to prefetching `<Link href="/?search=...">`, jumping directly to filtered homepage comps.
+    - [x] Wired `<EntityTrigger type="unit">` onto all core lineup champion portraits with cost borders.
+  - [x] **Tab 2 — Tướng (Champions):**
+    - [x] Categorized all 65 TFT18 champions into Bayesian S/A/B/C/D tier buckets based on `avg_placement`.
+    - [x] Built compact `h-14` rows with 40px cost-bordered portraits, cost pills (1g–5g), trait pills, and `tabular-nums` columns (`Avg Place`, `Top 4%`, `Win%`, `Pick Rate`).
+    - [x] Integrated `<EntityTrigger type="unit">` for rich Singleton hover tooltips on all champion portraits.
+  - [x] **Tab 3 — Tăng Cường (Augments):**
+    - [x] Built dynamic augment catalog with client search and Silver/Gold/Prismatic border tint detection.
+    - [x] Implemented resilient fallback deriving all 407 Set 18 augments from `static_entities` when live match telemetry is unpopulated.
+    - [x] Integrated `<EntityTrigger type="augment">` for rich Singleton tooltips showing effect descriptions.
+  - [x] **Verification:** `npx tsc --noEmit` (`0` errors, `0` `any`) and `npm run build` (`✓ 10/10` routes compiled cleanly).

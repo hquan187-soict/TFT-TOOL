@@ -1,9 +1,9 @@
 # Project Progress Log
 
 ## Current Status Overview
-- **Repository State:** Production-ready Phase 2 Anti-AI-Slop Design System & Adaptive Alt-Tab Shell on `main` branch (`10/10` Next.js routes compiling cleanly, `0` TypeScript errors, `0` `any`).
-- **Runtime Environment:** Next.js 15.5+ App Router, React 19, TypeScript 5.8+ Strict Mode, Tailwind CSS v3.
-- **Design System & Shell:** "Cream Stone & Smoked Basalt" semantic tokens (`#F0EEE9`/`#E5E2DC` Light, `#131519`/`#1B1E24` Dark, Muted Jade accent `#0F766E`/`#2DD4BF`, desaturated pastel S–D tiers), unclipped `56px` Sticky Header + `Ctrl+K`/`⌘K` `CommandPalette`, `42px` `FloatingSettingsOrb`, and MacBook Air M3 adaptive 3-column `AppShell` (`LeftWing` `W1+W5`, `RightWing` `W2+W3+W4`).
+- **Repository State:** Production-ready Phase 4 Full 3-Tab MetaTFT-Grade Tier List (`/tier-list` with Comps, Champions & Augments) on `main` branch (`0` TypeScript errors, `0` `any`, clean Next.js production build).
+- **Runtime Environment:** Next.js 15.2+ App Router, React 19, TypeScript 5.8+ Strict Mode, Tailwind CSS v3.
+- **Design System & Shell:** "Cream Stone & Smoked Basalt" semantic tokens (`#F0EEE9`/`#E5E2DC` Light, `#131519`/`#1B1E24` Dark, Muted Jade accent `#0F766E`/`#2DD4BF`, desaturated pastel S–D tiers), unclipped `56px` Sticky Header + `Ctrl+K`/`⌘K` `CommandPalette`, `42px` `FloatingSettingsOrb`, MacBook Air M3 adaptive 3-column `AppShell` (`LeftWing` `W1+W5`, `RightWing` `W2+W3+W4`), and global Singleton `EntityTooltipProvider` + `EntityTooltipPortal` (`z-[100]`).
 - **Database Schema:** `supabase/migrations/001_init_schema.sql` live in Supabase PostgreSQL (`public.static_entities`, `public.processed_matches`, `public.meta_comps` with RLS). `supabase/migrations/002_telemetry_and_bilingual.sql` authored idempotently (`static_entities.name_en`, `processed_matches.(game_version, raw_participants)`, `meta_comps_tier_override_check` `'D'`, `public.entity_telemetry` + RLS) and ready for 1-click execution in Supabase SQL Editor.
 - **Static Assets Synced (`TFT18`):** **659** clean bilingual (VI + EN) entities (`65` playable champions, `36` traits, `151` categorized items, `407` augments; `3,671` stale/non-playable/PvE/obsolete rows purged; `0` `@...@`/`{hash}` leaks, `0` `.tex`/`.dds` URLs).
 - **Live Challenger Meta & Telemetry (`Patch 18.1`):** **46** Ranked `TFT18` matches (`365` valid `>=6`-unit boards), **31** Bayesian-scored `meta_comps` (`S: 2, A: 5, B: 6, C: 5, D: 9, Spicy: 4`), and **216** Challenger `entity_telemetry` rows (`unit: 65, item: 116, trait: 35`).
@@ -368,6 +368,46 @@
 
 ---
 
+19. **Phase 3: Singleton 60fps Global Rich Tooltip Engine & MetaTFT-Grade Homepage Redesign (Task 15 Complete):**
+    - **Singleton Tooltip State, Viewport Collision Engine & Trigger (`src/contexts/EntityTooltipContext.tsx`, `src/components/ui/EntityTrigger.tsx`):**
+      - Implemented `EntityTooltipProvider` managing a single active hover/focus payload (`unit | item | trait | augment`) with `70ms` open intent delay, `100ms` close grace period, `0ms` instant swap across triggers, capture-phase `scroll` and `Escape` immediate dismissal, and O(1) `WeakMap`/index-backed `entity-resolver` + `entity_telemetry` + `resolveItemByIconUrl` lookups.
+      - Implemented pure `computeTooltipPosition` with `top`/`bottom` viewport collision flipping and `12px` horizontal/vertical edge clamping.
+      - Built lightweight `inline-flex` `<EntityTrigger>` (`onMouseEnter`, `onMouseLeave`, `onFocus`, `onBlur`, `focusable` prop for `<button>` nesting safety) with zero per-icon DOM popover overhead.
+    - **Singleton Portal & 4 Rich Bilingual Tooltip Cards (`src/components/tooltips/`):**
+      - Built `EntityTooltipPortal` (`createPortal(..., document.body)`, `z-[100]`, `pointer-events-none`, `120ms` fade+scale transition, `sanitizeTooltipText` stripping residual `@Variable@`/`{hash}`/`{{...}}`/`<tag>` tokens).
+      - Built `UnitTooltipCard` (`310px`, cost-ring avatar, localized name/cost/traits, `tabular-nums` HP/Mana/AD/AS/Armor-MR/Range strip, ability title & clean description, Challenger Avg Place + Top 3 BiS items), `ItemTooltipCard` (`290px`, category badge, 2-piece recipe row, stat bonuses, passive description, Challenger Avg Place + Top 3 Champion Holders), `TraitTooltipCard` (`300px`, active breakpoint highlight in Muted Jade + `1g -> 5g` unit strip), and `AugmentTooltipCard` (`280px`, Silver/Gold/Prismatic accent, `S–D` tier badge, stage tags, clean effect description, plus Set 18 Wisp support).
+    - **Homepage Data Wiring, `MetaFilterToolbar` & MetaTFT-Grade `CompCard` Redesign (`src/app/page.tsx`, `src/components/comps/`):**
+      - Updated `src/app/page.tsx` to preserve canonical item IDs/slugs (without overwriting them with URLs) and pass `staticEntities` (champion/trait/item/augment) + `entityTelemetry` + `totalGamesAnalyzed` + `patchLabel` into `CompListClient`.
+      - Built single-line telemetry title bar and compact `MetaFilterToolbar` (Tier `All/S–D`, Region `All/VN2/KR/NA1/EUW1`, Mode `All/Spicy/Pinned`, Sort `Avg Place/Pick Rate/Win Rate/Top 4`, instant VI/EN search across champions, traits, items, and comp titles).
+      - Built `CompCard` (`lg:grid-cols-[228px_minmax(0,1fr)_288px]` with earned status badge priority, `TraitBadgeHex` strip, 8–9 cost-bordered portraits with docked `15px` BiS items wrapped in `<EntityTrigger>`, Pin / Copy Team Planner Code / Open in `/builder` / Expand actions, and `tabular-nums` stats) and `CompExpandedPanel` (28-hex CSS board with `<EntityTrigger>` on every unit/item, Carousel Component Priority, Leveling & Roll Timing, Flex Unit Options, and guide notes).
+    - **Global `AppShell` Portal & Alt-Tab Wing Wiring (`src/components/layout/AppShell.tsx`, `src/components/wings/`):**
+      - Wrapped `AppShell` inside `<EntityTooltipProvider>` and mounted `<EntityTooltipPortal />` once globally for all routes and both Alt-Tab Wings (`LeftWing` + `RightWing` + mobile drawers).
+      - Wired `<EntityTrigger>` into `PinnedCompsWidget` (unit portraits + `showTooltip={false}` BiS items), `HoverItemMatrixWidget` (10 base components + click-to-inspect recipe matrix items, removing competing hover popover), and `QuickAugmentTierWidget` (augment/wisp entries with `focusable={false}`, removing competing widget-local `role="tooltip"` popover).
+    - **Verification:** `npm run typecheck` (`npx tsc --noEmit`) $\rightarrow$ `0` errors (`0` `any`); `npm run build` $\rightarrow$ clean production build across all routes.
+
+---
+
+20. **Phase 4: Full `/tier-list` 3-Tab MetaTFT-Grade Implementation (Task 16 Complete):**
+    - **Data Layer & Offline-First Baseline (`src/app/tier-list/page.tsx`, `src/lib/data/baseline-telemetry.ts`):**
+      - Extended server-side `fetchTierListData` to fetch `entity_telemetry` for units and augments with 5-minute ISR revalidation (`revalidate = 300`).
+      - Authored `src/lib/data/baseline-telemetry.ts` with 65 Set 18 units from real Challenger matches, ensuring resilient operation even when remote Supabase table migration is pending.
+      - Expanded `TelemetryEntityType` in `src/types/tft.ts` and `supabase/migrations/002_telemetry_and_bilingual.sql` to include `'augment'`.
+    - **3-Tab Pill Navigation & Tab 1 Comps (`src/components/meta/TierListClient.tsx`):**
+      - Replaced shell with 3-tab pill switcher (Đội Hình / Tướng / Tăng Cường) displaying live entity counts.
+      - Integrated real-time client search for comps and linked cards directly to `/?search=...` with prefetching.
+      - Embedded `<EntityTrigger type="unit">` onto all core lineup champion portraits for instant tooltips.
+    - **Tab 2 Champions Tier List:**
+      - Grouped all 65 Set 18 champions into Bayesian S/A/B/C/D tiers based on `avg_placement`.
+      - Rendered 40px portraits with cost borders, cost badges (1g–5g), trait badges, and `tabular-nums` metrics (`Avg Place`, `Top 4%`, `Win%`, `Pick Rate`).
+      - Connected `<EntityTrigger type="unit">` to champion avatars.
+    - **Tab 3 Augments Tier List:**
+      - Grouped augments into S/A/B/C/D tiers with Silver/Gold/Prismatic border tint detection.
+      - Integrated resilient fallback populating all 407 Set 18 augments from `static_entities` when live telemetry is unpopulated.
+      - Connected `<EntityTrigger type="augment">` to augment icons.
+    - **Verification:** `npx tsc --noEmit` $\rightarrow$ `0` errors, `npm run build` $\rightarrow$ clean production build across all 10/10 routes.
+
+---
+
 ## Next Immediate Action
 1. **Manual SQL Migration Apply (1-Time):** Run `supabase/migrations/002_telemetry_and_bilingual.sql` in the Supabase SQL Editor, then run `npx tsx --env-file=.env scripts/sync-cdragon.ts` and `npx tsx --env-file=.env scripts/recompute-telemetry.ts` to populate top-level `name_en`, native Tier `'D'`, and `public.entity_telemetry` (`216` rows).
-2. **Phase 3 / Task 7:** Wire `public.entity_telemetry` deep analytics UI surfaces & Playstyle Radar, deploy to Vercel, and activate the GitHub Actions 30-minute crawler workflow.
+2. **Task 7 (Deployment & Automation):** Configure GitHub repository secrets, activate the 30-minute crawler GitHub Action, and deploy the production app to Vercel.

@@ -1,0 +1,539 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  EntityTelemetry,
+  MetaComp,
+  StaticEntity,
+} from '@/types/tft';
+import { CompCard } from './CompCard';
+import { MetaFilterState, MetaFilterToolbar } from './MetaFilterToolbar';
+import { ChevronDown, ChevronUp, Layers, SearchX } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
+import { usePinnedComps } from '@/contexts/PinnedCompsContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
+import {
+  createEntityResolverIndex,
+  EntityResolverIndex,
+  generateBilingualCompTitle,
+  resolveItem,
+  resolveTrait,
+  resolveUnit,
+} from '@/lib/adapters/entity-resolver';
+
+export interface CompListClientProps {
+  comps: MetaComp[];
+  staticEntities: StaticEntity[];
+  entityTelemetry: EntityTelemetry[];
+  lastUpdated: string | null;
+  totalGamesAnalyzed: number;
+  patchLabel: string;
+  activeSetId: string;
+}
+
+export interface CompSearchHaystack {
+  raw: string;
+  folded: string;
+}
+
+const PAGE_SIZE = 10;
+
+// ─── Pure Classification, Search & Sort Helpers ──────────────────────────────
+
+export function normalizeSearchFold(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
+
+export function computeIsSpicy(comp: MetaComp): boolean {
+  return Boolean(
+    comp.guide_notes?.is_spicy ||
+      comp.tier_override === 'Spicy' ||
+      (comp.games_count < 600 && comp.avg_placement < 3.65)
+  );
+}
+
+export function deriveCompTier(comp: MetaComp): 'S' | 'A' | 'B' | 'C' | 'D' {
+  const override = comp.tier_override;
+  if (
+    override === 'S' ||
+    override === 'A' ||
+    override === 'B' ||
+    override === 'C' ||
+    override === 'D'
+  ) {
+    return override;
+  }
+
+  const avg = Number(comp.avg_placement);
+  if (avg <= 3.85) return 'S';
+  if (avg <= 4.2) return 'A';
+  if (avg <= 4.5) return 'B';
+  if (avg <= 4.8) return 'C';
+  return 'D';
+}
+
+export function computeHotMetaSignatures(comps: MetaComp[]): Set<string> {
+  const top3 = [...comps]
+    .filter((comp) => Number(comp.avg_placement) <= 3.85)
+    .sort((a, b) => (Number(b.games_count) || 0) - (Number(a.games_count) || 0))
+    .slice(0, 3);
+
+  return new Set(top3.map((comp) => comp.comp_signature));
+}
+
+function pushToken(tokens: Set<string>, value?: string | null): void {
+  if (!value || typeof value !== 'string') return;
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed) {
+    tokens.add(trimmed);
+  }
+}
+
+export function buildCompSearchHaystack(
+  comp: MetaComp,
+  index: EntityResolverIndex
+): CompSearchHaystack {
+  const tokens = new Set<string>();
+
+  pushToken(tokens, comp.comp_signature);
+  pushToken(tokens, comp.custom_name);
+  pushToken(tokens, comp.guide_notes?.custom_name_en);
+
+  const generated = generateBilingualCompTitle(
+    comp.core_traits || [],
+    comp.core_units || [],
+    index
+  );
+  pushToken(tokens, generated.vi);
+  pushToken(tokens, generated.en);
+
+  const addItemTokens = (rawItem: string) => {
+    pushToken(tokens, rawItem);
+    const resolvedItem = resolveItem(rawItem, { index });
+    if (resolvedItem) {
+      pushToken(tokens, resolvedItem.id);
+      pushToken(tokens, resolvedItem.nameVi);
+      pushToken(tokens, resolvedItem.nameEn);
+    }
+  };
+
+  for (const unit of comp.core_units || []) {
+    pushToken(tokens, unit.champion_id);
+    pushToken(tokens, unit.name);
+    const resolvedUnit =
+      resolveUnit(unit.champion_id, { index }) ??
+      (unit.name ? resolveUnit(unit.name, { index }) : null);
+    if (resolvedUnit) {
+      pushToken(tokens, resolvedUnit.id);
+      pushToken(tokens, resolvedUnit.nameVi);
+      pushToken(tokens, resolvedUnit.nameEn);
+    }
+
+    for (const rawItem of unit.bis_items || []) {
+      addItemTokens(rawItem);
+    }
+  }
+
+  for (const trait of comp.core_traits || []) {
+    pushToken(tokens, trait.trait_id);
+    pushToken(tokens, trait.name);
+    const resolvedTrait =
+      resolveTrait(trait.trait_id, { index }) ??
+      (trait.name ? resolveTrait(trait.name, { index }) : null);
+    if (resolvedTrait) {
+      pushToken(tokens, resolvedTrait.id);
+      pushToken(tokens, resolvedTrait.nameVi);
+      pushToken(tokens, resolvedTrait.nameEn);
+    }
+  }
+
+  for (const pos of comp.board_positioning || []) {
+    pushToken(tokens, pos.champion_id);
+    const resolvedUnit = resolveUnit(pos.champion_id, { index });
+    if (resolvedUnit) {
+      pushToken(tokens, resolvedUnit.nameVi);
+      pushToken(tokens, resolvedUnit.nameEn);
+    }
+    for (const rawItem of pos.items || []) {
+      addItemTokens(rawItem);
+    }
+  }
+
+  const raw = Array.from(tokens).join(' | ');
+  const folded = normalizeSearchFold(raw);
+  return { raw, folded };
+}
+
+export function matchesCompSearch(
+  haystack: CompSearchHaystack | undefined,
+  rawQuery: string
+): boolean {
+  const qLower = rawQuery.trim().toLowerCase();
+  if (!qLower) return true;
+  if (!haystack) return false;
+
+  const qFolded = normalizeSearchFold(qLower);
+  if (qLower !== qFolded) {
+    return haystack.raw.includes(qLower);
+  }
+  return haystack.raw.includes(qLower) || haystack.folded.includes(qFolded);
+}
+
+export function filterAndSortComps(params: {
+  comps: MetaComp[];
+  filters: MetaFilterState;
+  haystackMap: Map<string, CompSearchHaystack>;
+  isPinnedFn: (signature: string) => boolean;
+}): MetaComp[] {
+  const { comps, filters, haystackMap, isPinnedFn } = params;
+
+  const filtered = comps.filter((comp) => {
+    if (filters.tier !== 'all' && deriveCompTier(comp) !== filters.tier) {
+      return false;
+    }
+
+    if (filters.region !== 'all' && !comp.regions_seen?.includes(filters.region)) {
+      return false;
+    }
+
+    if (filters.mode === 'spicy' && !computeIsSpicy(comp)) {
+      return false;
+    }
+
+    if (
+      filters.mode === 'pinned' &&
+      !isPinnedFn(comp.comp_signature) &&
+      !comp.is_pinned
+    ) {
+      return false;
+    }
+
+    if (filters.search.trim()) {
+      const haystack = haystackMap.get(comp.comp_signature);
+      if (!matchesCompSearch(haystack, filters.search)) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  return [...filtered].sort((a, b) => {
+    switch (filters.sort) {
+      case 'pick_rate': {
+        const diff = (Number(b.games_count) || 0) - (Number(a.games_count) || 0);
+        return diff !== 0 ? diff : Number(a.avg_placement) - Number(b.avg_placement);
+      }
+      case 'win_rate': {
+        const diff = (Number(b.win_rate) || 0) - (Number(a.win_rate) || 0);
+        return diff !== 0 ? diff : Number(a.avg_placement) - Number(b.avg_placement);
+      }
+      case 'top4_rate': {
+        const diff = (Number(b.top4_rate) || 0) - (Number(a.top4_rate) || 0);
+        return diff !== 0 ? diff : Number(a.avg_placement) - Number(b.avg_placement);
+      }
+      case 'avg_placement':
+      default: {
+        const diff = Number(a.avg_placement) - Number(b.avg_placement);
+        return diff !== 0
+          ? diff
+          : (Number(b.games_count) || 0) - (Number(a.games_count) || 0);
+      }
+    }
+  });
+}
+
+// ─── Deterministic Telemetry Time Formatter ──────────────────────────────────
+
+function formatLastUpdated(
+  iso: string | null,
+  language: 'vi' | 'en',
+  isMounted: boolean
+): string {
+  if (!iso) {
+    return language === 'vi' ? 'Dữ liệu nền' : 'Baseline';
+  }
+
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) {
+    return language === 'vi' ? 'Dữ liệu nền' : 'Baseline';
+  }
+
+  const d = new Date(parsed);
+  if (!isMounted) {
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${hh}:${mm} ${day}/${month}`;
+  }
+
+  const diffMinutes = Math.max(0, Math.floor((Date.now() - parsed) / 60000));
+  if (diffMinutes < 1) {
+    return language === 'vi' ? 'Vừa xong' : 'Just now';
+  }
+  if (diffMinutes < 60) {
+    return language === 'vi' ? `${diffMinutes} phút trước` : `${diffMinutes}m ago`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return language === 'vi' ? `${diffHours} giờ trước` : `${diffHours}h ago`;
+  }
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm} ${day}/${month}`;
+}
+
+// ─── Client Component ────────────────────────────────────────────────────────
+
+export const CompListClient: React.FC<CompListClientProps> = ({
+  comps,
+  staticEntities,
+  entityTelemetry,
+  lastUpdated,
+  totalGamesAnalyzed,
+  patchLabel,
+  activeSetId,
+}) => {
+  const { t, language, isMounted } = usePreferences();
+  const { isPinned } = usePinnedComps();
+  const tooltipCtx = useOptionalEntityTooltip();
+
+  const [filters, setFilters] = useState<MetaFilterState>({
+    tier: 'all',
+    region: 'all',
+    mode: 'all',
+    sort: 'avg_placement',
+    search: '',
+  });
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+
+  // Sync homepage entities & telemetry into global Singleton Tooltip Engine
+  const syncStaticData = tooltipCtx?.syncStaticData;
+  useEffect(() => {
+    if (syncStaticData) {
+      syncStaticData(staticEntities, entityTelemetry);
+    }
+  }, [syncStaticData, staticEntities, entityTelemetry]);
+
+  // Reset pagination whenever active filters or sort change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [filters]);
+
+  const resolverIndex = useMemo(
+    () => createEntityResolverIndex(staticEntities, activeSetId),
+    [staticEntities, activeSetId]
+  );
+
+  const haystackMap = useMemo(() => {
+    const map = new Map<string, CompSearchHaystack>();
+    for (const comp of comps) {
+      map.set(comp.comp_signature, buildCompSearchHaystack(comp, resolverIndex));
+    }
+    return map;
+  }, [comps, resolverIndex]);
+
+  const hotMetaSignatures = useMemo(
+    () => computeHotMetaSignatures(comps),
+    [comps]
+  );
+
+  const filteredAndSorted = useMemo(
+    () =>
+      filterAndSortComps({
+        comps,
+        filters,
+        haystackMap,
+        isPinnedFn: isPinned,
+      }),
+    [comps, filters, haystackMap, isPinned]
+  );
+
+  const displayedComps = useMemo(
+    () => filteredAndSorted.slice(0, visibleCount),
+    [filteredAndSorted, visibleCount]
+  );
+
+  const hasMore = visibleCount < filteredAndSorted.length;
+  const isExpandedBeyondFirstPage = visibleCount > PAGE_SIZE;
+
+  const setNumber = activeSetId.replace(/^TFT/i, '') || '18';
+  const formattedUpdated = formatLastUpdated(lastUpdated, language, isMounted);
+  const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
+
+  return (
+    <div className="space-y-3">
+      {/* ── Single-Line Telemetry Title Bar ── */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors">
+        <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
+          {language === 'vi' ? 'Đội Hình Meta' : 'Meta Compositions'}
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="text-[var(--text-muted)]">
+              {language === 'vi' ? 'Cập nhật:' : 'Updated:'}
+            </span>
+            <span className="font-semibold text-[var(--text-primary)]">
+              {formattedUpdated}
+            </span>
+          </span>
+          <span className="text-[var(--text-muted)]" aria-hidden="true">
+            ·
+          </span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="font-semibold text-[var(--text-primary)]">
+              {formattedGames}
+            </span>
+            <span className="text-[var(--text-muted)]">
+              {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
+            </span>
+          </span>
+          <span className="text-[var(--text-muted)]" aria-hidden="true">
+            ·
+          </span>
+          <span className="font-semibold text-[var(--accent-primary)] whitespace-nowrap">
+            {language === 'vi'
+              ? `Mùa ${setNumber} · ${patchLabel}`
+              : `Set ${setNumber} · ${patchLabel}`}
+          </span>
+        </div>
+      </div>
+
+      {/* ── Single-Bar Filter & Sort Toolbar ── */}
+      <MetaFilterToolbar
+        filters={filters}
+        totalCount={comps.length}
+        filteredCount={filteredAndSorted.length}
+        onChange={setFilters}
+      />
+
+      {/* ── Comp Cards Stream ── */}
+      {filteredAndSorted.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-14 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-6 transition-colors">
+          <div className="w-10 h-10 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] mb-3">
+            <SearchX className="w-5 h-5" />
+          </div>
+          <div className="text-sm font-bold text-[var(--text-primary)]">
+            {t('no_results')}
+          </div>
+          <div className="text-xs mt-1 text-[var(--text-muted)]">
+            {language === 'vi'
+              ? 'Thử điều chỉnh bộ lọc hoặc xóa từ khóa tìm kiếm'
+              : 'Try adjusting filters or clear your search query'}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {displayedComps.map((comp) => (
+            <CompCard
+              key={comp.comp_signature}
+              comp={comp}
+              defaultExpanded={false}
+              isSpicy={computeIsSpicy(comp)}
+              isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
+              totalGamesAnalyzed={totalGamesAnalyzed}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* ── Pagination & Load More Row ── */}
+      {filteredAndSorted.length > PAGE_SIZE && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 pb-6 border-t border-[var(--border-subtle)] tabular-nums">
+          <div className="text-xs text-[var(--text-muted)] font-medium flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            {language === 'vi' ? (
+              <span>
+                Đang hiển thị{' '}
+                <strong className="text-[var(--text-primary)] font-bold">
+                  {Math.min(visibleCount, filteredAndSorted.length)}
+                </strong>{' '}
+                /{' '}
+                <strong className="text-[var(--text-primary)] font-bold">
+                  {filteredAndSorted.length}
+                </strong>{' '}
+                đội hình
+              </span>
+            ) : (
+              <span>
+                Showing{' '}
+                <strong className="text-[var(--text-primary)] font-bold">
+                  {Math.min(visibleCount, filteredAndSorted.length)}
+                </strong>{' '}
+                of{' '}
+                <strong className="text-[var(--text-primary)] font-bold">
+                  {filteredAndSorted.length}
+                </strong>{' '}
+                comps
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleCount((prev) =>
+                    Math.min(prev + PAGE_SIZE, filteredAndSorted.length)
+                  )
+                }
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] transition-colors"
+              >
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span>
+                  {t('pagination_show_more', {
+                    current: Math.min(visibleCount, filteredAndSorted.length),
+                    total: filteredAndSorted.length,
+                  })}
+                </span>
+              </button>
+            )}
+
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount(filteredAndSorted.length)}
+                className="px-3 py-2 rounded-lg bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                title={
+                  language === 'vi' ? 'Hiển thị toàn bộ đội hình' : 'Show all comps'
+                }
+              >
+                {t('pagination_show_all', { total: filteredAndSorted.length })}
+              </button>
+            )}
+
+            {isExpandedBeyondFirstPage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVisibleCount(PAGE_SIZE);
+                  window.scrollTo({ top: 120, behavior: 'smooth' });
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <ChevronUp className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                <span>{t('pagination_collapse', { count: PAGE_SIZE })}</span>
+              </button>
+            )}
+
+            {!hasMore && (
+              <span className="text-[11px] text-[var(--text-muted)] italic px-2 py-1">
+                {t('pagination_all_shown', { total: filteredAndSorted.length })}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

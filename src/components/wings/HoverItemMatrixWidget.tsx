@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { StaticEntity } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -11,6 +11,8 @@ import {
   ResolvedItem,
 } from '@/lib/adapters/entity-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { Layers, X } from 'lucide-react';
 
 export interface HoverItemMatrixWidgetProps {
@@ -33,6 +35,7 @@ interface MatrixRecipeEntry {
   nameVi: string;
   nameEn: string;
   iconUrl: string;
+  partnerId: string;
   partnerSlug: string;
   partnerIconUrl: string;
   partnerName: string;
@@ -145,13 +148,13 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
   inDrawer = false,
 }) => {
   const { language, t } = usePreferences();
+  const tooltipCtx = useOptionalEntityTooltip();
+  const syncStaticData = tooltipCtx?.syncStaticData;
   const [fallbackEntities, setFallbackEntities] = useState<StaticEntity[]>(
     cachedClientStaticEntities || []
   );
   const [isLoadingFallback, setIsLoadingFallback] = useState<boolean>(false);
-  const [activeSlug, setActiveSlug] = useState<string | null>(null);
-  const [pinnedSlug, setPinnedSlug] = useState<string | null>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
 
   const hasPropEntities = Boolean(staticEntities && staticEntities.length > 0);
 
@@ -163,19 +166,25 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
       if (!active) return;
       if (rows.length > 0) {
         setFallbackEntities(rows);
+        syncStaticData?.(rows);
       }
       setIsLoadingFallback(false);
     });
     return () => {
       active = false;
     };
-  }, [hasPropEntities]);
+  }, [hasPropEntities, syncStaticData]);
 
   useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    if (!selectedSlug) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedSlug(null);
+      }
     };
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedSlug]);
 
   const entities = useMemo(
     () => (hasPropEntities ? staticEntities ?? [] : fallbackEntities),
@@ -274,6 +283,11 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
           nameVi: resolvedItem.nameVi,
           nameEn: resolvedItem.nameEn,
           iconUrl: resolvedItem.iconUrl,
+          partnerId:
+            partnerComp?.fallbackId ||
+            (partnerResolved && 'id' in partnerResolved
+              ? partnerResolved.id
+              : partnerSlug),
           partnerSlug,
           partnerIconUrl:
             partnerComp?.iconUrl ||
@@ -315,11 +329,10 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     return grouped;
   }, [entities, resolverIndex, language, componentMap]);
 
-  const displayedSlug = pinnedSlug ?? activeSlug;
-  const activeComponent = displayedSlug ? componentMap.get(displayedSlug) ?? null : null;
+  const activeComponent = selectedSlug ? componentMap.get(selectedSlug) ?? null : null;
   const activeRecipes = useMemo(
-    () => (displayedSlug ? recipesByComponent.get(displayedSlug) ?? [] : []),
-    [displayedSlug, recipesByComponent]
+    () => (selectedSlug ? recipesByComponent.get(selectedSlug) ?? [] : []),
+    [selectedSlug, recipesByComponent]
   );
 
   const standardRecipes = useMemo(
@@ -331,32 +344,10 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     [activeRecipes]
   );
 
-  const cancelScheduledClose = () => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
-
-  const scheduleClose = () => {
-    cancelScheduledClose();
-    closeTimerRef.current = setTimeout(() => {
-      setActiveSlug(null);
-    }, 130);
-  };
-
-  const handleEnterComponent = (slug: string) => {
-    cancelScheduledClose();
-    setActiveSlug(slug);
-  };
-
   return (
     <section
       aria-label={t('wing_matrix_title')}
       className="relative rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5"
-      onMouseLeave={() => {
-        if (!pinnedSlug) scheduleClose();
-      }}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2">
@@ -374,29 +365,32 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
       {/* 5x2 Base Component Grid */}
       <div className="grid grid-cols-5 gap-1.5">
         {baseComponents.map((comp) => {
-          const isSelected = displayedSlug === comp.slug;
+          const isSelected = selectedSlug === comp.slug;
           return (
-            <button
+            <EntityTrigger
               key={comp.slug}
-              type="button"
-              onMouseEnter={() => handleEnterComponent(comp.slug)}
-              onFocus={() => handleEnterComponent(comp.slug)}
-              onClick={() => {
-                cancelScheduledClose();
-                setPinnedSlug((prev) => (prev === comp.slug ? null : comp.slug));
-                setActiveSlug(comp.slug);
-              }}
-              title={comp.name}
-              aria-label={comp.name}
-              aria-expanded={isSelected}
-              className={`group relative flex items-center justify-center aspect-square rounded-md bg-[var(--bg-slot)] border transition-colors duration-150 focus:outline-none ${
-                isSelected
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]'
-                  : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
-              }`}
+              type="item"
+              id={comp.fallbackId}
+              focusable={false}
+              ariaLabel={comp.name}
+              className="w-full aspect-square"
             >
-              <ItemThumb src={comp.iconUrl} alt={comp.name} size={28} className="w-7 h-7" />
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSlug((prev) => (prev === comp.slug ? null : comp.slug));
+                }}
+                aria-label={comp.name}
+                aria-expanded={isSelected}
+                className={`group relative w-full h-full flex items-center justify-center rounded-md bg-[var(--bg-slot)] border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] ${
+                  isSelected
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]'
+                    : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+                }`}
+              >
+                <ItemThumb src={comp.iconUrl} alt={comp.name} size={28} className="w-7 h-7" />
+              </button>
+            </EntityTrigger>
           );
         })}
       </div>
@@ -405,40 +399,34 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
         {t('wing_matrix_hint')}
       </p>
 
-      {/* Zero-click floating popover positioned cleanly to the left of Right Wing on lg+ */}
+      {/* Click-to-Inspect Recipe Matrix Panel (never hover-triggered, so EntityTooltipPortal owns hover) */}
       {activeComponent && (
         <div
           role="dialog"
           aria-label={activeComponent.name}
-          onMouseEnter={cancelScheduledClose}
-          onMouseLeave={() => {
-            if (!pinnedSlug) scheduleClose();
-          }}
-          className={`absolute z-50 top-full left-0 right-0 mt-1.5 ${
+          className={`${
             inDrawer
-              ? ''
-              : 'lg:top-0 lg:right-full lg:left-auto lg:mt-0 lg:mr-2.5 lg:w-[336px] '
+              ? 'mt-2 '
+              : 'mt-2 lg:mt-0 lg:absolute lg:z-50 lg:top-0 lg:right-full lg:left-auto lg:mr-2.5 lg:w-[336px] '
           }rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-xl p-2.5`}
         >
-          {/* Invisible hover-intent bridge across the 10px gap on desktop */}
-          {!inDrawer && (
-            <div
-              aria-hidden="true"
-              className="hidden lg:block absolute top-0 -right-3 w-3 h-full"
-            />
-          )}
-
-          {/* Popover Header */}
+          {/* Panel Header */}
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
-                <ItemThumb
-                  src={activeComponent.iconUrl}
-                  alt={activeComponent.name}
-                  size={22}
-                  className="w-[22px] h-[22px]"
-                />
-              </div>
+              <EntityTrigger
+                type="item"
+                id={activeComponent.fallbackId}
+                ariaLabel={activeComponent.name}
+              >
+                <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
+                  <ItemThumb
+                    src={activeComponent.iconUrl}
+                    alt={activeComponent.name}
+                    size={22}
+                    className="w-[22px] h-[22px]"
+                  />
+                </div>
+              </EntityTrigger>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-[var(--text-primary)] truncate">
                   {activeComponent.name}
@@ -449,19 +437,14 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
               </div>
             </div>
 
-            {pinnedSlug && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPinnedSlug(null);
-                  setActiveSlug(null);
-                }}
-                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
-                aria-label={t('btn_close')}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSelectedSlug(null)}
+              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+              aria-label={t('btn_close')}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           {/* Recipe Lists */}
@@ -482,26 +465,40 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                         key={recipe.id}
                         className="flex items-center gap-2 px-1.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
                       >
-                        <ItemThumb
-                          src={recipe.partnerIconUrl}
-                          alt={recipe.partnerName}
-                          size={18}
-                          className="w-[18px] h-[18px] shrink-0"
-                        />
+                        <EntityTrigger
+                          type="item"
+                          id={recipe.partnerId}
+                          ariaLabel={recipe.partnerName}
+                          className="shrink-0"
+                        >
+                          <ItemThumb
+                            src={recipe.partnerIconUrl}
+                            alt={recipe.partnerName}
+                            size={18}
+                            className="w-[18px] h-[18px] shrink-0"
+                          />
+                        </EntityTrigger>
                         <span className="text-[10px] font-semibold text-[var(--text-muted)] shrink-0">
                           +
                         </span>
-                        <ItemThumb
-                          src={recipe.iconUrl}
-                          alt={recipe.name}
-                          size={22}
-                          className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
-                            {recipe.name}
+                        <EntityTrigger
+                          type="item"
+                          id={recipe.id}
+                          ariaLabel={recipe.name}
+                          className="min-w-0 flex-1 items-center gap-2"
+                        >
+                          <ItemThumb
+                            src={recipe.iconUrl}
+                            alt={recipe.name}
+                            size={22}
+                            className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                              {recipe.name}
+                            </div>
                           </div>
-                        </div>
+                        </EntityTrigger>
                       </div>
                     ))}
                   </div>
@@ -519,35 +516,49 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                         key={recipe.id}
                         className="flex items-center gap-2 px-1.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
                       >
-                        <ItemThumb
-                          src={recipe.partnerIconUrl}
-                          alt={recipe.partnerName}
-                          size={18}
-                          className="w-[18px] h-[18px] shrink-0"
-                        />
+                        <EntityTrigger
+                          type="item"
+                          id={recipe.partnerId}
+                          ariaLabel={recipe.partnerName}
+                          className="shrink-0"
+                        >
+                          <ItemThumb
+                            src={recipe.partnerIconUrl}
+                            alt={recipe.partnerName}
+                            size={18}
+                            className="w-[18px] h-[18px] shrink-0"
+                          />
+                        </EntityTrigger>
                         <span className="text-[10px] font-semibold text-[var(--text-muted)] shrink-0">
                           +
                         </span>
-                        <ItemThumb
-                          src={recipe.iconUrl}
-                          alt={recipe.name}
-                          size={22}
-                          className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
-                        />
-                        <div className="min-w-0 flex-1 flex items-center justify-between gap-1.5">
-                          <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
-                            {recipe.name}
-                          </span>
-                          <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
-                            {recipe.isUncategorizedEmblem
-                              ? language === 'vi'
-                                ? 'Ấn'
-                                : 'Emblem'
-                              : language === 'vi'
-                              ? 'Chiến Thuật'
-                              : 'Tactician'}
-                          </span>
-                        </div>
+                        <EntityTrigger
+                          type="item"
+                          id={recipe.id}
+                          ariaLabel={recipe.name}
+                          className="min-w-0 flex-1 items-center gap-2"
+                        >
+                          <ItemThumb
+                            src={recipe.iconUrl}
+                            alt={recipe.name}
+                            size={22}
+                            className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
+                          />
+                          <div className="min-w-0 flex-1 flex items-center justify-between gap-1.5">
+                            <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                              {recipe.name}
+                            </span>
+                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                              {recipe.isUncategorizedEmblem
+                                ? language === 'vi'
+                                  ? 'Ấn'
+                                  : 'Emblem'
+                                : language === 'vi'
+                                ? 'Chiến Thuật'
+                                : 'Tactician'}
+                            </span>
+                          </div>
+                        </EntityTrigger>
                       </div>
                     ))}
                   </div>

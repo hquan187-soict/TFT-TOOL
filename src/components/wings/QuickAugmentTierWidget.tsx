@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { EntityTelemetry, StaticEntity, TelemetryTier } from '@/types/tft';
 import {
@@ -12,6 +12,8 @@ import {
 } from '@/lib/adapters/entity-resolver';
 import { TFT18_VERIFIED_WISPS } from '@/lib/data/tft18-codex';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { loadClientStaticEntities } from './HoverItemMatrixWidget';
 import { Hexagon, Search, Sparkles, X } from 'lucide-react';
 
@@ -132,17 +134,16 @@ function EntryThumb({
 export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
   staticEntities,
   entityTelemetry,
-  inDrawer = false,
 }) => {
   const { language, t } = usePreferences();
+  const tooltipCtx = useOptionalEntityTooltip();
+  const syncStaticData = tooltipCtx?.syncStaticData;
   const [fallbackEntities, setFallbackEntities] = useState<StaticEntity[]>(
     []
   );
   const [query, setQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
-  const [hoveredEntry, setHoveredEntry] = useState<AugmentOrWispEntry | null>(null);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hasPropEntities = Boolean(staticEntities && staticEntities.length > 0);
 
@@ -152,18 +153,13 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
     loadClientStaticEntities().then((rows) => {
       if (active && rows.length > 0) {
         setFallbackEntities(rows);
+        syncStaticData?.(rows);
       }
     });
     return () => {
       active = false;
     };
-  }, [hasPropEntities]);
-
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    };
-  }, []);
+  }, [hasPropEntities, syncStaticData]);
 
   const entities = useMemo(
     () => (hasPropEntities ? staticEntities ?? [] : fallbackEntities),
@@ -392,25 +388,10 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
     }
   };
 
-  const cancelScheduledClose = () => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
-
-  const scheduleClose = () => {
-    cancelScheduledClose();
-    closeTimerRef.current = setTimeout(() => {
-      setHoveredEntry(null);
-    }, 120);
-  };
-
   return (
     <section
       aria-label={t('wing_augment_title')}
       className="relative rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5"
-      onMouseLeave={scheduleClose}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2">
@@ -538,128 +519,51 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
           {visibleEntries.map((entry) => {
             const displayName = language === 'en' ? entry.nameEn : entry.nameVi;
             const badge = getRarityBadge(entry);
-            const isHovered = hoveredEntry?.id === entry.id;
 
             return (
-              <button
+              <EntityTrigger
                 key={entry.id}
-                type="button"
-                onMouseEnter={() => {
-                  cancelScheduledClose();
-                  setHoveredEntry(entry);
-                }}
-                onFocus={() => {
-                  cancelScheduledClose();
-                  setHoveredEntry(entry);
-                }}
-                onClick={() => {
-                  cancelScheduledClose();
-                  setHoveredEntry((prev) => (prev?.id === entry.id ? null : entry));
-                }}
-                className={`w-full flex items-center gap-2 px-1.5 py-1 rounded-md border text-left transition-colors ${
-                  isHovered
-                    ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-                }`}
+                type="augment"
+                id={entry.id}
+                focusable={false}
+                ariaLabel={displayName}
+                className="w-full"
               >
-                <EntryThumb src={entry.iconUrl} alt={displayName} kind={entry.kind} />
+                <button
+                  type="button"
+                  className="w-full flex items-center gap-2 px-1.5 py-1 rounded-md border text-left transition-colors bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]"
+                >
+                  <EntryThumb src={entry.iconUrl} alt={displayName} kind={entry.kind} />
 
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
-                    {displayName}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                      {displayName}
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  {badge && (
-                    <span
-                      className={`px-1 py-0.5 rounded text-[9px] font-semibold border tabular-nums ${badge.className}`}
-                    >
-                      {entry.kind === 'wisp' && entry.rarity === '1'
-                        ? badge.label
-                        : entry.rarity}
-                    </span>
-                  )}
-                  {entry.tier && (
-                    <span
-                      className="w-[18px] h-[18px] rounded flex items-center justify-center text-[10px] font-bold border"
-                      style={getTierBadgeStyle(entry.tier)}
-                    >
-                      {entry.tier}
-                    </span>
-                  )}
-                </div>
-              </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {badge && (
+                      <span
+                        className={`px-1 py-0.5 rounded text-[9px] font-semibold border tabular-nums ${badge.className}`}
+                      >
+                        {entry.kind === 'wisp' && entry.rarity === '1'
+                          ? badge.label
+                          : entry.rarity}
+                      </span>
+                    )}
+                    {entry.tier && (
+                      <span
+                        className="w-[18px] h-[18px] rounded flex items-center justify-center text-[10px] font-bold border"
+                        style={getTierBadgeStyle(entry.tier)}
+                      >
+                        {entry.tier}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              </EntityTrigger>
             );
           })}
-        </div>
-      )}
-
-      {/* Clean Bilingual Description Preview Popover */}
-      {hoveredEntry && (
-        <div
-          role="tooltip"
-          onMouseEnter={cancelScheduledClose}
-          onMouseLeave={scheduleClose}
-          className={`absolute z-50 top-full left-0 right-0 mt-1.5 ${
-            inDrawer
-              ? ''
-              : 'lg:top-0 lg:right-full lg:left-auto lg:mt-0 lg:mr-2.5 lg:w-[296px] '
-          }rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-xl p-2.5`}
-        >
-          <div className="flex items-start gap-2 mb-1.5">
-            <EntryThumb
-              src={hoveredEntry.iconUrl}
-              alt={language === 'en' ? hoveredEntry.nameEn : hoveredEntry.nameVi}
-              kind={hoveredEntry.kind}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-[var(--text-primary)] leading-snug">
-                {language === 'en' ? hoveredEntry.nameEn : hoveredEntry.nameVi}
-              </div>
-              <div className="text-[10px] text-[var(--text-muted)] truncate">
-                {language === 'en' ? hoveredEntry.nameVi : hoveredEntry.nameEn}
-              </div>
-            </div>
-            {hoveredEntry.tier && (
-              <span
-                className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold border shrink-0"
-                style={getTierBadgeStyle(hoveredEntry.tier)}
-              >
-                {hoveredEntry.tier}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
-            {(() => {
-              const badge = getRarityBadge(hoveredEntry);
-              return badge ? (
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${badge.className}`}
-                >
-                  {badge.label}
-                </span>
-              ) : null;
-            })()}
-            {hoveredEntry.stageTags
-              .filter((tag) => /^\d-\d$/.test(tag))
-              .map((stage) => (
-                <span
-                  key={stage}
-                  className="px-1.5 py-0.5 rounded text-[9px] font-semibold tabular-nums bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
-                >
-                  {stage}
-                </span>
-              ))}
-          </div>
-
-          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-            {(language === 'en' ? hoveredEntry.descEn : hoveredEntry.descVi) ||
-              (language === 'en'
-                ? 'No detailed description available.'
-                : 'Chưa có mô tả chi tiết.')}
-          </p>
         </div>
       )}
     </section>

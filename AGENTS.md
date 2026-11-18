@@ -34,6 +34,13 @@ Before finishing, you MUST:
 1. Update `docs/TASKS.md` to check off completed items.
 2. Update `docs/PROGRESS.md` with accomplishments, discovered blockers, and the exact next step.
 
+### Stuck-Task Escalation Rule (MANDATORY)
+If any sub-task, subagent, or external call shows **no meaningful progress for ~2–3 minutes**:
+1. **Stop immediately** — do NOT retry in a loop or wait indefinitely.
+2. **Note the blocker** in `docs/PROGRESS.md` under a `## Blockers` section (task name, what was attempted, why it's stuck).
+3. **Report to the user** with a concise summary of the blocker.
+4. **Move on** to the next item in `docs/TASKS.md` backlog without waiting for user approval to skip.
+
 ## 3. Strict Architectural Guardrails
 1. **Never Expose Secrets:** `RIOT_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_SECRET_KEY` belong strictly in server/script environments.
 2. **Set-Agnostic Engine:** Never hardcode set numbers or champion names in UI. Filter by `NEXT_PUBLIC_ACTIVE_SET_ID` and parse dynamic mechanics via `src/lib/adapters/set-mechanic.ts`.
