@@ -19,6 +19,10 @@ export function getCostBorderColor(cost: number): string {
     case 4:
       return '#a855f7'; // Purple
     case 5:
+    case 6:
+      return '#eab308'; // Gold
+    case 7:
+      return '#2dd4bf'; // 7g Prismatic Diamond / Teal
     default:
       return '#eab308'; // Gold
   }
@@ -38,6 +42,10 @@ export function getCostBorderClass(cost: number): string {
     case 4:
       return 'border-[#a855f7]';
     case 5:
+    case 6:
+      return 'border-[#eab308]';
+    case 7:
+      return 'border-[#2dd4bf]';
     default:
       return 'border-[#eab308]';
   }

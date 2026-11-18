@@ -6,6 +6,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { cn } from '@/lib/utils';
 import { PinnedCompsWidget } from './PinnedCompsWidget';
 import { FriendsWatchlistWidget } from './FriendsWatchlistWidget';
+import { UnlockGuideWidget } from './UnlockGuideWidget';
 
 export interface LeftWingProps {
   className?: string;
@@ -54,6 +55,10 @@ export const LeftWing: React.FC<LeftWingProps> = ({
       )}
 
       <PinnedCompsWidget />
+
+      <div className="h-px bg-[var(--border-subtle)]" role="separator" />
+
+      <UnlockGuideWidget />
 
       <div className="h-px bg-[var(--border-subtle)]" role="separator" />
 

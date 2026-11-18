@@ -2,7 +2,8 @@
  * TFT Tool — Unified Trait Entity & Vietnamese Localization Resolver
  *
  * Maps raw Riot Match-v1 / crawler trait identifiers (e.g., `Greenfather`,
- * `Inferno`, `Maokai_UniqueTrait`, `DA_Riftbeast18`, `DA_Juggernaut18`)
+ * `Inferno`, `Maokai_UniqueTrait`, `DA_Riftbeast18`, `DA_Juggernaut18`,
+ * Set 19 `TFT19_KDA`, `TFT19_Hyperpop`, `TFT19_Juggernaut`)
  * against `static_entities` (`entity_type = 'trait'`) to produce exact
  * Vietnamese localized names and verified CommunityDragon `.png` icon URLs,
  * while filtering out hidden, internal, or unlocalized dummy traits.
@@ -15,6 +16,64 @@ interface CanonicalTraitSeed {
   name: string;
   icon_url: string;
 }
+
+/**
+ * Verified CommunityDragon Set 19 ("Nhạc Hội Muôn Màu") trait catalog.
+ * Icons use Set 10 (Remix Rumble) proxies since TFT19 CDragon data is PBE-only.
+ */
+const ICON19 = 'https://raw.communitydragon.org/latest/game/assets/ux/traiticons';
+export const CANONICAL_SET19_TRAITS: CanonicalTraitSeed[] = [
+  // Bands
+  { id: 'TFT19_KDA',         name: 'K/DA',         icon_url: `${ICON19}/trait_icon_10_kda.png` },
+  { id: 'TFT19_TrueDamage',  name: 'True Damage',  icon_url: `${ICON19}/trait_icon_10_truedamage.png` },
+  { id: 'TFT19_Heartsteel',  name: 'Heartsteel',   icon_url: `${ICON19}/trait_icon_10_heartsteel.png` },
+  { id: 'TFT19_Pentakill',   name: 'Pentakill',    icon_url: `${ICON19}/trait_icon_10_pentakill.png` },
+  { id: 'TFT19_IonicSpark',  name: 'Ionic Spark',  icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
+  { id: 'TFT19_BeachPop',    name: 'Beach Pop',    icon_url: `${ICON19}/trait_icon_10_8bit.png` },
+  { id: 'TFT19_Classical',   name: 'Classical',    icon_url: `${ICON19}/trait_icon_10_jazz.png` },
+  { id: 'TFT19_Rock',        name: 'Rock',         icon_url: `${ICON19}/trait_icon_10_pentakill.png` },
+  { id: 'TFT19_Hyperpop',    name: 'Hyperpop',     icon_url: `${ICON19}/trait_icon_10_edm.png` },
+  { id: 'TFT19_GuFeng',      name: 'Cổ Phong',     icon_url: `${ICON19}/trait_icon_10_country.png` },
+  { id: 'TFT19_Illbeats',    name: 'Illbeats',     icon_url: `${ICON19}/trait_icon_10_illbeats.png` },
+  { id: 'TFT19_Jazz',        name: 'Jazz',         icon_url: `${ICON19}/trait_icon_10_jazz.png` },
+  { id: 'TFT19_RnB',         name: 'R&B',          icon_url: `${ICON19}/trait_icon_10_rnb.png` },
+  { id: 'TFT19_EDM',         name: 'EDM',          icon_url: `${ICON19}/trait_icon_10_edm.png` },
+  // Classes
+  { id: 'TFT19_Collab',         name: 'Hợp Tác',      icon_url: `${ICON19}/trait_icon_10_executioner.png` },
+  { id: 'TFT19_Manager',        name: 'Quản Lý',       icon_url: `${ICON19}/trait_icon_10_moshpit.png` },
+  { id: 'TFT19_Choreographer',  name: 'Biên Đạo',      icon_url: `${ICON19}/trait_icon_10_dazzler.png` },
+  { id: 'TFT19_Encore',         name: 'Tái Diễn',      icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
+  { id: 'TFT19_Frontman',       name: 'Chủ Xướng',     icon_url: `${ICON19}/trait_icon_10_crowddiver.png` },
+  { id: 'TFT19_Hitmaker',       name: 'Tạo Hit',       icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
+  { id: 'TFT19_Prodigy',        name: 'Thần Đồng',     icon_url: `${ICON19}/trait_icon_10_spellweaver.png` },
+  { id: 'TFT19_Renegade',       name: 'Ngoại Đạo',     icon_url: `${ICON19}/trait_icon_10_executioner.png` },
+  { id: 'TFT19_Slayer',         name: 'Đồ Tể',         icon_url: `${ICON19}/trait_icon_10_executioner.png` },
+  { id: 'TFT19_Swiftstriker',   name: 'Tốc Kích',      icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
+  { id: 'TFT19_Trickshot',      name: 'Xạ Thuật Sư',   icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
+  { id: 'TFT19_Arcanist',       name: 'Pháp Sư',       icon_url: `${ICON19}/trait_icon_10_spellweaver.png` },
+  { id: 'TFT19_Bodyguard',      name: 'Vệ Sĩ',         icon_url: `${ICON19}/trait_icon_10_bastion.png` },
+  { id: 'TFT19_Juggernaut',     name: 'Dũng Sĩ',       icon_url: `${ICON19}/trait_icon_10_bruiser.png` },
+  // Unique / Solo
+  { id: 'TFT19_OneMonsterBand', name: 'One Monster Band', icon_url: `${ICON19}/trait_icon_10_pentakill.png` },
+  { id: 'TFT19_BoyBand',        name: 'Boy Band',         icon_url: `${ICON19}/trait_icon_10_heartsteel.png` },
+  { id: 'TFT19_Producer',       name: 'Producer',         icon_url: `${ICON19}/trait_icon_10_dj.png` },
+  { id: 'TFT19_Tango',          name: 'Tango',            icon_url: `${ICON19}/trait_icon_10_country.png` },
+  { id: 'TFT19_RecordMogul',    name: 'Record Mogul',     icon_url: `${ICON19}/trait_icon_10_moshpit.png` },
+  { id: 'TFT19_8Bit',           name: '8-Bit',            icon_url: `${ICON19}/trait_icon_10_8bit.png` },
+  { id: 'TFT19_Mariachi',       name: 'Mariachi',         icon_url: `${ICON19}/trait_icon_10_country.png` },
+  { id: 'TFT19_BeatMaster',     name: 'Beat Master',      icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
+  { id: 'TFT19_Disco',          name: 'Disco',            icon_url: `${ICON19}/trait_icon_10_edm.png` },
+  { id: 'TFT19_Goth',           name: 'Goth',             icon_url: `${ICON19}/trait_icon_10_executioner.png` },
+  { id: 'TFT19_Windblessed',    name: 'Windblessed',      icon_url: `${ICON19}/trait_icon_10_dazzler.png` },
+  { id: 'TFT19_Freestyle',      name: 'Freestyle',        icon_url: `${ICON19}/trait_icon_10_truedamage.png` },
+  { id: 'TFT19_HypeMan',        name: 'Hype Man',         icon_url: `${ICON19}/trait_icon_10_edm.png` },
+  { id: 'TFT19_MelodicHeart',   name: 'Melodic Heart',    icon_url: `${ICON19}/trait_icon_10_dazzler.png` },
+  { id: 'TFT19_Country',        name: 'Country',          icon_url: `${ICON19}/trait_icon_10_country.png` },
+  { id: 'TFT19_Synthwave',      name: 'Synthwave',        icon_url: `${ICON19}/trait_icon_10_edm.png` },
+  { id: 'TFT19_Composer',       name: 'Composer',         icon_url: `${ICON19}/trait_icon_10_spellweaver.png` },
+  { id: 'TFT19_Emo',            name: 'Emo',              icon_url: `${ICON19}/trait_icon_10_executioner.png` },
+  { id: 'TFT19_Indie',          name: 'Indie',            icon_url: `${ICON19}/trait_icon_10_8bit.png` },
+];
 
 /**
  * Verified CommunityDragon Set 18 (`TFT18`) trait catalog matching `public.static_entities`
@@ -59,9 +118,11 @@ export const CANONICAL_SET18_TRAITS: CanonicalTraitSeed[] = [
 ];
 
 /**
- * Maps alternate English / CDragon mutator names to canonical normalized Set 18 keys
+ * Maps alternate English / CDragon mutator names to canonical normalized Set 18 & Set 19 keys.
+ * Set 19 ("Nhạc Hội Muôn Màu / Prismatic Tour") aliases added below Set 18 section.
  */
 export const TRAIT_KEY_ALIASES: Record<string, string> = {
+  // ── Set 18 aliases ──────────────────────────────────────────────────────────
   spiritblossom: 'blossom',
   spirit: 'blossom',
   faerie: 'fae',
@@ -91,6 +152,107 @@ export const TRAIT_KEY_ALIASES: Record<string, string> = {
   thorngarden: 'zyrauniquetrait',
   emeraldaspect: 'emerald',
   oldgod: 'blackthorn',
+
+  // ── Set 19 Band aliases ──────────────────────────────────────────────────────
+  kda: 'kda',
+  'k/da': 'kda',
+  kdaunique: 'kda',
+  popstars: 'kda',
+  truedamage: 'truedamage',
+  'true damage': 'truedamage',
+  td: 'truedamage',
+  heartsteel: 'heartsteel',
+  pentakill: 'pentakill',
+  ionicspark: 'ionicspark',
+  'ionic spark': 'ionicspark',
+  beachpop: 'beachpop',
+  'beach pop': 'beachpop',
+  classical: 'classical',
+  rock: 'rock',
+  hyperpop: 'hyperpop',
+  gufeng: 'gufeng',
+  'gu feng': 'gufeng',
+  cophong: 'gufeng',
+  'cổ phong': 'gufeng',
+  illbeats: 'illbeats',
+  jazz: 'jazz',
+  rnb: 'rnb',
+  'r&b': 'rnb',
+  edm: 'edm',
+
+  // ── Set 19 Class aliases ─────────────────────────────────────────────────────
+  collab: 'collab',
+  'hợp tác': 'collab',
+  hoptac: 'collab',
+  manager: 'manager',
+  'quản lý': 'manager',
+  quanly: 'manager',
+  choreographer: 'choreographer',
+  'biên đạo': 'choreographer',
+  biendao: 'choreographer',
+  encore: 'encore',
+  'tái diễn': 'encore',
+  taidien: 'encore',
+  frontman: 'frontman',
+  'chủ xướng': 'frontman',
+  chuxuong: 'frontman',
+  hitmaker: 'hitmaker',
+  'tạo hit': 'hitmaker',
+  taohit: 'hitmaker',
+  prodigy: 'prodigy',
+  'thần đồng': 'prodigy',
+  thandong: 'prodigy',
+  renegade: 'renegade',
+  'ngoại đạo': 'renegade',
+  ngoaidao: 'renegade',
+  // slayer already in set18, map set19 version too
+  'đồ tể': 'slayer',
+  dote: 'slayer',
+  swiftstriker: 'swiftstriker',
+  'tốc kích': 'swiftstriker',
+  tockick: 'swiftstriker',
+  trickshot: 'trickshot',
+  'xạ thuật sư': 'trickshot',
+  xathuatsu: 'trickshot',
+  arcanist: 'arcanist',
+  'pháp sư': 'arcanist',
+  phapsu: 'arcanist',
+  bodyguard: 'bodyguard',
+  'vệ sĩ': 'bodyguard',
+  vesi: 'bodyguard',
+  juggernaut: 'juggernaut',
+  'dũng sĩ': 'juggernaut',
+  dungsi: 'juggernaut',
+
+  // ── Set 19 Unique / Solo traits ──────────────────────────────────────────────
+  onemonsterband: 'onemonsterband',
+  'one monster band': 'onemonsterband',
+  boyband: 'boyband',
+  'boy band': 'boyband',
+  producer: 'producer',
+  tango: 'tango',
+  recordmogul: 'recordmogul',
+  'record mogul': 'recordmogul',
+  '8bit': 'eightbit',
+  eightbit: 'eightbit',
+  mariachi: 'mariachi',
+  beatmaster: 'beatmaster',
+  'beat master': 'beatmaster',
+  disco: 'disco',
+  goth: 'goth',
+  windblessed: 'windblessed',
+  freestyle: 'freestyle',
+  hypeman: 'hypeman',
+  'hype man': 'hypeman',
+  melodicheart: 'melodicheart',
+  'melodic heart': 'melodicheart',
+  country: 'country',
+  synthwave: 'synthwave',
+  composer: 'composer',
+  emo: 'emo',
+  indie: 'indie',
+  risingstar: 'indie',
+  superstar: 'indie',
 };
 
 /**
@@ -193,6 +355,23 @@ export function buildTraitEntityMap(
     }
   }
 
+  // 1b. Seed Set 19 canonical traits (fallback layer for TFT19)
+  if (activeSetId.toUpperCase().includes('19')) {
+    for (const seed of CANONICAL_SET19_TRAITS) {
+      indexTraitEntity(map, {
+        id: seed.id,
+        set_id: activeSetId,
+        entity_type: 'trait',
+        name: seed.name,
+        icon_url: seed.icon_url,
+        cost: 0,
+        traits: [seed.name],
+        stats: {},
+        mechanics: { type: 'standard' },
+      });
+    }
+  }
+
   // 2. Index live `static_entities` rows on top (authoritative source of truth)
   for (const entity of entities) {
     if (entity.entity_type && entity.entity_type !== 'trait') continue;
@@ -208,7 +387,9 @@ let defaultFallbackMap: Map<string, StaticEntity> | null = null;
 
 function getDefaultTraitMap(): Map<string, StaticEntity> {
   if (!defaultFallbackMap) {
-    defaultFallbackMap = buildTraitEntityMap([]);
+    // Use the NEXT_PUBLIC_ACTIVE_SET_ID to pick the right seed
+    const setId = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_ACTIVE_SET_ID) || 'TFT18';
+    defaultFallbackMap = buildTraitEntityMap([], setId);
   }
   return defaultFallbackMap;
 }

@@ -275,7 +275,7 @@ interface BoardHexCellProps {
   row: number;
   col: number;
   unit?: HexPosition;
-  starLevel?: 1 | 2 | 3;
+  starLevel?: 1 | 2 | 3 | 4;
   index: EntityResolverIndex;
   lang: SupportedLanguage;
   resolveByIconUrl?: (url: string) => ResolvedItem | null;
@@ -391,6 +391,14 @@ const BoardHexCell: React.FC<BoardHexCellProps> = ({
               </div>
             )}
 
+            {starLevel === 4 && (
+              <span
+                className="absolute top-1 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-black leading-tight text-cyan-400"
+                style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
+              >
+                ★★★★
+              </span>
+            )}
             {starLevel === 3 && (
               <span
                 className="absolute top-1 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-extrabold leading-tight text-[#eab308]"
@@ -504,7 +512,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
       pMap.set(`${pos.row}-${pos.col}`, pos);
     }
 
-    const sMap = new Map<string, 1 | 2 | 3>();
+    const sMap = new Map<string, 1 | 2 | 3 | 4>();
     for (const u of comp.core_units ?? []) {
       const resolved = resolveUnit(u.champion_id, { index: resolverIndex });
       if (resolved) {
@@ -962,6 +970,43 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                   <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
                     {comp.guide_notes.early_game}
                   </p>
+                </div>
+              )}
+
+              {/* Set 19 Step-by-Step Champion Unlock Progression Chain */}
+              {comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0 && (
+                <div className="bg-[var(--bg-slot)] p-2.5 rounded border border-amber-500/30">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <span className="text-amber-400 text-xs font-bold leading-none">🔒</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 dark:text-amber-300">
+                      {language === 'vi'
+                        ? 'Lộ Trình Mở Khóa Tướng (Set 19 Unlock Chain)'
+                        : 'Set 19 Champion Unlock Chain'}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {comp.guide_notes.unlock_chains.map((step, idx) => (
+                      <div key={idx} className="flex items-start gap-2 text-[11px] leading-relaxed">
+                        <span className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5 leading-none">
+                          {idx + 1}
+                        </span>
+                        <span className="text-[var(--text-secondary)]">
+                          {typeof step === 'string' ? (
+                            step
+                          ) : (
+                            <>
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {step.champion_name}:
+                              </span>{' '}
+                              {language === 'vi'
+                                ? step.condition_vi
+                                : step.condition_en || step.condition_vi}
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

@@ -6,10 +6,10 @@ import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
 interface ShellData {
   staticEntities: StaticEntity[];
@@ -25,18 +25,23 @@ const OUTDATED_MOCK_SIGNATURES = new Set([
 
 const getCachedShellData = unstable_cache(
   async (activeSetId: string): Promise<ShellData> => {
+    const defaultPatch = activeSetId.toUpperCase().includes('19')
+      ? (process.env.CURRENT_PATCH || '19.1 PBE')
+      : '18.1';
+    const fallbackComps = getBaselineComps(activeSetId);
+
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
         staticEntities: [],
-        metaComps: TFT18_BASELINE_COMPS,
+        metaComps: fallbackComps,
         entityTelemetry: [],
-        patchLabel: '18.1',
+        patchLabel: defaultPatch,
       };
     }
 
     let staticEntities: StaticEntity[] = [];
-    let metaComps: MetaComp[] = TFT18_BASELINE_COMPS;
+    let metaComps: MetaComp[] = fallbackComps;
     let entityTelemetry: EntityTelemetry[] = [];
 
     try {
@@ -87,7 +92,7 @@ const getCachedShellData = unstable_cache(
     }
 
     const rawPatch = metaComps[0]?.patch?.trim();
-    const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : '18.1';
+    const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
 
     return {
       staticEntities,

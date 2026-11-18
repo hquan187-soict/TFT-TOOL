@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "sync:cdragon": "tsx scripts/sync-cdragon.ts",
     "crawl:meta": "tsx scripts/crawl-meta.ts",
-    "seed:comps": "tsx scripts/seed-tft18-comps.ts"
+    "seed:comps": "tsx scripts/seed-tft18-comps.ts",
+    "seed:tft19": "tsx scripts/seed-tft19-comps.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

@@ -7,7 +7,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 
 export type TierFilter = 'all' | 'S' | 'A' | 'B' | 'C' | 'D';
 export type RegionFilter = 'all' | RegionCode;
-export type ModeFilter = 'all' | 'spicy' | 'pinned' | 'fast8' | 'slowroll';
+export type ModeFilter = 'all' | 'spicy' | 'pinned' | 'fast8' | 'slowroll' | 'cost7' | 'unlock';
 export type SortOption = 'avg_placement' | 'pick_rate' | 'win_rate' | 'top4_rate';
 
 export interface MetaFilterState {
@@ -212,6 +212,30 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               }`}
             >
               <span>Slow Roll</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateFilter('mode', 'cost7')}
+              aria-pressed={filters.mode === 'cost7'}
+              className={`inline-flex items-center justify-center min-w-[84px] px-2 py-1.5 rounded-md text-[11px] font-semibold leading-none transition-colors whitespace-nowrap select-none border ${
+                filters.mode === 'cost7'
+                  ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/40 font-bold'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+              }`}
+            >
+              <span>{language === 'vi' ? 'Đội Hình 7 Vàng' : '7-Cost Exodia'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateFilter('mode', 'unlock')}
+              aria-pressed={filters.mode === 'unlock'}
+              className={`inline-flex items-center justify-center min-w-[80px] px-2 py-1.5 rounded-md text-[11px] font-semibold leading-none transition-colors whitespace-nowrap select-none border ${
+                filters.mode === 'unlock'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-bold'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+              }`}
+            >
+              <span>{language === 'vi' ? 'Mở Khóa Chuỗi' : 'Unlock Chains'}</span>
             </button>
           </div>
         </div>

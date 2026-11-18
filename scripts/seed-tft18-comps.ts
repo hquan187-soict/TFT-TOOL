@@ -28,7 +28,7 @@ async function seedBaselineComps() {
           ...comp,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: 'comp_signature,set_id' }
+        { onConflict: 'comp_signature,set_id,patch' }
       );
 
       if (error) {

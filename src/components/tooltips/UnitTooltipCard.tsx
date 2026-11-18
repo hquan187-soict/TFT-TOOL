@@ -230,6 +230,37 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
         ))}
       </div>
 
+      {/* Set 19 Unlock Condition Callout Box */}
+      {unit.entity?.mechanics &&
+        'isLocked' in unit.entity.mechanics &&
+        unit.entity.mechanics.isLocked && (
+          <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/40 text-[11px] space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-amber-500 dark:text-amber-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                <span>🔒</span>
+                <span>
+                  {language === 'vi' ? 'Điều Kiện Mở Khóa' : 'Unlock Condition'}
+                </span>
+              </span>
+              {unit.entity.mechanics.unlockCategory && (
+                <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                  {unit.entity.mechanics.unlockCategory}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              {language === 'vi'
+                ? unit.entity.mechanics.unlockCondition_vi || unit.entity.mechanics.unlockConditionVi || 'Yêu cầu mở khóa trong trận đấu.'
+                : unit.entity.mechanics.unlockCondition_en || unit.entity.mechanics.unlockCondition || 'In-game unlock requirement.'}
+            </p>
+            {unit.entity.mechanics.slotsRequired === 2 && (
+              <div className="text-[10px] font-bold text-teal-600 dark:text-teal-400">
+                {language === 'vi' ? '✦ Chiếm 2 ô bàn cờ (2-Slot Unit)' : '✦ Requires 2 Board Hex Slots'}
+              </div>
+            )}
+          </div>
+        )}
+
       {/* Ability Section */}
       {(abilityTitle || abilityDesc) && (
         <div className="space-y-1">

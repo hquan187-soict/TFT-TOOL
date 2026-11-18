@@ -195,6 +195,63 @@ export const CANONICAL_FULL_ICON_URLS: Record<string, string> = {
     'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
   sniperemblem:
     'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  // Set 19 Emblems (Proxy verified HTTP 200 paths until Set 19 assets arrive)
+  kdaemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  truedamageemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
+  heartsteelemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
+  pentakillemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
+  ionicsparkemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  beachpopemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
+  classicalemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
+  rockemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
+  hyperpopemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
+  gufengemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  cophongemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  illbeatsemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
+  jazzemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
+  rnbemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
+  edmemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  collabemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
+  manageremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
+  choreographeremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  encoremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  frontmanemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
+  hitmakeremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  prodigyemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  renegadeemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
+  slayeremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
+  swiftstrikeremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  trickshotemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  arcanistemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  bodyguardemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
 };
 
 /**
@@ -237,6 +294,50 @@ export const ITEM_ALIASES: Record<string, string> = {
   emblemmythic: 'mythicemblem',
   emblemsentinel: 'sentinelemblem',
   emblemsniper: 'sniperemblem',
+  // Set 19 Emblem aliases
+  emblemkda: 'kdaemblem',
+  emblemtruedamage: 'truedamageemblem',
+  emblemheartsteel: 'heartsteelemblem',
+  emblempentakill: 'pentakillemblem',
+  emblemionicspark: 'ionicsparkemblem',
+  emblembeachpop: 'beachpopemblem',
+  emblemclassical: 'classicalemblem',
+  emblemrock: 'rockemblem',
+  emblemhyperpop: 'hyperpopemblem',
+  emblemgufeng: 'gufengemblem',
+  emblemcophong: 'gufengemblem',
+  emblemillbeats: 'illbeatsemblem',
+  emblemjazz: 'jazzemblem',
+  emblemrnb: 'rnbemblem',
+  emblemedm: 'edmemblem',
+  emblemcollab: 'collabemblem',
+  emblemhoptac: 'collabemblem',
+  emblemmanager: 'manageremblem',
+  emblemquanly: 'manageremblem',
+  emblemchoreographer: 'choreographeremblem',
+  emblembiendao: 'choreographeremblem',
+  emblemencore: 'encoremblem',
+  emblemtaidien: 'encoremblem',
+  emblemfrontman: 'frontmanemblem',
+  emblemchuxuong: 'frontmanemblem',
+  emblemhitmaker: 'hitmakeremblem',
+  emblemtaohit: 'hitmakeremblem',
+  emblemprodigy: 'prodigyemblem',
+  emblemthandong: 'prodigyemblem',
+  emblemrenegade: 'renegadeemblem',
+  emblemngoaidao: 'renegadeemblem',
+  emblemslayer: 'slayeremblem',
+  emblemdote: 'slayeremblem',
+  emblemswiftstriker: 'swiftstrikeremblem',
+  emblemtockick: 'swiftstrikeremblem',
+  emblemtrickshot: 'trickshotemblem',
+  emblemxathuatsu: 'trickshotemblem',
+  emblemarcanist: 'arcanistemblem',
+  emblemphapsu: 'arcanistemblem',
+  emblembodyguard: 'bodyguardemblem',
+  emblemvesi: 'bodyguardemblem',
+  emblemjuggernaut: 'juggernautemblem',
+  emblemdungsi: 'juggernautemblem',
   ornnitemhullbreaker: 'ornnhullbreaker',
 };
 
@@ -334,6 +435,36 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   mythicemblem: 'Ấn Thần Thoại',
   sentinelemblem: 'Ấn Hộ Vệ',
   sniperemblem: 'Ấn Xạ Thủ',
+  // Set 19 Emblems VI
+  kdaemblem: 'Ấn K/DA',
+  truedamageemblem: 'Ấn True Damage',
+  heartsteelemblem: 'Ấn Heartsteel',
+  pentakillemblem: 'Ấn Pentakill',
+  ionicsparkemblem: 'Ấn Ionic Spark',
+  beachpopemblem: 'Ấn Beach Pop',
+  classicalemblem: 'Ấn Classical',
+  rockemblem: 'Ấn Rock',
+  hyperpopemblem: 'Ấn Hyperpop',
+  gufengemblem: 'Ấn Cổ Phong',
+  cophongemblem: 'Ấn Cổ Phong',
+  illbeatsemblem: 'Ấn Illbeats',
+  jazzemblem: 'Ấn Jazz',
+  rnbemblem: 'Ấn R&B',
+  edmemblem: 'Ấn EDM',
+  collabemblem: 'Ấn Hợp Tác',
+  manageremblem: 'Ấn Quản Lý',
+  choreographeremblem: 'Ấn Biên Đạo',
+  encoremblem: 'Ấn Tái Diễn',
+  frontmanemblem: 'Ấn Chủ Xướng',
+  hitmakeremblem: 'Ấn Tạo Hit',
+  prodigyemblem: 'Ấn Thần Đồng',
+  renegadeemblem: 'Ấn Ngoại Đạo',
+  slayeremblem: 'Ấn Đồ Tể',
+  swiftstrikeremblem: 'Ấn Tốc Kích',
+  trickshotemblem: 'Ấn Xạ Thuật Sư',
+  arcanistemblem: 'Ấn Pháp Sư',
+  bodyguardemblem: 'Ấn Vệ Sĩ',
+  juggernautemblem: 'Ấn Dũng Sĩ',
   ornnmuramana: 'Muramana',
   muramana: 'Muramana',
   ornninfinityforce: 'Tam Hợp Kiếm',

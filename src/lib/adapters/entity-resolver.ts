@@ -36,6 +36,7 @@ import {
   type BaseComponent,
 } from '@/lib/items';
 import { TRAIT_KEY_ALIASES } from './trait-resolver';
+import { SET19_CHAMPIONS, SET19_TRAITS } from './set19-ground-truth';
 
 // ============================================================================
 // 1. PUBLIC INTERFACES
@@ -905,6 +906,85 @@ export function createEntityResolverIndex(
         nameVi: tr.vi,
         nameEn: tr.en,
         iconUrl: tr.icon,
+        isUnique: tr.isUnique,
+        entity: seedEntity,
+      });
+    }
+  }
+
+  // 1b. Seed verified Set 19 catalog as baseline (Nhạc Hội Muôn Màu / Prismatic Tour)
+  if (activeSetId.toUpperCase().includes('19')) {
+    for (const u of SET19_CHAMPIONS) {
+      seedUnitBySlug.set(normalizeEntitySlug(u.id, 'unit'), {
+        id: u.id,
+        vi: u.name,
+        en: u.nameEn,
+        cost: u.cost as ChampionCost,
+        icon: u.icon,
+        traitsVi: u.traits,
+        traitsEn: u.traitsEn,
+      } as SeedUnitDef);
+      const seedEntity: StaticEntity = {
+        id: u.id,
+        set_id: activeSetId,
+        entity_type: 'champion',
+        name: u.name,
+        name_en: u.nameEn,
+        icon_url: u.icon,
+        cost: u.cost,
+        traits: u.traits,
+        stats: {},
+        mechanics: {
+          type: 'unlockable',
+          name_en: u.nameEn,
+          traits_en: u.traitsEn,
+          isLocked: u.isLocked,
+          unlockCategory: u.unlockCategory,
+          unlockCondition_vi: u.unlockCondition_vi,
+          unlockCondition_en: u.unlockCondition_en,
+          slotsRequired: u.slotsRequired,
+        },
+      };
+      registerUnitKeys(units, {
+        id: u.id,
+        name: u.name,
+        nameVi: u.name,
+        nameEn: u.nameEn,
+        cost: u.cost as ChampionCost,
+        iconUrl: u.icon,
+        traits: u.traits,
+        traitsVi: u.traits,
+        traitsEn: u.traitsEn,
+        entity: seedEntity,
+      });
+    }
+
+    for (const tr of SET19_TRAITS) {
+      seedTraitBySlug.set(normalizeEntitySlug(tr.id, 'trait'), {
+        id: tr.id,
+        vi: tr.name,
+        en: tr.nameEn,
+        icon: tr.iconUrl,
+        isUnique: tr.isUnique,
+      } as SeedTraitDef);
+      const seedEntity: StaticEntity = {
+        id: tr.id,
+        set_id: activeSetId,
+        entity_type: 'trait',
+        name: tr.name,
+        name_en: tr.nameEn,
+        icon_url: tr.iconUrl,
+        cost: 0,
+        traits: [tr.name],
+        stats: {},
+        mechanics: { type: 'standard', name_en: tr.nameEn },
+      };
+      registerTraitKeys(traits, {
+        id: tr.id,
+        name: tr.name,
+        nameVi: tr.name,
+        nameEn: tr.nameEn,
+        iconUrl: tr.iconUrl,
         isUnique: tr.isUnique,
         entity: seedEntity,
       });

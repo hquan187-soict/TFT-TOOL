@@ -26,7 +26,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   staticEntities = [],
   metaComps = [],
   entityTelemetry = [],
-  patchLabel = '18.1',
+  patchLabel = process.env.NEXT_PUBLIC_ACTIVE_SET_ID?.includes('19')
+    ? process.env.CURRENT_PATCH || '19.1 PBE'
+    : '18.1',
 }) => {
   const pathname = usePathname();
   const {
@@ -61,8 +63,8 @@ export const AppShell: React.FC<AppShellProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeDrawer]);
 
-  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
-  const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
+  const envSetDigits = activeSetId.replace(/\D/g, '') || '19';
   const patchParts = patchLabel?.split('.') ?? [];
   const patchMajor = patchParts[0] || envSetDigits;
   // Strictly enforce Set number and Patch major version ALWAYS match cleanly

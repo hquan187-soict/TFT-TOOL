@@ -600,8 +600,10 @@ function AugmentsTab({ telemetryAugments, entities, language }: AugmentsTabProps
       }
       return {
         id: ent.id,
-        set_id: ent.set_id || 'TFT18',
-        patch: '18.1',
+        set_id: ent.set_id || (process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'),
+        patch: process.env.NEXT_PUBLIC_ACTIVE_SET_ID?.includes('19')
+          ? (process.env.CURRENT_PATCH || '19.1 PBE')
+          : '18.1',
         entity_type: 'augment' as const,
         games_count: 85,
         avg_placement: avg,

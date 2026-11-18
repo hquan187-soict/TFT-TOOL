@@ -227,6 +227,26 @@ export function filterAndSortComps(params: {
       }
     }
 
+    if (filters.mode === 'cost7') {
+      const hasCost7 =
+        comp.core_units?.some((u) => u.cost === 7) ||
+        comp.board_positioning?.some((p) => p.cost === 7);
+      if (!hasCost7) return false;
+    }
+
+    if (filters.mode === 'unlock') {
+      const hasUnlock =
+        Boolean(comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0) ||
+        Boolean(
+          comp.core_units?.some(
+            (u) =>
+              u.is_locked ||
+              (u.mechanic_badge && u.mechanic_badge.includes('Khóa'))
+          )
+        );
+      if (!hasUnlock) return false;
+    }
+
     if (filters.search.trim()) {
       const haystack = haystackMap.get(comp.comp_signature);
       if (!matchesCompSearch(haystack, filters.search)) {

@@ -30,6 +30,7 @@ import {
   isGarbageCompTitle,
   ResolvedItem,
   resolveItem,
+  resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
@@ -329,6 +330,22 @@ const UnitPortraitSlot: React.FC<UnitSlotProps> = ({
   const cost: ChampionCost = resolvedUnit?.cost ?? unit.cost ?? 1;
   const iconUrl = resolvedUnit?.iconUrl || unit.icon_url;
   const borderColor = getCostBorderColor(cost);
+  const isCost7 = cost === 7;
+
+  const isLocked =
+    unit.is_locked ||
+    Boolean(
+      resolvedUnit?.entity?.mechanics &&
+        'isLocked' in resolvedUnit.entity.mechanics &&
+        resolvedUnit.entity.mechanics.isLocked
+    );
+  const slotsRequired =
+    unit.slots_required ||
+    (resolvedUnit?.entity?.mechanics &&
+    'slotsRequired' in resolvedUnit.entity.mechanics &&
+    typeof resolvedUnit.entity.mechanics.slotsRequired === 'number'
+      ? resolvedUnit.entity.mechanics.slotsRequired
+      : 1);
 
   const dockedItems = useMemo(() => {
     return (unit.bis_items ?? []).slice(0, 3).map((raw) => {
@@ -369,8 +386,13 @@ const UnitPortraitSlot: React.FC<UnitSlotProps> = ({
           className="block"
         >
           <div
-            className="relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] rounded-lg overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 hover:scale-105"
-            style={{ border: `2px solid ${borderColor}` }}
+            className={`relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] rounded-lg overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+              isCost7 ? 'champion-cost-7' : ''
+            } transition-transform duration-150 hover:scale-105`}
+            style={{
+              border: `2px solid ${borderColor}`,
+              boxShadow: isCost7 ? '0 0 10px rgba(45, 212, 191, 0.5)' : undefined,
+            }}
           >
             {!imgErr && iconUrl ? (
               <Image
@@ -388,14 +410,45 @@ const UnitPortraitSlot: React.FC<UnitSlotProps> = ({
               </div>
             )}
 
+            {/* Subtle ★★★★ Cyan Crown on 4-Star Units (Set 19 K/DA) */}
+            {unit.star_level === 4 && (
+              <span
+                className="absolute top-0.5 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-black leading-tight text-cyan-400 whitespace-nowrap z-10"
+                style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
+              >
+                ★★★★
+              </span>
+            )}
+
             {/* Subtle ★★★ Gold Crown on 3-Star Units */}
             {unit.star_level === 3 && (
               <span
-                className="absolute top-0.5 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-extrabold leading-tight text-[#eab308] whitespace-nowrap"
+                className="absolute top-0.5 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-extrabold leading-tight text-[#eab308] whitespace-nowrap z-10"
                 style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
               >
                 ★★★
               </span>
+            )}
+
+            {/* Lock Badge (Top Right) */}
+            {isLocked && (
+              <div
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/90 text-neutral-950 flex items-center justify-center text-[8px] shadow font-bold z-10 leading-none"
+                title="Tướng yêu cầu điều kiện mở khóa trong trận"
+              >
+                🔒
+              </div>
+            )}
+
+            {/* 2-Slot Unit Badge */}
+            {slotsRequired === 2 && (
+              <div
+                className="absolute top-0.5 px-1 py-0.2 rounded bg-teal-500/90 text-neutral-950 font-black text-[7px] leading-tight uppercase tracking-tighter shadow z-10"
+                style={{ right: isLocked ? '18px' : '2px' }}
+                title="Tướng chiếm 2 ô bàn cờ"
+              >
+                2Ô
+              </div>
             )}
           </div>
         </EntityTrigger>
@@ -523,8 +576,15 @@ export const CompCard: React.FC<CompCardProps> = ({
 
     const rawTraits: import('@/types/tft').CompTraitInfo[] = [];
     for (const [traitVi, { count }] of traitCountMap.entries()) {
-      if (count < 2) continue; // skip unactivated (lone) traits
-      rawTraits.push({ trait_id: traitVi, name: traitVi, count, style: 'bronze' });
+      const traitResolved = resolveTrait(traitVi, { index: resolverIndex });
+      const isUnique = traitResolved?.isUnique || false;
+      if (count < 2 && !isUnique) continue; // skip unactivated traits unless solo unique
+      rawTraits.push({
+        trait_id: traitResolved?.id || traitVi,
+        name: traitVi,
+        count,
+        style: isUnique ? 'gold' : 'bronze',
+      });
     }
 
     return enrichResolvedTraits(rawTraits, { index: resolverIndex, lang: language });

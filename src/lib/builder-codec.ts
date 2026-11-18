@@ -12,7 +12,7 @@ export interface BuilderHexUnit {
   row: number; // 0..3
   col: number; // 0..6
   cost: number;
-  star_level: 1 | 2 | 3;
+  star_level: 1 | 2 | 3 | 4;
   items: string[];
   icon_url: string;
   traits?: string[];
