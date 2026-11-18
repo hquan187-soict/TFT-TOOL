@@ -57,24 +57,22 @@ export default async function BuilderPage({ searchParams }: BuilderPageProps) {
   const { champions, traits } = await fetchStaticEntities();
 
   return (
-    <div className="space-y-6">
-      {/* Page Title & Breadcrumb Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border-subtle pb-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-primary tracking-tight flex items-center gap-2">
-            <span>Xếp Đội Hình 28 Ô</span>
-            <span className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
-              TEAM BUILDER
-            </span>
+    <div className="space-y-4">
+      {/* Single-Row Header (py-3) */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">
+            Xếp Đội Hình 28 Ô
           </h1>
-          <p className="text-xs text-text-secondary mt-1">
-            Kéo thả tướng, ghép trang bị, tự động tính mốc tộc/hệ và tạo link chia sẻ bạn bè
+          <p className="text-xs text-[var(--text-secondary)] truncate">
+            Kéo thả tướng, ghép trang bị, tự động tính mốc tộc/hệ và tạo link chia sẻ tức thì.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-text-muted">
-          <span className="w-2 h-2 rounded-full bg-emerald-500" />
-          <span>Mùa 18 • Không Lưu DB (Zero-DB Sharing)</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
+            Mùa 18 · URL Sharing
+          </span>
         </div>
       </div>
 

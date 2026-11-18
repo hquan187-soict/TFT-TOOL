@@ -64,16 +64,16 @@ function ChampionGridTile({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left p-3 rounded-lg border transition-all duration-150 group flex flex-col justify-between gap-2.5 ${
+      className={`w-full text-left p-3 rounded-lg border transition-colors duration-150 group flex flex-col justify-between gap-2.5 ${
         isSelected
-          ? 'bg-[#161B26] border-sky-500/45 shadow-md'
-          : 'bg-[#11141D] border-white/[0.08] hover:bg-[#161B26] hover:border-white/[0.18]'
+          ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] shadow-sm'
+          : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
       }`}
     >
       {/* Top Row: Avatar + Name + Cost + Open Indicator */}
       <div className="flex items-start gap-3">
         <div
-          className="relative w-12 h-12 rounded-md overflow-hidden bg-slate-900 shrink-0 champion-cost-border group-hover:scale-105 transition-transform"
+          className="relative w-12 h-12 rounded-md overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border group-hover:scale-105 transition-transform"
           style={{
             border: `2px solid ${borderColor}`,
             boxShadow: `0 0 8px ${borderColor}22`,
@@ -91,7 +91,7 @@ function ChampionGridTile({
             />
           ) : (
             <div
-              className="w-full h-full flex items-center justify-center text-xs font-black bg-slate-800"
+              className="w-full h-full flex items-center justify-center text-xs font-black bg-[var(--bg-slot)]"
               style={{ color: borderColor }}
             >
               {champion.name.slice(0, 2).toUpperCase()}
@@ -99,7 +99,7 @@ function ChampionGridTile({
           )}
 
           {unlockable && (
-            <div className="absolute bottom-0 inset-x-0 bg-amber-500/95 text-slate-950 text-[7px] font-black text-center uppercase tracking-tight py-0.5">
+            <div className="absolute bottom-0 inset-x-0 bg-amber-500/95 text-neutral-950 text-[7px] font-black text-center uppercase tracking-tight py-0.5">
               Mở Khóa
             </div>
           )}
@@ -108,11 +108,11 @@ function ChampionGridTile({
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-sm font-bold text-slate-100 group-hover:text-sky-300 transition-colors truncate">
+              <span className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
                 {champion.name}
               </span>
               {nameEn && nameEn !== champion.name && (
-                <span className="text-[10px] font-mono text-slate-500 truncate">
+                <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                   ({nameEn})
                 </span>
               )}
@@ -135,7 +135,7 @@ function ChampionGridTile({
               )}
             </div>
 
-            <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 shrink-0 transition-colors" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] shrink-0 transition-colors" />
           </div>
 
           {/* Traits */}
@@ -143,7 +143,7 @@ function ChampionGridTile({
             {(champion.traits || []).slice(0, 3).map((trait) => (
               <span
                 key={trait}
-                className="text-[10px] font-medium text-slate-400 bg-[#090B10] border border-white/[0.07] px-1.5 py-0.5 rounded"
+                className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded"
               >
                 {trait}
               </span>
@@ -153,26 +153,26 @@ function ChampionGridTile({
       </div>
 
       {/* Ability Name Snippet */}
-      <div className="px-2 py-1.5 rounded bg-[#090B10] border border-white/[0.06] flex items-center justify-between gap-2">
+      <div className="px-2 py-1.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold text-slate-200 truncate">
+          <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
             {telemetry.ability.name}
           </div>
-          <p className="text-[10px] text-slate-500 line-clamp-1">
+          <p className="text-[10px] text-[var(--text-muted)] line-clamp-1">
             {telemetry.ability.description}
           </p>
         </div>
       </div>
 
       {/* Bottom Strip: Base Telemetry + Top 3 Items */}
-      <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/[0.05]">
-        <div className="flex items-center gap-2.5 text-[10px] font-mono text-slate-400 tabular-nums">
+      <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2.5 text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
           <span title="Máu 1 Sao">{telemetry.hpByStar[0]} Máu</span>
-          <span className="text-slate-600">•</span>
-          <span title="Năng lượng khởi đầu / tối đa" className="text-sky-400">
+          <span>•</span>
+          <span title="Năng lượng khởi đầu / tối đa" className="text-[var(--accent-primary)]">
             {telemetry.manaStart}/{telemetry.manaMax} NL
           </span>
-          <span className="text-slate-600">•</span>
+          <span>•</span>
           <span title="Tầm đánh">{telemetry.range} ô</span>
         </div>
 
@@ -295,23 +295,23 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
   return (
     <div className="space-y-4">
       {/* ── Filter Control Panel ── */}
-      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-3.5 space-y-3">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center gap-2.5">
           {/* Search Input */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên tướng, tộc/hệ hoặc hiệu ứng kỹ năng (vd: choáng, lá chắn, chuẩn)..."
-              className="w-full h-8 pl-8 pr-8 bg-[#090B10] border border-white/[0.08] rounded-md text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500/45 transition-colors"
+              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -323,7 +323,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             <select
               value={traitFilter}
               onChange={(e) => setTraitFilter(e.target.value)}
-              className="appearance-none h-8 bg-[#090B10] border border-white/[0.08] rounded-md pl-3 pr-8 text-xs text-slate-200 focus:outline-none focus:border-sky-500/45 cursor-pointer"
+              className="appearance-none h-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-3 pr-8 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
             >
               <option value="">Tất Cả Tộc / Hệ</option>
               {allTraitNames.map((tName) => (
@@ -332,7 +332,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
           </div>
 
           {/* Set 18 Quick Trait Filters + Set 19 Unlockable */}
@@ -346,8 +346,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               }
               className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
                 mechanicFilter === 'riftbeast'
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                  : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                  ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/40'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
               Quái Rừng
@@ -361,8 +361,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               }
               className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
                 mechanicFilter === 'adaptor'
-                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
-                  : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
               Thích Ứng
@@ -377,8 +377,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                 }
                 className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
                   mechanicFilter === 'unlockable'
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                    : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                    ? 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border-[var(--tier-a)]/40'
+                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Mở Khóa
@@ -401,8 +401,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                   onClick={() => setCostFilter(value)}
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
                     isSelected
-                      ? 'bg-white/[0.12] text-white border-white/[0.25]'
-                      : 'bg-[#090B10] text-slate-400 border-white/[0.07] hover:text-slate-200 hover:border-white/[0.16]'
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   {dotColor && (
@@ -420,18 +420,18 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="px-2 py-1 rounded text-[11px] font-semibold text-rose-300 hover:text-rose-200 transition-colors"
+                className="px-2 py-1 rounded text-[11px] font-semibold text-rose-700 dark:text-rose-400 hover:underline transition-colors"
               >
                 Đặt lại bộ lọc
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="hidden sm:inline text-[11px] text-slate-500">
-              Nhấp vào tướng bất kỳ để mở hồ sơ kỹ năng & đồ chuẩn
+          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <span className="hidden sm:inline text-[11px] text-[var(--text-muted)]">
+              Nhấp vào tướng bất kỳ để mở hồ sơ kỹ năng &amp; đồ chuẩn
             </span>
-            <span className="font-mono font-bold text-slate-200 tabular-nums px-2 py-0.5 rounded bg-[#090B10] border border-white/[0.08]">
+            <span className="font-mono font-bold text-[var(--text-primary)] tabular-nums px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
               {filteredChampions.length}/{playableChampions.length} tướng
             </span>
           </div>
@@ -440,14 +440,14 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
       {/* ── Champion Grid ── */}
       {filteredChampions.length === 0 ? (
-        <div className="bg-[#11141D] border border-white/[0.08] rounded-lg py-16 text-center space-y-2">
-          <p className="text-sm font-semibold text-slate-300">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
+          <p className="text-sm font-semibold text-[var(--text-secondary)]">
             Không tìm thấy tướng phù hợp với bộ lọc hiện tại.
           </p>
           <button
             type="button"
             onClick={clearFilters}
-            className="px-3 py-1.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-semibold hover:bg-sky-500/25 transition-colors"
+            className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold hover:opacity-90 transition-opacity"
           >
             Hiển thị lại toàn bộ tướng
           </button>

@@ -38,10 +38,10 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
 
   return (
     <div
-      className={`border rounded-md overflow-hidden transition-all duration-150 cursor-pointer ${
+      className={`border rounded-md overflow-hidden transition-colors duration-150 cursor-pointer ${
         isOpen
-          ? 'border-sky-500/30 bg-[#0D1017]'
-          : 'border-white/[0.06] bg-[#0D1017] hover:border-white/[0.14] hover:bg-[#111520]'
+          ? 'border-[var(--accent-primary)]/40 bg-[var(--bg-surface)]'
+          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
       }`}
     >
       {/* ── Collapsed Row ── */}
@@ -51,7 +51,7 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
       >
         {/* Avatar */}
         <div
-          className="relative shrink-0 rounded-md overflow-hidden bg-slate-900"
+          className="relative shrink-0 rounded-md overflow-hidden bg-[var(--bg-slot)]"
           style={{
             width: 40,
             height: 40,
@@ -71,7 +71,7 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
             />
           ) : (
             <div
-              className="w-full h-full flex items-center justify-center text-[11px] font-bold bg-slate-800"
+              className="w-full h-full flex items-center justify-center text-[11px] font-bold bg-[var(--bg-slot)]"
               style={{ color: borderColor }}
             >
               {champion.name.slice(0, 2)}
@@ -80,7 +80,7 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
           {/* Unlockable indicator */}
           {isUnlockable && (
             <div className="absolute inset-0 flex items-end justify-center">
-              <div className="w-full text-[7px] font-bold text-center bg-amber-500/90 text-slate-950 py-0.5 uppercase tracking-tight">
+              <div className="w-full text-[7px] font-bold text-center bg-amber-500/90 text-neutral-950 py-0.5 uppercase tracking-tight">
                 Mở Khóa
               </div>
             </div>
@@ -90,7 +90,7 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
         {/* Name + Traits */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-[13px] font-semibold text-slate-100 truncate">
+            <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
               {champion.name}
             </span>
             {/* Cost badge */}
@@ -116,7 +116,7 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
               {champion.traits.slice(0, 4).map((trait) => (
                 <span
                   key={trait}
-                  className="text-[9px] text-slate-500 bg-slate-800/60 px-1.5 py-0.5 rounded border border-slate-700/50"
+                  className="text-[9px] text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]"
                 >
                   {trait}
                 </span>
@@ -137,17 +137,17 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
         {/* Chevron */}
         <ChevronDown
           size={14}
-          className={`shrink-0 text-slate-500 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-[var(--text-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         />
       </div>
 
       {/* ── Expanded Detail Panel ── */}
       {isOpen && (
-        <div className="border-t border-white/[0.06] p-3 bg-[#090B10] space-y-3">
+        <div className="border-t border-[var(--border-subtle)] p-3 bg-[var(--bg-slot)] space-y-3">
           {/* Stats grid */}
           {stats && Object.keys(stats).length > 0 && (
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500 mb-1.5 block">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5 block">
                 Chỉ Số Cơ Bản (1 Sao)
               </span>
               <div className="grid grid-cols-4 gap-1.5">
@@ -178,11 +178,11 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
 
           {/* Unlockable condition */}
           {mechanic && mechanic.type === 'unlockable' && (
-            <div className="border border-amber-500/20 bg-amber-500/5 rounded p-2">
-              <span className="text-[9px] font-bold uppercase tracking-widest text-amber-500 mb-1 block">
+            <div className="border border-amber-500/25 bg-[var(--tier-a-bg)] rounded p-2">
+              <span className="text-[9px] font-bold uppercase tracking-widest mb-1 block" style={{ color: 'var(--tier-a)' }}>
                 Điều Kiện Mở Khóa
               </span>
-              <p className="text-[11px] text-amber-200/80 leading-relaxed">
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
                 {mechanic.tooltip}
               </p>
             </div>
@@ -191,14 +191,14 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
           {/* Traits */}
           {champion.traits && champion.traits.length > 0 && (
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500 mb-1.5 block">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5 block">
                 Danh Hiệu
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {champion.traits.map((trait) => (
                   <span
                     key={trait}
-                    className="text-[11px] font-semibold text-slate-300 bg-slate-800/80 border border-slate-700/60 px-2 py-1 rounded"
+                    className="text-[11px] font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-1 rounded"
                   >
                     {trait}
                   </span>
@@ -210,7 +210,7 @@ function ChampionCard({ champion, bisItems, isOpen, onToggle }: ChampionCardProp
           {/* BiS Items from meta_comps */}
           {bisItems.length > 0 && (
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500 mb-1.5 block">
+              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5 block">
                 Trang Bị Tốt Nhất (Từ Meta)
               </span>
               <div className="flex items-center gap-2 flex-wrap">
@@ -248,11 +248,11 @@ function StatCell({
     : value;
 
   return (
-    <div className="bg-[#11141D] border border-white/[0.06] rounded p-1.5 text-center">
-      <div className="text-[11px] font-bold font-mono tabular-nums text-slate-100">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-1.5 text-center">
+      <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--text-primary)]">
         {displayValue}
       </div>
-      <div className="text-[8px] text-slate-500 uppercase tracking-wider mt-0.5">
+      <div className="text-[8px] text-[var(--text-muted)] uppercase tracking-wider mt-0.5">
         {label}
       </div>
     </div>
@@ -347,22 +347,22 @@ export function ChampionEncyclopedia({
   return (
     <div className="space-y-4">
       {/* ── Filter Bar ── */}
-      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-3 space-y-3">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-3">
         {/* Search */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative flex-1 min-w-[180px]">
-            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               placeholder="Tìm tướng, danh hiệu..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#090B10] border border-white/[0.08] rounded-md pl-7 pr-8 py-1.5 text-[12px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-sky-500/40 focus:ring-0 transition-colors"
+              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-7 pr-8 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-0 transition-colors"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <X size={12} />
               </button>
@@ -374,7 +374,7 @@ export function ChampionEncyclopedia({
             <select
               value={traitFilter}
               onChange={(e) => setTraitFilter(e.target.value)}
-              className="appearance-none bg-[#090B10] border border-white/[0.08] rounded-md pl-2.5 pr-7 py-1.5 text-[11px] text-slate-300 focus:outline-none focus:border-sky-500/40 transition-colors cursor-pointer"
+              className="appearance-none bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-2.5 pr-7 py-1.5 text-[11px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors cursor-pointer"
             >
               <option value="">Tất Cả Danh Hiệu</option>
               {allTraitNames.map((t) => (
@@ -383,23 +383,24 @@ export function ChampionEncyclopedia({
                 </option>
               ))}
             </select>
-            <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+            <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
           </div>
 
           {/* Unlockable toggle */}
           <button
             onClick={() => setUnlockableOnly((v) => !v)}
-            className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-md border transition-all ${
+            className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-md border transition-colors ${
               unlockableOnly
-                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                : 'bg-transparent text-slate-400 border-white/[0.08] hover:border-white/[0.18]'
+                ? 'bg-[var(--tier-a-bg)] border-[var(--border-strong)]'
+                : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
+            style={unlockableOnly ? { color: 'var(--tier-a)' } : undefined}
           >
             Mở Khóa
           </button>
 
           {/* Result count */}
-          <span className="text-[11px] text-slate-500 font-mono tabular-nums ml-auto">
+          <span className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums ml-auto">
             {filtered.length}/{champions.length} tướng
           </span>
         </div>
@@ -410,12 +411,12 @@ export function ChampionEncyclopedia({
             <button
               key={value}
               onClick={() => setCostFilter(value)}
-              className={`text-[11px] font-semibold px-2.5 py-1 rounded border transition-all ${
+              className={`text-[11px] font-semibold px-2.5 py-1 rounded border transition-colors ${
                 costFilter === value
                   ? value === 0
-                    ? 'bg-slate-600/20 text-slate-200 border-slate-500/40'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
                     : getCostPillClass(value as ChampionCost)
-                  : 'bg-transparent text-slate-500 border-white/[0.06] hover:border-white/[0.18] hover:text-slate-300'
+                  : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
               {label}
@@ -427,9 +428,9 @@ export function ChampionEncyclopedia({
       {/* ── Champion List ── */}
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <Search size={28} className="text-slate-700 mb-3" />
-          <p className="text-sm text-slate-500">Không tìm thấy tướng nào</p>
-          <p className="text-xs text-slate-600 mt-1">Thử thay đổi bộ lọc</p>
+          <Search size={28} className="text-[var(--text-muted)] opacity-50 mb-3" />
+          <p className="text-sm text-[var(--text-secondary)]">Không tìm thấy tướng nào</p>
+          <p className="text-xs text-[var(--text-muted)] mt-1">Thử thay đổi bộ lọc</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -451,16 +452,16 @@ export function ChampionEncyclopedia({
 function getCostPillClass(cost: ChampionCost): string {
   switch (cost) {
     case 1:
-      return 'bg-slate-500/15 text-slate-300 border-slate-500/40';
+      return 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/40';
     case 2:
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30';
     case 3:
-      return 'bg-blue-500/15 text-blue-300 border-blue-500/30';
+      return 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30';
     case 4:
-      return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+      return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30';
     case 5:
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30';
     default:
-      return 'bg-slate-500/15 text-slate-300 border-slate-500/40';
+      return 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/40';
   }
 }

@@ -1,8 +1,104 @@
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import { Be_Vietnam_Pro, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-import { Navbar } from '@/components/layout/Navbar';
+import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
+import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
+import { getSupabaseClient } from '@/lib/supabase/client';
+import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
+
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+
+interface ShellData {
+  staticEntities: StaticEntity[];
+  metaComps: MetaComp[];
+  entityTelemetry: EntityTelemetry[];
+  patchLabel: string;
+}
+
+const OUTDATED_MOCK_SIGNATURES = new Set([
+  'corki-rumble-gangplank-vi',
+  'silco-sevika-singed-warwick',
+]);
+
+const getCachedShellData = unstable_cache(
+  async (activeSetId: string): Promise<ShellData> => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return {
+        staticEntities: [],
+        metaComps: TFT18_BASELINE_COMPS,
+        entityTelemetry: [],
+        patchLabel: '18.1',
+      };
+    }
+
+    let staticEntities: StaticEntity[] = [];
+    let metaComps: MetaComp[] = TFT18_BASELINE_COMPS;
+    let entityTelemetry: EntityTelemetry[] = [];
+
+    try {
+      const [entitiesRes, compsRes] = await Promise.all([
+        supabase
+          .from('static_entities')
+          .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
+          .eq('set_id', activeSetId)
+          .limit(1000),
+        supabase
+          .from('meta_comps')
+          .select('*')
+          .eq('set_id', activeSetId)
+          .order('is_pinned', { ascending: false })
+          .order('avg_placement', { ascending: true })
+          .limit(40),
+      ]);
+
+      if (!entitiesRes.error && Array.isArray(entitiesRes.data)) {
+        staticEntities = entitiesRes.data as StaticEntity[];
+      }
+
+      if (!compsRes.error && Array.isArray(compsRes.data) && compsRes.data.length > 0) {
+        const filtered = (compsRes.data as MetaComp[]).filter(
+          (c) => !OUTDATED_MOCK_SIGNATURES.has(c.comp_signature)
+        );
+        if (filtered.length > 0) {
+          metaComps = filtered;
+        }
+      }
+    } catch {
+      // Fall back gracefully to baseline comps when DB is unreachable
+    }
+
+    try {
+      const telemetryRes = await supabase
+        .from('entity_telemetry')
+        .select('*')
+        .eq('set_id', activeSetId)
+        .limit(500);
+
+      if (!telemetryRes.error && Array.isArray(telemetryRes.data)) {
+        entityTelemetry = telemetryRes.data as EntityTelemetry[];
+      }
+    } catch {
+      // Migration 002 may not be applied yet; gracefully return []
+      entityTelemetry = [];
+    }
+
+    const rawPatch = metaComps[0]?.patch?.trim();
+    const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : '18.1';
+
+    return {
+      staticEntities,
+      metaComps,
+      entityTelemetry,
+      patchLabel,
+    };
+  },
+  ['app-shell-data-v1'],
+  { revalidate: 300 }
+);
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
@@ -32,11 +128,13 @@ export const metadata: Metadata = {
   keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT.VN'],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const shellData = await getCachedShellData(ACTIVE_SET_ID);
+
   return (
     <html
       lang="vi"
@@ -75,21 +173,19 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${beVietnamPro.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} min-h-screen bg-canvas text-primary flex flex-col antialiased selection:bg-sky-500/20 selection:text-sky-300 transition-colors duration-150`}
+        className={`${beVietnamPro.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent-primary)] transition-colors duration-150`}
       >
         <PreferencesProvider>
-          <Navbar />
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
-            {children}
-          </main>
-          <footer className="w-full border-t border-border-subtle py-5 text-center text-xs text-text-muted bg-canvas">
-            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <span>TFT.VN — Hệ thống Telemetry &amp; Meta ĐTCL Mùa 18</span>
-              <span className="text-[11px] text-text-muted">
-                Dữ liệu Riot Games API &amp; CommunityDragon • Hạ tầng $0/tháng
-              </span>
-            </div>
-          </footer>
+          <PinnedCompsProvider>
+            <AppShell
+              staticEntities={shellData.staticEntities}
+              metaComps={shellData.metaComps}
+              entityTelemetry={shellData.entityTelemetry}
+              patchLabel={shellData.patchLabel}
+            >
+              {children}
+            </AppShell>
+          </PinnedCompsProvider>
         </PreferencesProvider>
       </body>
     </html>

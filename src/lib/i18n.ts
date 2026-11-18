@@ -2,26 +2,101 @@ export type Language = 'vi' | 'en';
 
 export const translations = {
   vi: {
-    // Navigation
+    // Navigation (Phase 2 6-tab bar + legacy keys preserved)
+    nav_comps: 'Đội Hình',
+    nav_tier_list: 'Xếp Hạng',
+    nav_items: 'Xoay Bài',
+    nav_database: 'Bách Khoa',
+    nav_builder: 'Xếp Cờ',
+    nav_player: 'Hồ Sơ',
     nav_meta_comps: 'Đội Hình Meta',
     nav_item_flex: 'Xoay Bài & Tra Cứu',
-    nav_database: 'Thông Số & Bách Khoa',
-    nav_builder: 'Xếp Đội Hình',
     nav_history: 'Lịch Sử Đấu',
     nav_admin: 'Admin',
     nav_season: 'MÙA',
     nav_live: 'Trực Tiếp',
-    nav_patch: 'Bản 14.23',
+    nav_patch: 'Mùa 18',
+    nav_set_patch: 'Mùa {set} · {patch}',
     nav_settings: 'Cài Đặt',
+
+    // Command Palette (Ctrl+K)
+    search_placeholder: 'Tìm tướng, trang bị, tộc/hệ, đội hình hoặc Name#Tag...',
+    search_trigger: 'Tìm nhanh',
+    search_no_results: 'Không tìm thấy kết quả phù hợp.',
+    search_group_champions: 'Tướng',
+    search_group_items: 'Trang Bị',
+    search_group_traits: 'Tộc & Hệ',
+    search_group_comps: 'Đội Hình Meta',
+    search_jump_player: 'Tra cứu hồ sơ {riotId}',
+    search_hint_esc: 'ESC để đóng',
+    search_hint_enter: 'Enter để mở',
+
+    // Floating Settings Orb
+    orb_title: 'Tùy Chỉnh Hiển Thị',
+    orb_theme_dark: 'Đá Bazan',
+    orb_theme_light: 'Xám Đá Kem',
+    orb_language: 'Ngôn Ngữ',
+    orb_font_family: 'Phông Chữ',
+    orb_font_scale: 'Cỡ Chữ',
+    orb_wings_section: 'Cánh Tiện Ích',
+    orb_left_wing: 'Khay Ghim & Hội VN2',
+    orb_right_wing: 'Ma Trận Đồ & Roll',
+    orb_admin_link: 'Quản Trị',
+
+    // Left Wing (W1 Pinned Comps + W5 VN2 Friends)
+    wing_left_title: 'Ghim & Hội VN2',
+    wing_left_trigger: 'Ghim & Hội VN2',
+    wing_pinned_title: 'Khay Ghim Xoay Bài',
+    wing_pinned_empty: 'Chưa có bài ghim',
+    wing_pinned_empty_hint: 'Bấm nút ghim trên thẻ đội hình để giữ tối đa 3 bài khi xoay bài.',
+    wing_pinned_copy_code: 'Chép mã đội',
+    wing_pinned_copied: 'Đã chép',
+    wing_pinned_unpin: 'Bỏ ghim',
+    wing_pinned_count: '{count}/{max} bài',
+    wing_friends_title: 'Hội Anh Em VN2',
+    wing_friends_placeholder: 'Tên#VN2 (hoặc Tên)',
+    wing_friends_add: 'Thêm',
+    wing_friends_empty: 'Chưa có bạn trong danh sách. Thêm Riot ID để tra nhanh 1 chạm.',
+    wing_friends_limit: 'Đã đạt tối đa 20 người bạn.',
+    wing_friends_duplicate: 'Riot ID này đã có trong danh sách.',
+    wing_friends_remove: 'Xóa',
+    wing_friends_view: 'Xem hồ sơ',
+
+    // Right Wing (W2 Item Matrix + W3 Augments/Wisps + W4 Roll Odds)
+    wing_right_title: 'Công Cụ Trong Trận',
+    wing_right_trigger: 'Đồ, Lõi & Roll',
+    wing_matrix_title: 'Ma Trận 10 Mảnh Đồ',
+    wing_matrix_hint: 'Rê chuột vào mảnh để xem đồ ghép & ấn',
+    wing_matrix_builds_into: 'Trang bị ghép',
+    wing_matrix_emblems: 'Ấn Tộc/Hệ & Chiến Thuật',
+    wing_augment_title: 'Tra Nhanh Lõi & Tinh Linh',
+    wing_augment_placeholder: 'Gõ 2+ ký tự tìm lõi...',
+    wing_augment_type_more: 'Nhập ít nhất 2 ký tự để lọc nhanh.',
+    wing_augment_all: 'Tất Cả',
+    wing_augment_tier_1: 'Bạc',
+    wing_augment_tier_2: 'Vàng',
+    wing_augment_tier_3: 'Kim Cương',
+    wing_augment_no_results: 'Không thấy lõi hoặc tinh linh phù hợp.',
+    wing_roll_title: 'Tỉ Lệ Roll & Bể Tướng',
+    wing_roll_pool: 'Bể tướng (1g–5g)',
+    wing_roll_timing: 'Mốc lên cấp chuẩn',
+    wing_roll_cost_label: '{cost}g',
+    wing_collapse: 'Thu gọn cánh',
+    wing_expand: 'Mở rộng cánh',
+
+    // Tier List Shell Page
+    tier_list_title: 'Bảng Xếp Hạng Meta',
+    tier_list_subtitle: 'Phân hạng đội hình theo điểm Bayesian từ dữ liệu Thách Đấu đa khu vực.',
+    tier_list_coming_soon: 'Bảng phân hạng chuyên sâu Tướng, Trang Bị và Tộc/Hệ đang được hoàn thiện cho Giai Đoạn 4.',
 
     // Preferences & Settings Modal
     settings_title: 'Tùy Chọn & Cài Đặt',
     settings_desc: 'Tùy chỉnh giao diện, cỡ chữ, phông chữ và ngôn ngữ thi đấu.',
     theme_title: 'Giao Diện (Theme)',
-    theme_dark: 'Tối (Obsidian)',
-    theme_dark_desc: 'Obsidian #090B10 sắc nét, bảo vệ mắt khi leo rank ban đêm.',
-    theme_light: 'Sáng (Slate)',
-    theme_light_desc: 'Slate #F8FAFC sạch sẽ, tương phản cao rõ từng viền tướng.',
+    theme_dark: 'Đá Bazan Khói',
+    theme_dark_desc: 'Nền tối #131519 dịu mắt, tương phản rõ khi leo rank ban đêm.',
+    theme_light: 'Xám Đá Kem',
+    theme_light_desc: 'Nền sáng #F0EEE9 ấm mắt, ô trang bị #E5E2DC tách lớp rõ ràng.',
     language_title: 'Ngôn Ngữ (Language)',
     lang_vi: 'Tiếng Việt',
     lang_en: 'English',
@@ -98,7 +173,7 @@ export const translations = {
 
     // Database & Telemetry Hub
     db_title: 'Thông Số & Bách Khoa Toàn Thư',
-    db_subtitle: 'Tỉ lệ roll cửa hàng, cơ chế hộp báu vật Mùa 18, thông số kỹ năng tướng, mốc kích hoạt tộc/hệ và kho trang bị.',
+    db_subtitle: 'Tỉ lệ roll cửa hàng, thông số kỹ năng tướng, mốc kích hoạt tộc/hệ và kho trang bị.',
     db_tab_odds: 'Tỉ Lệ & Cơ Chế Mùa',
     db_tab_champions: 'Bách Khoa Tướng',
     db_tab_traits: 'Tộc & Hệ',
@@ -111,26 +186,101 @@ export const translations = {
     refresh_cooldown: 'Chờ {seconds}s để làm mới',
   },
   en: {
-    // Navigation
+    // Navigation (Phase 2 6-tab bar + legacy keys preserved)
+    nav_comps: 'Comps',
+    nav_tier_list: 'Tier List',
+    nav_items: 'Items',
+    nav_database: 'Database',
+    nav_builder: 'Builder',
+    nav_player: 'Players',
     nav_meta_comps: 'Meta Comps',
     nav_item_flex: 'Flex & Database',
-    nav_database: 'Stats & Codex',
-    nav_builder: 'Team Builder',
     nav_history: 'Match History',
     nav_admin: 'Admin',
     nav_season: 'SET',
     nav_live: 'Live',
-    nav_patch: 'Patch 14.23',
+    nav_patch: 'Set 18',
+    nav_set_patch: 'Set {set} · {patch}',
     nav_settings: 'Settings',
+
+    // Command Palette (Ctrl+K)
+    search_placeholder: 'Search champions, items, traits, comps, or Name#Tag...',
+    search_trigger: 'Search',
+    search_no_results: 'No matching results found.',
+    search_group_champions: 'Champions',
+    search_group_items: 'Items',
+    search_group_traits: 'Traits',
+    search_group_comps: 'Meta Comps',
+    search_jump_player: 'Look up player {riotId}',
+    search_hint_esc: 'ESC to close',
+    search_hint_enter: 'Enter to select',
+
+    // Floating Settings Orb
+    orb_title: 'Display Settings',
+    orb_theme_dark: 'Smoked Basalt',
+    orb_theme_light: 'Cream Stone',
+    orb_language: 'Language',
+    orb_font_family: 'Font Family',
+    orb_font_scale: 'Font Scale',
+    orb_wings_section: 'Utility Wings',
+    orb_left_wing: 'Pinned & VN2 Friends',
+    orb_right_wing: 'Matrix, Augments & Odds',
+    orb_admin_link: 'Admin',
+
+    // Left Wing (W1 Pinned Comps + W5 VN2 Friends)
+    wing_left_title: 'Pinned & VN2',
+    wing_left_trigger: 'Pinned & VN2',
+    wing_pinned_title: 'Pinned Comps',
+    wing_pinned_empty: 'No pinned comps',
+    wing_pinned_empty_hint: 'Pin up to 3 meta comps to keep core units, BiS items, and codes handy.',
+    wing_pinned_copy_code: 'Copy code',
+    wing_pinned_copied: 'Copied',
+    wing_pinned_unpin: 'Unpin',
+    wing_pinned_count: '{count}/{max} pinned',
+    wing_friends_title: 'VN2 Friends',
+    wing_friends_placeholder: 'Name#Tag (default VN2)',
+    wing_friends_add: 'Add',
+    wing_friends_empty: 'No friends added yet. Add a Riot ID for 1-click lookup.',
+    wing_friends_limit: 'Maximum of 20 friends reached.',
+    wing_friends_duplicate: 'This Riot ID is already in your list.',
+    wing_friends_remove: 'Remove',
+    wing_friends_view: 'View profile',
+
+    // Right Wing (W2 Item Matrix + W3 Augments/Wisps + W4 Roll Odds)
+    wing_right_title: 'In-Game Tools',
+    wing_right_trigger: 'Items, Augs & Odds',
+    wing_matrix_title: '10-Piece Item Matrix',
+    wing_matrix_hint: 'Hover a component to preview items & emblems',
+    wing_matrix_builds_into: 'Builds Into',
+    wing_matrix_emblems: 'Emblems & Tactician',
+    wing_augment_title: 'Augments & Wisps',
+    wing_augment_placeholder: 'Type 2+ chars to search...',
+    wing_augment_type_more: 'Type at least 2 characters to filter.',
+    wing_augment_all: 'All',
+    wing_augment_tier_1: 'Silver',
+    wing_augment_tier_2: 'Gold',
+    wing_augment_tier_3: 'Prismatic',
+    wing_augment_no_results: 'No matching augments or wisps.',
+    wing_roll_title: 'Roll Odds & Pool',
+    wing_roll_pool: 'Champion Pool (1g–5g)',
+    wing_roll_timing: 'Standard Leveling',
+    wing_roll_cost_label: '{cost}g',
+    wing_collapse: 'Collapse wing',
+    wing_expand: 'Expand wing',
+
+    // Tier List Shell Page
+    tier_list_title: 'Meta Tier List',
+    tier_list_subtitle: 'Bayesian-ranked compositions from high-ELO matches across 4 regions.',
+    tier_list_coming_soon: 'Dedicated Unit, Item, and Trait tier breakdowns are scheduled for Phase 4.',
 
     // Preferences & Settings Modal
     settings_title: 'Preferences & Settings',
     settings_desc: 'Customize theme, font size, typography, and competition language.',
     theme_title: 'Theme & Appearance',
-    theme_dark: 'Dark (Obsidian)',
-    theme_dark_desc: 'Obsidian #090B10, eliminates eye strain during late-night grinds.',
-    theme_light: 'Light (Slate)',
-    theme_light_desc: 'Clean slate #F8FAFC, high contrast highlighting champion cost borders.',
+    theme_dark: 'Smoked Basalt',
+    theme_dark_desc: 'Smoked basalt #131519 reduces glare during late-night sessions.',
+    theme_light: 'Cream Stone',
+    theme_light_desc: 'Warm cream stone #F0EEE9 with #E5E2DC recessed item slots.',
     language_title: 'Display Language',
     lang_vi: 'Tiếng Việt',
     lang_en: 'English',
@@ -207,7 +357,7 @@ export const translations = {
 
     // Database & Telemetry Hub
     db_title: 'Telemetry & Set Encyclopedia',
-    db_subtitle: 'Shop rolling odds, Set 18 loot & mechanic tables, deep champion abilities, trait breakpoints, and complete item codex.',
+    db_subtitle: 'Shop rolling odds, deep champion abilities, trait breakpoints, and complete item codex.',
     db_tab_odds: 'Game Odds & Set Tables',
     db_tab_champions: 'Champion Inspector',
     db_tab_traits: 'Traits & Breakpoints',
@@ -232,7 +382,7 @@ export function getTranslation(
   let text: string = dict[key] || translations.vi[key] || key;
   if (params) {
     Object.entries(params).forEach(([paramKey, val]) => {
-      text = text.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(val));
+      text = text.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), () => String(val));
     });
   }
   return text;

@@ -105,11 +105,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-border-subtle bg-canvas/60">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
+            <div className="w-7 h-7 rounded bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-700 dark:text-sky-400">
               <Sparkles className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-primary tracking-tight">
+              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
                 {t('settings_title')}
               </h2>
               <p className="text-[11px] text-text-muted">
@@ -120,7 +120,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-hover transition-colors"
+            className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-[var(--bg-elevated)] transition-colors"
             title={t('btn_close')}
           >
             <X className="w-4 h-4" />
@@ -132,8 +132,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Section 1: Theme */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-primary flex items-center gap-1.5">
-                <Moon className="w-3.5 h-3.5 text-sky-400" />
+              <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                <Moon className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
                 <span>{t('theme_title')}</span>
               </label>
               <span className="text-[10px] text-text-muted uppercase tracking-wider font-semibold">
@@ -147,19 +147,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => setTheme('dark')}
                 className={`relative flex items-center gap-3 p-2.5 rounded-md border text-left transition-all ${
                   theme === 'dark'
-                    ? 'bg-[#090B10] border-sky-500/60 ring-1 ring-sky-500/40 text-slate-100'
+                    ? 'bg-[#131519] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40 text-[#ECEEF2]'
                     : 'bg-canvas/50 border-border-subtle hover:border-border-default text-text-secondary'
                 }`}
               >
-                <div className="w-8 h-8 rounded bg-[#11141D] border border-white/[0.12] flex items-center justify-center shrink-0 text-sky-400">
+                <div className="w-8 h-8 rounded bg-[#1B1E24] border border-white/[0.12] flex items-center justify-center shrink-0 text-[#2DD4BF]">
                   <Moon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-primary flex items-center justify-between">
+                  <div className="text-xs font-bold text-[var(--text-primary)] flex items-center justify-between">
                     <span>{t('theme_dark')}</span>
-                    {theme === 'dark' && <Check className="w-3.5 h-3.5 text-sky-400" />}
+                    {theme === 'dark' && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)]" />}
                   </div>
-                  <div className="text-[10px] text-text-muted truncate">#090B10 Obsidian</div>
+                  <div className="text-[10px] text-text-muted truncate">#131519 Basalt</div>
                 </div>
               </button>
 
@@ -169,19 +169,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => setTheme('light')}
                 className={`relative flex items-center gap-3 p-2.5 rounded-md border text-left transition-all ${
                   theme === 'light'
-                    ? 'bg-[#FFFFFF] border-sky-500/60 ring-1 ring-sky-500/40 text-slate-900 shadow-xs'
+                    ? 'bg-[#FAF9F6] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40 text-[#18181B] shadow-xs'
                     : 'bg-canvas/50 border-border-subtle hover:border-border-default text-text-secondary'
                 }`}
               >
-                <div className="w-8 h-8 rounded bg-[#F8FAFC] border border-slate-300 flex items-center justify-center shrink-0 text-amber-500">
+                <div className="w-8 h-8 rounded bg-[#E5E2DC] border border-black/10 flex items-center justify-center shrink-0 text-amber-800">
                   <Sun className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-primary flex items-center justify-between">
+                  <div className="text-xs font-bold text-[var(--text-primary)] flex items-center justify-between">
                     <span>{t('theme_light')}</span>
-                    {theme === 'light' && <Check className="w-3.5 h-3.5 text-sky-500" />}
+                    {theme === 'light' && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)]" />}
                   </div>
-                  <div className="text-[10px] text-text-muted truncate">#F8FAFC Slate Gray</div>
+                  <div className="text-[10px] text-text-muted truncate">#F0EEE9 Cream Stone</div>
                 </div>
               </button>
             </div>
@@ -189,8 +189,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Section 2: Language */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-primary flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5 text-sky-400" />
+            <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
               <span>{t('language_title')}</span>
             </label>
             <div className="grid grid-cols-2 gap-2.5">
@@ -204,19 +204,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => setLanguage(lang)}
                     className={`flex items-center justify-between p-2.5 rounded-md border text-left transition-all ${
                       isActive
-                        ? 'bg-sky-500/10 border-sky-500/50 text-primary font-bold'
+                        ? 'bg-sky-500/10 border-sky-500/50 text-[var(--text-primary)] font-bold'
                         : 'bg-canvas/40 border-border-subtle hover:border-border-default text-text-secondary'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-black uppercase px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-primary">
+                      <span className="text-[11px] font-black uppercase px-1.5 py-0.5 rounded bg-surface border border-border-subtle text-[var(--text-primary)]">
                         {lang.toUpperCase()}
                       </span>
                       <span className="text-xs font-semibold">
                         {isVi ? t('lang_vi') : t('lang_en')}
                       </span>
                     </div>
-                    {isActive && <Check className="w-3.5 h-3.5 text-sky-400" />}
+                    {isActive && <Check className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />}
                   </button>
                 );
               })}
@@ -226,8 +226,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Section 3: Font Size Scale */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-primary flex items-center gap-1.5">
-                <Maximize2 className="w-3.5 h-3.5 text-sky-400" />
+              <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                <Maximize2 className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
                 <span>{t('font_size_title')}</span>
               </label>
               <span className="text-[10px] text-text-muted font-mono font-semibold">
@@ -244,7 +244,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => setFontScale(scale.id)}
                     className={`flex flex-col items-center justify-center p-2 rounded-md border text-center transition-all ${
                       isActive
-                        ? 'bg-sky-500/10 border-sky-500/50 text-primary font-bold shadow-xs'
+                        ? 'bg-sky-500/10 border-sky-500/50 text-[var(--text-primary)] font-bold shadow-xs'
                         : 'bg-canvas/40 border-border-subtle hover:border-border-default text-text-secondary'
                     }`}
                   >
@@ -260,8 +260,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Section 4: Font Family */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-primary flex items-center gap-1.5">
-              <Type className="w-3.5 h-3.5 text-sky-400" />
+            <label className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+              <Type className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
               <span>{t('font_family_title')}</span>
             </label>
             <div className="space-y-1.5">
@@ -274,7 +274,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => setFontFamily(font.id)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-left transition-all ${
                       isActive
-                        ? 'bg-sky-500/10 border-sky-500/50 text-primary'
+                        ? 'bg-sky-500/10 border-sky-500/50 text-[var(--text-primary)]'
                         : 'bg-canvas/40 border-border-subtle hover:border-border-default text-text-secondary'
                     }`}
                   >
@@ -282,7 +282,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <div className="text-xs font-bold flex items-center gap-2">
                         <span>{font.label}</span>
                         {font.id === 'be-vietnam-pro' && (
-                          <span className="text-[9px] px-1 py-0.2 rounded bg-white/[0.08] text-sky-400 uppercase font-black">
+                          <span className="text-[9px] px-1 py-0.2 rounded bg-sky-500/10 dark:bg-white/[0.08] text-sky-700 dark:text-sky-400 uppercase font-black">
                             {language === 'vi' ? 'Khuyên dùng' : 'Recommended'}
                           </span>
                         )}
@@ -291,7 +291,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {font.preview}
                       </div>
                     </div>
-                    {isActive && <Check className="w-4 h-4 text-sky-400 shrink-0" />}
+                    {isActive && <Check className="w-4 h-4 text-sky-700 dark:text-sky-400 shrink-0" />}
                   </button>
                 );
               })}
@@ -306,15 +306,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="p-3 rounded-md bg-canvas border border-border-default flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-inner">
               <div className="flex items-center gap-2.5">
                 {/* Mini Champion Cost Pill */}
-                <div className="w-8 h-8 rounded bg-surface border-2 border-amber-500 flex items-center justify-center text-[10px] font-black text-amber-400">
+                <div className="w-8 h-8 rounded bg-surface border-2 border-amber-500 flex items-center justify-center text-[10px] font-black text-amber-800 dark:text-amber-400">
                   5G
                 </div>
                 <div>
-                  <div className="text-xs font-black text-primary">
+                  <div className="text-xs font-black text-[var(--text-primary)]">
                     {language === 'vi' ? 'Hoa Linh Sett & Ahri' : 'Spirit Blossom Sett & Ahri'}
                   </div>
                   <div className="text-[10px] text-text-muted flex items-center gap-1.5">
-                    <span className="text-emerald-400 font-semibold">{t('tier')} S</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{t('tier')} S</span>
                     <span>•</span>
                     <span>Fast 8</span>
                   </div>
@@ -325,12 +325,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="flex items-center gap-3 text-xs tabular-nums font-semibold self-end sm:self-auto">
                 <div className="text-right">
                   <div className="text-[10px] text-text-muted font-normal uppercase">{t('avg_place')}</div>
-                  <div className="text-sky-400 font-bold">#3.82</div>
+                  <div className="text-sky-700 dark:text-sky-400 font-bold">#3.82</div>
                 </div>
                 <div className="w-px h-5 bg-border-subtle" />
                 <div className="text-right">
                   <div className="text-[10px] text-text-muted font-normal uppercase">{t('top4_rate')}</div>
-                  <div className="text-emerald-400 font-bold">61.4%</div>
+                  <div className="text-emerald-700 dark:text-emerald-400 font-bold">61.4%</div>
                 </div>
               </div>
             </div>
@@ -342,7 +342,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={resetPreferences}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium text-text-muted hover:text-text-primary hover:bg-hover transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium text-text-muted hover:text-text-primary hover:bg-[var(--bg-elevated)] transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('btn_reset')}</span>
@@ -350,7 +350,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-md bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition-colors shadow-xs"
+            className="px-4 py-1.5 rounded-md bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-xs font-bold transition-colors shadow-xs"
           >
             {t('btn_save')}
           </button>

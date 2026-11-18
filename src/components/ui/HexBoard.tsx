@@ -24,7 +24,7 @@ const HexCell: React.FC<HexCellProps> = ({ row, col, unit }) => {
   const [imgError, setImgError] = useState(false);
 
   const cost = unit?.cost ?? 1;
-  const borderColor = unit ? getCostBorderColor(cost) : 'rgba(255, 255, 255, 0.08)';
+  const borderColor = unit ? getCostBorderColor(cost) : 'var(--border-strong)';
 
   const displayName = unit
     ? unit.champion_id
@@ -56,7 +56,7 @@ const HexCell: React.FC<HexCellProps> = ({ row, col, unit }) => {
           className="relative w-[42px] h-[48px] overflow-hidden flex items-center justify-center"
           style={{
             clipPath: HEX_CLIP_PATH,
-            backgroundColor: unit ? '#090B10' : '#0E121B',
+            backgroundColor: unit ? 'var(--bg-page)' : 'var(--bg-slot)',
           }}
         >
           {unit ? (
@@ -73,7 +73,7 @@ const HexCell: React.FC<HexCellProps> = ({ row, col, unit }) => {
                   onError={() => setImgError(true)}
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-slate-800 text-[10px] font-black text-slate-200">
+                <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black text-[var(--text-primary)]">
                   {displayName.slice(0, 3)}
                 </div>
               )}
@@ -95,7 +95,7 @@ const HexCell: React.FC<HexCellProps> = ({ row, col, unit }) => {
             </>
           ) : (
             /* Empty hex subtle center dot */
-            <div className="w-1 h-1 rounded-full bg-white/[0.1] group-hover:bg-white/[0.25] transition-colors" />
+            <div className="w-1 h-1 rounded-full bg-[var(--text-muted)]/35 group-hover:bg-[var(--text-muted)]/70 transition-colors" />
           )}
         </div>
       </div>
@@ -103,15 +103,15 @@ const HexCell: React.FC<HexCellProps> = ({ row, col, unit }) => {
       {/* Tooltip on Hover */}
       {unit && (
         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col items-center z-50 pointer-events-none whitespace-nowrap animate-in fade-in duration-100">
-          <div className="bg-[#090B10] border border-white/[0.15] rounded px-2 py-1 shadow-2xl text-center">
-            <span className="text-[11px] font-bold text-white block">
+          <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded px-2 py-1 shadow-xl text-center">
+            <span className="text-[11px] font-bold text-[var(--text-primary)] block">
               {displayName}
             </span>
-            <span className="text-[9px] text-slate-400 font-medium">
+            <span className="text-[9px] text-[var(--text-muted)] font-medium tabular-nums">
               Hàng {row + 1} • Cột {col + 1} ({cost} Vàng)
             </span>
           </div>
-          <div className="w-1.5 h-1.5 bg-[#090B10] border-r border-b border-white/[0.15] rotate-45 -mt-0.5" />
+          <div className="w-1.5 h-1.5 bg-[var(--bg-elevated)] border-r border-b border-[var(--border-strong)] rotate-45 -mt-0.5" />
         </div>
       )}
     </div>
@@ -130,17 +130,17 @@ export const HexBoard: React.FC<HexBoardProps> = ({ positions, className = '' })
 
   return (
     <div className={`w-full overflow-x-auto select-none py-1 ${className}`}>
-      <div className="min-w-[390px] mx-auto flex flex-col items-center bg-[#090C14] rounded-lg border border-white/[0.07] p-3.5">
+      <div className="min-w-[390px] mx-auto flex flex-col items-center bg-[var(--bg-elevated)]/60 rounded-lg border border-[var(--border-subtle)] p-3.5">
         {/* Top Tactical Label */}
-        <div className="w-full flex items-center justify-between text-[10px] font-semibold tracking-wider text-slate-400 uppercase mb-2 px-1">
+        <div className="w-full flex items-center justify-between text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase mb-2 px-1">
           <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--tier-c)' }} />
             Tiền Tuyến (Hàng Đầu)
           </span>
-          <span className="text-slate-600 font-bold">28 Ô Trận Địa TFT</span>
-          <span className="flex items-center gap-1.5 text-slate-500">
+          <span className="text-[var(--text-muted)] font-bold">28 Ô Trận Địa TFT</span>
+          <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
             Hậu Phương (Hàng Sau)
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
           </span>
         </div>
 
@@ -176,7 +176,7 @@ export const HexBoard: React.FC<HexBoardProps> = ({ positions, className = '' })
         </div>
 
         {/* Legend */}
-        <div className="w-full flex items-center justify-center gap-4 text-[10px] text-slate-500 font-medium mt-2.5 pt-2 border-t border-white/[0.05]">
+        <div className="w-full flex items-center justify-center gap-4 text-[10px] text-[var(--text-muted)] font-medium mt-2.5 pt-2 border-t border-[var(--border-subtle)] tabular-nums">
           <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-xs bg-[#64748b]" /> 1g
           </span>

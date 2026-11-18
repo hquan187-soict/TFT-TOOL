@@ -33,7 +33,7 @@ export function parseMechanicBadge(
       label: 'MỞ KHÓA',
       tooltip: tooltipText,
       badgeClass:
-        'bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-amber-500/60 text-amber-300',
+        'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300',
       isSpecial: true,
       type: 'unlockable',
     };
@@ -50,7 +50,7 @@ export function parseMechanicBadge(
         ? 'Tướng có khả năng đón nhận nâng cấp Dị Thường'
         : `Cấp Bùa Chú: ${charm.charmTier ?? 1}`,
       badgeClass:
-        'bg-gradient-to-r from-purple-500/20 to-indigo-500/20 border-purple-500/60 text-purple-300',
+        'bg-purple-500/15 border-purple-500/40 text-purple-700 dark:text-purple-300',
       isSpecial: true,
       type: 'charm',
     };
@@ -62,7 +62,7 @@ export function parseMechanicBadge(
       label: type.toUpperCase(),
       tooltip: 'Cơ chế kích hoạt đặc biệt của mùa giải',
       badgeClass:
-        'bg-slate-800/80 border-slate-600 text-slate-300',
+        'bg-[var(--bg-slot)] border-[var(--border-strong)] text-[var(--text-secondary)]',
       isSpecial: false,
       type: 'unknown',
     };

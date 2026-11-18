@@ -54,11 +54,11 @@ const PLAYSTYLE_OPTIONS: PlaystyleTag[] = [
 ];
 
 const TIER_COLORS: Record<string, string> = {
-  Auto: 'bg-slate-700 text-slate-300',
-  S: 'bg-gradient-to-r from-rose-600 to-pink-600 text-white',
-  A: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
-  B: 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white',
-  C: 'bg-gradient-to-r from-slate-600 to-slate-500 text-white',
+  Auto: 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]',
+  S: 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35',
+  A: 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border border-[var(--tier-a)]/35',
+  B: 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/35',
+  C: 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border border-[var(--tier-c)]/35',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -203,7 +203,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="bg-[#131B2E] border border-[#1E293B] rounded-xl overflow-hidden transition-all shadow-lg shadow-black/20">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden transition-colors shadow-sm">
       {/* ── Summary row (always visible) ──────────────────────────────── */}
       <div className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left: Tier + Name + Stats */}
@@ -218,18 +218,18 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-bold text-slate-100 truncate">
+            <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
               {displayName}
             </h3>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[11px] text-slate-500">
-              <span className="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700/60 text-slate-400">
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[11px] text-[var(--text-muted)] tabular-nums">
+              <span className="bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                 {comp.guide_notes?.playstyle ?? 'Standard'}
               </span>
               <span>Bản {comp.patch}</span>
               <span>•</span>
               <span>{comp.games_count?.toLocaleString() ?? 0} trận</span>
               {comp.is_pinned && (
-                <span className="text-amber-400 font-semibold">📌 HOT</span>
+                <span className="font-semibold" style={{ color: 'var(--tier-a)' }}>HOT META</span>
               )}
             </div>
           </div>
@@ -240,7 +240,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           {comp.core_units?.slice(0, 8).map((unit, idx) => (
             <div
               key={`${unit.champion_id}-${idx}`}
-              className="w-9 h-9 rounded-md overflow-hidden shrink-0 bg-slate-900"
+              className="w-9 h-9 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)]"
               style={{
                 border: `2px solid ${getCostBorderColor(unit.cost)}`,
               }}
@@ -259,18 +259,18 @@ export const CompEditor: React.FC<CompEditorProps> = ({
         </div>
 
         {/* Right: Stats + Edit button */}
-        <div className="flex items-center gap-4 shrink-0">
+        <div className="flex items-center gap-4 shrink-0 tabular-nums">
           <div className="flex items-center gap-3 text-center">
             <div>
-              <div className="text-[10px] uppercase font-semibold text-slate-500">TB</div>
-              <div className="text-xs font-bold text-emerald-400 flex items-center gap-0.5">
-                <Trophy className="w-3 h-3 text-amber-400" />
+              <div className="text-[10px] uppercase font-semibold text-[var(--text-muted)]">TB</div>
+              <div className="text-xs font-bold flex items-center gap-0.5" style={{ color: 'var(--tier-c)' }}>
+                <Trophy className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />
                 #{Number(comp.avg_placement).toFixed(2)}
               </div>
             </div>
             <div>
-              <div className="text-[10px] uppercase font-semibold text-slate-500">Top4</div>
-              <div className="text-xs font-bold text-sky-400 flex items-center gap-0.5">
+              <div className="text-[10px] uppercase font-semibold text-[var(--text-muted)]">Top4</div>
+              <div className="text-xs font-bold text-[var(--accent-primary)] flex items-center gap-0.5">
                 <TrendingUp className="w-3 h-3" />
                 {Number(comp.top4_rate).toFixed(1)}%
               </div>
@@ -279,10 +279,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
           <button
             onClick={onToggleEdit}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors border ${
               isEditing
-                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
             }`}
           >
             {isEditing ? (
@@ -302,12 +302,12 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
       {/* ── Expanded editor form ──────────────────────────────────────── */}
       {isEditing && (
-        <div className="border-t border-[#1E293B] bg-[#0E1524] p-5 space-y-5 animate-fadeIn">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 space-y-5 animate-fadeIn">
           {/* ── Row 1: Name + Tier + Pin ──────────────────────────────── */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Custom Name */}
             <div className="md:col-span-5">
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Tên Việt Hóa (custom_name)
               </label>
               <input
@@ -315,16 +315,16 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={autoName}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               />
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-[var(--text-muted)] mt-1">
                 Ví dụ: &quot;Bài Dị Hàn - Reroll 2 Vàng&quot;
               </p>
             </div>
 
             {/* Tier Override */}
             <div className="md:col-span-4">
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Xếp Hạng (tier_override)
               </label>
               <div className="flex items-center gap-1.5">
@@ -332,10 +332,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                   <button
                     key={opt}
                     onClick={() => setTierOverride(opt)}
-                    className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                    className={`px-3 py-2 rounded-md text-xs font-bold transition-colors ${
                       tierOverride === opt
                         ? TIER_COLORS[opt]
-                        : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                        : 'bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]'
                     }`}
                   >
                     {opt}
@@ -348,10 +348,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
             <div className="md:col-span-3 flex items-end">
               <button
                 onClick={() => setIsPinned(!isPinned)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold transition-all w-full justify-center ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-bold transition-colors w-full justify-center border ${
                   isPinned
-                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-md shadow-amber-500/10'
-                    : 'bg-slate-800 text-slate-400 hover:bg-slate-700 border border-slate-700'
+                    ? 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border-[var(--tier-a)]/40'
+                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] border-[var(--border-subtle)]'
                 }`}
               >
                 {isPinned ? (
@@ -373,13 +373,13 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Playstyle */}
             <div className="md:col-span-3">
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Lối Chơi (playstyle)
               </label>
               <select
                 value={playstyle}
                 onChange={(e) => setPlaystyle(e.target.value as PlaystyleTag)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               >
                 {PLAYSTYLE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -391,7 +391,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
             {/* Item Priority */}
             <div className="md:col-span-4">
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Ưu Tiên Đồ (phẩy phân cách)
               </label>
               <input
@@ -399,13 +399,13 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={itemPriority}
                 onChange={(e) => setItemPriority(e.target.value)}
                 placeholder="Vô Cực Kiếm, Cung Xanh, Giáp Warmog"
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               />
             </div>
 
             {/* Recommended Augments */}
             <div className="md:col-span-5">
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Ấn Khuyến Nghị (phẩy phân cách)
               </label>
               <input
@@ -413,7 +413,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={recommendedAugments}
                 onChange={(e) => setRecommendedAugments(e.target.value)}
                 placeholder="Huy Hiệu Thần Rừng, Mầm Sống Sinh Sôi"
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               />
             </div>
           </div>
@@ -421,7 +421,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           {/* Early game & Roll timing */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Đầu Trận / Giữ Máu (early_game)
               </label>
               <input
@@ -429,12 +429,12 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={earlyGame}
                 onChange={(e) => setEarlyGame(e.target.value)}
                 placeholder="Khởi đầu với khung 3 Thần Rừng và Tiên Linh giữ máu..."
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Thời Điểm Roll / Lên Cấp (roll_timing)
               </label>
               <input
@@ -442,14 +442,14 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={rollTiming}
                 onChange={(e) => setRollTiming(e.target.value)}
                 placeholder="Lên cấp 8 ở vòng 4-2, roll cạn tiền để nâng 2 sao carry..."
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               />
             </div>
           </div>
 
           {/* Vietnamese Tips (multiline) */}
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
               Mẹo Chơi Tiếng Việt (mỗi dòng = 1 mẹo)
             </label>
             <textarea
@@ -457,19 +457,19 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               onChange={(e) => setVietnameseTips(e.target.value)}
               placeholder="Xếp Ezreal ở góc an toàn để tránh bị sốc sát thương&#10;Lên cấp 8 ở vòng 4-2, hoàn thiện dàn chắn Hecarim/Taric&#10;Ưu tiên kích mốc 6 Thần Rừng để tối đa hóa chỉ số"
               rows={4}
-              className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors resize-y"
+              className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-y"
             />
           </div>
 
           {/* ── Row 3: Board Positioning Editor ──────────────────────── */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-semibold text-slate-400 uppercase">
+              <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
                 Bảng Vị Trí 28 Ô (board_positioning)
               </label>
               <button
                 onClick={() => setShowBoardEditor(!showBoardEditor)}
-                className="flex items-center gap-1.5 text-xs text-sky-400 hover:text-sky-300 font-semibold transition-colors"
+                className="flex items-center gap-1.5 text-xs text-[var(--accent-primary)] hover:underline font-semibold transition-colors"
               >
                 {showBoardEditor ? (
                   <>
@@ -496,10 +496,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           </div>
 
           {/* ── Action Buttons ────────────────────────────────────────── */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
             <button
               onClick={onToggleEdit}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-sm font-semibold transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm font-semibold transition-colors"
             >
               <X className="w-4 h-4" />
               <span>Hủy</span>
@@ -507,7 +507,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-bold shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-md bg-[var(--accent-primary)] text-white dark:text-neutral-950 text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

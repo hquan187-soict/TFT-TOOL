@@ -28,11 +28,11 @@ function ComponentButton({
     <button
       type="button"
       onClick={onClick}
-      className="group flex flex-col items-center gap-1 p-1 rounded-md border border-white/[0.06] bg-[#0D1017] hover:bg-[#161B26] hover:border-sky-500/40 transition-all duration-150 cursor-pointer select-none"
+      className="group flex flex-col items-center gap-1 p-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-primary)] transition-colors duration-150 cursor-pointer select-none"
       title={`Thêm: ${comp.name}`}
     >
       <div
-        className="rounded-[4px] overflow-hidden border border-amber-500/20 bg-slate-900 shadow-sm group-hover:border-amber-500/60 group-hover:scale-105 transition-all"
+        className="rounded-[4px] overflow-hidden border border-amber-500/30 bg-[var(--bg-surface)] shadow-xs group-hover:border-amber-500/60 group-hover:scale-105 transition-all"
         style={{ width: size, height: size }}
       >
         {!imgErr ? (
@@ -46,13 +46,13 @@ function ComponentButton({
             onError={() => setImgErr(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-[10px] font-bold text-amber-400">
+          <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-bold text-amber-800 dark:text-amber-400">
             {comp.name.slice(0, 1)}
           </div>
         )}
       </div>
       {!compact && (
-        <span className="text-[9px] font-medium text-slate-400 group-hover:text-slate-200 text-center leading-tight truncate w-full px-0.5 transition-colors">
+        <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] text-center leading-tight truncate w-full px-0.5 transition-colors">
           {comp.name}
         </span>
       )}
@@ -76,7 +76,7 @@ function BenchSlot({
   return (
     <div className="relative group">
       <div
-        className="rounded-[4px] overflow-hidden border border-amber-500/40 bg-slate-900 shadow-md transition-transform group-hover:scale-105"
+        className="rounded-[4px] overflow-hidden border border-amber-500/40 bg-[var(--bg-surface)] shadow-sm transition-transform group-hover:scale-105"
         style={{ width: 40, height: 40 }}
       >
         {!imgErr ? (
@@ -90,7 +90,7 @@ function BenchSlot({
             onError={() => setImgErr(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-[9px] font-bold text-amber-400">
+          <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[9px] font-bold text-amber-800 dark:text-amber-400">
             {comp.name.slice(0, 1)}
           </div>
         )}
@@ -106,7 +106,7 @@ function BenchSlot({
       </button>
       {/* Tooltip */}
       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block z-50 pointer-events-none">
-        <div className="bg-[#090C15] border border-slate-700/80 rounded px-2 py-0.5 text-[10px] text-slate-200 whitespace-nowrap shadow-xl">
+        <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded px-2 py-0.5 text-[10px] text-[var(--text-primary)] whitespace-nowrap shadow-xl">
           {comp.name}
         </div>
       </div>
@@ -116,18 +116,18 @@ function BenchSlot({
 
 export function BenchSelector({ bench, onAdd, onRemove, onClear }: BenchSelectorProps) {
   return (
-    <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-4 space-y-4">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-4">
       {/* ── Section Label ── */}
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-xs font-bold text-slate-300 uppercase tracking-widest">
+          <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-widest">
             10 Mảnh Đồ Cơ Bản
           </span>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
             Click để thêm vào băng ghế · Hỗ trợ Xẻng Vàng, Chảo Vàng và Ghép Ấn Tộc/Hệ
           </p>
         </div>
-        <div className="text-[11px] text-slate-400 font-mono tabular-nums font-semibold px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06]">
+        <div className="text-[11px] text-[var(--text-secondary)] font-mono tabular-nums font-semibold px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
           {bench.length}/10 mảnh
         </div>
       </div>
@@ -146,14 +146,14 @@ export function BenchSelector({ bench, onAdd, onRemove, onClear }: BenchSelector
       {/* ── Bench Bar (Hàng Chờ Mảnh Đồ) ── */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+          <span className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
             Băng Ghế Mảnh Đồ
           </span>
           {bench.length > 0 && (
             <button
               type="button"
               onClick={onClear}
-              className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-rose-400 transition-colors"
+              className="flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-rose-700 dark:hover:text-rose-400 transition-colors"
             >
               <Trash2 size={11} />
               Xóa tất cả
@@ -161,9 +161,9 @@ export function BenchSelector({ bench, onAdd, onRemove, onClear }: BenchSelector
           )}
         </div>
 
-        <div className="min-h-[52px] flex items-center gap-2 px-3 py-2 bg-[#090B10] border border-dashed border-white/[0.10] rounded-md flex-wrap">
+        <div className="min-h-[52px] flex items-center gap-2 px-3 py-2 bg-[var(--bg-slot)] border border-dashed border-[var(--border-strong)] rounded-md flex-wrap">
           {bench.length === 0 ? (
-            <span className="text-[11px] text-slate-600 italic">
+            <span className="text-[11px] text-[var(--text-muted)] italic">
               Click các mảnh đồ bên trên để thêm vào băng ghế...
             </span>
           ) : (

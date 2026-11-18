@@ -160,17 +160,17 @@ function getComponentIconUrl(compName: string): string {
 function getGroupBadgeStyle(group: Exclude<CodexItemGroup, 'all'>, subLabel: string): string {
   switch (group) {
     case 'component':
-      return 'bg-slate-500/15 text-slate-300 border-slate-500/35';
+      return 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-strong)]';
     case 'combined':
-      return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
+      return 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35';
     case 'emblem':
       return subLabel.includes('Xẻng') || subLabel.includes('Chảo') || subLabel.includes('Chiến Thuật')
-        ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-        : 'bg-orange-500/15 text-orange-300 border-orange-500/35';
+        ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'
+        : 'bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-500/35';
     case 'artifact':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+      return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/35';
     case 'special':
-      return 'bg-purple-500/15 text-purple-300 border-purple-500/35';
+      return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/35';
   }
 }
 
@@ -371,7 +371,7 @@ function HolderMiniAvatar({
     <button
       type="button"
       onClick={onClick}
-      className="w-6 h-6 rounded overflow-hidden bg-slate-900 shrink-0 hover:scale-110 transition-transform champion-cost-border"
+      className="w-6 h-6 rounded overflow-hidden bg-[var(--bg-slot)] shrink-0 hover:scale-110 transition-transform champion-cost-border"
       style={{ border: `2px solid ${borderColor}` }}
       title={`Tướng dùng tốt: ${champ.name} (${champ.cost}g) — Nhấp xem chi tiết`}
     >
@@ -387,7 +387,7 @@ function HolderMiniAvatar({
         />
       ) : (
         <span
-          className="w-full h-full flex items-center justify-center text-[8px] font-bold bg-slate-800"
+          className="w-full h-full flex items-center justify-center text-[8px] font-bold bg-[var(--bg-slot)]"
           style={{ color: borderColor }}
         >
           {champ.name.slice(0, 2)}
@@ -526,55 +526,55 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
       id: 'combined',
       labelVi: 'Trang Bị Ghép',
       count: counts.combined,
-      icon: <Sword className="w-3.5 h-3.5 text-sky-400" />,
+      icon: <Sword className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />,
     },
     {
       id: 'emblem',
       labelVi: 'Ấn Tộc/Hệ',
       count: counts.emblem,
-      icon: <Shield className="w-3.5 h-3.5 text-amber-400" />,
+      icon: <Shield className="w-3.5 h-3.5 text-amber-800 dark:text-amber-400" />,
     },
     {
       id: 'artifact',
       labelVi: 'Đồ Tạo Tác',
       count: counts.artifact,
-      icon: <Wrench className="w-3.5 h-3.5 text-emerald-400" />,
+      icon: <Wrench className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400" />,
     },
     {
       id: 'special',
       labelVi: 'Ánh Sáng & Hỗ Trợ',
       count: counts.special,
-      icon: <Sparkles className="w-3.5 h-3.5 text-purple-400" />,
+      icon: <Sparkles className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />,
     },
   ];
 
   return (
     <div className="space-y-4">
       {/* ── Filter & Component Recipe Bar ── */}
-      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-3.5 space-y-3">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5 space-y-3">
         {/* Search + Counter */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên đồ, mảnh ghép (Xẻng Vàng, Chảo Vàng...), chỉ số (+SMCK, Vết Thương Sâu) hoặc tướng..."
-              className="w-full h-8 pl-8 pr-8 bg-[#090B10] border border-white/[0.08] rounded-md text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500/45 transition-colors"
+              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <span className="font-mono font-bold text-xs text-slate-200 tabular-nums px-2.5 py-1 rounded bg-[#090B10] border border-white/[0.08] self-start sm:self-auto">
+          <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
             {filteredItems.length}/{allCodexItems.length} trang bị
           </span>
         </div>
@@ -588,8 +588,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               onClick={() => setGroupFilter(tab.id)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
                 groupFilter === tab.id
-                  ? 'bg-sky-500/15 text-sky-200 border-sky-500/40'
-                  : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200 hover:border-white/[0.16]'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               {tab.icon}
@@ -602,8 +602,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
         </div>
 
         {/* Interactive 10-Piece Base Component Recipe Filter */}
-        <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] text-slate-400">
+        <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
             <span className="font-bold uppercase tracking-wider">
               Lọc Nhanh Công Thức Theo Mảnh Cơ Bản (Nhấp Xẻng / Chảo / Mảnh Đồ)
             </span>
@@ -611,7 +611,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedComponentId('')}
-                className="text-rose-300 hover:text-rose-200 font-semibold"
+                className="text-rose-700 dark:text-rose-400 hover:underline font-semibold"
               >
                 Bỏ chọn mảnh ghép
               </button>
@@ -630,10 +630,10 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       prev === comp.id ? '' : comp.id
                     )
                   }
-                  className={`flex flex-col items-center gap-1 p-1.5 rounded-md border transition-all ${
+                  className={`flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors ${
                     active
-                      ? 'bg-sky-500/15 border-sky-400/50 text-sky-200'
-                      : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.20] text-slate-300'
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]'
                   }`}
                   title={`Xem toàn bộ đồ ghép từ ${comp.name}`}
                 >
@@ -655,8 +655,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
       {/* ── Item Codex Cards Grid ── */}
       {filteredItems.length === 0 ? (
-        <div className="bg-[#11141D] border border-white/[0.08] rounded-lg py-16 text-center space-y-2">
-          <p className="text-sm font-semibold text-slate-300">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
+          <p className="text-sm font-semibold text-[var(--text-secondary)]">
             Không có trang bị nào khớp với bộ lọc hiện tại.
           </p>
           <button
@@ -666,7 +666,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               setSelectedComponentId('');
               setSearch('');
             }}
-            className="px-3 py-1.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
           >
             Đặt lại kho trang bị
           </button>
@@ -678,7 +678,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
             return (
               <div
                 key={item.id}
-                className="bg-[#11141D] border border-white/[0.08] hover:border-white/[0.16] rounded-lg p-3.5 flex flex-col justify-between gap-2.5 transition-colors"
+                className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-lg p-3.5 flex flex-col justify-between gap-2.5 transition-colors"
               >
                 <div className="space-y-2.5">
                   {/* Card Top: Icon + Name + Category + Recipe */}
@@ -692,11 +692,11 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <h3 className="text-xs sm:text-sm font-bold text-slate-100 truncate">
+                          <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                             {item.name}
                           </h3>
                           {item.nameEn && item.nameEn !== item.name && (
-                            <span className="text-[10px] font-mono text-slate-500 truncate">
+                            <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                               ({item.nameEn})
                             </span>
                           )}
@@ -714,14 +714,14 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
                     {/* Exact Spatula / Pan / Component Recipe Equation */}
                     {item.recipe && (
-                      <div className="flex items-center gap-1 px-2 py-1 rounded bg-[#090B10] border border-white/[0.08] shrink-0">
+                      <div className="flex items-center gap-1 px-2 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] shrink-0">
                         <ItemIcon
                           item={getComponentIconUrl(item.recipe[0])}
                           name={item.recipe[0]}
                           size={18}
                           showTooltip
                         />
-                        <span className="text-[10px] font-mono text-slate-500">+</span>
+                        <span className="text-[10px] font-mono text-[var(--text-muted)]">+</span>
                         <ItemIcon
                           item={getComponentIconUrl(item.recipe[1])}
                           name={item.recipe[1]}
@@ -734,7 +734,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
                   {/* Recipe Text Label (for crystal-clear scanning) */}
                   {item.recipe && (
-                    <div className="text-[10px] font-medium text-amber-300/90 bg-amber-500/[0.06] border border-amber-500/15 rounded px-2 py-0.5 inline-block">
+                    <div className="text-[10px] font-medium bg-[var(--tier-a-bg)] border border-[var(--border-subtle)] rounded px-2 py-0.5 inline-block" style={{ color: 'var(--tier-a)' }}>
                       Công thức: {item.recipe[0]} + {item.recipe[1]}
                     </div>
                   )}
@@ -745,7 +745,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       {item.statPills.map((pill, idx) => (
                         <span
                           key={idx}
-                          className="text-[10px] font-mono font-bold text-sky-300 bg-[#090B10] border border-white/[0.08] px-1.5 py-0.5 rounded tabular-nums"
+                          className="text-[10px] font-mono font-bold text-[var(--accent-primary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded tabular-nums"
                         >
                           {pill}
                         </span>
@@ -754,15 +754,15 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                   )}
 
                   {/* Full Vietnamese Passive Effect */}
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     {item.effectVi}
                   </p>
                 </div>
 
                 {/* Optional Meta Holders Row */}
                 {holders.length > 0 && (
-                  <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-slate-500">
+                  <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold text-[var(--text-muted)]">
                       Tướng Meta thường dùng:
                     </span>
                     <div className="flex items-center gap-1">

@@ -33,7 +33,7 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
       style={{ width: size, height: size }}
     >
       <div
-        className="w-full h-full rounded-[3px] overflow-hidden bg-slate-900 border border-slate-700/80 shadow-sm transition-transform duration-150 group-hover:scale-110 group-hover:border-slate-500"
+        className="w-full h-full rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shadow-xs transition-transform duration-150 group-hover:scale-110"
       >
         {!imgError && resolved.icon_url ? (
           <Image
@@ -46,7 +46,7 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-[9px] font-black text-slate-300">
+          <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[9px] font-black text-[var(--text-secondary)]">
             {displayName.slice(0, 1).toUpperCase()}
           </div>
         )}
@@ -55,22 +55,22 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
       {/* Hover Tooltip with Vietnamese Name & Recipe */}
       {showTooltip && (
         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:flex flex-col items-center z-50 pointer-events-none min-w-[130px] animate-in fade-in zoom-in-95 duration-100">
-          <div className="bg-[#090C15] border border-slate-700/80 rounded px-2 py-1 shadow-2xl text-center">
-            <div className="text-[11px] font-bold text-slate-100 whitespace-nowrap">
+          <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded px-2 py-1 shadow-xl text-center">
+            <div className="text-[11px] font-bold text-[var(--text-primary)] whitespace-nowrap">
               {displayName}
             </div>
             {resolved.recipe && (
-              <div className="text-[9px] text-amber-300/90 whitespace-nowrap mt-0.5 font-medium">
+              <div className="text-[9px] text-[var(--accent-primary)] whitespace-nowrap mt-0.5 font-medium">
                 {resolved.recipe[0]} + {resolved.recipe[1]}
               </div>
             )}
             {resolved.description && (
-              <div className="text-[9px] text-slate-400 max-w-[160px] line-clamp-2 mt-0.5 leading-tight text-left">
+              <div className="text-[9px] text-[var(--text-secondary)] max-w-[160px] line-clamp-2 mt-0.5 leading-tight text-left">
                 {resolved.description}
               </div>
             )}
           </div>
-          <div className="w-1.5 h-1.5 bg-[#090C15] border-r border-b border-slate-700/80 rotate-45 -mt-0.5" />
+          <div className="w-1.5 h-1.5 bg-[var(--bg-elevated)] border-r border-b border-[var(--border-strong)] rotate-45 -mt-0.5" />
         </div>
       )}
     </div>

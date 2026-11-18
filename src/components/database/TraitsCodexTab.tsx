@@ -70,14 +70,14 @@ function getComponentIconByName(compName: string): string {
 function getTierStyleClasses(style: TraitEffectTier['style']): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-sky-400/20 text-sky-200 border-sky-400/45';
+      return 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/40';
     case 'gold':
-      return 'bg-amber-500/20 text-amber-200 border-amber-500/45';
+      return 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/40';
     case 'silver':
-      return 'bg-slate-300/15 text-slate-200 border-slate-300/35';
+      return 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]';
     case 'bronze':
     default:
-      return 'bg-orange-700/25 text-orange-200 border-orange-600/40';
+      return 'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/35';
   }
 }
 
@@ -92,40 +92,40 @@ function TraitCard({
 
   const categoryBadge =
     trait.category === 'origin'
-      ? { label: 'TỘC', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' }
+      ? { label: 'TỘC', cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30' }
       : trait.category === 'class'
-      ? { label: 'HỆ', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' }
-      : { label: 'ĐỘC NHẤT', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+      ? { label: 'HỆ', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30' }
+      : { label: 'ĐỘC NHẤT', cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30' };
 
   return (
-    <div className="bg-[#11141D] border border-white/[0.08] hover:border-white/[0.16] rounded-lg p-4 flex flex-col justify-between gap-3.5 transition-colors">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-lg p-4 flex flex-col justify-between gap-3.5 transition-colors">
       <div className="space-y-3">
         {/* Header: Trait Icon + Name + Category + Breakpoint Summary + Emblem Recipe */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-md bg-[#090B10] border border-white/[0.12] flex items-center justify-center shrink-0 overflow-hidden">
+            <div className="w-10 h-10 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 overflow-hidden">
               {!iconErr && trait.icon_url && !trait.icon_url.includes('placeholder') ? (
                 <Image
                   src={trait.icon_url}
                   alt={trait.name}
                   width={26}
                   height={26}
-                  className="w-6 h-6 object-contain brightness-125"
+                  className="w-6 h-6 object-contain invert dark:invert-0"
                   unoptimized
                   onError={() => setIconErr(true)}
                 />
               ) : (
-                <Hexagon className="w-5 h-5 text-amber-400" />
+                <Hexagon className="w-5 h-5" style={{ color: 'var(--tier-b)' }} />
               )}
             </div>
 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-bold text-slate-100 tracking-tight">
+                <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
                   {trait.name}
                 </h3>
                 {trait.nameEn && trait.nameEn !== trait.name && (
-                  <span className="text-xs font-mono text-slate-500">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">
                     ({trait.nameEn})
                   </span>
                 )}
@@ -134,11 +134,11 @@ function TraitCard({
                 >
                   {categoryBadge.label}
                 </span>
-                <span className="text-[11px] font-mono font-bold text-slate-300 bg-[#090B10] border border-white/[0.08] px-2 py-0.5 rounded tabular-nums">
+                <span className="text-[11px] font-mono font-bold text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-2 py-0.5 rounded tabular-nums">
                   Mốc: {trait.breakpoints.join(' / ')}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
+              <div className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
                 {trait.champions.length} tướng thuộc {trait.name}
               </div>
             </div>
@@ -146,7 +146,7 @@ function TraitCard({
 
           {/* Matching Emblem Recipe Pill */}
           {trait.emblem && (
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#090B10] border border-amber-500/25 shrink-0 self-start">
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0 self-start">
               {trait.emblem.recipe ? (
                 <div className="flex items-center gap-1.5">
                   <ItemIcon
@@ -155,21 +155,21 @@ function TraitCard({
                     size={20}
                     showTooltip
                   />
-                  <span className="text-[11px] font-mono text-slate-500">+</span>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)]">+</span>
                   <ItemIcon
                     item={getComponentIconByName(trait.emblem.recipe[1])}
                     name={trait.emblem.recipe[1]}
                     size={20}
                     showTooltip
                   />
-                  <span className="text-[11px] font-mono text-slate-400">→</span>
+                  <span className="text-[11px] font-mono text-[var(--text-muted)]">→</span>
                   <ItemIcon
                     item={trait.emblem.id}
                     name={trait.emblem.name}
                     size={22}
                     showTooltip
                   />
-                  <span className="text-[11px] font-bold text-amber-300">
+                  <span className="text-[11px] font-bold" style={{ color: 'var(--tier-a)' }}>
                     {trait.emblem.name}
                   </span>
                 </div>
@@ -182,10 +182,10 @@ function TraitCard({
                     showTooltip
                   />
                   <div className="leading-tight">
-                    <div className="text-[11px] font-bold text-slate-200">
+                    <div className="text-[11px] font-bold text-[var(--text-primary)]">
                       {trait.emblem.name}
                     </div>
-                    <div className="text-[9px] text-slate-500">
+                    <div className="text-[9px] text-[var(--text-muted)]">
                       Không ghép được
                     </div>
                   </div>
@@ -196,13 +196,13 @@ function TraitCard({
         </div>
 
         {/* Vietnamese Description */}
-        <p className="text-xs text-slate-300 leading-relaxed">
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
           {trait.descriptionVi}
         </p>
 
         {/* Activation Breakpoints Detail Rows */}
         {trait.tierEffects.length > 0 && (
-          <div className="rounded-md bg-[#090B10] border border-white/[0.06] divide-y divide-white/[0.05]">
+          <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
             {trait.tierEffects.map((eff) => (
               <div
                 key={eff.minUnits}
@@ -215,7 +215,7 @@ function TraitCard({
                 >
                   ({eff.minUnits})
                 </span>
-                <span className="text-[11px] text-slate-200 leading-snug">
+                <span className="text-[11px] text-[var(--text-primary)] leading-snug">
                   {eff.descriptionVi}
                 </span>
               </div>
@@ -225,9 +225,9 @@ function TraitCard({
       </div>
 
       {/* Associated Champions with Mandatory 2px Cost Borders */}
-      <div className="pt-2.5 border-t border-white/[0.06]">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-          Tướng Thuộc Hệ ({trait.champions.length}) — Nhấp Để Xem Kỹ Năng & Đồ Chuẩn
+      <div className="pt-2.5 border-t border-[var(--border-subtle)]">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2 tabular-nums">
+          Tướng Thuộc Hệ ({trait.champions.length}) — Nhấp Để Xem Kỹ Năng &amp; Đồ Chuẩn
         </div>
 
         {trait.champions.length > 0 ? (
@@ -239,7 +239,7 @@ function TraitCard({
                   key={champ.id}
                   type="button"
                   onClick={() => onInspectChampion(champ.id)}
-                  className="group flex items-center gap-1.5 pr-2 rounded-md bg-[#090B10] hover:bg-[#161B26] border border-white/[0.07] hover:border-white/[0.20] transition-all"
+                  className="group flex items-center gap-1.5 pr-2 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors"
                   title={`Xem chi tiết ${champ.name} (${champ.cost} Vàng)`}
                 >
                   <TraitUnitAvatar
@@ -248,7 +248,7 @@ function TraitCard({
                     borderColor={borderColor}
                   />
                   <div className="text-left py-0.5">
-                    <div className="text-[11px] font-semibold text-slate-200 group-hover:text-sky-300 leading-tight">
+                    <div className="text-[11px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] leading-tight">
                       {champ.name}
                     </div>
                     <div
@@ -263,7 +263,7 @@ function TraitCard({
             })}
           </div>
         ) : (
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-[var(--text-muted)]">
             Đang đồng bộ danh sách tướng của mốc tộc/hệ này.
           </span>
         )}
@@ -284,7 +284,7 @@ function TraitUnitAvatar({
   const [err, setErr] = useState(false);
   return (
     <div
-      className="w-8 h-8 rounded-l-md overflow-hidden bg-slate-900 shrink-0 champion-cost-border"
+      className="w-8 h-8 rounded-l-md overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border"
       style={{ border: `2px solid ${borderColor}` }}
     >
       {!err && iconUrl ? (
@@ -299,7 +299,7 @@ function TraitUnitAvatar({
         />
       ) : (
         <div
-          className="w-full h-full flex items-center justify-center text-[10px] font-bold bg-slate-800"
+          className="w-full h-full flex items-center justify-center text-[10px] font-bold bg-[var(--bg-slot)]"
           style={{ color: borderColor }}
         >
           {name.slice(0, 2)}
@@ -475,30 +475,30 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
   return (
     <div className="space-y-4">
       {/* ── Filter Bar ── */}
-      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-3.5 space-y-3">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên tộc/hệ, hiệu ứng kích hoạt, công thức ấn hoặc tên tướng..."
-              className="w-full h-8 pl-8 pr-8 bg-[#090B10] border border-white/[0.08] rounded-md text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500/45 transition-colors"
+              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <span className="font-mono font-bold text-xs text-slate-200 tabular-nums px-2.5 py-1 rounded bg-[#090B10] border border-white/[0.08] self-start sm:self-auto">
-            {filteredTraits.length}/{resolvedTraits.length} tộc & hệ
+          <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
+            {filteredTraits.length}/{resolvedTraits.length} tộc &amp; hệ
           </span>
         </div>
 
@@ -510,8 +510,8 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
               onClick={() => setCategoryFilter(pill.id)}
               className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
                 categoryFilter === pill.id
-                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
-                  : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200 hover:border-white/[0.16]'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               {pill.labelVi}
@@ -522,8 +522,8 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
       {/* ── Traits Grid ── */}
       {filteredTraits.length === 0 ? (
-        <div className="bg-[#11141D] border border-white/[0.08] rounded-lg py-16 text-center space-y-2">
-          <p className="text-sm font-semibold text-slate-300">
+        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
+          <p className="text-sm font-semibold text-[var(--text-secondary)]">
             Không tìm thấy Tộc/Hệ nào khớp với từ khóa.
           </p>
           <button
@@ -532,9 +532,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
               setSearch('');
               setCategoryFilter('all');
             }}
-            className="px-3 py-1.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
           >
-            Xem toàn bộ Tộc & Hệ
+            Xem toàn bộ Tộc &amp; Hệ
           </button>
         </div>
       ) : (

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { PlayerMatchDetail, PlayerUnitMatch, PlayerTraitMatch } from '@/lib/riot/types';
 import { ItemIcon } from '@/components/ui/ItemIcon';
@@ -12,14 +12,20 @@ interface MatchHistoryCardProps {
 }
 
 export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const isTop1 = match.placement === 1;
   const isTop4 = match.placement <= 4;
 
   const placementBadgeStyle = isTop1
-    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
     : isTop4
-    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-    : 'bg-[#090B10] text-slate-400 border-white/[0.08]';
+    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40'
+    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
 
   // Use participant timeEliminated when available so early exits show their actual survival time
   const effectiveSeconds =
@@ -29,6 +35,7 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
   const formattedDuration = `${durationMinutes}:${durationSeconds < 10 ? '0' : ''}${durationSeconds}`;
 
   const formatTimeAgo = (timestamp: number) => {
+    if (!isMounted) return '—';
     const diff = Math.max(0, Date.now() - timestamp);
     const minutes = Math.floor(diff / (1000 * 60));
     if (minutes < 60) return `${Math.max(1, minutes)} phút trước`;
@@ -39,7 +46,7 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
   };
 
   return (
-    <div className="w-full bg-[#11141D] hover:bg-[#161B26] border border-white/[0.08] hover:border-white/[0.15] rounded-lg p-3.5 transition-colors">
+    <div className="w-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-lg p-3.5 transition-colors">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left Column: Placement & Verified Riot Telemetry */}
         <div className="flex items-center gap-3 shrink-0 lg:w-[235px]">
@@ -54,12 +61,13 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
 
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-bold text-slate-200 truncate">
+              <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                 {match.queueNameVi}
               </span>
               {match.isAbnormalEcon && (
                 <span
-                  className="px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-500/30 text-[9px] font-mono font-bold text-amber-300 uppercase"
+                  className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-strong)] text-[9px] font-mono font-bold uppercase"
+                  style={{ color: 'var(--tier-a)' }}
                   title="Trận đấu dừng sớm với lượng vàng tích trữ lớn chưa tiêu (AFK / Chuỗi thua tích tiền)"
                 >
                   AFK / TÍCH VÀNG
@@ -67,7 +75,7 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5 font-mono tabular-nums">
+            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
               <span>{formatTimeAgo(match.gameDatetime)}</span>
               <span>•</span>
               <span title="Thời gian sinh tồn trong trận">{formattedDuration}</span>
@@ -76,28 +84,28 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
             <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono tabular-nums flex-wrap">
               {match.stageFormatted && (
                 <span
-                  className="px-1.5 py-0.2 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-bold"
+                  className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[var(--accent-primary)] font-bold"
                   title={`Vòng dừng chân (Riot last_round = ${match.lastRound})`}
                 >
                   Vòng {match.stageFormatted}
                 </span>
               )}
-              <span className="px-1.5 py-0.2 rounded bg-[#090B10] border border-white/[0.08] text-slate-300 font-semibold">
+              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-semibold">
                 Cấp {match.level}
               </span>
               <span
-                className="text-slate-400"
+                className="text-[var(--text-muted)]"
                 title="Số vàng chưa sử dụng tại thời điểm kết thúc trận"
               >
                 {match.goldLeft}g dư
               </span>
               {match.playersEliminated > 0 && (
-                <span className="text-rose-300/90" title="Số người chơi đã kết liễu">
+                <span style={{ color: 'var(--tier-s)' }} title="Số người chơi đã kết liễu">
                   • Hạ {match.playersEliminated}
                 </span>
               )}
               {match.totalDamageToPlayers > 0 && (
-                <span className="text-amber-300/90" title="Tổng sát thương lên Linh Thú đối phương">
+                <span style={{ color: 'var(--tier-a)' }} title="Tổng sát thương lên Linh Thú đối phương">
                   • {match.totalDamageToPlayers} ST
                 </span>
               )}
@@ -112,14 +120,14 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
               <MatchUnitAvatar key={idx} unit={unit} />
             ))
           ) : (
-            <span className="text-xs text-slate-500 italic">
+            <span className="text-xs text-[var(--text-muted)] italic">
               Không có tướng trên bàn cờ khi kết thúc trận đấu.
             </span>
           )}
         </div>
 
         {/* Right: Active Traits */}
-        <div className="flex flex-wrap lg:flex-col lg:items-end gap-1 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/[0.06] max-w-full lg:max-w-[195px]">
+        <div className="flex flex-wrap lg:flex-col lg:items-end gap-1 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)] max-w-full lg:max-w-[195px]">
           {match.traits.slice(0, 5).map((trait, idx) => (
             <TraitBadge key={idx} trait={trait} />
           ))}
@@ -140,10 +148,10 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
     unit.tier >= 4 ? '★★★★' : unit.tier === 3 ? '★★★' : unit.tier === 2 ? '★★' : '★';
   const starColor =
     unit.tier >= 3
-      ? 'text-amber-300'
+      ? 'text-amber-700 dark:text-amber-400'
       : unit.tier === 2
-      ? 'text-slate-300'
-      : 'text-slate-500';
+      ? 'text-[var(--text-secondary)]'
+      : 'text-[var(--text-muted)]';
 
   const tooltipLabel = unit.nameEn && unit.nameEn !== unit.nameVi
     ? `${unit.nameVi} (${unit.nameEn}) — ${unit.cost} vàng • ${unit.tier} sao`
@@ -159,7 +167,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
       </span>
 
       <div
-        className="relative w-10 h-10 rounded-[4px] overflow-hidden bg-slate-900 transition-transform group-hover:scale-105 champion-cost-border"
+        className="relative w-10 h-10 rounded-[4px] overflow-hidden bg-[var(--bg-slot)] transition-transform group-hover:scale-105 champion-cost-border"
         style={{ border: `2px solid ${borderColor}` }}
       >
         {!imgError && unit.iconUrl && !unit.iconUrl.includes('placeholder') ? (
@@ -174,7 +182,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
           />
         ) : (
           <div
-            className="w-full h-full flex items-center justify-center bg-slate-800 text-[10px] font-black"
+            className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black"
             style={{ color: borderColor }}
           >
             {unit.nameVi.slice(0, 2).toUpperCase()}
@@ -201,15 +209,15 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
 // ── Trait Badge Component ───────────────────────────────────────────────────
 
 const TraitBadge: React.FC<{ trait: PlayerTraitMatch }> = ({ trait }) => {
-  let styleClasses = 'bg-[#090B10] text-slate-300 border-white/[0.08]';
+  let styleClasses = 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
   if (trait.style >= 5) {
-    styleClasses = 'bg-sky-400/20 text-sky-200 border-sky-400/40';
+    styleClasses = 'bg-sky-500/15 text-sky-700 dark:text-sky-200 border-sky-500/35';
   } else if (trait.style === 4 || trait.style === 3) {
-    styleClasses = 'bg-amber-500/20 text-amber-300 border-amber-500/35';
+    styleClasses = 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35';
   } else if (trait.style === 2) {
-    styleClasses = 'bg-slate-300/15 text-slate-200 border-slate-300/30';
+    styleClasses = 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]';
   } else if (trait.style === 1) {
-    styleClasses = 'bg-orange-900/30 text-orange-200 border-orange-700/40';
+    styleClasses = 'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/35';
   }
 
   return (

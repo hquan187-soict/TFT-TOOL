@@ -1,0 +1,792 @@
+'use client';
+
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import {
+  Search,
+  X,
+  UserSearch,
+  ArrowUpRight,
+  CornerDownLeft,
+  Sparkles,
+  Swords,
+  Shield,
+  Package,
+  Users,
+} from 'lucide-react';
+import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
+import { usePreferences } from '@/context/PreferencesContext';
+import { getSupabaseClient } from '@/lib/supabase/client';
+import { getCostBorderColor } from '@/lib/utils';
+import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
+import {
+  createEntityResolverIndex,
+  generateBilingualCompTitle,
+  isGarbageCompTitle,
+  normalizeEntitySlug,
+  resolveItem,
+  resolveUnit,
+  ResolvedUnit,
+  ResolvedTrait,
+  ResolvedItem,
+} from '@/lib/adapters/entity-resolver';
+import { ItemIcon } from '@/components/ui/ItemIcon';
+
+export interface CommandPaletteProps {
+  isOpen: boolean;
+  onClose: () => void;
+  staticEntities?: StaticEntity[];
+  metaComps?: MetaComp[];
+}
+
+type SearchResultGroup = 'player' | 'champions' | 'items' | 'traits' | 'comps';
+
+interface SearchResultItem {
+  id: string;
+  group: SearchResultGroup;
+  href: string;
+  label: string;
+  sublabel?: string;
+  iconUrl?: string;
+  itemSlug?: string;
+  cost?: number;
+  tier?: TierRating;
+  avgPlacement?: number;
+}
+
+// Module-level cache for lazy Supabase fallback when props are omitted
+let cachedSupabaseEntities: StaticEntity[] | null = null;
+let cachedSupabaseComps: MetaComp[] | null = null;
+let pendingLazyLoad: Promise<{
+  entities: StaticEntity[];
+  comps: MetaComp[];
+}> | null = null;
+
+async function loadPaletteFallbackData(
+  activeSetId: string
+): Promise<{ entities: StaticEntity[]; comps: MetaComp[] }> {
+  if (cachedSupabaseEntities && cachedSupabaseComps) {
+    return { entities: cachedSupabaseEntities, comps: cachedSupabaseComps };
+  }
+  if (pendingLazyLoad) {
+    return pendingLazyLoad;
+  }
+
+  pendingLazyLoad = (async () => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      cachedSupabaseEntities = [];
+      cachedSupabaseComps = TFT18_BASELINE_COMPS;
+      return { entities: [], comps: TFT18_BASELINE_COMPS };
+    }
+
+    try {
+      const [entityRes, compRes] = await Promise.all([
+        supabase
+          .from('static_entities')
+          .select('*')
+          .eq('set_id', activeSetId)
+          .in('entity_type', ['champion', 'trait', 'item'])
+          .limit(1000),
+        supabase
+          .from('meta_comps')
+          .select('*')
+          .eq('set_id', activeSetId)
+          .order('avg_placement', { ascending: true })
+          .limit(60),
+      ]);
+
+      const entities =
+        !entityRes.error && Array.isArray(entityRes.data)
+          ? (entityRes.data as StaticEntity[])
+          : [];
+      const comps =
+        !compRes.error && Array.isArray(compRes.data) && compRes.data.length > 0
+          ? (compRes.data as MetaComp[])
+          : TFT18_BASELINE_COMPS;
+
+      cachedSupabaseEntities = entities;
+      cachedSupabaseComps = comps;
+      return { entities, comps };
+    } catch {
+      return {
+        entities: cachedSupabaseEntities ?? [],
+        comps: cachedSupabaseComps ?? TFT18_BASELINE_COMPS,
+      };
+    } finally {
+      pendingLazyLoad = null;
+    }
+  })();
+
+  return pendingLazyLoad;
+}
+
+function foldForSearch(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .trim();
+}
+
+function getEffectiveTier(comp: MetaComp): TierRating {
+  if (comp.tier_override) return comp.tier_override;
+  if (comp.guide_notes?.is_spicy) return 'Spicy';
+  if (comp.avg_placement <= 3.9) return 'S';
+  if (comp.avg_placement <= 4.2) return 'A';
+  if (comp.avg_placement <= 4.5) return 'B';
+  if (comp.avg_placement <= 4.8) return 'C';
+  return 'D';
+}
+
+function getTierStyles(tier: TierRating): { color: string; backgroundColor: string; borderColor: string } {
+  switch (tier) {
+    case 'S':
+      return {
+        color: 'var(--tier-s)',
+        backgroundColor: 'var(--tier-s-bg)',
+        borderColor: 'rgba(217, 92, 92, 0.35)',
+      };
+    case 'A':
+      return {
+        color: 'var(--tier-a)',
+        backgroundColor: 'var(--tier-a-bg)',
+        borderColor: 'rgba(217, 138, 70, 0.35)',
+      };
+    case 'B':
+      return {
+        color: 'var(--tier-b)',
+        backgroundColor: 'var(--tier-b-bg)',
+        borderColor: 'rgba(201, 172, 71, 0.35)',
+      };
+    case 'C':
+      return {
+        color: 'var(--tier-c)',
+        backgroundColor: 'var(--tier-c-bg)',
+        borderColor: 'rgba(79, 168, 134, 0.35)',
+      };
+    case 'D':
+      return {
+        color: 'var(--tier-d)',
+        backgroundColor: 'var(--tier-d-bg)',
+        borderColor: 'rgba(120, 128, 140, 0.35)',
+      };
+    case 'Spicy':
+    default:
+      return {
+        color: 'var(--accent-primary)',
+        backgroundColor: 'var(--accent-subtle)',
+        borderColor: 'var(--border-strong)',
+      };
+  }
+}
+
+const GROUP_ORDER: SearchResultGroup[] = ['player', 'champions', 'items', 'traits', 'comps'];
+
+export const CommandPalette: React.FC<CommandPaletteProps> = ({
+  isOpen,
+  onClose,
+  staticEntities,
+  metaComps,
+}) => {
+  const router = useRouter();
+  const { language, t } = usePreferences();
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [lazyEntities, setLazyEntities] = useState<StaticEntity[]>(
+    () => cachedSupabaseEntities ?? []
+  );
+  const [lazyComps, setLazyComps] = useState<MetaComp[]>(
+    () => cachedSupabaseComps ?? TFT18_BASELINE_COMPS
+  );
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const hasPropsEntities = Boolean(staticEntities && staticEntities.length > 0);
+  const hasPropsComps = Boolean(metaComps && metaComps.length > 0);
+
+  // Lazy-load from Supabase only when opened and props were omitted/empty
+  useEffect(() => {
+    if (!isOpen) return;
+    if (hasPropsEntities && hasPropsComps) return;
+
+    let cancelled = false;
+    loadPaletteFallbackData(activeSetId).then(({ entities, comps }) => {
+      if (cancelled) return;
+      if (!hasPropsEntities && entities.length > 0) {
+        setLazyEntities(entities);
+      }
+      if (!hasPropsComps && comps.length > 0) {
+        setLazyComps(comps);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, hasPropsEntities, hasPropsComps, activeSetId]);
+
+  // Reset and auto-focus on open
+  useEffect(() => {
+    if (isOpen) {
+      setQuery('');
+      setActiveIndex(0);
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 10);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [isOpen]);
+
+  const effectiveEntities = useMemo(
+    () => (hasPropsEntities ? (staticEntities as StaticEntity[]) : lazyEntities),
+    [hasPropsEntities, staticEntities, lazyEntities]
+  );
+
+  const effectiveComps = useMemo(
+    () => (hasPropsComps ? (metaComps as MetaComp[]) : lazyComps),
+    [hasPropsComps, metaComps, lazyComps]
+  );
+
+  const resolverIndex = useMemo(
+    () => createEntityResolverIndex(effectiveEntities, activeSetId),
+    [effectiveEntities, activeSetId]
+  );
+
+  // Deduplicated champion catalog
+  const allUnits = useMemo<ResolvedUnit[]>(() => {
+    return Array.from(new Set(resolverIndex.units.values())).sort(
+      (a, b) => a.cost - b.cost || a.nameVi.localeCompare(b.nameVi, 'vi')
+    );
+  }, [resolverIndex]);
+
+  // Deduplicated trait catalog
+  const allTraits = useMemo<ResolvedTrait[]>(() => {
+    return Array.from(new Set(resolverIndex.traits.values())).sort((a, b) =>
+      a.nameVi.localeCompare(b.nameVi, 'vi')
+    );
+  }, [resolverIndex]);
+
+  // Deduplicated bilingual item catalog (DB items + TFT_BASE_COMPONENTS + TFT_ALL_ITEMS)
+  const allItems = useMemo<
+    Array<{
+      id: string;
+      nameVi: string;
+      nameEn: string;
+      iconUrl: string;
+      category: string;
+    }>
+  >(() => {
+    const seen = new Map<
+      string,
+      { id: string; nameVi: string; nameEn: string; iconUrl: string; category: string }
+    >();
+
+    const indexItems: ResolvedItem[] = Array.from(new Set(resolverIndex.items.values()));
+    for (const item of indexItems) {
+      const slug = normalizeEntitySlug(item.id, 'item') || item.id.toLowerCase();
+      if (!seen.has(slug)) {
+        seen.set(slug, {
+          id: item.id,
+          nameVi: item.nameVi,
+          nameEn: item.nameEn,
+          iconUrl: item.iconUrl,
+          category: item.category,
+        });
+      }
+    }
+
+    for (const comp of TFT_BASE_COMPONENTS) {
+      const slug = normalizeEntitySlug(comp.id, 'item') || comp.id.toLowerCase();
+      const resolved = resolveItem(comp.id, { index: resolverIndex });
+      if (!seen.has(slug)) {
+        seen.set(slug, {
+          id: comp.id,
+          nameVi: resolved?.nameVi || comp.name,
+          nameEn: resolved?.nameEn || comp.id,
+          iconUrl: resolved?.iconUrl || comp.iconUrl,
+          category: 'component',
+        });
+      }
+    }
+
+    for (const item of Object.values(TFT_ALL_ITEMS)) {
+      const slug = normalizeEntitySlug(item.id, 'item') || item.id.toLowerCase();
+      const resolved = resolveItem(item.id, { index: resolverIndex });
+      if (!seen.has(slug)) {
+        seen.set(slug, {
+          id: item.id,
+          nameVi: resolved?.nameVi || item.name,
+          nameEn: resolved?.nameEn || item.name,
+          iconUrl: resolved?.iconUrl || item.icon_url,
+          category: item.category || 'standard',
+        });
+      }
+    }
+
+    return Array.from(seen.values());
+  }, [resolverIndex]);
+
+  // Compute filtered & grouped search results
+  const results = useMemo<SearchResultItem[]>(() => {
+    const trimmed = query.trim();
+    const folded = foldForSearch(trimmed);
+    const itemsList: SearchResultItem[] = [];
+
+    // 1. Riot ID direct jump when query includes `#` and non-empty gameName
+    const matchedPlayers: SearchResultItem[] = [];
+    if (trimmed.includes('#')) {
+      const hashIdx = trimmed.indexOf('#');
+      const rawName = trimmed.slice(0, hashIdx).trim();
+      const rawTag = trimmed.slice(hashIdx + 1).trim();
+      if (rawName.length > 0) {
+        const resolvedTag = rawTag || 'VN2';
+        const normalizedRiotId = `${rawName}#${resolvedTag}`;
+        matchedPlayers.push({
+          id: `player:${normalizedRiotId}`,
+          group: 'player',
+          href: `/player?q=${encodeURIComponent(normalizedRiotId)}&region=vn2`,
+          label: t('search_jump_player', { riotId: normalizedRiotId }),
+          sublabel: 'VN2 · Riot Account-v1',
+        });
+      }
+    }
+
+    // 2. Meta Comps
+    const matchedComps: SearchResultItem[] = [];
+    for (const comp of effectiveComps) {
+      const generated = generateBilingualCompTitle(
+        comp.core_traits || [],
+        comp.core_units || [],
+        resolverIndex
+      );
+      const viName = !isGarbageCompTitle(comp.custom_name)
+        ? (comp.custom_name as string)
+        : generated.vi;
+      const enName = comp.guide_notes?.custom_name_en || generated.en;
+      const displayName = language === 'en' ? enName : viName;
+
+      const unitNames = (comp.core_units || []).map((u) => {
+        const resolved = resolveUnit(u.champion_id, { index: resolverIndex });
+        return `${u.name} ${resolved?.nameVi || ''} ${resolved?.nameEn || ''}`;
+      });
+      const traitNames = (comp.core_traits || []).map((tr) => tr.name);
+      const haystack = foldForSearch(
+        `${viName} ${enName} ${comp.guide_notes?.playstyle || ''} ${unitNames.join(' ')} ${traitNames.join(' ')}`
+      );
+
+      if (!folded || haystack.includes(folded)) {
+        const tier = getEffectiveTier(comp);
+        matchedComps.push({
+          id: `comp:${comp.comp_signature}`,
+          group: 'comps',
+          href: '/',
+          label: displayName,
+          sublabel: `${comp.guide_notes?.playstyle || 'Meta'} · ${comp.games_count} ${t('matches')}`,
+          tier,
+          avgPlacement: Number(comp.avg_placement),
+        });
+      }
+      if (matchedComps.length >= (folded ? 5 : 4)) break;
+    }
+
+    // 3. Champions
+    const matchedChampions: SearchResultItem[] = [];
+    for (const unit of allUnits) {
+      const displayName = language === 'en' ? unit.nameEn : unit.nameVi;
+      const haystack = foldForSearch(
+        `${unit.nameVi} ${unit.nameEn} ${unit.traitsVi.join(' ')} ${unit.traitsEn.join(' ')}`
+      );
+      if (!folded || haystack.includes(folded)) {
+        const displayTraits = language === 'en' ? unit.traitsEn : unit.traitsVi;
+        matchedChampions.push({
+          id: `champ:${unit.id}`,
+          group: 'champions',
+          href: `/database?tab=champions&q=${encodeURIComponent(displayName)}`,
+          label: displayName,
+          sublabel: displayTraits.join(' · '),
+          iconUrl: unit.iconUrl,
+          cost: unit.cost,
+        });
+      }
+      if (matchedChampions.length >= (folded ? 6 : 4)) break;
+    }
+
+    // 4. Items
+    const matchedItems: SearchResultItem[] = [];
+    if (folded) {
+      for (const item of allItems) {
+        const displayName = language === 'en' ? item.nameEn : item.nameVi;
+        const haystack = foldForSearch(`${item.nameVi} ${item.nameEn} ${item.id}`);
+        if (haystack.includes(folded)) {
+          matchedItems.push({
+            id: `item:${item.id}`,
+            group: 'items',
+            href: `/database?tab=items&q=${encodeURIComponent(displayName)}`,
+            label: displayName,
+            sublabel: item.nameVi !== item.nameEn ? (language === 'en' ? item.nameVi : item.nameEn) : undefined,
+            iconUrl: item.iconUrl,
+            itemSlug: item.id,
+          });
+        }
+        if (matchedItems.length >= 5) break;
+      }
+    }
+
+    // 5. Traits
+    const matchedTraits: SearchResultItem[] = [];
+    if (folded) {
+      for (const tr of allTraits) {
+        const displayName = language === 'en' ? tr.nameEn : tr.nameVi;
+        const haystack = foldForSearch(`${tr.nameVi} ${tr.nameEn} ${tr.id}`);
+        if (haystack.includes(folded)) {
+          matchedTraits.push({
+            id: `trait:${tr.id}`,
+            group: 'traits',
+            href: `/database?tab=traits&q=${encodeURIComponent(displayName)}`,
+            label: displayName,
+            sublabel: tr.nameVi !== tr.nameEn ? (language === 'en' ? tr.nameVi : tr.nameEn) : undefined,
+            iconUrl: tr.iconUrl,
+          });
+        }
+        if (matchedTraits.length >= 5) break;
+      }
+    }
+
+    // Assemble results strictly in GROUP_ORDER so results[activeIndex] always matches rendered flatIndex
+    const grouped: Record<SearchResultGroup, SearchResultItem[]> = {
+      player: matchedPlayers,
+      champions: matchedChampions,
+      items: matchedItems,
+      traits: matchedTraits,
+      comps: matchedComps,
+    };
+    for (const groupKey of GROUP_ORDER) {
+      itemsList.push(...grouped[groupKey]);
+    }
+
+    return itemsList;
+  }, [query, effectiveComps, allUnits, allItems, allTraits, resolverIndex, language, t]);
+
+  // Keep activeIndex within bounds when results change
+  useEffect(() => {
+    setActiveIndex((prev) => {
+      if (results.length === 0) return 0;
+      return Math.min(prev, results.length - 1);
+    });
+  }, [results.length]);
+
+  const navigateToResult = useCallback(
+    (item: SearchResultItem) => {
+      onClose();
+      router.push(item.href);
+    },
+    [onClose, router]
+  );
+
+  // Global modal keyboard navigation (Escape, ArrowUp, ArrowDown, Enter)
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (results.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev + 1) % results.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev - 1 + results.length) % results.length);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const selected = results[activeIndex];
+        if (selected) {
+          navigateToResult(selected);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, results, activeIndex, onClose, navigateToResult]);
+
+  // Keep active row scrolled into view
+  useEffect(() => {
+    const el = itemRefs.current[activeIndex];
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex]);
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
+      onClose();
+    }
+  };
+
+  if (!isOpen) return null;
+
+  // Group results preserving flat global index for keyboard navigation
+  const groupOrder = GROUP_ORDER;
+  const groupLabels: Record<SearchResultGroup, string> = {
+    player: 'Riot ID',
+    champions: t('search_group_champions'),
+    items: t('search_group_items'),
+    traits: t('search_group_traits'),
+    comps: t('search_group_comps'),
+  };
+
+  const groupIcons: Record<SearchResultGroup, React.ReactNode> = {
+    player: <UserSearch className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    champions: <Users className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    items: <Package className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    traits: <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    comps: <Swords className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  };
+
+  let runningIndex = 0;
+
+  return (
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-3 sm:px-4 bg-black/55 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('search_trigger')}
+    >
+      <div
+        ref={modalRef}
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[75vh]"
+      >
+        {/* Search Input Header */}
+        <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+          <Search
+            className="w-4 h-4 shrink-0 text-[var(--accent-primary)]"
+            strokeWidth={1.75}
+          />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            placeholder={t('search_placeholder')}
+            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setActiveIndex(0);
+                inputRef.current?.focus();
+              }}
+              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+              aria-label="Clear search"
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+          >
+            ESC
+          </button>
+        </div>
+
+        {/* Search Results Body */}
+        <div className="flex-1 overflow-y-auto p-2 space-y-2">
+          {results.length === 0 ? (
+            <div className="py-10 text-center text-xs text-[var(--text-muted)]">
+              {t('search_no_results')}
+            </div>
+          ) : (
+            groupOrder.map((groupKey) => {
+              const groupItems = results.filter((r) => r.group === groupKey);
+              if (groupItems.length === 0) return null;
+
+              return (
+                <div key={groupKey} className="space-y-1">
+                  {groupKey !== 'player' && (
+                    <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      {groupIcons[groupKey]}
+                      <span>{groupLabels[groupKey]}</span>
+                    </div>
+                  )}
+
+                  {groupItems.map((item) => {
+                    const flatIndex = runningIndex++;
+                    const isSelected = flatIndex === activeIndex;
+
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          itemRefs.current[flatIndex] = el;
+                        }}
+                        type="button"
+                        onMouseEnter={() => setActiveIndex(flatIndex)}
+                        onClick={() => navigateToResult(item)}
+                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left transition-colors border ${
+                          isSelected
+                            ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
+                            : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          {/* Icon / Avatar / Badge */}
+                          {item.group === 'player' && (
+                            <div className="w-7 h-7 rounded-md bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                              <UserSearch className="w-4 h-4" strokeWidth={1.75} />
+                            </div>
+                          )}
+
+                          {item.group === 'champions' && (
+                            <div
+                              className="w-7 h-7 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border"
+                              style={{
+                                border: `2px solid ${getCostBorderColor(item.cost ?? 1)}`,
+                              }}
+                            >
+                              {item.iconUrl ? (
+                                <Image
+                                  src={item.iconUrl}
+                                  alt={item.label}
+                                  width={28}
+                                  height={28}
+                                  className="w-full h-full object-cover"
+                                  unoptimized
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">
+                                  {item.label.slice(0, 2)}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {item.group === 'items' && (
+                            <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                              <ItemIcon
+                                item={item.iconUrl || item.itemSlug || item.label}
+                                name={item.label}
+                                size={22}
+                                showTooltip={false}
+                              />
+                            </div>
+                          )}
+
+                          {item.group === 'traits' && (
+                            <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                              {item.iconUrl ? (
+                                <Image
+                                  src={item.iconUrl}
+                                  alt={item.label}
+                                  width={18}
+                                  height={18}
+                                  className="w-4 h-4 object-contain invert dark:invert-0"
+                                  unoptimized
+                                />
+                              ) : (
+                                <Shield
+                                  className="w-3.5 h-3.5 text-[var(--text-secondary)]"
+                                  strokeWidth={1.75}
+                                />
+                              )}
+                            </div>
+                          )}
+
+                          {item.group === 'comps' && item.tier && (
+                            <span
+                              className="w-7 h-7 rounded-md border flex items-center justify-center text-xs font-black shrink-0"
+                              style={getTierStyles(item.tier)}
+                            >
+                              {item.tier === 'Spicy' ? 'DỊ' : item.tier}
+                            </span>
+                          )}
+
+                          {/* Text */}
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                              {item.label}
+                            </div>
+                            {item.sublabel && (
+                              <div className="text-[11px] text-[var(--text-muted)] truncate">
+                                {item.sublabel}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Right Meta */}
+                        <div className="flex items-center gap-2 shrink-0">
+                          {item.group === 'champions' && item.cost !== undefined && (
+                            <span
+                              className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-bold tabular-nums"
+                              style={{ color: getCostBorderColor(item.cost) }}
+                            >
+                              {item.cost}g
+                            </span>
+                          )}
+
+                          {item.group === 'comps' && item.avgPlacement !== undefined && (
+                            <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                              #{item.avgPlacement.toFixed(2)}
+                            </span>
+                          )}
+
+                          <ArrowUpRight
+                            className={`w-3.5 h-3.5 transition-opacity ${
+                              isSelected
+                                ? 'text-[var(--accent-primary)] opacity-100'
+                                : 'text-[var(--text-muted)] opacity-40'
+                            }`}
+                            strokeWidth={1.75}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Footer Hints */}
+        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[10px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <CornerDownLeft className="w-3 h-3" strokeWidth={1.75} />
+              <span>{t('search_hint_enter')}</span>
+            </span>
+            <span>{t('search_hint_esc')}</span>
+          </div>
+          <span className="tabular-nums font-medium">
+            {results.length}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};

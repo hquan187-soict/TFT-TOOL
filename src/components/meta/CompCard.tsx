@@ -12,8 +12,10 @@ import {
   Copy,
   Check,
   Terminal,
+  Pin,
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
+import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 import { enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 
@@ -26,17 +28,17 @@ interface CompCardProps {
 // ─── Region Badges (Text only, zero emoji) ───────────────────────────────────
 
 const REGION_STYLES: Record<RegionCode, string> = {
-  vn2: 'text-red-300 bg-red-950/60 border-red-800/50',
-  kr: 'text-blue-300 bg-blue-950/60 border-blue-800/50',
-  na1: 'text-purple-300 bg-purple-950/60 border-purple-800/50',
-  euw1: 'text-emerald-300 bg-emerald-950/60 border-emerald-800/50',
+  vn2: 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/25',
+  kr: 'text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/25',
+  na1: 'text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/25',
+  euw1: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
 };
 
 function RegionBadge({ region }: { region: RegionCode }) {
   return (
     <span
       className={`text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider select-none ${
-        REGION_STYLES[region] || 'text-text-muted bg-canvas border-border-subtle'
+        REGION_STYLES[region] || 'text-[var(--text-muted)] bg-[var(--bg-slot)] border-[var(--border-subtle)]'
       }`}
     >
       {region.toUpperCase()}
@@ -53,7 +55,7 @@ function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): strin
     case 'gold':
       return 'bg-amber-400';
     case 'silver':
-      return 'bg-slate-300';
+      return 'bg-zinc-400';
     case 'bronze':
     default:
       return 'bg-amber-700';
@@ -63,14 +65,14 @@ function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): strin
 function traitIconChipBg(style: CompTraitInfo['style']): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-sky-950/90 border-sky-400/50';
+      return 'bg-sky-500/15 border-sky-500/40';
     case 'gold':
-      return 'bg-amber-950/90 border-amber-400/50';
+      return 'bg-amber-500/15 border-amber-500/40';
     case 'silver':
-      return 'bg-slate-800 border-slate-400/50';
+      return 'bg-[var(--bg-slot)] border-[var(--border-strong)]';
     case 'bronze':
     default:
-      return 'bg-orange-950/90 border-amber-700/60';
+      return 'bg-orange-500/15 border-amber-700/40';
   }
 }
 
@@ -102,7 +104,7 @@ function TraitPillIcon({
         alt={name}
         width={size}
         height={size}
-        className="object-contain brightness-125"
+        className="object-contain invert dark:invert-0"
         unoptimized
         onError={() => setImgErr(true)}
       />
@@ -110,32 +112,86 @@ function TraitPillIcon({
   );
 }
 
-// ─── Crisp Tier Square (No gradients or glowing slop) ─────────────────────────
+// ─── Crisp Desaturated Pastel Tier Square (S–D + Spicy) ─────────────────────
 
 function TierSquare({ tier }: { tier: TierRating }) {
   switch (tier) {
     case 'S':
       return (
-        <div className="w-8 h-8 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-black text-sm flex items-center justify-center shrink-0 tracking-tight">
+        <div
+          className="w-8 h-8 rounded-md font-black text-sm flex items-center justify-center shrink-0 tracking-tight border"
+          style={{
+            color: 'var(--tier-s)',
+            backgroundColor: 'var(--tier-s-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-s) 32%, transparent)',
+          }}
+        >
           S
         </div>
       );
     case 'Spicy':
       return (
-        <div className="w-8 h-8 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-black text-xs flex items-center justify-center shrink-0 tracking-tight uppercase">
+        <div
+          className="w-8 h-8 rounded-md font-black text-xs flex items-center justify-center shrink-0 tracking-tight uppercase border"
+          style={{
+            color: 'var(--accent-primary)',
+            backgroundColor: 'var(--accent-subtle)',
+            borderColor: 'color-mix(in srgb, var(--accent-primary) 32%, transparent)',
+          }}
+        >
           DỊ
         </div>
       );
     case 'A':
       return (
-        <div className="w-8 h-8 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-black text-sm flex items-center justify-center shrink-0 tracking-tight">
+        <div
+          className="w-8 h-8 rounded-md font-black text-sm flex items-center justify-center shrink-0 tracking-tight border"
+          style={{
+            color: 'var(--tier-a)',
+            backgroundColor: 'var(--tier-a-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-a) 32%, transparent)',
+          }}
+        >
           A
+        </div>
+      );
+    case 'C':
+      return (
+        <div
+          className="w-8 h-8 rounded-md font-black text-sm flex items-center justify-center shrink-0 tracking-tight border"
+          style={{
+            color: 'var(--tier-c)',
+            backgroundColor: 'var(--tier-c-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-c) 32%, transparent)',
+          }}
+        >
+          C
+        </div>
+      );
+    case 'D':
+      return (
+        <div
+          className="w-8 h-8 rounded-md font-black text-sm flex items-center justify-center shrink-0 tracking-tight border"
+          style={{
+            color: 'var(--tier-d)',
+            backgroundColor: 'var(--tier-d-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-d) 32%, transparent)',
+          }}
+        >
+          D
         </div>
       );
     case 'B':
     default:
       return (
-        <div className="w-8 h-8 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 font-black text-sm flex items-center justify-center shrink-0 tracking-tight">
+        <div
+          className="w-8 h-8 rounded-md font-black text-sm flex items-center justify-center shrink-0 tracking-tight border"
+          style={{
+            color: 'var(--tier-b)',
+            backgroundColor: 'var(--tier-b-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-b) 32%, transparent)',
+          }}
+        >
           B
         </div>
       );
@@ -149,7 +205,11 @@ export const CompCard: React.FC<CompCardProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [copiedCodeToast, setCopiedCodeToast] = useState(false);
+  const [pinLimitToast, setPinLimitToast] = useState(false);
   const { t, language } = usePreferences();
+  const { isPinned, togglePinComp, maxPinnedComps } = usePinnedComps();
+
+  const pinned = isPinned(comp.comp_signature);
 
   // Compute tier
   const tier: TierRating =
@@ -193,20 +253,46 @@ export const CompCard: React.FC<CompCardProps> = ({
     }
   };
 
+  const handleTogglePin = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const res = togglePinComp(comp);
+    if (res.limitReached) {
+      setPinLimitToast(true);
+      setTimeout(() => setPinLimitToast(false), 2600);
+    }
+  };
+
   // Top active traits for compact center strip
   const topTraits = visibleTraits.slice(0, 4);
 
   return (
-    <div className="w-full bg-surface border border-border-subtle rounded-lg overflow-hidden transition-colors hover:border-border-default shadow-sm">
+    <div className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden transition-colors hover:border-[var(--border-strong)] shadow-sm">
       {/* Toast Notification when Team Planner code is copied */}
       {copiedCodeToast && (
-        <div className="bg-emerald-500/15 border-b border-emerald-500/30 px-4 py-2 flex items-center justify-between text-xs text-emerald-300 animate-in fade-in duration-150">
+        <div className="bg-[var(--accent-subtle)] border-b border-[var(--border-strong)] px-4 py-2 flex items-center justify-between text-xs text-[var(--accent-primary)] animate-in fade-in duration-150">
           <div className="flex items-center gap-2 font-medium">
-            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Check className="w-4 h-4 shrink-0" />
             <span>{t('copied_team_planner')}</span>
           </div>
-          <span className="font-mono text-[10px] font-bold text-emerald-400 px-2 py-0.5 rounded bg-emerald-950/50 border border-emerald-500/30">
+          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] tabular-nums">
             {teamPlannerCode}
+          </span>
+        </div>
+      )}
+
+      {/* Inline Feedback when Pinned Comps limit (3) is reached */}
+      {pinLimitToast && (
+        <div className="bg-[var(--tier-a-bg)] border-b border-[var(--border-subtle)] px-4 py-2 flex items-center justify-between text-xs animate-in fade-in duration-150" style={{ color: 'var(--tier-a)' }}>
+          <div className="flex items-center gap-2 font-medium">
+            <Pin className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {language === 'vi'
+                ? `Chỉ ghim tối đa ${maxPinnedComps} đội hình. Hãy bỏ ghim 1 bài ở cánh trái trước.`
+                : `Maximum ${maxPinnedComps} pinned comps reached. Unpin one in the left wing first.`}
+            </span>
+          </div>
+          <span className="font-mono text-[10px] font-bold tabular-nums">
+            {t('wing_pinned_count', { count: maxPinnedComps, max: maxPinnedComps })}
           </span>
         </div>
       )}
@@ -216,38 +302,52 @@ export const CompCard: React.FC<CompCardProps> = ({
       {/* ================================================================ */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
-        className="px-3.5 py-3 cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 select-none hover:bg-hover transition-colors"
+        className="px-3.5 py-3 cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 select-none hover:bg-[var(--bg-elevated)] transition-colors"
       >
         {/* ── LEFT ZONE: Tier Square + Comp Name + Tags ────────────────── */}
-        <div className="flex items-center gap-3 min-w-[240px] max-w-sm">
+        <div className="flex items-center gap-3 min-w-[230px] max-w-sm">
           <TierSquare tier={tier} />
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-black text-primary truncate">
+              <h3 className="text-sm font-black text-[var(--text-primary)] truncate">
                 {displayName}
               </h3>
 
               {/* HOT META Tag */}
               {comp.is_pinned && (
-                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+                <span
+                  className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0"
+                  style={{
+                    color: 'var(--tier-a)',
+                    backgroundColor: 'var(--tier-a-bg)',
+                    borderColor: 'color-mix(in srgb, var(--tier-a) 30%, transparent)',
+                  }}
+                >
                   {t('hot_meta')}
                 </span>
               )}
 
               {/* Bài Dị Tag */}
               {isSpicy && !comp.is_pinned && (
-                <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
+                <span
+                  className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0"
+                  style={{
+                    color: 'var(--accent-primary)',
+                    backgroundColor: 'var(--accent-subtle)',
+                    borderColor: 'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
+                  }}
+                >
                   {t('spicy_badge')}
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              <span className="text-[10px] font-medium text-text-muted bg-canvas px-1.5 py-0.2 rounded border border-border-subtle">
+              <span className="text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
                 {comp.guide_notes?.playstyle || 'Standard'}
               </span>
-              <span className="text-[10px] text-text-muted font-medium">
+              <span className="text-[10px] text-[var(--text-muted)] font-medium tabular-nums">
                 {comp.games_count.toLocaleString()} {t('matches')}
               </span>
               <div className="flex items-center gap-1 ml-0.5">
@@ -267,7 +367,7 @@ export const CompCard: React.FC<CompCardProps> = ({
               {topTraits.map((tr) => (
                 <span
                   key={tr.trait_id || tr.name}
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-canvas border border-border-subtle text-[10px] font-semibold text-text-secondary"
+                  className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-secondary)]"
                 >
                   <TraitPillIcon
                     iconUrl={tr.icon_url}
@@ -275,7 +375,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                     style={tr.style}
                     size={11}
                   />
-                  <span className="tabular-nums font-bold text-primary">
+                  <span className="tabular-nums font-bold text-[var(--text-primary)]">
                     {tr.count}
                   </span>
                   <span>{tr.name}</span>
@@ -285,64 +385,66 @@ export const CompCard: React.FC<CompCardProps> = ({
           )}
 
           {/* Horizontal Row of 48px Core Champions */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 scrollbar-none w-full justify-start lg:justify-center">
-            {comp.core_units?.map((unit, idx) => (
-              <ChampionIcon
-                key={`${unit.champion_id}-${idx}`}
-                name={unit.name}
-                cost={unit.cost}
-                iconUrl={unit.icon_url}
-                starLevel={unit.star_level}
-                isCarry={unit.is_carry}
-                isMainTank={unit.is_main_tank}
-                bisItems={unit.bis_items}
-                mechanicBadge={unit.mechanic_badge}
-                size="md"
-              />
-            ))}
+          <div className="flex items-center overflow-x-auto pb-0.5 lg:pb-0 scrollbar-none w-full justify-start">
+            <div className="flex items-center gap-1.5 lg:mx-auto w-fit shrink-0">
+              {comp.core_units?.map((unit, idx) => (
+                <ChampionIcon
+                  key={`${unit.champion_id}-${idx}`}
+                  name={unit.name}
+                  cost={unit.cost}
+                  iconUrl={unit.icon_url}
+                  starLevel={unit.star_level}
+                  isCarry={unit.is_carry}
+                  isMainTank={unit.is_main_tank}
+                  bisItems={unit.bis_items}
+                  mechanicBadge={unit.mechanic_badge}
+                  size="md"
+                />
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* ── RIGHT ZONE: Telemetry Columns + Copy Code + Chevron ──────── */}
-        <div className="flex items-center justify-between lg:justify-end gap-3.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-border-subtle shrink-0">
+        {/* ── RIGHT ZONE: Telemetry Columns + Pin + Copy Code + Chevron ── */}
+        <div className="flex items-center justify-between lg:justify-end gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)] shrink-0">
           {/* Aligned Telemetry Columns */}
-          <div className="grid grid-cols-4 gap-3 text-center sm:gap-4">
+          <div className="grid grid-cols-4 gap-2.5 text-center sm:gap-3">
             {/* Avg Placement */}
-            <div>
-              <div className="text-[9px] uppercase font-bold text-text-muted tracking-wider">
+            <div className="min-w-[48px]">
+              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
                 {t('avg_place')}
               </div>
-              <div className="text-xs sm:text-sm font-black text-emerald-400 tabular-nums">
+              <div className="text-xs sm:text-sm font-black tabular-nums" style={{ color: 'var(--tier-c)' }}>
                 #{Number(comp.avg_placement).toFixed(2)}
               </div>
             </div>
 
             {/* Top 4 Rate */}
-            <div>
-              <div className="text-[9px] uppercase font-bold text-text-muted tracking-wider">
+            <div className="min-w-[48px]">
+              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
                 {t('top4_rate')}
               </div>
-              <div className="text-xs sm:text-sm font-black text-sky-400 tabular-nums">
+              <div className="text-xs sm:text-sm font-black text-[var(--accent-primary)] tabular-nums">
                 {Number(comp.top4_rate).toFixed(1)}%
               </div>
             </div>
 
             {/* Win Rate */}
-            <div>
-              <div className="text-[9px] uppercase font-bold text-text-muted tracking-wider">
+            <div className="min-w-[44px]">
+              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
                 {t('win_rate')}
               </div>
-              <div className="text-xs sm:text-sm font-black text-amber-400 tabular-nums">
+              <div className="text-xs sm:text-sm font-black tabular-nums" style={{ color: 'var(--tier-b)' }}>
                 {Number(comp.win_rate).toFixed(1)}%
               </div>
             </div>
 
             {/* Sample Size */}
-            <div>
-              <div className="text-[9px] uppercase font-bold text-text-muted tracking-wider">
+            <div className="min-w-[44px]">
+              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
                 {t('games_count')}
               </div>
-              <div className="text-xs sm:text-sm font-bold text-text-secondary tabular-nums">
+              <div className="text-xs sm:text-sm font-bold text-[var(--text-secondary)] tabular-nums">
                 {comp.games_count > 999
                   ? `${(comp.games_count / 1000).toFixed(1)}k`
                   : comp.games_count}
@@ -350,32 +452,50 @@ export const CompCard: React.FC<CompCardProps> = ({
             </div>
           </div>
 
-          {/* Quick Copy Team Planner Code Button */}
-          <button
-            type="button"
-            onClick={handleCopyTeamPlanner}
-            className={`p-1.5 rounded-md border transition-all ${
-              copiedCodeToast
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                : 'bg-canvas border-border-subtle text-text-muted hover:text-sky-400 hover:border-sky-500/40'
-            }`}
-            title={t('copy_team_planner')}
-            aria-label="Copy In-Game Team Planner Code"
-          >
-            {copiedCodeToast ? (
-              <Check className="w-4 h-4 text-emerald-400" />
-            ) : (
-              <Copy className="w-4 h-4" />
-            )}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Pin / Unpin for Mid-Game Pivot Wing */}
+            <button
+              type="button"
+              onClick={handleTogglePin}
+              className={`p-1.5 rounded-md border transition-colors ${
+                pinned
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'
+              }`}
+              title={pinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
+              aria-label={pinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
+              aria-pressed={pinned}
+            >
+              <Pin className="w-4 h-4" strokeWidth={pinned ? 2.25 : 1.75} />
+            </button>
 
-          {/* Toggle Chevron */}
-          <div className="p-1 rounded bg-canvas border border-border-subtle text-text-muted hover:text-primary transition-colors">
-            {isExpanded ? (
-              <ChevronUp className="w-4 h-4" />
-            ) : (
-              <ChevronDown className="w-4 h-4" />
-            )}
+            {/* Quick Copy Team Planner Code Button */}
+            <button
+              type="button"
+              onClick={handleCopyTeamPlanner}
+              className={`p-1.5 rounded-md border transition-colors ${
+                copiedCodeToast
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'
+              }`}
+              title={t('copy_team_planner')}
+              aria-label="Copy In-Game Team Planner Code"
+            >
+              {copiedCodeToast ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+            </button>
+
+            {/* Toggle Chevron */}
+            <div className="p-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
+              {isExpanded ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -384,19 +504,19 @@ export const CompCard: React.FC<CompCardProps> = ({
       {/* ── EXPANDED TACTICAL VIEW (Tactical Board & Strategy Guide) ──── */}
       {/* ================================================================ */}
       {isExpanded && (
-        <div className="border-t border-border-subtle bg-canvas/70 p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
           {/* Action Bar inside Expanded View with Copy Team Planner Button */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border-subtle">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[var(--border-subtle)]">
             {/* Active Traits Bar */}
             {visibleTraits.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider mr-1">
+                <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1">
                   {language === 'vi' ? 'Mốc Kích Hoạt:' : 'Active Traits:'}
                 </span>
                 {visibleTraits.map((trait) => (
                   <div
                     key={trait.trait_id || trait.name}
-                    className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface border border-border-subtle text-[11px] font-semibold text-text-secondary"
+                    className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]"
                   >
                     <TraitPillIcon
                       iconUrl={trait.icon_url}
@@ -405,7 +525,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                       size={12}
                     />
                     <span>{trait.name}</span>
-                    <span className="text-text-muted font-bold tabular-nums">({trait.count})</span>
+                    <span className="text-[var(--text-muted)] font-bold tabular-nums">({trait.count})</span>
                   </div>
                 ))}
               </div>
@@ -417,22 +537,22 @@ export const CompCard: React.FC<CompCardProps> = ({
             <button
               type="button"
               onClick={handleCopyTeamPlanner}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-bold text-sky-300 transition-colors shrink-0 self-start sm:self-auto shadow-xs"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] hover:bg-[var(--bg-slot)] border border-[var(--border-strong)] text-xs font-bold text-[var(--accent-primary)] transition-colors shrink-0 self-start sm:self-auto"
             >
               {copiedCodeToast ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-300">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>
                     {language === 'vi' ? 'Đã Chép Mã!' : 'Copied Code!'}
                   </span>
                 </>
               ) : (
                 <>
-                  <Terminal className="w-3.5 h-3.5 text-sky-400" />
+                  <Terminal className="w-3.5 h-3.5" />
                   <span>{t('copy_team_planner')}</span>
                 </>
               )}
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/40 text-sky-200 border border-sky-400/30">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                 {comp.set_id || 'TFTSet18'}
               </span>
             </button>
@@ -441,14 +561,14 @@ export const CompCard: React.FC<CompCardProps> = ({
           {/* Two-Column Tactical Layout: 28-Hex Board + Strategy Notes */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Left: 28-Hex Positioning Board (True Hexagonal CSS) */}
-            <div className="lg:col-span-7 bg-surface p-3 sm:p-4 rounded-lg border border-border-subtle">
+            <div className="lg:col-span-7 bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)]">
               <div className="flex items-center justify-between mb-2 px-1">
-                <span className="text-xs font-bold text-primary uppercase tracking-wider">
+                <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
                   {language === 'vi'
                     ? 'Trận Địa 28 Ô (Giai Đoạn Cuối Trận)'
                     : '28-Hex Board (Late Game Positioning)'}
                 </span>
-                <span className="text-[10px] text-text-muted">
+                <span className="text-[10px] text-[var(--text-muted)]">
                   {language === 'vi' ? 'Mẫu chuẩn Thách Đấu' : 'Challenger Template'}
                 </span>
               </div>
@@ -458,18 +578,18 @@ export const CompCard: React.FC<CompCardProps> = ({
             {/* Right: Tactical Notes & Item Priorities */}
             <div className="lg:col-span-5 flex flex-col gap-3">
               {/* Tactical Notes */}
-              <div className="bg-surface p-3 sm:p-4 rounded-lg border border-border-subtle space-y-3 flex-1">
-                <span className="text-xs font-bold text-amber-400 uppercase tracking-wider block">
+              <div className="bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)] space-y-3 flex-1">
+                <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: 'var(--tier-a)' }}>
                   {t('pro_tips')}
                 </span>
 
                 {/* Early game note */}
                 {comp.guide_notes?.early_game && (
-                  <div className="bg-canvas p-2.5 rounded border border-border-subtle text-xs">
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wide block mb-0.5">
+                  <div className="bg-[var(--bg-slot)] p-2.5 rounded border border-[var(--border-subtle)] text-xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wide block mb-0.5" style={{ color: 'var(--tier-c)' }}>
                       {t('early_game')}:
                     </span>
-                    <p className="text-text-secondary leading-relaxed text-[11px]">
+                    <p className="text-[var(--text-secondary)] leading-relaxed text-[11px]">
                       {comp.guide_notes.early_game}
                     </p>
                   </div>
@@ -477,11 +597,11 @@ export const CompCard: React.FC<CompCardProps> = ({
 
                 {/* Roll timing note */}
                 {comp.guide_notes?.roll_timing && (
-                  <div className="bg-canvas p-2.5 rounded border border-border-subtle text-xs">
-                    <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wide block mb-0.5">
+                  <div className="bg-[var(--bg-slot)] p-2.5 rounded border border-[var(--border-subtle)] text-xs">
+                    <span className="text-[10px] font-bold text-[var(--accent-primary)] uppercase tracking-wide block mb-0.5">
                       {t('roll_timing')}:
                     </span>
-                    <p className="text-text-secondary leading-relaxed text-[11px]">
+                    <p className="text-[var(--text-secondary)] leading-relaxed text-[11px]">
                       {comp.guide_notes.roll_timing}
                     </p>
                   </div>
@@ -489,10 +609,10 @@ export const CompCard: React.FC<CompCardProps> = ({
 
                 {/* Bullet Tips */}
                 {comp.guide_notes?.vietnamese_tips && comp.guide_notes.vietnamese_tips.length > 0 && (
-                  <ul className="space-y-1.5 text-[11px] text-text-secondary">
+                  <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)]">
                     {comp.guide_notes.vietnamese_tips.map((tip, tipIdx) => (
                       <li key={tipIdx} className="flex items-start gap-2 leading-relaxed">
-                        <span className="text-sky-400 font-bold shrink-0">•</span>
+                        <span className="text-[var(--accent-primary)] font-bold shrink-0">•</span>
                         <span>{tip}</span>
                       </li>
                     ))}
@@ -502,18 +622,18 @@ export const CompCard: React.FC<CompCardProps> = ({
 
               {/* Carousel Item Priority with Real Item Icons */}
               {comp.guide_notes?.item_priority && comp.guide_notes.item_priority.length > 0 && (
-                <div className="bg-surface p-3 rounded-lg border border-border-subtle">
-                  <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block mb-2">
+                <div className="bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-subtle)]">
+                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
                     {language === 'vi' ? 'Ưu Tiên Đồ Vòng Đi Chợ:' : 'Carousel Item Priority:'}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     {comp.guide_notes.item_priority.map((it, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-canvas border border-border-subtle"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
                       >
                         <ItemIcon item={it} size={16} />
-                        <span className="text-[11px] text-text-secondary font-medium">{it}</span>
+                        <span className="text-[11px] text-[var(--text-secondary)] font-medium">{it}</span>
                       </div>
                     ))}
                   </div>
@@ -522,15 +642,15 @@ export const CompCard: React.FC<CompCardProps> = ({
 
               {/* Recommended Augments */}
               {comp.guide_notes?.recommended_augments && comp.guide_notes.recommended_augments.length > 0 && (
-                <div className="bg-surface p-3 rounded-lg border border-border-subtle">
-                  <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block mb-1.5">
+                <div className="bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-subtle)]">
+                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1.5">
                     {t('recommended_augments')}:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {comp.guide_notes.recommended_augments.map((aug, idx) => (
                       <span
                         key={idx}
-                        className="text-[10px] font-semibold text-purple-300 bg-purple-950/40 border border-purple-800/40 px-2 py-0.5 rounded"
+                        className="text-[10px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-2 py-0.5 rounded"
                       >
                         {aug}
                       </span>

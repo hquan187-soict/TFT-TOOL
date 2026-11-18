@@ -1,8 +1,9 @@
 # Project Progress Log
 
 ## Current Status Overview
-- **Repository State:** Production-ready Phase 1 Ground-Truth platform on `main` branch (`9/9` Next.js routes compiling cleanly, `0` TypeScript errors, `0` `any`).
+- **Repository State:** Production-ready Phase 2 Anti-AI-Slop Design System & Adaptive Alt-Tab Shell on `main` branch (`10/10` Next.js routes compiling cleanly, `0` TypeScript errors, `0` `any`).
 - **Runtime Environment:** Next.js 15.5+ App Router, React 19, TypeScript 5.8+ Strict Mode, Tailwind CSS v3.
+- **Design System & Shell:** "Cream Stone & Smoked Basalt" semantic tokens (`#F0EEE9`/`#E5E2DC` Light, `#131519`/`#1B1E24` Dark, Muted Jade accent `#0F766E`/`#2DD4BF`, desaturated pastel S–D tiers), unclipped `56px` Sticky Header + `Ctrl+K`/`⌘K` `CommandPalette`, `42px` `FloatingSettingsOrb`, and MacBook Air M3 adaptive 3-column `AppShell` (`LeftWing` `W1+W5`, `RightWing` `W2+W3+W4`).
 - **Database Schema:** `supabase/migrations/001_init_schema.sql` live in Supabase PostgreSQL (`public.static_entities`, `public.processed_matches`, `public.meta_comps` with RLS). `supabase/migrations/002_telemetry_and_bilingual.sql` authored idempotently (`static_entities.name_en`, `processed_matches.(game_version, raw_participants)`, `meta_comps_tier_override_check` `'D'`, `public.entity_telemetry` + RLS) and ready for 1-click execution in Supabase SQL Editor.
 - **Static Assets Synced (`TFT18`):** **659** clean bilingual (VI + EN) entities (`65` playable champions, `36` traits, `151` categorized items, `407` augments; `3,671` stale/non-playable/PvE/obsolete rows purged; `0` `@...@`/`{hash}` leaks, `0` `.tex`/`.dds` URLs).
 - **Live Challenger Meta & Telemetry (`Patch 18.1`):** **46** Ranked `TFT18` matches (`365` valid `>=6`-unit boards), **31** Bayesian-scored `meta_comps` (`S: 2, A: 5, B: 6, C: 5, D: 9, Spicy: 4`), and **216** Challenger `entity_telemetry` rows (`unit: 65, item: 116, trait: 35`).
@@ -348,6 +349,25 @@
 
 ---
 
+18. **Phase 2: Anti-AI-Slop Design System ("Cream Stone & Smoked Basalt"), Unclipped Global Header + `Ctrl+K` Search, Floating Settings Orb & Adaptive Alt-Tab Wings (Task 14 Complete):**
+    - **Design Governance & Semantic Token Architecture (`.agent/rules/02-ui-ux-design.md`, `docs/DESIGN.md`, `src/app/globals.css`, `tailwind.config.ts`):**
+      - Codified Cream Stone Light Mode (`--bg-page: #F0EEE9`, `--bg-surface: #FAF9F6`, `--bg-elevated: #F5F3EE`, `--bg-slot: #E5E2DC`, `--accent-primary: #0F766E`), Smoked Basalt Dark Mode (`#131519` / `#1B1E24` / `#23272F` / `#101216`, `#2DD4BF`), and Desaturated Pastel Tier Tokens (`--tier-s`..`--tier-d`), preserving backward-compatibility aliases.
+      - Extended `PreferencesContext.tsx` (`leftWingOpen`, `rightWingOpen` toggles), created `PinnedCompsContext.tsx` (`tft_pinned_comps_v1` max 3, `tft_vn2_friends_v1` max 20, `tft_player_summary_cache_v1`), and expanded `src/lib/i18n.ts` to 157/157 VI/EN keys.
+    - **Unclipped Header, `CommandPalette`, `FloatingSettingsOrb` & `/tier-list` Shell:**
+      - Refactored `Navbar.tsx` to a `56px` sticky bar with `TFT.VN` wordmark, dynamic Set/Patch badge (`18.1`), 6 fixed-min-width tabs (`/`, `/tier-list`, `/items`, `/database`, `/builder`, `/player`), and `Ctrl+K`/`⌘K` search trigger; removed Theme, `VI/EN`, Settings, pulsing `TRỰC TIẾP`, and public `/admin` from top bar.
+      - Created `CommandPalette.tsx` (searching Champions, Items, Traits, Meta Comps, and jumping `Name#Tag` queries directly to `/player`), `FloatingSettingsOrb.tsx` (`fixed bottom-5 right-5 z-50`, 150ms hover-intent + click, Theme/Language/Font/Wings + discreet `/admin` lock icon), and `/tier-list` (`src/app/tier-list/page.tsx` + `TierListClient.tsx` with live `VI`/`EN` switching).
+    - **Adaptive Alt-Tab Wings (`W1`–`W5`) & Interactive Context Wiring:**
+      - Built `LeftWing.tsx` (`W1` `PinnedCompsWidget` with 1/2/3 tabs, 8-unit cost-bordered grid, BiS strip, Team Planner copy; `W5` `FriendsWatchlistWidget` up to 20 VN2 friends with cached `localStorage` rank/avg-place pills and zero Riot API calls on mount).
+      - Built `RightWing.tsx` (`W2` `HoverItemMatrixWidget` `5×2` 10-piece matrix with left-floating craftable/emblem popover; `W3` `QuickAugmentTierWidget` filtering 407 Augments & 67 Wisps on 2+ chars; `W4` `QuickRollOddsWidget` `Lv4`–`Lv10` odds, `30/25/18/10/9` pool sizes, and standard stage leveling timings).
+      - Built `AppShell.tsx` (`>=1600px` 3-column `248px`/`minmax(0, 1120px)`/`268px`; `1280px–1599px` MacBook Air M3 `Main` + `260px` RightWing + LeftWing edge drawer; `<1280px` & `/builder`/`/admin` edge drawers; non-clipped `RightWing` wrapper) and wired `unstable_cache` shell data in `src/app/layout.tsx`.
+      - Wired Pin/Unpin button + pastel `S`–`D`/`Spicy` tiers into `CompCard.tsx` and summary cache persistence into `PlayerClient.tsx`.
+    - **Hero Slimdown, `14.23` Purge & Light-Mode Slot Sweep:**
+      - Slimmed bloated hero headers across `/`, `/items`, `/database`, `/builder`, `/player`, and `/admin` to single-row `py-3` headers, removing decorative uppercase AI badges, `animate-ping` dots, heavy gradients, and `14.23` patch references.
+      - Replaced hardcoded dark slots (`bg-[#090B10]`, `bg-[#11141D]`, `bg-slate-900`, `bg-zinc-900`, and inline hex colors in `HexBoard.tsx`, `InteractiveHexBoard.tsx`, `BoardEditor.tsx`) with semantic Cream Stone / Smoked Basalt CSS variables across all pages, UI primitives, and loading skeletons.
+    - **Verification:** `npx tsc --noEmit` $\rightarrow$ `0` errors; `npm run build` $\rightarrow$ **✓ 10/10 routes compiled cleanly**; grep audit $\rightarrow$ **0** `any`, **0** `14.23` patches, **0** hardcoded dark slots.
+
+---
+
 ## Next Immediate Action
 1. **Manual SQL Migration Apply (1-Time):** Run `supabase/migrations/002_telemetry_and_bilingual.sql` in the Supabase SQL Editor, then run `npx tsx --env-file=.env scripts/sync-cdragon.ts` and `npx tsx --env-file=.env scripts/recompute-telemetry.ts` to populate top-level `name_en`, native Tier `'D'`, and `public.entity_telemetry` (`216` rows).
-2. **Phase 2 / Task 7:** Wire `public.entity_telemetry` UI surfaces & Playstyle Radar, deploy to Vercel, and activate the GitHub Actions 30-minute crawler workflow.
+2. **Phase 3 / Task 7:** Wire `public.entity_telemetry` deep analytics UI surfaces & Playstyle Radar, deploy to Vercel, and activate the GitHub Actions 30-minute crawler workflow.

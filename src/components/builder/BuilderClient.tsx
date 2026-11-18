@@ -350,14 +350,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     <div className="w-full space-y-6">
       {/* Top Action Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 bg-surface border border-border-subtle rounded-lg shadow-md transition-colors">
-        {/* Editable Title */}
+          {/* Editable Title */}
         <div className="flex items-center gap-2 flex-1 max-w-md">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={language === 'vi' ? 'Đặt tên đội hình...' : 'Name your team comp...'}
-            className="w-full px-3 py-1.5 bg-canvas border border-border-subtle rounded text-sm font-bold text-primary focus:outline-none focus:border-sky-500/50"
+            className="w-full px-3 py-1.5 bg-canvas border border-border-subtle rounded text-sm font-bold text-[var(--text-primary)] focus:outline-none focus:border-sky-500/50"
           />
         </div>
 
@@ -367,7 +367,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-sky-700 hover:bg-sky-800 text-white dark:bg-sky-600 dark:hover:bg-sky-500 text-xs font-bold transition-all shadow-sm"
           >
             {copiedToast ? (
               <>
@@ -387,17 +387,17 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={handleCopyPlannerCode}
             disabled={units.length === 0}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
             title={language === 'vi' ? 'Sao chép mã để dán vào Team Planner trong game' : 'Copy code to paste in TFT in-game Team Planner'}
           >
             {copiedPlannerToast ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400" />
                 <span>{language === 'vi' ? 'Đã Chép Mã Đội!' : 'Copied Code!'}</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-amber-400" />
+                <Copy className="w-3.5 h-3.5 text-amber-800 dark:text-amber-400" />
                 <span>{language === 'vi' ? 'Mã Đội (In-Game)' : 'Team Planner Code'}</span>
               </>
             )}
@@ -407,7 +407,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={handleClearBoard}
             disabled={units.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-canvas hover:bg-rose-950/40 hover:text-rose-300 border border-border-subtle hover:border-rose-500/30 text-text-muted text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-canvas hover:bg-rose-500/15 hover:text-rose-700 dark:hover:text-rose-300 border border-border-subtle hover:border-rose-500/30 text-text-muted text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title={language === 'vi' ? 'Xóa toàn bộ tướng' : 'Clear all units'}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -420,8 +420,8 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
       {/* In-Game Planner Toast Notice */}
       {copiedPlannerToast && (
-        <div className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs animate-in fade-in duration-200 shadow-md">
-          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs animate-in fade-in duration-200 shadow-md">
+          <Check className="w-4 h-4 text-emerald-800 dark:text-emerald-400 shrink-0" />
           <span>
             {language === 'vi'
               ? 'Đã chép mã đội! Dán trực tiếp vào Team Planner trong game TFT để lưu đội hình.'
@@ -448,17 +448,17 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
           {/* Drawer / Picker Tabs */}
           <div className="space-y-2">
-            <div className="flex items-center gap-1 border-b border-white/[0.08] pb-1">
+            <div className="flex items-center gap-1 border-b border-[var(--border-subtle)] pb-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('roster')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-md text-xs font-bold transition-colors ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-md text-xs font-bold transition-colors tabular-nums ${
                   activeTab === 'roster'
-                    ? 'bg-[#11141D] text-white border-t border-l border-r border-white/[0.12]'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-t border-l border-r border-[var(--border-strong)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Layers className="w-3.5 h-3.5 text-sky-400" />
+                <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                 <span>Danh Sách Tướng ({allChampions.length})</span>
               </button>
 
@@ -467,11 +467,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 onClick={() => setActiveTab('items')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-md text-xs font-bold transition-colors ${
                   activeTab === 'items'
-                    ? 'bg-[#11141D] text-white border-t border-l border-r border-white/[0.12]'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-t border-l border-r border-[var(--border-strong)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Sword className="w-3.5 h-3.5 text-amber-400" />
+                <Sword className="w-3.5 h-3.5" style={{ color: 'var(--tier-b)' }} />
                 <span>Trang Bị Ghép</span>
               </button>
             </div>
@@ -493,7 +493,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
         {/* Right: Trait Synergies & Team Telemetry */}
         <div className="lg:col-span-1">
-          <div className="sticky top-16 space-y-4">
+          <div className="sticky top-[72px] space-y-4">
             <TraitSidebar
               activeTraits={activeTraits}
               inactiveTraits={inactiveTraits}
@@ -501,9 +501,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             />
 
             {/* Zero-DB Sharing Guidance Note */}
-            <div className="p-3 bg-[#11141D]/60 border border-white/[0.06] rounded-lg text-[11px] text-slate-400 space-y-1">
-              <div className="font-bold text-slate-300 flex items-center gap-1">
-                <Share2 className="w-3 h-3 text-sky-400" />
+            <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-[11px] text-[var(--text-secondary)] space-y-1">
+              <div className="font-bold text-[var(--text-primary)] flex items-center gap-1">
+                <Share2 className="w-3 h-3 text-[var(--accent-primary)]" />
                 <span>Chia sẻ tức thì (Zero-DB)</span>
               </div>
               <p className="leading-relaxed">

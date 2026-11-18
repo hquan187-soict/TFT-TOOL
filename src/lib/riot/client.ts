@@ -73,18 +73,18 @@ export function parseRiotIdInput(
   query: string,
   region: RegionCode
 ): { gameName: string; tagLine: string } {
-  const trimmed = query.trim();
-  if (trimmed.includes('#')) {
-    const parts = trimmed.split('#');
-    const gameName = parts[0].trim();
-    const tagLine = parts.slice(1).join('#').trim();
-    return { gameName, tagLine };
-  }
-
   let defaultTag = 'VN2';
   if (region === 'kr') defaultTag = 'KR1';
   else if (region === 'na1') defaultTag = 'NA1';
   else if (region === 'euw1') defaultTag = 'EUW';
+
+  const trimmed = query.trim();
+  if (trimmed.includes('#')) {
+    const parts = trimmed.split('#');
+    const gameName = parts[0].trim();
+    const tagLine = parts.slice(1).join('#').trim() || defaultTag;
+    return { gameName, tagLine };
+  }
 
   return {
     gameName: trimmed,
@@ -520,7 +520,7 @@ export async function fetchRawPlayerProfile(
 
   const profileIconId = sumData?.profileIconId || 3839;
   const summonerLevel = sumData?.summonerLevel || 1;
-  const profileIconUrl = `https://ddragon.leagueoflegends.com/cdn/14.23.1/img/profileicon/${profileIconId}.png`;
+  const profileIconUrl = `https://ddragon.leagueoflegends.com/cdn/15.1.1/img/profileicon/${profileIconId}.png`;
 
   // Fetch Ranked info + 20 Match Details in parallel with controlled batching
   const [ranked, rawMatches] = await Promise.all([

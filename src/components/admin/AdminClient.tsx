@@ -212,16 +212,16 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   if (!isAuthed) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="w-full max-w-sm bg-[#131B2E] border border-[#1E293B] rounded-2xl p-8 shadow-xl">
-          <div className="flex flex-col items-center gap-4 mb-6">
-            <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <Lock className="w-7 h-7 text-white" />
+        <div className="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-7 shadow-md">
+          <div className="flex flex-col items-center gap-3.5 mb-6">
+            <div className="w-12 h-12 rounded-lg bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)]">
+              <Lock className="w-6 h-6" />
             </div>
             <div className="text-center">
-              <h2 className="text-lg font-bold text-slate-100">
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">
                 Xác Thực Admin
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[var(--text-muted)] mt-1">
                 Nhập mật khẩu bí mật để truy cập bảng quản trị
               </p>
             </div>
@@ -231,7 +231,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             <div>
               <label
                 htmlFor="admin-key"
-                className="block text-xs font-semibold text-slate-400 uppercase mb-1.5"
+                className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5"
               >
                 Mật Khẩu Admin
               </label>
@@ -244,13 +244,13 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                   if (e.key === 'Enter') handleLogin();
                 }}
                 placeholder="••••••••••••"
-                className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                 autoFocus
               />
             </div>
 
             {authError && (
-              <div className="flex items-center gap-2 text-xs text-red-400 bg-red-900/20 border border-red-900/40 px-3 py-2 rounded-lg">
+              <div className="flex items-center gap-2 text-xs text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-md">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{authError}</span>
               </div>
@@ -259,7 +259,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             <button
               onClick={handleLogin}
               disabled={authLoading || !keyInput.trim()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-sm shadow-md shadow-amber-500/20 hover:shadow-amber-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-[var(--accent-primary)] text-white dark:text-neutral-950 font-bold text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {authLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -277,14 +277,14 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   // ── AUTHENTICATED VIEW ─────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Toast notification */}
       {toast && (
         <div
           className={`fixed top-20 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-xl border text-sm font-medium transition-all animate-fadeIn ${
             toast.type === 'success'
-              ? 'bg-emerald-900/90 border-emerald-700 text-emerald-200'
-              : 'bg-red-900/90 border-red-700 text-red-200'
+              ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+              : 'bg-[var(--bg-elevated)] border-rose-500/50 text-rose-700 dark:text-rose-400'
           }`}
         >
           {toast.type === 'success' ? (
@@ -297,17 +297,17 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       )}
 
       {/* ── Toolbar ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#131B2E] border border-[#1E293B] rounded-xl p-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5">
         <div className="flex items-center gap-3 flex-wrap flex-1 w-full">
           {/* Search */}
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm theo tên tướng, hệ, đội hình..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+              className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
           </div>
 
@@ -317,13 +317,13 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
               <button
                 key={pill}
                 onClick={() => setTierFilter(pill)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors border ${
                   tierFilter === pill
-                    ? 'bg-sky-600 text-white'
-                    : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {pill === 'Pinned' ? '📌 Ghim' : pill}
+                {pill === 'Pinned' ? 'Đã Ghim' : pill}
               </button>
             ))}
           </div>
@@ -334,21 +334,21 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
           <button
             onClick={loadData}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-semibold transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Tải lại</span>
           </button>
 
           {/* Count */}
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-[var(--text-muted)] tabular-nums">
             {filteredComps.length}/{comps.length} đội hình
           </span>
 
           {/* Logout */}
           <button
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 text-xs font-semibold border border-red-900/40 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-semibold border border-rose-500/30 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Đăng xuất</span>
@@ -358,7 +358,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
       {/* ── Error state ────────────────────────────────────────────────── */}
       {dataError && (
-        <div className="flex items-center gap-2 text-sm text-red-400 bg-red-900/20 border border-red-900/40 px-4 py-3 rounded-lg">
+        <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 bg-red-500/10 border border-red-500/30 px-4 py-3 rounded-lg">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{dataError}</span>
         </div>
@@ -367,14 +367,14 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       {/* ── Loading state ──────────────────────────────────────────────── */}
       {loading && (
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-sky-400" />
-          <span className="ml-2 text-sm text-slate-400">Đang tải dữ liệu...</span>
+          <Loader2 className="w-6 h-6 animate-spin text-sky-700 dark:text-sky-400" />
+          <span className="ml-2 text-sm text-[var(--text-secondary)]">Đang tải dữ liệu...</span>
         </div>
       )}
 
       {/* ── Comp List ──────────────────────────────────────────────────── */}
       {!loading && filteredComps.length === 0 && comps.length > 0 && (
-        <div className="flex flex-col items-center justify-center py-12 text-slate-500">
+        <div className="flex flex-col items-center justify-center py-12 text-[var(--text-secondary)]">
           <Search className="w-8 h-8 mb-2" />
           <p className="text-sm">Không tìm thấy đội hình phù hợp.</p>
         </div>
