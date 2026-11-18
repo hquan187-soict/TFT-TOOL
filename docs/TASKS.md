@@ -107,3 +107,19 @@
   - [x] Upgraded Team Builder (`ItemPicker.tsx`) with 4 clean armory category tabs (`Trang Bị Ghép`, `Ấn Tộc/Hệ`, `Tạo Tác (Ornn)`, `Trang Bị Đặc Biệt`) supporting drag-and-drop and 1-click equipping for all 60+ items.
   - [x] Added In-Game Team Planner Code export to Team Builder (`BuilderClient.tsx`): 1-click **"Mã Đội (In-Game)"** button generating Riot's 12-bit hex code with instant clipboard copy and clear guidance toast.
   - [x] Verified with 47/47 automated assertions in `scripts/verify-task11.ts` (100% pass), `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
+
+- [x] **Task 12: Build "Thông Số & Bách Khoa" Hub (`src/app/database/page.tsx`).**
+  - [x] Added `"Thông Số & Bách Khoa"` (`nav_database`) to the top navigation bar (`src/components/layout/Navbar.tsx`) with desktop + mobile horizontal navigation strip and `VI / EN` translations in `src/lib/i18n.ts`.
+  - [x] **Tab 1 — Tỉ Lệ & Cơ Chế Mùa (`OddsAndMechanicsTab.tsx` & `src/lib/data/set-tables.ts`):**
+    - [x] Built Shop Rolling Odds Table (Cấp 1–10) with `tabular-nums` drop rates for 1g–5g, cost-tier focus highlights, XP-to-level telemetry, and Champion Pool Sizes (`30 / 25 / 18 / 10 / 9`).
+    - [x] Authored Set-Agnostic Loot & Mechanic Tables (`src/lib/data/set-tables.ts`) covering Set 18 *Tiên Hắc Ám* fruit tiers & odds, *Bùa Chú & Dị Thường Vòng 4-6*, *Hộp Báu Vật Hoàng Kim & Kim Cương*, and Augment tables (*Kì Vọng Bất Ngờ* & *Gọi Gì Có Nấy*), plus a ready-to-extend `TFT19` Unlockable Quest schema.
+  - [x] **Tab 2 — Bách Khoa Tướng (`ChampionInspectorTab.tsx` & `ChampionDetailDrawer.tsx`):**
+    - [x] Built filterable champion grid by Cost (1–5g), Trait, Set Unlockable / Anomaly status, and free-text ability search with mandatory 2px cost borders.
+    - [x] Built slide-over Deep Champion Inspector Drawer with keyboard navigation (`Esc`, `←`, `→`) displaying Base Stats (`HP 1★/2★/3★`, `AD 1★/2★/3★`, `Mana start/max`, Armor, MR, AS, Range) and Full Vietnamese Ability (name, icon, description, and `1★/2★/3★` scaling values parsed from `static_entities.stats` via `src/lib/adapters/champion-ability.ts`).
+    - [x] Implemented Conditional Recommended Builds (`src/lib/adapters/champion-builds.ts`) computed from `meta_comps` + `static_entities` across 4 toggleable sections: **Đồ Chuẩn (1 / 2 / 3 đồ)**, **Có Đồ Tạo Tác**, **Có Ấn Tộc/Hệ**, and **Trang Bị Đặc Biệt**.
+  - [x] **Tab 3 — Tộc & Hệ (`TraitsCodexTab.tsx`):**
+    - [x] Complete active Set traits codex with category filters (`Tộc`, `Hệ`, `Độc Nhất`, `Có Ấn Ghép Được`), Vietnamese descriptions, activation thresholds (`2 / 4 / 6 / 8` in bronze/silver/gold/prismatic), associated champions with 2px cost borders, and exact Spatula/Frying Pan Emblem recipes.
+  - [x] **Tab 4 — Kho Trang Bị & Ấn (`ItemCodexTab.tsx`):**
+    - [x] Filterable codex of 10 Base Components, all 36 Combined Standard Items, 26 Emblems & Tactician items (showing exact Spatula/Pan recipes & component stat bonuses), 10 Ornn Artifacts, and 16 Special Set Items with interactive 10-piece component recipe filter and top Meta holders.
+  - [x] Added instant skeleton loader `src/app/database/loading.tsx` and enhanced `scripts/sync-cdragon.ts` to sync `ability` + trait `breakpoints` directly into `static_entities.stats`.
+  - [x] Verified with 42/42 automated assertions in `scripts/verify-task12.ts` (100% pass), `npm run typecheck` (0 errors), and `npm run build` (✓ 8/8 pages compiled, ISR 5m on `/database`).

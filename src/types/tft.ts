@@ -73,6 +73,31 @@ export type ChampionMechanic =
 // 3. STATIC ENTITIES (DATABASE: static_entities)
 // ============================================================================
 
+export interface ChampionAbilityScaling {
+  label: string;
+  values: string;                // e.g. '240 / 360 / 580'
+}
+
+export interface ChampionAbility {
+  name: string;
+  icon_url?: string;
+  description: string;           // Clean Vietnamese ability description
+  damageType?: 'physical' | 'magic' | 'true' | 'utility';
+  scaling?: ChampionAbilityScaling[];
+}
+
+export interface RawAbilityVariable {
+  name: string;
+  value?: number[];
+}
+
+export interface RawCDragonAbility {
+  name?: string;
+  desc?: string;
+  icon?: string;
+  variables?: RawAbilityVariable[];
+}
+
 export interface ChampionStats {
   hp: number;
   armor: number;
@@ -84,6 +109,14 @@ export interface ChampionStats {
   maxMana: number;
   critChance?: number;
   critMultiplier?: number;
+  hpByStar?: [number, number, number];
+  adByStar?: [number, number, number];
+  ability?: ChampionAbility | RawCDragonAbility;
+  // Optional metadata when `static_entities.stats` stores trait or item details
+  descriptionVi?: string;
+  breakpoints?: number[];
+  traitEffects?: TraitEffectTier[];
+  statBonuses?: string[];
 }
 
 export interface TraitEffectTier {
