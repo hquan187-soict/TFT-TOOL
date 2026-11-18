@@ -7,7 +7,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 
 export type TierFilter = 'all' | 'S' | 'A' | 'B' | 'C' | 'D';
 export type RegionFilter = 'all' | RegionCode;
-export type ModeFilter = 'all' | 'spicy' | 'pinned';
+export type ModeFilter = 'all' | 'spicy' | 'pinned' | 'fast8' | 'slowroll';
 export type SortOption = 'avg_placement' | 'pick_rate' | 'win_rate' | 'top4_rate';
 
 export interface MetaFilterState {
@@ -188,6 +188,30 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             >
               <PushPin className="w-3 h-3 shrink-0" weight="duotone" />
               <span>{language === 'vi' ? 'Đã Ghim' : 'Pinned'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateFilter('mode', 'fast8')}
+              aria-pressed={filters.mode === 'fast8'}
+              className={`inline-flex items-center justify-center min-w-[80px] px-2 py-1.5 rounded-md text-[11px] font-semibold leading-none transition-colors whitespace-nowrap select-none border ${
+                filters.mode === 'fast8'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+              }`}
+            >
+              <span>{language === 'vi' ? 'Fast 8 / Lên 9' : 'Fast 8 / Lvl 9'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => updateFilter('mode', 'slowroll')}
+              aria-pressed={filters.mode === 'slowroll'}
+              className={`inline-flex items-center justify-center min-w-[70px] px-2 py-1.5 rounded-md text-[11px] font-semibold leading-none transition-colors whitespace-nowrap select-none border ${
+                filters.mode === 'slowroll'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+              }`}
+            >
+              <span>Slow Roll</span>
             </button>
           </div>
         </div>

@@ -209,3 +209,13 @@
   - [x] Adapter hardening in working tree (`entity-resolver`, `item-resolver`, `champion-ability`, `EntityTooltipContext`, `types/tft.ts`) — typecheck/build clean.
   - [x] `PinnedCompsContext`: added `comp_name_en` snapshot field (resolved EN trait + carry names), used by `PinnedCompsWidget` when language is `en`.
   - [x] Live-browser QA deferred to user (will review via screenshots).
+
+- [x] **Task 18: Visual & Data Defect Remediation (Post-Task 1-3 Screenshot Audit):**
+  - [x] **Bug #1 (`Lillia` Avatar):** Verified `tft18_lillia_splash_tile_28.png` is canonical HTTP 200 in `baseline-comps.ts`, `entity-resolver.ts`, and Supabase `static_entities`; `resolveUnit` in `CompMatcher` guarantees 0 text `Li` fallbacks.
+  - [x] **Bug #2 (Emblem & Tactician Icons):** Verified all 16 Emblems (`/spatula/set18/tft18_emblem_*.png`) and Tactician items (`tft_item_forceofnature.png`, `tft_item_tacticiansring.png`, `tft_item_tacticiansscepter.png`) return HTTP 200; `CraftableItems.tsx` and `HoverItemMatrixWidget.tsx` wired with `EntityTrigger type="item"`.
+  - [x] **Bug #3 (Activated Trait Badges on `CompCard`):** Implemented fallback in `CompCard.tsx` computing active traits from `core_units` via `resolveUnit` when `comp.core_traits` is empty.
+  - [x] **Bug #4 (`Mùa 19 · 18.1` Mismatched Badge):** Synchronized `Navbar.tsx`, `AppShell.tsx`, and `CompListClient.tsx` so Set number and Patch version strictly mirror `NEXT_PUBLIC_ACTIVE_SET_ID` (`TFT18` -> `Mùa 18 · 18.1`).
+  - [x] **Bug #5 (Home Page Filters & Count):** Restored Tier S/A/B/C/D pills, Region pills, and added Mode/Playstyle pills (`Tất Cả`, `Bài Dị`, `Đã Ghim`, `Fast 8 / Lên 9`, `Slow Roll`) in `MetaFilterToolbar.tsx` and `CompListClient.tsx`.
+  - [x] **Bug #6 (Clipped `im & Hội VN2` Button):** Left-edge floating drawer button positioned with `left-4 bottom-5 z-40`, `px-3.5 py-2`, `whitespace-nowrap`, completely eliminating clipping.
+  - [x] **Bug #7 (`Spicy` Localization & BiS in `/items`):** Localized `Spicy` to `Bài Dị` when language is VI, wired `resolveUnit` for avatars, and passed `bisItems` into `ChampionIcon` inside `CompMatcher.tsx`.
+  - [x] **Riot API HTTP 401 Handler:** Diagnosed expired 24h Riot Dev Key in `.env`; updated `src/lib/riot/client.ts` to surface clear Vietnamese guidance to regenerate key at `developer.riotgames.com`.

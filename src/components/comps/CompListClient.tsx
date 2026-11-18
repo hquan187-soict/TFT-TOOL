@@ -213,6 +213,20 @@ export function filterAndSortComps(params: {
       return false;
     }
 
+    if (filters.mode === 'fast8') {
+      const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
+      if (!ps.includes('fast 8') && !ps.includes('lên 9') && !ps.includes('level 9') && !ps.includes('standard')) {
+        return false;
+      }
+    }
+
+    if (filters.mode === 'slowroll') {
+      const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
+      if (!ps.includes('slow roll') && !ps.includes('reroll')) {
+        return false;
+      }
+    }
+
     if (filters.search.trim()) {
       const haystack = haystackMap.get(comp.comp_signature);
       if (!matchesCompSearch(haystack, filters.search)) {
@@ -373,6 +387,12 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const isExpandedBeyondFirstPage = visibleCount > PAGE_SIZE;
 
   const setNumber = activeSetId.replace(/^TFT/i, '') || '18';
+  const patchParts = patchLabel?.split('.') ?? [];
+  const patchMajor = patchParts[0] || setNumber;
+  const cleanPatch =
+    patchMajor === setNumber
+      ? patchLabel || `${setNumber}.1`
+      : `${setNumber}.${patchParts[1] || '1'}`;
   const formattedUpdated = formatLastUpdated(lastUpdated, language, isMounted);
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
 
@@ -409,8 +429,8 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           </span>
           <span className="font-semibold text-[var(--accent-primary)] whitespace-nowrap">
             {language === 'vi'
-              ? `Mùa ${setNumber} · ${patchLabel}`
-              : `Set ${setNumber} · ${patchLabel}`}
+              ? `Mùa ${setNumber} · ${cleanPatch}`
+              : `Set ${setNumber} · ${cleanPatch}`}
           </span>
         </div>
       </div>

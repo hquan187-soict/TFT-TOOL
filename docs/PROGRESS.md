@@ -426,3 +426,14 @@
     - Live-browser QA (hover 70/100ms, viewport clamp, VI↔EN zero shift) not run by agent; user will verify via screenshots.
     - Verification: `npx tsc --noEmit` → 0 errors; `npm run build` → clean.
     - **Next step:** Review user screenshots and fix visual issues; then Task 7 (deployment & automation).
+
+23. **Visual & Data Defect Remediation (Screenshot Audit & Riot API 401):**
+    - **Bug #1 (`Lillia` Avatar):** Verified canonical `tft18_lillia_splash_tile_28.png` (HTTP 200) across DB, baselines, and `resolveUnit` in `CompMatcher`, eliminating `Li` text fallback.
+    - **Bug #2 (Emblems & Tactician Items):** Verified all 16 craftable emblems and 3 tactician items return HTTP 200 CDragon URLs (`/spatula/set18/` and `/hexcore/`); wired with `EntityTrigger type="item"`.
+    - **Bug #3 (Activated Trait Badges on `CompCard`):** Added fallback in `CompCard.tsx` that computes trait counts from `core_units` via `resolveUnit` when `comp.core_traits` is empty.
+    - **Bug #4 (`Mùa 19 · 18.1` Mismatched Badge):** Synchronized Set number and Patch major version across `Navbar.tsx`, `AppShell.tsx`, and `CompListClient.tsx` to strictly reflect `NEXT_PUBLIC_ACTIVE_SET_ID` (`TFT18` → `Mùa 18 · 18.1`).
+    - **Bug #5 (Home Page Filters & Count):** Restored Tier S/A/B/C/D pills, Region pills, and added Mode/Playstyle pills (`Tất Cả`, `Bài Dị`, `Đã Ghim`, `Fast 8 / Lên 9`, `Slow Roll`) in `MetaFilterToolbar.tsx` and `CompListClient.tsx`.
+    - **Bug #6 (`im & Hội VN2` Button Clipping):** Positioned with `left-4 bottom-5 z-40`, `px-3.5 py-2`, `whitespace-nowrap`, eliminating left-edge clipping.
+    - **Bug #7 (`Spicy` Badge & BiS in `/items`):** Localized `Spicy` to `Bài Dị` when language is VI, wired `resolveUnit` for avatars, and passed `bisItems` into `ChampionIcon` inside `CompMatcher.tsx`.
+    - **Riot API HTTP 401 Diagnostics:** Diagnosed expired 24-hour Riot Development API Key in `.env`; updated `src/lib/riot/client.ts` to surface clear Vietnamese guidance to regenerate key at `developer.riotgames.com`.
+    - **TypeScript Verification:** `npx tsc --noEmit` → 0 errors. Added `"scratch"` to `tsconfig.json` exclude list.

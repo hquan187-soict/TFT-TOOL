@@ -496,15 +496,39 @@ export const CompCard: React.FC<CompCardProps> = ({
       ? regions[0].toUpperCase()
       : `${regions[0].toUpperCase()} +${regions.length - 1}`;
 
-  // Active traits (skip hidden/internal traits)
-  const visibleTraits = useMemo(
-    () =>
-      enrichResolvedTraits(comp.core_traits || [], {
-        index: resolverIndex,
-        lang: language,
-      }),
-    [comp.core_traits, resolverIndex, language]
-  );
+  // Active traits — with fallback computation from core_units when core_traits is empty
+  const visibleTraits = useMemo(() => {
+    const enriched = enrichResolvedTraits(comp.core_traits || [], {
+      index: resolverIndex,
+      lang: language,
+    });
+    if (enriched.length > 0) return enriched;
+
+    // Fallback: compute trait counts from core_units via resolveUnit
+    const traitCountMap = new Map<string, { viName: string; count: number }>();
+    for (const unit of comp.core_units || []) {
+      const resolved =
+        resolveUnit(unit.champion_id, { index: resolverIndex }) ??
+        (unit.name ? resolveUnit(unit.name, { index: resolverIndex }) : null);
+      if (!resolved) continue;
+      // Use Vietnamese trait names as keys for deduplication
+      for (const traitVi of resolved.traitsVi) {
+        const existing = traitCountMap.get(traitVi);
+        traitCountMap.set(traitVi, {
+          viName: traitVi,
+          count: (existing?.count ?? 0) + 1,
+        });
+      }
+    }
+
+    const rawTraits: import('@/types/tft').CompTraitInfo[] = [];
+    for (const [traitVi, { count }] of traitCountMap.entries()) {
+      if (count < 2) continue; // skip unactivated (lone) traits
+      rawTraits.push({ trait_id: traitVi, name: traitVi, count, style: 'bronze' });
+    }
+
+    return enrichResolvedTraits(rawTraits, { index: resolverIndex, lang: language });
+  }, [comp.core_traits, comp.core_units, resolverIndex, language]);
   const topTraits = visibleTraits.slice(0, 5);
 
   // Team Planner code & /builder URL
