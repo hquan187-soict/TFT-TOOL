@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { RegionCode } from '@/types/tft';
 import { PlayerProfileData } from '@/lib/riot/types';
 import { searchPlayerAction } from '@/lib/riot/actions';
 import { PlayerSearchForm } from './PlayerSearchForm';
 import { PlayerSummary } from './PlayerSummary';
 import { MatchHistoryCard } from './MatchHistoryCard';
-import { AlertCircle, Search, Sparkles } from 'lucide-react';
+import { AlertCircle, Search } from 'lucide-react';
 
 interface PlayerClientProps {
   initialRegion: RegionCode;
@@ -23,7 +22,6 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
   initialProfile = null,
   initialError = null,
 }) => {
-  const router = useRouter();
   const [profile, setProfile] = useState<PlayerProfileData | null>(initialProfile);
   const [error, setError] = useState<string | null>(initialError);
   const [isPending, startTransition] = useTransition();
@@ -31,7 +29,6 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
   const handleSearch = (region: RegionCode, query: string) => {
     setError(null);
 
-    // Update browser URL query params
     const params = new URLSearchParams();
     params.set('region', region);
     params.set('q', query);
@@ -90,7 +87,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                 Lịch Sử Đấu Gần Nhất ({profile.matches.length} Trận)
               </h2>
               <span className="text-[11px] text-slate-500">
-                Hiển thị đội hình cuối cùng & trang bị
+                Vòng dừng chân, cấp độ, đội hình cuối & trang bị
               </span>
             </div>
 
@@ -112,14 +109,14 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
       {/* Empty / Intro Guidance State */}
       {!profile && !error && !isPending && (
         <div className="w-full max-w-4xl mx-auto p-8 sm:p-12 bg-[#11141D]/60 border border-white/[0.08] rounded-lg text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-white/[0.05] border border-white/[0.1] flex items-center justify-center mx-auto text-sky-400">
-            <Search className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-md bg-[#090B10] border border-white/[0.10] flex items-center justify-center mx-auto text-sky-400">
+            <Search className="w-5 h-5" />
           </div>
           <h3 className="text-base font-bold text-slate-200">
-            Tra Cứu Lịch Sử Đấu & Đội Hình TFT
+            Tra Cứu Bậc Rank & 20 Trận Đấu TFT Gần Nhất
           </h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-            Nhập Riot ID kèm Tag (ví dụ: <span className="text-slate-200 font-mono">TênBạn#VN2</span>) để xem ngay xu hướng thứ hạng 10 trận gần nhất, tỉ lệ Top 4, đội hình hoàn chỉnh và trang bị tối ưu.
+            Nhập Riot ID kèm Tag (ví dụ: <span className="text-slate-200 font-mono">TênBạn#VN2</span>) để xem ngay bậc xếp hạng hiện tại, điểm ĐNG (LP), xu hướng 20 trận gần nhất, vòng dừng chân và trang bị thực tế.
           </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-500">
             <span className="px-2 py-1 rounded bg-[#090B10] border border-white/[0.08]">

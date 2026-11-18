@@ -27,6 +27,7 @@ type TraitCategoryFilter = 'all' | 'origin' | 'class' | 'unique' | 'craftable_em
 interface ResolvedTraitEntry {
   id: string;
   name: string;
+  nameEn?: string;
   category: 'origin' | 'class' | 'unique';
   icon_url: string;
   descriptionVi: string;
@@ -34,6 +35,11 @@ interface ResolvedTraitEntry {
   tierEffects: TraitEffectTier[];
   emblem?: ItemMeta;
   champions: StaticEntity[];
+}
+
+function isCleanTraitText(str?: string): boolean {
+  if (!str || !str.trim()) return false;
+  return !/[@{}<>]|%i:/i.test(str);
 }
 
 function findEmblemForTrait(
@@ -118,6 +124,11 @@ function TraitCard({
                 <h3 className="text-sm sm:text-base font-bold text-slate-100 tracking-tight">
                   {trait.name}
                 </h3>
+                {trait.nameEn && trait.nameEn !== trait.name && (
+                  <span className="text-xs font-mono text-slate-500">
+                    ({trait.nameEn})
+                  </span>
+                )}
                 <span
                   className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${categoryBadge.cls}`}
                 >
@@ -355,12 +366,19 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       merged.push({
         id: dbMatch?.id || ct.id,
         name: ct.name,
+        nameEn:
+          (dbMatch as (StaticEntity & { name_en?: string }) | undefined)?.name_en ||
+          ct.nameEn,
         category: ct.category,
         icon_url:
-          dbMatch?.icon_url && !dbMatch.icon_url.includes('placeholder')
+          dbMatch?.icon_url &&
+          !dbMatch.icon_url.includes('placeholder') &&
+          !/\.(tex|dds)$/i.test(dbMatch.icon_url)
             ? dbMatch.icon_url
             : ct.icon_url,
-        descriptionVi: dbMatch?.stats?.descriptionVi || ct.descriptionVi,
+        descriptionVi: isCleanTraitText(dbMatch?.stats?.descriptionVi)
+          ? dbMatch!.stats.descriptionVi!
+          : ct.descriptionVi,
         breakpoints:
           dbMatch?.stats?.breakpoints && dbMatch.stats.breakpoints.length > 0
             ? dbMatch.stats.breakpoints
@@ -399,9 +417,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         name: cleanName,
         category: inferredCategory,
         icon_url: dbTrait.icon_url,
-        descriptionVi:
-          dbTrait.stats?.descriptionVi ||
-          `Kích hoạt mốc ${bp.join(' / ')} tướng ${cleanName} để mở khóa hiệu ứng hiệp lực đặc trưng cho đội hình.`,
+        descriptionVi: isCleanTraitText(dbTrait.stats?.descriptionVi)
+          ? dbTrait.stats!.descriptionVi!
+          : `Kích hoạt mốc ${bp.join(' / ')} tướng ${cleanName} để mở khóa hiệu ứng hiệp lực đặc trưng cho đội hình.`,
         breakpoints: bp,
         tierEffects: bp.map((count, idx) => ({
           minUnits: count,
@@ -434,7 +452,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       if (categoryFilter === 'craftable_emblem' && !t.emblem?.recipe) return false;
 
       if (q) {
-        const nameMatch = t.name.toLowerCase().includes(q);
+        const nameMatch =
+          t.name.toLowerCase().includes(q) ||
+          (t.nameEn || '').toLowerCase().includes(q);
         const descMatch = t.descriptionVi.toLowerCase().includes(q);
         const emblemMatch = t.emblem?.name.toLowerCase().includes(q);
         const unitMatch = t.champions.some((c) => c.name.toLowerCase().includes(q));

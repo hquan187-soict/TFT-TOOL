@@ -1,54 +1,72 @@
 /**
  * scripts/crawl-meta.ts
  *
- * Riot Games API Crawler & Meta Composition Clustering Engine.
+ * Riot Games API Challenger Crawler, Bayesian Comp Clustering & Entity Telemetry Engine.
  *
- * Hardened Features:
- * - Reads target region from CLI arg (--region=vn2) or rotates across 4 regions ('vn2', 'kr', 'na1', 'euw1')
- * - Token-bucket rate limiter with exponential backoff on HTTP 429
- * - Extracts Top 4 Challenger & Grandmaster boards
- * - Jaccard Similarity (>= 70%) clustering algorithm
- * - Item frequency aggregation for 3 Best-in-Slot (BiS) items per champion
- * - Calculates Avg Placement, Top 4 Rate, Win Rate, and flags Spicy Off-Meta ("Bài Dị")
- * - Safe Upsert: PRESERVES Admin-curated columns (custom_name, tier_override, is_pinned, board_positioning, guide_notes)
- * - Deduplication via `public.processed_matches` table to save API calls
- * - PUUID resolution fallback via `/tft/summoner/v1/summoners/{summonerId}`
- * - Enriches champion & item metadata from `public.static_entities`
+ * Core Capabilities:
+ * - Dynamic TFT Set-based patch detection from `info.game_version` + `info.tft_set_number`
+ *   (eliminates hardcoded LoL `14.23` strings; handles TFT Unreal client version strings cleanly).
+ * - Filters out sold/troll participant boards (`units.length < 6`) and non-playable PvE units.
+ * - Unbiased Jaccard clustering across all valid Ranked (`queue_id === 1100`) participant boards
+ *   so `avg_placement`, `top4_rate`, and `win_rate` reflect real 1..8 Challenger outcomes.
+ * - Bayesian Prior-Smoothed Tier Scoring (`K = 8`, prior `4.50`):
+ *   - Requires `games_count >= 5` for `Tier S` or `Tier A`.
+ *   - Low-sample outliers (`3 <= games_count < 5` with `avg_placement <= 3.5`) capped at `Spicy` (`Tier B` max).
+ *   - Filters noise clusters (`games_count < 3`) unless genuinely pinned by Admin.
+ *   - Full `S / A / B / C / D` (+ `Spicy`) tier assignment with graceful DB check-constraint fallback.
+ * - Clean bilingual `[Top Activated Trait] [Primary Carry]` comp titles via `entity-resolver.ts`
+ *   (zero raw API slugs like `Krug18`, `Nidalee18_AP`, or `Ẩn Danh`).
+ * - Aggregates real Challenger `entity_telemetry` (`unit`, `item`, `trait`) + Top 3 `top_relations`
+ *   with automatic snapshot persistence when remote DDL migration is pending.
  *
  * Usage:
- *   npx tsx scripts/crawl-meta.ts
- *   npx tsx scripts/crawl-meta.ts --region=vn2
- *   npx tsx scripts/crawl-meta.ts --seed
+ *   npx tsx --env-file=.env scripts/crawl-meta.ts
+ *   npx tsx --env-file=.env scripts/crawl-meta.ts --region=vn2
+ *   npx tsx --env-file=.env scripts/crawl-meta.ts --seed
  */
 
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import {
   MetaComp,
   CompUnit,
   HexPosition,
   RegionCode,
-  RegionalRouting,
   TierRating,
+  TelemetryTier,
+  EntityTelemetry,
+  EntityTelemetryRelation,
   RiotMatchDto,
   RiotParticipantDto,
   ChampionCost,
   CompTraitInfo,
   CompGuideNotes,
+  PlaystyleTag,
   ProcessedMatch,
   StaticEntity,
 } from '../src/types/tft';
 import { getSupabaseAdmin } from '../src/lib/supabase/admin';
 import { TFT18_BASELINE_COMPS } from '../src/lib/data/baseline-comps';
-import { buildTraitEntityMap, enrichCoreTraits } from '../src/lib/adapters/trait-resolver';
-import { resolveItemEntity } from '../src/lib/adapters/item-resolver';
+import {
+  createEntityResolverIndex,
+  EntityResolverIndex,
+  resolveUnit,
+  resolveTrait,
+  resolveItem,
+  enrichResolvedTraits,
+  generateBilingualCompTitle,
+  isGarbageCompTitle,
+  isNonPlayableUnit,
+} from '../src/lib/adapters/entity-resolver';
 
 // ============================================================================
-// 1. CONFIGURATION & REGION ROUTING
+// 1. CONFIGURATION, CONSTANTS & CACHE PATHS
 // ============================================================================
 
 export interface RegionConfig {
   code: RegionCode;
-  platformHost: string;   // For League endpoints (challenger, grandmaster, summoner)
-  regionalHost: string;   // For TFT match-v1 endpoints
+  platformHost: string;
+  regionalHost: string;
 }
 
 export const REGIONS: RegionConfig[] = [
@@ -58,17 +76,152 @@ export const REGIONS: RegionConfig[] = [
   { code: 'euw1', platformHost: 'euw1.api.riotgames.com', regionalHost: 'europe.api.riotgames.com' },
 ];
 
-const RIOT_API_KEY = (process.env.RIOT_API_KEY || '').trim();
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
-const CURRENT_PATCH = process.env.CURRENT_PATCH || '14.23';
+export const TELEMETRY_CACHE_DIR = '/tmp/telemetry-audit';
+export const MATCH_CACHE_PATH = path.join(TELEMETRY_CACHE_DIR, 'match-cache.json');
+export const TELEMETRY_SNAPSHOT_PATH = path.join(
+  TELEMETRY_CACHE_DIR,
+  'entity_telemetry_snapshot.json'
+);
+
+export const ACTIVE_SET_ID = (process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18').trim();
+export const MIN_BOARD_UNITS = 6;
+export const BAYESIAN_PRIOR_K = 8;
+export const BAYESIAN_PRIOR_MEAN = 4.5;
+export const JACCARD_CLUSTER_THRESHOLD = 0.55;
+
+const OUTDATED_SET13_SIGNATURES = new Set<string>([
+  'corki-rumble-gangplank-vi',
+  'silco-sevika-singed-warwick',
+]);
+
+const OUTDATED_MOCK_UNIT_SLUGS = new Set<string>([
+  'corki',
+  'rumble',
+  'gangplank',
+  'silco',
+  'sevika',
+  'powder',
+  'trundle',
+  'singed',
+]);
+
+const TANK_ITEM_SLUGS = new Set<string>([
+  'warmogsarmor',
+  'gargoylestoneplate',
+  'spiritvisage',
+  'redemption',
+  'dragonsclaw',
+  'bramblevest',
+  'protectorsvow',
+  'frozenheart',
+  'evenshroud',
+  'spectralgauntlet',
+  'steadfastheart',
+  'nightharvester',
+  'sunfirecape',
+  'crownguard',
+  'ionicspark',
+  'adaptivehelm',
+  'artifacttheindomitable',
+  'theindomitable',
+  'artifactmogulsmail',
+  'mogulsmail',
+  'artifactlightshieldcrest',
+  'lightshieldcrest',
+  'artifactaegisofdusk',
+  'aegisofdusk',
+  'artifacthullcrusher',
+  'hullcrusher',
+  'ornnhullbreaker',
+  'ornneternalwinter',
+]);
 
 // ============================================================================
-// 2. RESILIENT RATE LIMITER QUEUE
+// 2. DYNAMIC SET & PATCH EXTRACTION
+// ============================================================================
+
+/**
+ * Extracts integer set number from `NEXT_PUBLIC_ACTIVE_SET_ID` (e.g. `TFT18` -> `18`).
+ */
+export function parseSetNumber(setId: string = ACTIVE_SET_ID): number {
+  const m = setId.match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 18;
+}
+
+/**
+ * Extracts clean Set-based TFT patch string directly from Riot Match-v1 `info.game_version`
+ * and `info.tft_set_number`.
+ *
+ * Verified against live Riot Match-v1 payloads:
+ * - Standard version strings (`Version 18.2.xxx` or `Linux Version 16.23.xxx` with `tft_set_number: 18`):
+ *   derives `${setNum}.${minor}` (e.g. `18.2`).
+ * - TFT Unreal Engine client strings (`"TFT Unreal Version ?.?.?.?"` where Riot masks build digits):
+ *   derives `${setNum}.1` (e.g. `18.1`) rather than legacy hardcoded LoL `14.23`.
+ */
+export function extractTftPatch(
+  info?: Partial<RiotMatchDto['info']> | null,
+  fallbackSetId: string = ACTIVE_SET_ID
+): string {
+  const setNum =
+    typeof info?.tft_set_number === 'number' && info.tft_set_number > 0
+      ? info.tft_set_number
+      : parseSetNumber(fallbackSetId);
+
+  const rawVersion = (info?.game_version || '').trim();
+  if (rawVersion) {
+    // Look for explicit X.Y numeric version tokens
+    const verMatch = rawVersion.match(/(?:version\s+|v)?(\d+)\.(\d+)/i);
+    if (verMatch) {
+      const major = parseInt(verMatch[1], 10);
+      const minor = parseInt(verMatch[2], 10);
+      if (major === setNum && minor >= 1 && minor <= 30) {
+        return `${major}.${minor}`;
+      }
+      if (minor >= 1 && minor <= 24) {
+        return `${setNum}.${minor}`;
+      }
+    }
+  }
+
+  // Allow explicit non-legacy env override if configured (`18.x`), never `14.23`
+  const envPatch = (process.env.CURRENT_PATCH || '').trim();
+  if (envPatch && envPatch !== '14.23' && envPatch.startsWith(`${setNum}.`)) {
+    return envPatch;
+  }
+
+  return `${setNum}.1`;
+}
+
+/**
+ * Resolves the dominant TFT patch across a batch of matches.
+ */
+export function detectDominantPatch(
+  matches: Array<{ info?: Partial<RiotMatchDto['info']> | null }>,
+  fallbackSetId: string = ACTIVE_SET_ID
+): string {
+  const counts = new Map<string, number>();
+  for (const m of matches) {
+    const p = extractTftPatch(m.info, fallbackSetId);
+    counts.set(p, (counts.get(p) || 0) + 1);
+  }
+  let bestPatch = extractTftPatch(null, fallbackSetId);
+  let bestCount = 0;
+  for (const [patch, count] of counts.entries()) {
+    if (count > bestCount) {
+      bestCount = count;
+      bestPatch = patch;
+    }
+  }
+  return bestPatch;
+}
+
+// ============================================================================
+// 3. RESILIENT RATE LIMITER & RIOT FETCH
 // ============================================================================
 
 export class RiotRateLimiter {
   private lastCallTime = 0;
-  private minIntervalMs = 55; // ~18 requests/second to stay safely below 20/s
+  private minIntervalMs = 55; // ~18 req/s safely under 20 req/s burst
 
   async schedule<T>(fn: () => Promise<T>): Promise<T> {
     const now = Date.now();
@@ -88,9 +241,13 @@ export class RiotRateLimiter {
       const error = err as { status?: number; headers?: Headers; message?: string };
       if (error?.status === 429 && attempt <= 4) {
         const retryAfterHeader = error.headers?.get?.('Retry-After');
-        const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : Math.pow(2, attempt);
+        const retryAfterSeconds = retryAfterHeader
+          ? parseInt(retryAfterHeader, 10)
+          : Math.pow(2, attempt);
         const waitTimeMs = (retryAfterSeconds || 2) * 1000 + Math.random() * 500;
-        console.warn(`[RateLimiter] 429 encountered. Backing off for ${waitTimeMs}ms (Attempt ${attempt}/4)...`);
+        console.warn(
+          `[RateLimiter] HTTP 429 encountered. Backing off ${Math.round(waitTimeMs)}ms (Attempt ${attempt}/4)...`
+        );
         await new Promise((resolve) => setTimeout(resolve, waitTimeMs));
         return this.executeWithRetry(fn, attempt + 1);
       }
@@ -99,13 +256,14 @@ export class RiotRateLimiter {
   }
 }
 
-const rateLimiter = new RiotRateLimiter();
+export const riotRateLimiter = new RiotRateLimiter();
 
-async function riotFetch<T>(url: string): Promise<T> {
-  return rateLimiter.schedule(async () => {
+export async function riotFetch<T>(url: string, apiKey?: string): Promise<T> {
+  const token = (apiKey ?? process.env.RIOT_API_KEY ?? '').trim();
+  return riotRateLimiter.schedule(async () => {
     const res = await fetch(url, {
       headers: {
-        'X-Riot-Token': RIOT_API_KEY,
+        'X-Riot-Token': token,
       },
     });
 
@@ -120,7 +278,6 @@ async function riotFetch<T>(url: string): Promise<T> {
   });
 }
 
-// In-memory cache for summonerId -> puuid
 const summonerPuuidCache = new Map<string, string>();
 
 async function resolvePuuid(region: RegionConfig, summonerId: string): Promise<string | null> {
@@ -137,18 +294,53 @@ async function resolvePuuid(region: RegionConfig, summonerId: string): Promise<s
       return data.puuid;
     }
   } catch (err) {
-    console.warn(`[Meta Crawler] [${region.code}] Failed to resolve PUUID for summoner ${summonerId}: ${(err as Error).message}`);
+    console.warn(
+      `[Meta Crawler] [${region.code}] Failed to resolve PUUID for summoner: ${(err as Error).message}`
+    );
   }
   return null;
 }
 
+export function inferRegionalHost(matchId: string, region?: string): string {
+  if (region) {
+    const found = REGIONS.find((r) => r.code === region.toLowerCase());
+    if (found) return found.regionalHost;
+  }
+  const prefix = matchId.split('_')[0]?.toLowerCase() || 'vn2';
+  const byPrefix = REGIONS.find((r) => r.code === prefix);
+  return byPrefix ? byPrefix.regionalHost : 'sea.api.riotgames.com';
+}
+
+export function loadLocalMatchCache(): Record<string, RiotMatchDto> {
+  try {
+    if (fs.existsSync(MATCH_CACHE_PATH)) {
+      const raw = fs.readFileSync(MATCH_CACHE_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, RiotMatchDto>;
+      if (parsed && typeof parsed === 'object') {
+        return parsed;
+      }
+    }
+  } catch (err) {
+    console.warn(`[Telemetry Cache] Could not read ${MATCH_CACHE_PATH}: ${(err as Error).message}`);
+  }
+  return {};
+}
+
+export function saveLocalMatchCache(cache: Record<string, RiotMatchDto>): void {
+  try {
+    fs.mkdirSync(TELEMETRY_CACHE_DIR, { recursive: true });
+    fs.writeFileSync(MATCH_CACHE_PATH, JSON.stringify(cache, null, 2));
+  } catch (err) {
+    console.warn(`[Telemetry Cache] Could not write ${MATCH_CACHE_PATH}: ${(err as Error).message}`);
+  }
+}
+
 // ============================================================================
-// 3. JACCARD SIMILARITY & CLUSTERING HELPERS
+// 4. BAYESIAN TIER SCORING & JACCARD SIMILARITY HELPERS
 // ============================================================================
 
 /**
- * Computes Jaccard Similarity between two sets of champion IDs:
- * J(A, B) = |A ∩ B| / |A ∪ B|
+ * Computes Jaccard Similarity between two sets: J(A, B) = |A ∩ B| / |A ∪ B|
  */
 export function calculateJaccardSimilarity(setA: Set<string>, setB: Set<string>): number {
   if (setA.size === 0 && setB.size === 0) return 1.0;
@@ -163,9 +355,98 @@ export function calculateJaccardSimilarity(setA: Set<string>, setB: Set<string>)
 }
 
 /**
- * Normalizes champion IDs (e.g. 'DA_18_Ezreal' -> 'Ezreal', 'DA_18_Maokai' -> 'Maokai')
+ * Computes Bayesian prior-smoothed average placement:
+ * smoothed_place = (games_count * avg_placement + K * 4.50) / (games_count + K), K = 8
  */
-export function normalizeChampionId(characterId: string): string {
+export function computeBayesianSmoothedPlace(
+  gamesCount: number,
+  avgPlacement: number,
+  k: number = BAYESIAN_PRIOR_K
+): number {
+  if (gamesCount <= 0) return BAYESIAN_PRIOR_MEAN;
+  return (gamesCount * avgPlacement + k * BAYESIAN_PRIOR_MEAN) / (gamesCount + k);
+}
+
+/**
+ * Assigns composition TierRating (`S`, `A`, `B`, `C`, `D`, or `Spicy`) under strict sample rules:
+ * - `gamesCount >= 5` required for `S` or `A`.
+ * - `3 <= gamesCount < 5` with `avgPlacement <= 3.5` -> `Spicy` (`isSpicy = true`, Tier B max, NEVER S/A).
+ * - Full `S / A / B / C / D` spectrum across valid clusters.
+ */
+export function calculateBayesianCompTier(
+  avgPlacement: number,
+  gamesCount: number
+): { tier: TierRating; isSpicy: boolean; smoothedPlace: number } {
+  const smoothedPlace = computeBayesianSmoothedPlace(gamesCount, avgPlacement, BAYESIAN_PRIOR_K);
+
+  // Low-sample boards (3..4 games): NEVER Tier S or Tier A
+  if (gamesCount < 5) {
+    if (gamesCount >= 3 && avgPlacement <= 3.5) {
+      return { tier: 'Spicy', isSpicy: true, smoothedPlace };
+    }
+    if (smoothedPlace <= 4.56) {
+      return { tier: 'B', isSpicy: false, smoothedPlace };
+    }
+    if (smoothedPlace <= 4.78) {
+      return { tier: 'C', isSpicy: false, smoothedPlace };
+    }
+    return { tier: 'D', isSpicy: false, smoothedPlace };
+  }
+
+  // Sufficient sample (`gamesCount >= 5`): full S / A / B / C / D assignment
+  if (smoothedPlace <= 4.22) {
+    return { tier: 'S', isSpicy: false, smoothedPlace };
+  }
+  if (smoothedPlace <= 4.38) {
+    return { tier: 'A', isSpicy: false, smoothedPlace };
+  }
+  if (smoothedPlace <= 4.56) {
+    return { tier: 'B', isSpicy: false, smoothedPlace };
+  }
+  if (smoothedPlace <= 4.78) {
+    return { tier: 'C', isSpicy: false, smoothedPlace };
+  }
+  return { tier: 'D', isSpicy: false, smoothedPlace };
+}
+
+/**
+ * Backward-compatible wrapper preserving exported function name.
+ */
+export function calculateTierRating(
+  avgPlacement: number,
+  gamesCount: number,
+  _totalGames?: number
+): TierRating {
+  return calculateBayesianCompTier(avgPlacement, gamesCount).tier;
+}
+
+/**
+ * Assigns Bayesian `S`..`D` tier for `entity_telemetry` (`unit`, `item`, `trait`).
+ * Requires `gamesCount >= 5` for `Tier S` or `Tier A`.
+ */
+export function calculateEntityTelemetryTier(
+  avgPlacement: number,
+  gamesCount: number
+): TelemetryTier {
+  const smoothed = computeBayesianSmoothedPlace(gamesCount, avgPlacement, BAYESIAN_PRIOR_K);
+  if (gamesCount >= 5) {
+    if (smoothed <= 4.22) return 'S';
+    if (smoothed <= 4.40) return 'A';
+  }
+  if (smoothed <= 4.56) return 'B';
+  if (smoothed <= 4.74) return 'C';
+  return 'D';
+}
+
+/**
+ * Normalizes raw Riot Match-v1 unit IDs to canonical Set IDs via `entity-resolver`.
+ */
+export function normalizeChampionId(
+  characterId: string,
+  resolverIndex?: EntityResolverIndex
+): string {
+  const resolved = resolveUnit(characterId, { index: resolverIndex });
+  if (resolved) return resolved.id;
   return characterId
     .replace(/^TFT\d+_/, '')
     .replace(/^TFT_/, '')
@@ -174,67 +455,135 @@ export function normalizeChampionId(characterId: string): string {
 }
 
 /**
- * Normalizes item names to standard CDragon icon URLs
+ * Resolves an item identifier to a verified CDragon PNG icon URL.
  */
-export function normalizeItemIcon(itemName: string, entityMap?: Map<string, StaticEntity>): string {
-  const resolved = resolveItemEntity(itemName, entityMap);
-  return resolved.icon_url;
+export function normalizeItemIcon(
+  itemName: string,
+  resolverIndex?: EntityResolverIndex
+): string {
+  const resolved = resolveItem(itemName, { index: resolverIndex });
+  if (resolved?.iconUrl) return resolved.iconUrl;
+  return 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_unknown.png';
+}
+
+function isBaseComponentItem(rawItemId: string, resolverIndex?: EntityResolverIndex): boolean {
+  if (!rawItemId) return true;
+  const lower = rawItemId.toLowerCase();
+  if (lower.includes('_component_')) return true;
+  const resolved = resolveItem(rawItemId, { index: resolverIndex });
+  return resolved?.category === 'component';
+}
+
+function isTankItem(rawItemId: string, resolverIndex?: EntityResolverIndex): boolean {
+  const lower = rawItemId
+    .toLowerCase()
+    .replace(/^da_\d+_item_|^da_item_|^tft\d+_item_|^tft_item_|^da_|^tft_/, '')
+    .replace(/_?radiant$/, '')
+    .replace(/[^a-z0-9]/g, '');
+  if (TANK_ITEM_SLUGS.has(lower)) return true;
+  const resolved = resolveItem(rawItemId, { index: resolverIndex });
+  if (!resolved) return false;
+  const resolvedSlug = resolved.id
+    .toLowerCase()
+    .replace(/^da_\d+_item_|^da_item_|^tft\d+_item_|^tft_item_|^da_|^tft_/, '')
+    .replace(/_?radiant$/, '')
+    .replace(/[^a-z0-9]/g, '');
+  return TANK_ITEM_SLUGS.has(resolvedSlug);
 }
 
 /**
- * Extracts core champion set from a participant board (focusing on carries, tanks, and tier 3+ units)
+ * Checks whether a participant board is valid for competitive telemetry:
+ * - At least `MIN_BOARD_UNITS` (6) playable units (eliminates sold-board troll rows like 1-unit Ahri).
  */
-export function extractCoreUnits(participant: RiotParticipantDto): Set<string> {
-  const coreSet = new Set<string>();
-  for (const unit of participant.units) {
-    const cleanId = normalizeChampionId(unit.character_id);
-    // Keep units with items or cost 3 and above (rarity >= 2 is 3-cost in Riot API)
-    if (unit.itemNames?.length > 0 || unit.rarity >= 2) {
-      coreSet.add(cleanId);
+export function filterPlayableBoardUnits(
+  participant: RiotParticipantDto,
+  resolverIndex?: EntityResolverIndex
+): RiotParticipantDto['units'] {
+  if (!Array.isArray(participant.units)) return [];
+  return participant.units.filter((u) => {
+    if (!u || !u.character_id) return false;
+    if (isNonPlayableUnit(u.character_id)) return false;
+    if (resolverIndex) {
+      return resolveUnit(u.character_id, { index: resolverIndex }) !== null;
+    }
+    return true;
+  });
+}
+
+export function isValidParticipantBoard(
+  participant: RiotParticipantDto,
+  resolverIndex?: EntityResolverIndex
+): boolean {
+  const playableUnits = filterPlayableBoardUnits(participant, resolverIndex);
+  return playableUnits.length >= MIN_BOARD_UNITS;
+}
+
+/**
+ * Extracts top 5 core units (weighted by completed items, star level, and cost) for Jaccard clustering.
+ */
+export function extractCoreUnits(
+  participant: RiotParticipantDto,
+  resolverIndex?: EntityResolverIndex
+): Set<string> {
+  const playable = filterPlayableBoardUnits(participant, resolverIndex);
+  const scoredByUnit = new Map<string, number>();
+
+  for (const u of playable) {
+    const canonicalId = normalizeChampionId(u.character_id, resolverIndex);
+    const completedItems = (u.itemNames || []).filter(
+      (it) => !isBaseComponentItem(it, resolverIndex)
+    ).length;
+    const score = completedItems * 4.0 + (u.tier || 1) * 2.5 + (u.rarity || 0) * 1.2;
+    const prev = scoredByUnit.get(canonicalId) || 0;
+    if (score > prev) {
+      scoredByUnit.set(canonicalId, score);
     }
   }
-  return coreSet;
+
+  return new Set(
+    Array.from(scoredByUnit.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([id]) => id)
+  );
 }
 
-/**
- * Determines composition tier rating based on placement and playrate
- */
-export function calculateTierRating(
-  avgPlacement: number,
-  gamesCount: number,
-  totalGames: number
-): TierRating {
-  const playrate = totalGames > 0 ? (gamesCount / totalGames) * 100 : 0;
+function extractFullBoardUnitSet(
+  participant: RiotParticipantDto,
+  resolverIndex?: EntityResolverIndex
+): Set<string> {
+  const playable = filterPlayableBoardUnits(participant, resolverIndex);
+  return new Set(playable.map((u) => normalizeChampionId(u.character_id, resolverIndex)));
+}
 
-  // Spicy Off-Meta: low playrate (< 3%) with strong avg placement (< 3.60)
-  if (playrate > 0 && playrate < 3.0 && avgPlacement < 3.60) {
-    return 'Spicy';
-  }
-
-  if (avgPlacement <= 4.15) return 'S';
-  if (avgPlacement <= 4.45) return 'A';
-  if (avgPlacement <= 4.70) return 'B';
-  return 'C';
+function mapRiotTraitStyle(styleNum: number): CompTraitInfo['style'] {
+  if (styleNum >= 4) return 'prismatic';
+  if (styleNum === 3) return 'gold';
+  if (styleNum === 2) return 'silver';
+  return 'bronze';
 }
 
 // ============================================================================
-// 4. CLUSTER ACCUMULATOR DATA STRUCTURE
+// 5. COMP CLUSTER ACCUMULATOR
 // ============================================================================
 
 interface UnitStatTracker {
   championId: string;
-  name: string;
   cost: ChampionCost;
   totalOccurrences: number;
   starLevels: number[];
-  itemCounts: Map<string, number>;
+  completedItemCounts: Map<string, number>;
+  top4CompletedItemCounts: Map<string, number>;
+  fallbackComponentCounts: Map<string, number>;
+  carryItemScore: number;
+  tankItemScore: number;
 }
 
 interface TraitStatTracker {
   traitId: string;
-  name: string;
-  totalCount: number;
-  tierStyles: number[];
+  occurrences: number;
+  totalUnitsSum: number;
+  styles: number[];
 }
 
 export class CompCluster {
@@ -246,7 +595,12 @@ export class CompCluster {
   unitsTracker: Map<string, UnitStatTracker>;
   traitsTracker: Map<string, TraitStatTracker>;
 
-  constructor(initialCoreSet: Set<string>, initialParticipant: RiotParticipantDto, region: RegionCode) {
+  constructor(
+    initialCoreSet: Set<string>,
+    initialParticipant: RiotParticipantDto,
+    region: RegionCode,
+    resolverIndex?: EntityResolverIndex
+  ) {
     this.coreSet = new Set(initialCoreSet);
     this.gamesCount = 0;
     this.placements = [];
@@ -255,178 +609,430 @@ export class CompCluster {
     this.traitsTracker = new Map();
     this.signature = '';
 
-    this.addBoard(initialParticipant, region);
+    this.addBoard(initialParticipant, region, resolverIndex);
   }
 
-  addBoard(p: RiotParticipantDto, region: RegionCode): void {
+  getTopUnitSet(limit: number = 8): Set<string> {
+    return new Set(
+      Array.from(this.unitsTracker.entries())
+        .sort((a, b) => b[1].totalOccurrences - a[1].totalOccurrences)
+        .slice(0, limit)
+        .map(([id]) => id)
+    );
+  }
+
+  addBoard(
+    p: RiotParticipantDto,
+    region: RegionCode,
+    resolverIndex?: EntityResolverIndex
+  ): void {
+    const playableUnits = filterPlayableBoardUnits(p, resolverIndex);
+    if (playableUnits.length < MIN_BOARD_UNITS) return;
+
     this.gamesCount++;
     this.placements.push(p.placement);
     this.regionsSeen.add(region);
 
-    // Track units & items
-    for (const u of p.units) {
-      const cleanId = normalizeChampionId(u.character_id);
-      const cost = Math.min(Math.max(u.rarity + 1, 1), 5) as ChampionCost;
+    const isTop4 = p.placement <= 4;
+    const seenOnBoard = new Set<string>();
 
-      if (!this.unitsTracker.has(cleanId)) {
-        this.unitsTracker.set(cleanId, {
-          championId: cleanId,
-          name: cleanId,
+    for (const u of playableUnits) {
+      const resolved = resolveUnit(u.character_id, { index: resolverIndex });
+      const canonicalId = resolved?.id || normalizeChampionId(u.character_id, resolverIndex);
+      const cost =
+        resolved?.cost || (Math.min(Math.max((u.rarity || 0) + 1, 1), 5) as ChampionCost);
+
+      if (!this.unitsTracker.has(canonicalId)) {
+        this.unitsTracker.set(canonicalId, {
+          championId: canonicalId,
           cost,
           totalOccurrences: 0,
           starLevels: [],
-          itemCounts: new Map(),
+          completedItemCounts: new Map(),
+          top4CompletedItemCounts: new Map(),
+          fallbackComponentCounts: new Map(),
+          carryItemScore: 0,
+          tankItemScore: 0,
         });
       }
 
-      const tracker = this.unitsTracker.get(cleanId)!;
-      tracker.totalOccurrences++;
-      tracker.starLevels.push(u.tier || 1);
+      const tracker = this.unitsTracker.get(canonicalId)!;
+      // Count board presence once per game even if duplicate copies are fielded
+      if (!seenOnBoard.has(canonicalId)) {
+        seenOnBoard.add(canonicalId);
+        tracker.totalOccurrences++;
+        tracker.starLevels.push(u.tier || 1);
+      }
 
-      if (u.itemNames) {
-        for (const item of u.itemNames) {
-          const currentCount = tracker.itemCounts.get(item) || 0;
-          tracker.itemCounts.set(item, currentCount + 1);
+      const itemList = u.itemNames || [];
+      let boardCarryItems = 0;
+      let boardTankItems = 0;
+
+      for (const rawItem of itemList) {
+        const resolvedItem = resolveItem(rawItem, { index: resolverIndex });
+        const itemKey = resolvedItem?.id || rawItem;
+        if (isBaseComponentItem(rawItem, resolverIndex)) {
+          tracker.fallbackComponentCounts.set(
+            itemKey,
+            (tracker.fallbackComponentCounts.get(itemKey) || 0) + 1
+          );
+          continue;
         }
+
+        tracker.completedItemCounts.set(
+          itemKey,
+          (tracker.completedItemCounts.get(itemKey) || 0) + 1
+        );
+        if (isTop4) {
+          tracker.top4CompletedItemCounts.set(
+            itemKey,
+            (tracker.top4CompletedItemCounts.get(itemKey) || 0) + 1
+          );
+        }
+
+        if (isTankItem(rawItem, resolverIndex)) {
+          boardTankItems++;
+        } else {
+          boardCarryItems++;
+        }
+      }
+
+      const top4Weight = isTop4 ? 1.6 : 1.0;
+      if (boardCarryItems + boardTankItems >= 2) {
+        tracker.carryItemScore += (boardCarryItems * 2.5 + boardTankItems * 0.5) * top4Weight;
+        tracker.tankItemScore += (boardTankItems * 2.5 + boardCarryItems * 0.4) * top4Weight;
+      } else if (boardCarryItems + boardTankItems === 1) {
+        tracker.carryItemScore += boardCarryItems * 0.8 * top4Weight;
+        tracker.tankItemScore += boardTankItems * 0.8 * top4Weight;
       }
     }
 
-    // Track traits
-    for (const t of p.traits) {
+    // Track active traits (`style > 0 && num_units > 0`)
+    for (const t of p.traits || []) {
       if (t.num_units > 0 && t.style > 0) {
-        const cleanTraitName = t.name.replace(/^TFT\d+_/, '').replace(/^DA_\d+_/, '');
-        if (!this.traitsTracker.has(cleanTraitName)) {
-          this.traitsTracker.set(cleanTraitName, {
-            traitId: cleanTraitName,
-            name: cleanTraitName,
-            totalCount: 0,
-            tierStyles: [],
+        const resolvedTr = resolveTrait(t.name, { index: resolverIndex });
+        if (!resolvedTr) continue;
+        const canonicalTraitId = resolvedTr.id;
+
+        if (!this.traitsTracker.has(canonicalTraitId)) {
+          this.traitsTracker.set(canonicalTraitId, {
+            traitId: canonicalTraitId,
+            occurrences: 0,
+            totalUnitsSum: 0,
+            styles: [],
           });
         }
-        const traitTracker = this.traitsTracker.get(cleanTraitName)!;
-        traitTracker.totalCount += t.num_units;
-        traitTracker.tierStyles.push(t.style);
+        const trTracker = this.traitsTracker.get(canonicalTraitId)!;
+        trTracker.occurrences++;
+        trTracker.totalUnitsSum += t.num_units;
+        trTracker.styles.push(t.style);
       }
     }
 
-    // Recompute signature based on top 4 most frequent 3+ cost units
-    const sortedUnits = Array.from(this.unitsTracker.values())
-      .filter((u) => u.cost >= 3 || u.totalOccurrences >= Math.floor(this.gamesCount * 0.5))
-      .sort((a, b) => b.totalOccurrences - a.totalOccurrences)
-      .slice(0, 4)
-      .map((u) => u.championId.toLowerCase())
-      .sort();
-
-    this.signature = sortedUnits.join('-') || 'default-tft-comp';
+    this.recomputeCentroidAndSignature(resolverIndex);
   }
 
-  toMetaComp(totalSampledGames: number, entityMap?: Map<string, StaticEntity>): MetaComp {
-    const avgPlacement =
-      this.placements.reduce((a, b) => a + b, 0) / (this.placements.length || 1);
-    const top4Count = this.placements.filter((p) => p <= 4).length;
-    const top4Rate = (top4Count / (this.placements.length || 1)) * 100;
-    const winCount = this.placements.filter((p) => p === 1).length;
-    const winRate = (winCount / (this.placements.length || 1)) * 100;
+  mergeFrom(other: CompCluster, resolverIndex?: EntityResolverIndex): void {
+    this.gamesCount += other.gamesCount;
+    this.placements.push(...other.placements);
+    other.regionsSeen.forEach((r) => this.regionsSeen.add(r));
 
-    // Pick top 8 most frequent champions
-    const sortedUnits = Array.from(this.unitsTracker.values())
+    for (const [uId, uTracker] of other.unitsTracker) {
+      if (!this.unitsTracker.has(uId)) {
+        this.unitsTracker.set(uId, uTracker);
+      } else {
+        const ex = this.unitsTracker.get(uId)!;
+        ex.totalOccurrences += uTracker.totalOccurrences;
+        ex.starLevels.push(...uTracker.starLevels);
+        ex.carryItemScore += uTracker.carryItemScore;
+        ex.tankItemScore += uTracker.tankItemScore;
+        for (const [k, v] of uTracker.completedItemCounts) {
+          ex.completedItemCounts.set(k, (ex.completedItemCounts.get(k) || 0) + v);
+        }
+        for (const [k, v] of uTracker.top4CompletedItemCounts) {
+          ex.top4CompletedItemCounts.set(k, (ex.top4CompletedItemCounts.get(k) || 0) + v);
+        }
+        for (const [k, v] of uTracker.fallbackComponentCounts) {
+          ex.fallbackComponentCounts.set(k, (ex.fallbackComponentCounts.get(k) || 0) + v);
+        }
+      }
+    }
+
+    for (const [tId, tTracker] of other.traitsTracker) {
+      if (!this.traitsTracker.has(tId)) {
+        this.traitsTracker.set(tId, tTracker);
+      } else {
+        const ex = this.traitsTracker.get(tId)!;
+        ex.occurrences += tTracker.occurrences;
+        ex.totalUnitsSum += tTracker.totalUnitsSum;
+        ex.styles.push(...tTracker.styles);
+      }
+    }
+
+    this.recomputeCentroidAndSignature(resolverIndex);
+  }
+
+  private recomputeCentroidAndSignature(resolverIndex?: EntityResolverIndex): void {
+    this.coreSet = this.getTopUnitSet(5);
+
+    const coreCandidates = Array.from(this.unitsTracker.values())
+      .filter((u) => u.totalOccurrences >= Math.max(1, Math.ceil(this.gamesCount * 0.45)))
+      .sort((a, b) => {
+        const scoreA = a.totalOccurrences * 2 + a.carryItemScore * 0.4 + a.cost * 0.5;
+        const scoreB = b.totalOccurrences * 2 + b.carryItemScore * 0.4 + b.cost * 0.5;
+        return scoreB - scoreA;
+      })
+      .slice(0, 4)
+      .map((u) => {
+        const resolved = resolveUnit(u.championId, { index: resolverIndex });
+        const cleanSlug = (resolved?.nameEn || u.championId)
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+        return cleanSlug;
+      })
+      .filter(Boolean)
+      .sort();
+
+    this.signature = coreCandidates.join('-') || 'tft-comp';
+  }
+
+  toMetaComp(patch: string, resolverIndex: EntityResolverIndex): MetaComp {
+    const n = Math.max(this.placements.length, 1);
+    const avgPlacement = this.placements.reduce((a, b) => a + b, 0) / n;
+    const top4Rate = (this.placements.filter((p) => p <= 4).length / n) * 100;
+    const winRate = (this.placements.filter((p) => p === 1).length / n) * 100;
+
+    // Select top 8 core champions with meaningful board presence
+    const minPresence = this.gamesCount >= 4 ? Math.max(2, Math.floor(this.gamesCount * 0.3)) : 1;
+    let topTrackers = Array.from(this.unitsTracker.values())
+      .filter((u) => u.totalOccurrences >= minPresence)
       .sort((a, b) => b.totalOccurrences - a.totalOccurrences)
       .slice(0, 8);
 
-    const coreUnits: CompUnit[] = sortedUnits.map((u, idx) => {
-      // Resolve entity from static_entities if available
-      const cleanId = normalizeChampionId(u.championId).toLowerCase();
-      const entity =
-        entityMap?.get(cleanId) ??
-        entityMap?.get(u.championId.toLowerCase()) ??
-        entityMap?.get(u.championId) ??
-        entityMap?.get(u.name.toLowerCase());
+    if (topTrackers.length < MIN_BOARD_UNITS) {
+      topTrackers = Array.from(this.unitsTracker.values())
+        .sort((a, b) => b.totalOccurrences - a.totalOccurrences)
+        .slice(0, 8);
+    }
 
-      const championName = entity?.name || u.name;
-      const championCost = (entity?.cost as ChampionCost) || u.cost;
+    // Identify Primary Carry and Main Tank based on itemization & presence
+    let primaryCarryId = topTrackers[0]?.championId || '';
+    let bestCarryMetric = -1;
+    for (const u of topTrackers) {
+      const presenceRatio = u.totalOccurrences / n;
+      const resolved = resolveUnit(u.championId, { index: resolverIndex });
+      const range = resolved?.entity.stats?.range ?? (u.cost >= 4 ? 3 : 1);
+      const metric =
+        u.carryItemScore * Math.min(presenceRatio + 0.25, 1.0) +
+        (range >= 3 ? 1.5 : 0) +
+        u.cost * 0.6;
+      if (metric > bestCarryMetric) {
+        bestCarryMetric = metric;
+        primaryCarryId = u.championId;
+      }
+    }
+
+    let mainTankId = '';
+    let bestTankMetric = -1;
+    for (const u of topTrackers) {
+      if (u.championId === primaryCarryId) continue;
+      const presenceRatio = u.totalOccurrences / n;
+      const resolved = resolveUnit(u.championId, { index: resolverIndex });
+      const range = resolved?.entity.stats?.range ?? 1;
+      const metric =
+        u.tankItemScore * Math.min(presenceRatio + 0.2, 1.0) +
+        (range <= 1 ? 2.0 : 0) +
+        u.cost * 0.4;
+      if (metric > bestTankMetric) {
+        bestTankMetric = metric;
+        mainTankId = u.championId;
+      }
+    }
+
+    // Order core_units: Primary Carry -> Main Tank -> remaining sorted by presence & cost
+    const orderedTrackers = [...topTrackers].sort((a, b) => {
+      if (a.championId === primaryCarryId) return -1;
+      if (b.championId === primaryCarryId) return 1;
+      if (a.championId === mainTankId) return -1;
+      if (b.championId === mainTankId) return 1;
+      if (b.totalOccurrences !== a.totalOccurrences) {
+        return b.totalOccurrences - a.totalOccurrences;
+      }
+      return b.cost - a.cost;
+    });
+
+    const coreUnits: CompUnit[] = orderedTrackers.map((u) => {
+      const resolved = resolveUnit(u.championId, { index: resolverIndex, lang: 'vi' });
+      const championId = resolved?.id || u.championId;
+      const championName = resolved?.nameVi || u.championId;
+      const championCost = resolved?.cost || u.cost;
       const championIcon =
-        entity?.icon_url ||
+        resolved?.iconUrl ||
         'https://raw.communitydragon.org/latest/game/assets/ux/tft/championsplashes/tft_placeholder.png';
 
-      // Calculate top 3 BiS items for this champion
-      const sortedItems = Array.from(u.itemCounts.entries())
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([itemName]) => {
-          return normalizeItemIcon(itemName, entityMap);
-        });
+      const isCarry = u.championId === primaryCarryId;
+      const isMainTank = u.championId === mainTankId;
 
-      // Calculate average star level
+      // Compute BiS items: prioritize Top 4 completed items, fallback to all completed items
+      const itemSource =
+        u.top4CompletedItemCounts.size >= 2
+          ? u.top4CompletedItemCounts
+          : u.completedItemCounts;
+
+      const sortedItemIds = Array.from(itemSource.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, isCarry || isMainTank ? 3 : 2)
+        .filter(([, count]) => isCarry || isMainTank || count >= Math.ceil(u.totalOccurrences * 0.35))
+        .map(([itemKey]) => normalizeItemIcon(itemKey, resolverIndex));
+
       const avgStar = Math.round(
-        u.starLevels.reduce((a, b) => a + b, 0) / (u.starLevels.length || 1)
+        u.starLevels.reduce((acc, s) => acc + s, 0) / Math.max(u.starLevels.length, 1)
       );
       const starLevel = Math.min(Math.max(avgStar, 1), 3) as 1 | 2 | 3;
 
       return {
-        champion_id: u.championId,
+        champion_id: championId,
         name: championName,
         cost: championCost,
         icon_url: championIcon,
         star_level: starLevel,
-        is_carry: idx === 0,
-        is_main_tank: idx === 1 && championCost >= 4,
-        bis_items: sortedItems,
+        is_carry: isCarry,
+        is_main_tank: isMainTank,
+        bis_items: sortedItemIds,
       };
     });
 
-    // Pick top active traits (resolved to localized Vietnamese names & filtered of dummy/UniqueTrait hooks)
-    const traitEntities = entityMap
-      ? Array.from(new Set(entityMap.values())).filter((e) => e.entity_type === 'trait')
-      : [];
-    const traitMap = buildTraitEntityMap(traitEntities, ACTIVE_SET_ID);
+    // Build active traits present in >= 35% of boards in cluster
+    const rawTraits: CompTraitInfo[] = Array.from(this.traitsTracker.values())
+      .filter((t) => t.occurrences >= Math.max(1, Math.ceil(this.gamesCount * 0.35)))
+      .map((t) => {
+        const avgUnits = Math.max(1, Math.round(t.totalUnitsSum / Math.max(t.occurrences, 1)));
+        const avgStyleNum = Math.round(
+          t.styles.reduce((acc, s) => acc + s, 0) / Math.max(t.styles.length, 1)
+        );
+        return {
+          trait_id: t.traitId,
+          name: t.traitId,
+          count: avgUnits,
+          style: mapRiotTraitStyle(avgStyleNum),
+        };
+      });
 
-    const rawTraits: CompTraitInfo[] = Array.from(this.traitsTracker.values()).map((t) => {
-      const avgUnits = Math.round(t.totalCount / this.gamesCount);
-      return {
-        trait_id: t.traitId,
-        name: t.name,
-        count: Math.max(avgUnits, 1),
-        style: 'gold' as const,
-      };
+    const allEnrichedTraits = enrichResolvedTraits(rawTraits, {
+      index: resolverIndex,
+      lang: 'vi',
     });
 
-    const coreTraits: CompTraitInfo[] = enrichCoreTraits(rawTraits, traitMap).slice(0, 4);
+    const primaryResolvedUnit = primaryCarryId
+      ? resolveUnit(primaryCarryId, { index: resolverIndex })
+      : null;
 
-    // Generate standard 28-hex positioning board (Frontline & Backline)
-    const boardPositioning: HexPosition[] = coreUnits.map((u, idx) => {
-      const isFrontline = u.cost <= 3 && idx % 2 === 0;
-      return {
+    // Sort multi-unit team traits ahead of 1-unit personal UniqueTraits so 5-cost boards
+    // never push real team synergies out of `core_traits` or steal another unit's UniqueTrait for titles
+    const teamTraits = allEnrichedTraits.filter((tr) => {
+      const res = resolveTrait(tr.trait_id, { index: resolverIndex });
+      return !res?.isUnique && tr.count >= 2;
+    });
+
+    const carryOwnUniqueTraits = allEnrichedTraits.filter((tr) => {
+      const res = resolveTrait(tr.trait_id, { index: resolverIndex });
+      if (!res?.isUnique) return false;
+      return primaryResolvedUnit?.traitsVi.includes(res.nameVi) ?? false;
+    });
+
+    const otherUniqueTraits = allEnrichedTraits.filter((tr) => {
+      const res = resolveTrait(tr.trait_id, { index: resolverIndex });
+      if (!res?.isUnique) return false;
+      return !(primaryResolvedUnit?.traitsVi.includes(res.nameVi) ?? false);
+    });
+
+    const coreTraits = [...teamTraits, ...carryOwnUniqueTraits, ...otherUniqueTraits].slice(0, 5);
+    const titleTraits = teamTraits.length > 0 ? teamTraits : [...carryOwnUniqueTraits];
+
+    // Tactical 28-hex board positioning using CDragon attack range
+    const frontlineUnits: CompUnit[] = [];
+    const backlineUnits: CompUnit[] = [];
+    for (const cu of coreUnits) {
+      const resolved = resolveUnit(cu.champion_id, { index: resolverIndex });
+      const range = resolved?.entity.stats?.range ?? (cu.is_carry && cu.cost >= 4 ? 4 : 1);
+      if (range <= 2 && !cu.is_carry) {
+        frontlineUnits.push(cu);
+      } else if (range <= 1) {
+        frontlineUnits.push(cu);
+      } else {
+        backlineUnits.push(cu);
+      }
+    }
+
+    const frontCols: Array<0 | 1 | 2 | 3 | 4 | 5 | 6> = [3, 2, 4, 1, 5, 0, 6];
+    const backCols: Array<0 | 1 | 2 | 3 | 4 | 5 | 6> = [0, 6, 1, 5, 2, 4, 3];
+    const boardPositioning: HexPosition[] = [];
+
+    frontlineUnits.forEach((u, idx) => {
+      boardPositioning.push({
         champion_id: u.champion_id,
-        row: (isFrontline ? 0 : 3) as 0 | 1 | 2 | 3,
-        col: (idx % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6,
+        row: (idx < 7 ? 0 : 1) as 0 | 1 | 2 | 3,
+        col: frontCols[idx % 7],
         cost: u.cost,
         icon_url: u.icon_url,
-      };
+        items: u.bis_items.length > 0 ? u.bis_items : undefined,
+      });
     });
 
-    const tier = calculateTierRating(avgPlacement, this.gamesCount, totalSampledGames);
+    backlineUnits.forEach((u, idx) => {
+      boardPositioning.push({
+        champion_id: u.champion_id,
+        row: (idx < 7 ? 3 : 2) as 0 | 1 | 2 | 3,
+        col: backCols[idx % 7],
+        cost: u.cost,
+        icon_url: u.icon_url,
+        items: u.bis_items.length > 0 ? u.bis_items : undefined,
+      });
+    });
 
-    const compTitle = tier === 'Spicy'
-      ? `[Bài Dị] ${coreUnits[0]?.name || 'TFT'} Ẩn Danh Thách Đấu`
-      : `${coreUnits[0]?.name || 'TFT'} Carry Thách Đấu`;
+    const { tier, isSpicy } = calculateBayesianCompTier(avgPlacement, this.gamesCount);
+    const bilingualTitle = generateBilingualCompTitle(titleTraits, coreUnits, resolverIndex);
 
+    const primaryUnit = coreUnits[0];
+    const secondaryUnit = coreUnits[1];
+    const count5Cost = coreUnits.filter((u) => u.cost >= 5).length;
+
+    let playstyle: PlaystyleTag = 'Fast 8';
+    if (primaryUnit?.star_level === 3 && primaryUnit.cost === 1) {
+      playstyle = 'Slow Roll Lvl 5';
+    } else if (primaryUnit?.star_level === 3 && primaryUnit.cost === 2) {
+      playstyle = 'Slow Roll Lvl 6';
+    } else if (primaryUnit?.star_level === 3 && primaryUnit.cost === 3) {
+      playstyle = 'Slow Roll Lvl 7';
+    } else if (count5Cost >= 3 || (primaryUnit?.cost === 5 && count5Cost >= 2)) {
+      playstyle = 'Lên 9 Exodia';
+    } else if (primaryUnit?.cost === 4) {
+      playstyle = 'Fast 8';
+    }
+
+    const topTraitVi = coreTraits.find((t) => t.count >= 2)?.name || coreTraits[0]?.name || '';
     const guideNotes: CompGuideNotes = {
-      playstyle: tier === 'Spicy' ? 'Slow Roll Lvl 7' : 'Fast 8',
+      playstyle,
+      custom_name_en: bilingualTitle.en,
+      is_spicy: isSpicy,
       vietnamese_tips: [
-        `Đội hình xoay quanh chủ lực ${coreUnits[0]?.name || '4 Tiền'}.`,
-        'Giữ máu đầu game với các tộc hệ hỗ trợ rẻ tiền trước khi đổi bài ở cấp độ 8.',
-        'Ưu tiên ghép sớm các trang bị trấn phái cho dàn carry và tank chính.',
+        `Khung đội hình xoay quanh chủ lực ${primaryUnit?.name || ''}${
+          secondaryUnit ? ` kết hợp dàn chắn ${secondaryUnit.name}` : ''
+        }${topTraitVi ? ` kích mốc ${topTraitVi}` : ''}.`,
+        playstyle.startsWith('Slow Roll')
+          ? `Tích lợi tức 50 vàng và slow roll đúng cấp độ để nâng ${primaryUnit?.name || 'chủ lực'} lên 3 sao trước khi đẩy cấp.`
+          : 'Giữ máu ổn định giai đoạn đầu trận, hướng tới cấp 8 ở vòng 4-2 để hoàn thiện khung chủ lực.',
+        'Ưu tiên ghép sớm trang bị chuẩn cho chủ lực chính và trang bị chống chịu tuyến đầu.',
       ],
-      item_priority: ['Kiếm BF', 'Gậy Quá Khổ', 'Đai Lưng Khổng Lồ'],
     };
 
     return {
       comp_signature: this.signature,
       set_id: ACTIVE_SET_ID,
-      patch: CURRENT_PATCH,
-      custom_name: compTitle,
+      patch,
+      custom_name: bilingualTitle.vi,
       tier_override: tier,
-      is_pinned: tier === 'S',
+      is_pinned: false, // Strictly reserved for manual Admin pins
       avg_placement: Number(avgPlacement.toFixed(2)),
       top4_rate: Number(top4Rate.toFixed(1)),
       win_rate: Number(winRate.toFixed(1)),
@@ -440,13 +1046,542 @@ export class CompCluster {
   }
 }
 
+/**
+ * Disambiguates duplicate auto-generated titles (e.g. two distinct `Hoa Linh Ahri` comps)
+ * by appending `& [Main Tank / Secondary Carry]` resolved via `entity-resolver`.
+ */
+export function disambiguateCompTitles(
+  comps: MetaComp[],
+  resolverIndex: EntityResolverIndex
+): MetaComp[] {
+  const titleCounts = new Map<string, number>();
+  for (const c of comps) {
+    const key = (c.custom_name || '').trim().toLowerCase();
+    titleCounts.set(key, (titleCounts.get(key) || 0) + 1);
+  }
+
+  const usedFinalTitles = new Set<string>();
+
+  return comps.map((comp) => {
+    const baseVi = (comp.custom_name || '').trim();
+    const baseEn = (comp.guide_notes?.custom_name_en || baseVi).trim();
+    const count = titleCounts.get(baseVi.toLowerCase()) || 0;
+
+    if (count <= 1 && !usedFinalTitles.has(baseVi.toLowerCase())) {
+      usedFinalTitles.add(baseVi.toLowerCase());
+      return comp;
+    }
+
+    // Find secondary unit not already named in baseVi
+    const secondary = comp.core_units.find((u, idx) => {
+      if (idx === 0) return false;
+      const res = resolveUnit(u.champion_id, { index: resolverIndex });
+      const nameVi = res?.nameVi || u.name;
+      return nameVi && !baseVi.toLowerCase().includes(nameVi.toLowerCase());
+    });
+
+    if (secondary) {
+      const resSec = resolveUnit(secondary.champion_id, { index: resolverIndex });
+      const secVi = resSec?.nameVi || secondary.name;
+      const secEn = resSec?.nameEn || secVi;
+      const candidateVi = `${baseVi} & ${secVi}`;
+      const candidateEn = `${baseEn} & ${secEn}`;
+      if (!usedFinalTitles.has(candidateVi.toLowerCase())) {
+        usedFinalTitles.add(candidateVi.toLowerCase());
+        return {
+          ...comp,
+          custom_name: candidateVi,
+          guide_notes: {
+            ...comp.guide_notes,
+            custom_name_en: candidateEn,
+          },
+        };
+      }
+    }
+
+    usedFinalTitles.add(baseVi.toLowerCase());
+    return comp;
+  });
+}
+
 // ============================================================================
-// 5. CRAWLER PIPELINE ORCHESTRATION, DEDUPLICATION & SAFE UPSERT
+// 6. FULL CLUSTERING & CHALLENGER ENTITY TELEMETRY AGGREGATION
+// ============================================================================
+
+export interface MatchWithRegion {
+  matchId: string;
+  region: RegionCode;
+  match: RiotMatchDto;
+}
+
+export interface TelemetryAggregationResult {
+  patch: string;
+  totalMatches: number;
+  totalParticipants: number;
+  validBoardsCount: number;
+  filteredShortBoardsCount: number;
+  noiseClustersDroppedCount: number;
+  metaComps: MetaComp[];
+  entityTelemetry: EntityTelemetry[];
+}
+
+interface EntityAcc {
+  games: number;
+  placeSum: number;
+  top4: number;
+  wins: number;
+}
+
+interface PairAcc {
+  allGames: number;
+  allPlaceSum: number;
+  top4Games: number;
+  top4PlaceSum: number;
+  wins: number;
+}
+
+function addEntityAcc(map: Map<string, EntityAcc>, id: string, placement: number): void {
+  let acc = map.get(id);
+  if (!acc) {
+    acc = { games: 0, placeSum: 0, top4: 0, wins: 0 };
+    map.set(id, acc);
+  }
+  acc.games++;
+  acc.placeSum += placement;
+  if (placement <= 4) acc.top4++;
+  if (placement === 1) acc.wins++;
+}
+
+function addPairAcc(
+  outer: Map<string, Map<string, PairAcc>>,
+  sourceId: string,
+  targetId: string,
+  placement: number
+): void {
+  let inner = outer.get(sourceId);
+  if (!inner) {
+    inner = new Map();
+    outer.set(sourceId, inner);
+  }
+  let pair = inner.get(targetId);
+  if (!pair) {
+    pair = { allGames: 0, allPlaceSum: 0, top4Games: 0, top4PlaceSum: 0, wins: 0 };
+    inner.set(targetId, pair);
+  }
+  pair.allGames++;
+  pair.allPlaceSum += placement;
+  if (placement <= 4) {
+    pair.top4Games++;
+    pair.top4PlaceSum += placement;
+  }
+  if (placement === 1) {
+    pair.wins++;
+  }
+}
+
+/**
+ * Ranks top 3 statistically best-performing related entities in Top 4 Challenger games
+ * using Bayesian placement smoothing + Top 4 log-frequency confidence.
+ */
+function buildTopRelations(
+  pairMap: Map<string, PairAcc> | undefined,
+  targetKind: 'unit' | 'item',
+  resolverIndex: EntityResolverIndex,
+  preferredUnitTraitVi?: string
+): EntityTelemetryRelation[] {
+  if (!pairMap || pairMap.size === 0) return [];
+
+  let entries = Array.from(pairMap.entries()).filter(([, stats]) => stats.top4Games >= 1);
+  if (entries.length === 0) return [];
+
+  // For Traits -> Champions: prefer native trait carriers when >= 3 have Top 4 Challenger games
+  if (targetKind === 'unit' && preferredUnitTraitVi) {
+    const nativeEntries = entries.filter(([unitId]) => {
+      const resolved = resolveUnit(unitId, { index: resolverIndex });
+      return resolved?.traitsVi.includes(preferredUnitTraitVi) ?? false;
+    });
+    if (nativeEntries.length >= 3) {
+      entries = nativeEntries;
+    }
+  }
+
+  const minSample2 = entries.filter(([, stats]) => stats.top4Games >= 2);
+  const candidatePool = minSample2.length >= 3 ? minSample2 : entries;
+
+  const scored = candidatePool
+    .map(([targetId, stats]): { rankScore: number; relation: EntityTelemetryRelation } | null => {
+      const avgAll = stats.allPlaceSum / stats.allGames;
+      const smoothed = (stats.allGames * avgAll + 6 * 4.5) / (stats.allGames + 6);
+      const confidenceBonus = Math.min(Math.log2(stats.top4Games + 1) * 0.14, 0.5);
+      const rankScore = smoothed - confidenceBonus;
+
+      if (targetKind === 'item') {
+        const resItem = resolveItem(targetId, { index: resolverIndex });
+        if (!resItem) return null;
+        return {
+          rankScore,
+          relation: {
+            id: resItem.id,
+            name: resItem.nameVi,
+            name_en: resItem.nameEn,
+            icon_url: resItem.iconUrl,
+            games_count: stats.allGames,
+            avg_placement: Number(avgAll.toFixed(2)),
+            top4_rate: Number(((stats.top4Games / stats.allGames) * 100).toFixed(2)),
+            win_rate: Number(((stats.wins / stats.allGames) * 100).toFixed(2)),
+          },
+        };
+      }
+
+      const resUnit = resolveUnit(targetId, { index: resolverIndex });
+      if (!resUnit) return null;
+      return {
+        rankScore,
+        relation: {
+          id: resUnit.id,
+          name: resUnit.nameVi,
+          name_en: resUnit.nameEn,
+          icon_url: resUnit.iconUrl,
+          games_count: stats.allGames,
+          avg_placement: Number(avgAll.toFixed(2)),
+          top4_rate: Number(((stats.top4Games / stats.allGames) * 100).toFixed(2)),
+          win_rate: Number(((stats.wins / stats.allGames) * 100).toFixed(2)),
+        },
+      };
+    })
+    .filter((x): x is { rankScore: number; relation: EntityTelemetryRelation } => x !== null)
+    .sort((a, b) => a.rankScore - b.rankScore);
+
+  // Deduplicate by resolved canonical ID
+  const uniqueRelations: EntityTelemetryRelation[] = [];
+  const seenIds = new Set<string>();
+  for (const item of scored) {
+    if (seenIds.has(item.relation.id)) continue;
+    seenIds.add(item.relation.id);
+    uniqueRelations.push(item.relation);
+    if (uniqueRelations.length >= 3) break;
+  }
+
+  return uniqueRelations;
+}
+
+/**
+ * Pure, deterministic Challenger clustering + `entity_telemetry` aggregation engine
+ * shared by both `scripts/crawl-meta.ts` and `scripts/recompute-telemetry.ts`.
+ */
+export function aggregateMatchesTelemetry(
+  matches: MatchWithRegion[],
+  staticEntities: StaticEntity[],
+  pinnedSignatures: Set<string> = new Set()
+): TelemetryAggregationResult {
+  const resolverIndex = createEntityResolverIndex(staticEntities, ACTIVE_SET_ID);
+  const expectedSetNum = parseSetNumber(ACTIVE_SET_ID);
+
+  // Filter strictly to Ranked TFT (queue 1100) and active set matches
+  const activeRankedMatches = matches
+    .filter(({ match }) => {
+      if (!match?.info?.participants) return false;
+      const qId = match.info.queue_id ?? match.info.queueId;
+      if (qId && qId !== 1100) return false;
+      if (match.info.tft_set_number && match.info.tft_set_number !== expectedSetNum) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => a.matchId.localeCompare(b.matchId));
+
+  const patch = detectDominantPatch(
+    activeRankedMatches.map((m) => m.match),
+    ACTIVE_SET_ID
+  );
+
+  const clusters: CompCluster[] = [];
+  const unitAcc = new Map<string, EntityAcc>();
+  const itemAcc = new Map<string, EntityAcc>();
+  const traitAcc = new Map<string, EntityAcc>();
+
+  const unitToItems = new Map<string, Map<string, PairAcc>>();
+  const itemToUnits = new Map<string, Map<string, PairAcc>>();
+  const traitToUnits = new Map<string, Map<string, PairAcc>>();
+
+  let totalParticipants = 0;
+  let validBoardsCount = 0;
+  let filteredShortBoardsCount = 0;
+
+  for (const { region, match } of activeRankedMatches) {
+    const participants = [...(match.info.participants || [])].sort((a, b) =>
+      (a.puuid || '').localeCompare(b.puuid || '')
+    );
+
+    for (const participant of participants) {
+      totalParticipants++;
+      const playableUnits = filterPlayableBoardUnits(participant, resolverIndex);
+      if (playableUnits.length < MIN_BOARD_UNITS) {
+        filteredShortBoardsCount++;
+        continue;
+      }
+
+      validBoardsCount++;
+      const placement = participant.placement;
+
+      // --- A. Unbiased Comp Clustering (placements 1..8, units >= 6) ---
+      const boardCore = extractCoreUnits(participant, resolverIndex);
+      const boardFull = extractFullBoardUnitSet(participant, resolverIndex);
+
+      let bestCluster: CompCluster | null = null;
+      let highestSim = 0;
+
+      for (const cluster of clusters) {
+        const simCore = calculateJaccardSimilarity(cluster.coreSet, boardCore);
+        const simFull = calculateJaccardSimilarity(cluster.getTopUnitSet(8), boardFull);
+        const sim = Math.max(simCore, simFull);
+        if (sim >= JACCARD_CLUSTER_THRESHOLD && sim > highestSim) {
+          highestSim = sim;
+          bestCluster = cluster;
+        }
+      }
+
+      if (bestCluster) {
+        bestCluster.addBoard(participant, region, resolverIndex);
+      } else {
+        clusters.push(new CompCluster(boardCore, participant, region, resolverIndex));
+      }
+
+      // --- B. Entity Telemetry Accumulation (Units, Items, Active Traits) ---
+      const boardUnitIds = new Set<string>();
+      const boardItemIds = new Set<string>();
+      const boardUnitItemPairs = new Set<string>();
+
+      for (const u of playableUnits) {
+        const resolvedU = resolveUnit(u.character_id, { index: resolverIndex });
+        if (!resolvedU) continue;
+        boardUnitIds.add(resolvedU.id);
+
+        for (const rawItem of u.itemNames || []) {
+          const resolvedIt = resolveItem(rawItem, { index: resolverIndex });
+          if (!resolvedIt) continue;
+          boardItemIds.add(resolvedIt.id);
+
+          // Exclude base components from Champion <-> Item BiS `top_relations`
+          if (resolvedIt.category !== 'component' && !isBaseComponentItem(rawItem, resolverIndex)) {
+            const pairKey = `${resolvedU.id}::${resolvedIt.id}`;
+            if (!boardUnitItemPairs.has(pairKey)) {
+              boardUnitItemPairs.add(pairKey);
+              addPairAcc(unitToItems, resolvedU.id, resolvedIt.id, placement);
+              addPairAcc(itemToUnits, resolvedIt.id, resolvedU.id, placement);
+            }
+          }
+        }
+      }
+
+      for (const uid of boardUnitIds) {
+        addEntityAcc(unitAcc, uid, placement);
+      }
+      for (const iid of boardItemIds) {
+        addEntityAcc(itemAcc, iid, placement);
+      }
+
+      const seenTraitsOnBoard = new Set<string>();
+      for (const tr of participant.traits || []) {
+        if (tr.num_units > 0 && tr.style > 0) {
+          const resolvedTr = resolveTrait(tr.name, { index: resolverIndex });
+          if (!resolvedTr || seenTraitsOnBoard.has(resolvedTr.id)) continue;
+          seenTraitsOnBoard.add(resolvedTr.id);
+
+          addEntityAcc(traitAcc, resolvedTr.id, placement);
+          for (const uid of boardUnitIds) {
+            addPairAcc(traitToUnits, resolvedTr.id, uid, placement);
+          }
+        }
+      }
+    }
+  }
+
+  // Merge clusters sharing identical computed signatures
+  const bySignature = new Map<string, CompCluster>();
+  for (const cluster of clusters) {
+    const existing = bySignature.get(cluster.signature);
+    if (!existing) {
+      bySignature.set(cluster.signature, cluster);
+    } else {
+      existing.mergeFrom(cluster, resolverIndex);
+    }
+  }
+
+  // Filter noise (`gamesCount < 3` unless manually pinned by Admin)
+  let noiseClustersDroppedCount = 0;
+  const validClusters: CompCluster[] = [];
+  for (const cluster of bySignature.values()) {
+    if (cluster.gamesCount < 3 && !pinnedSignatures.has(cluster.signature)) {
+      noiseClustersDroppedCount++;
+      continue;
+    }
+    validClusters.push(cluster);
+  }
+
+  const rawMetaComps = validClusters
+    .map((c) => c.toMetaComp(patch, resolverIndex))
+    .sort((a, b) => {
+      const sA = computeBayesianSmoothedPlace(a.games_count, a.avg_placement);
+      const sB = computeBayesianSmoothedPlace(b.games_count, b.avg_placement);
+      return sA - sB;
+    });
+
+  const metaComps = disambiguateCompTitles(rawMetaComps, resolverIndex);
+
+  // Build `EntityTelemetry[]` rows
+  const denom = Math.max(validBoardsCount, 1);
+  const entityTelemetry: EntityTelemetry[] = [];
+
+  for (const [uid, acc] of unitAcc.entries()) {
+    const avgPlace = acc.placeSum / acc.games;
+    entityTelemetry.push({
+      id: uid,
+      set_id: ACTIVE_SET_ID,
+      patch,
+      entity_type: 'unit',
+      games_count: acc.games,
+      avg_placement: Number(avgPlace.toFixed(2)),
+      top4_rate: Number(((acc.top4 / acc.games) * 100).toFixed(2)),
+      win_rate: Number(((acc.wins / acc.games) * 100).toFixed(2)),
+      pick_rate: Number(Math.min((acc.games / denom) * 100, 100).toFixed(2)),
+      tier: calculateEntityTelemetryTier(avgPlace, acc.games),
+      top_relations: buildTopRelations(unitToItems.get(uid), 'item', resolverIndex),
+    });
+  }
+
+  for (const [iid, acc] of itemAcc.entries()) {
+    const avgPlace = acc.placeSum / acc.games;
+    entityTelemetry.push({
+      id: iid,
+      set_id: ACTIVE_SET_ID,
+      patch,
+      entity_type: 'item',
+      games_count: acc.games,
+      avg_placement: Number(avgPlace.toFixed(2)),
+      top4_rate: Number(((acc.top4 / acc.games) * 100).toFixed(2)),
+      win_rate: Number(((acc.wins / acc.games) * 100).toFixed(2)),
+      pick_rate: Number(Math.min((acc.games / denom) * 100, 100).toFixed(2)),
+      tier: calculateEntityTelemetryTier(avgPlace, acc.games),
+      top_relations: buildTopRelations(itemToUnits.get(iid), 'unit', resolverIndex),
+    });
+  }
+
+  for (const [tid, acc] of traitAcc.entries()) {
+    const avgPlace = acc.placeSum / acc.games;
+    const resolvedTr = resolveTrait(tid, { index: resolverIndex });
+    entityTelemetry.push({
+      id: tid,
+      set_id: ACTIVE_SET_ID,
+      patch,
+      entity_type: 'trait',
+      games_count: acc.games,
+      avg_placement: Number(avgPlace.toFixed(2)),
+      top4_rate: Number(((acc.top4 / acc.games) * 100).toFixed(2)),
+      win_rate: Number(((acc.wins / acc.games) * 100).toFixed(2)),
+      pick_rate: Number(Math.min((acc.games / denom) * 100, 100).toFixed(2)),
+      tier: calculateEntityTelemetryTier(avgPlace, acc.games),
+      top_relations: buildTopRelations(
+        traitToUnits.get(tid),
+        'unit',
+        resolverIndex,
+        resolvedTr?.nameVi
+      ),
+    });
+  }
+
+  entityTelemetry.sort((a, b) => {
+    if (a.entity_type !== b.entity_type) return a.entity_type.localeCompare(b.entity_type);
+    return a.avg_placement - b.avg_placement;
+  });
+
+  return {
+    patch,
+    totalMatches: activeRankedMatches.length,
+    totalParticipants,
+    validBoardsCount,
+    filteredShortBoardsCount,
+    noiseClustersDroppedCount,
+    metaComps,
+    entityTelemetry,
+  };
+}
+
+// ============================================================================
+// 7. SUPABASE PERSISTENCE, ADMIN CURATION PROTECTION & NOISE PURGE
 // ============================================================================
 
 /**
- * Checks Supabase `processed_matches` to find which match IDs are already crawled
+ * Checks whether an existing DB row in `meta_comps` is legacy auto-crawler noise,
+ * `< 6`-unit invalid board, or outdated Set 13 mock data vs genuine Admin curation.
  */
+export function isLegacyOrInvalidMetaCompRow(row: Partial<MetaComp>): boolean {
+  const sig = (row.comp_signature || '').trim().toLowerCase();
+  if (!sig || OUTDATED_SET13_SIGNATURES.has(sig)) return true;
+
+  const units = Array.isArray(row.core_units) ? row.core_units : [];
+  if (units.length < MIN_BOARD_UNITS) return true;
+
+  for (const u of units) {
+    const uSlug = (u?.champion_id || u?.name || '')
+      .toLowerCase()
+      .replace(/^da_18_|^da_|^tft\d+_/, '')
+      .replace(/[^a-z0-9]/g, '');
+    if (OUTDATED_MOCK_UNIT_SLUGS.has(uSlug)) return true;
+  }
+
+  return false;
+}
+
+export function hasManualAdminGuideFields(notes?: Partial<CompGuideNotes> | null): boolean {
+  if (!notes || typeof notes !== 'object') return false;
+  if (typeof notes.early_game === 'string' && notes.early_game.trim().length > 0) return true;
+  if (typeof notes.roll_timing === 'string' && notes.roll_timing.trim().length > 0) return true;
+  if (Array.isArray(notes.recommended_augments) && notes.recommended_augments.length > 0) {
+    return true;
+  }
+  if (Array.isArray(notes.item_priority) && notes.item_priority.length > 0) {
+    return true;
+  }
+  return false;
+}
+
+export function isAutoGeneratedLegacyComp(row: Partial<MetaComp>): boolean {
+  const name = (row.custom_name || '').trim();
+  const firstTip = (row.guide_notes?.vietnamese_tips?.[0] || '').trim();
+
+  // 1. Legacy v0 crawler rows (raw API slugs, Carry Thách Đấu, Ẩn Danh, or v0 tip template)
+  if (
+    isGarbageCompTitle(name) ||
+    /carry thách đấu$/i.test(name) ||
+    /ẩn danh thách đấu$/i.test(name) ||
+    /^\[bài dị\]/i.test(name) ||
+    /^đội hình xoay quanh chủ lực /i.test(firstTip)
+  ) {
+    return true;
+  }
+
+  // 2. Current crawler auto-generated rows (unpinned & no manual Admin curation fields)
+  if (
+    !row.is_pinned &&
+    !hasManualAdminGuideFields(row.guide_notes) &&
+    /^khung đội hình xoay quanh chủ lực /i.test(firstTip)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+export async function probeProcessedMatchesExtendedCols(): Promise<boolean> {
+  const admin = getSupabaseAdmin();
+  const { error } = await admin
+    .from('processed_matches')
+    .select('match_id, game_version, raw_participants')
+    .limit(1);
+  return !error;
+}
+
 export async function getExistingMatchIds(matchIds: string[]): Promise<Set<string>> {
   if (matchIds.length === 0) return new Set();
   const admin = getSupabaseAdmin();
@@ -459,17 +1594,18 @@ export async function getExistingMatchIds(matchIds: string[]): Promise<Set<strin
     console.warn(`[Meta Crawler] Warning querying processed_matches: ${error.message}`);
     return new Set();
   }
-  return new Set(data?.map((m) => m.match_id) || []);
+  return new Set(data?.map((m) => m.match_id as string) || []);
 }
 
 /**
- * Records newly processed matches into Supabase `processed_matches` table
+ * Records or backfills `processed_matches` rows, persisting `game_version` and
+ * `raw_participants` automatically when those columns exist in Supabase.
  */
 export async function recordProcessedMatches(matches: ProcessedMatch[]): Promise<void> {
   if (matches.length === 0) return;
   const admin = getSupabaseAdmin();
+  const hasExtendedCols = await probeProcessedMatchesExtendedCols();
 
-  // Deduplicate by match_id to prevent "ON CONFLICT DO UPDATE cannot affect row a second time"
   const uniqueMatchMap = new Map<string, ProcessedMatch>();
   for (const m of matches) {
     uniqueMatchMap.set(m.match_id, m);
@@ -477,27 +1613,38 @@ export async function recordProcessedMatches(matches: ProcessedMatch[]): Promise
   const uniqueMatches = Array.from(uniqueMatchMap.values());
 
   for (let i = 0; i < uniqueMatches.length; i += 50) {
-    const chunk = uniqueMatches.slice(i, i + 50);
+    const chunk = uniqueMatches.slice(i, i + 50).map((m) => {
+      if (hasExtendedCols) {
+        return m;
+      }
+      const { game_version: _gv, raw_participants: _rp, ...baseRow } = m;
+      void _gv;
+      void _rp;
+      return baseRow;
+    });
+
     const { error } = await admin
       .from('processed_matches')
       .upsert(chunk, { onConflict: 'match_id' });
 
     if (error) {
-      console.warn(`[Meta Crawler] Warning inserting processed_matches: ${error.message}`);
+      console.warn(`[Meta Crawler] Warning upserting processed_matches: ${error.message}`);
     }
   }
-  console.log(`[Meta Crawler] Recorded ${uniqueMatches.length} matches into processed_matches.`);
+
+  console.log(
+    `[Meta Crawler] Recorded ${uniqueMatches.length} matches into processed_matches (extended columns=${hasExtendedCols}).`
+  );
 }
 
 /**
- * Loads static entities for enrichment (Vietnamese localized names, icon URLs)
+ * Loads all active-set `static_entities` rows (`champion`, `trait`, `item`) from Supabase
+ * with range pagination so item catalogs > 1,000 rows are never truncated by PostgREST.
  */
-export async function loadStaticEntitiesMap(): Promise<Map<string, StaticEntity>> {
-  const entityMap = new Map<string, StaticEntity>();
+export async function loadStaticEntitiesList(): Promise<StaticEntity[]> {
   try {
     const admin = getSupabaseAdmin();
-    // Fetch champions and traits first to ensure they are never pushed out by item rows
-    const [champsRes, traitsRes, itemsRes] = await Promise.all([
+    const [champsRes, traitsRes] = await Promise.all([
       admin
         .from('static_entities')
         .select('*')
@@ -508,167 +1655,338 @@ export async function loadStaticEntitiesMap(): Promise<Map<string, StaticEntity>
         .select('*')
         .eq('set_id', ACTIVE_SET_ID)
         .eq('entity_type', 'trait'),
-      admin
+    ]);
+
+    const allItems: StaticEntity[] = [];
+    for (let from = 0; from < 4000; from += 1000) {
+      const { data, error } = await admin
         .from('static_entities')
         .select('*')
         .eq('set_id', ACTIVE_SET_ID)
         .eq('entity_type', 'item')
-        .limit(1000),
-    ]);
-
-    const allEntities = [
-      ...(champsRes.data || []),
-      ...(traitsRes.data || []),
-      ...(itemsRes.data || []),
-    ];
-
-    for (const entity of allEntities) {
-      const cleanId = normalizeChampionId(entity.id).toLowerCase();
-      entityMap.set(cleanId, entity as StaticEntity);
-      entityMap.set(entity.id.toLowerCase(), entity as StaticEntity);
-      entityMap.set(entity.id, entity as StaticEntity);
-      if (entity.name) {
-        entityMap.set(entity.name.toLowerCase(), entity as StaticEntity);
-        entityMap.set(normalizeChampionId(entity.name).toLowerCase(), entity as StaticEntity);
-      }
+        .range(from, from + 999);
+      if (error || !data || data.length === 0) break;
+      allItems.push(...(data as StaticEntity[]));
+      if (data.length < 1000) break;
     }
+
+    return [
+      ...((champsRes.data as StaticEntity[]) || []),
+      ...((traitsRes.data as StaticEntity[]) || []),
+      ...allItems,
+    ];
   } catch (err) {
-    console.warn(`[Meta Crawler] Failed to load static entities: ${(err as Error).message}`);
+    console.warn(`[Meta Crawler] Failed to load static_entities: ${(err as Error).message}`);
+    return [];
   }
-  return entityMap;
+}
+
+export async function loadStaticEntitiesMap(): Promise<Map<string, StaticEntity>> {
+  const list = await loadStaticEntitiesList();
+  const map = new Map<string, StaticEntity>();
+  for (const entity of list) {
+    map.set(entity.id, entity);
+    map.set(entity.id.toLowerCase(), entity);
+  }
+  return map;
+}
+
+export interface UpsertAndPurgeReport {
+  upsertedCount: number;
+  purgedCount: number;
+  preservedAdminCount: number;
+  tierDConstraintFallbackUsed: boolean;
 }
 
 /**
- * Upserts meta compositions into Supabase while strictly preserving
- * admin-curated columns (custom_name, tier_override, is_pinned, board_positioning, guide_notes).
+ * Safely upserts valid `meta_comps` while:
+ * 1. Strictly preserving genuine Admin-curated columns (`is_pinned`, manual `custom_name`, `tier_override`, `guide_notes`, `board_positioning`).
+ * 2. Upgrading any legacy garbage `custom_name` (`*18*`, `Ẩn Danh`, `Carry Thách Đấu`).
+ * 3. Purging stale `< 6`-unit troll rows, outdated Set 13 mocks, legacy `14.23` auto-crawler rows, and `< 3`-game noise.
+ * 4. Handling `tier_override = 'D'` gracefully if remote DB constraint awaits `002_telemetry_and_bilingual.sql`.
  */
-export async function safeUpsertMetaComps(comps: MetaComp[]): Promise<void> {
+export async function safeUpsertMetaComps(
+  comps: MetaComp[],
+  options?: { purgeStaleNoise?: boolean }
+): Promise<UpsertAndPurgeReport> {
   const admin = getSupabaseAdmin();
+  const purgeStale = options?.purgeStaleNoise ?? false;
 
-  // 1. Fetch existing curated records
-  const { data: existingRecords, error: fetchError } = await admin
+  const { data: existingRows, error: fetchError } = await admin
     .from('meta_comps')
-    .select(
-      'comp_signature, custom_name, tier_override, is_pinned, board_positioning, guide_notes'
-    )
-    .eq('set_id', ACTIVE_SET_ID)
-    .eq('patch', CURRENT_PATCH);
+    .select('*')
+    .eq('set_id', ACTIVE_SET_ID);
 
   if (fetchError) {
-    console.warn(`[Meta Crawler] Warning fetching existing comps for merge: ${fetchError.message}`);
+    console.warn(`[Meta Crawler] Warning fetching existing comps: ${fetchError.message}`);
   }
 
-  const existingMap = new Map(
-    existingRecords?.map((r) => [r.comp_signature, r]) || []
-  );
+  const allExisting = (existingRows as MetaComp[]) || [];
+  const genuineAdminBySig = new Map<string, MetaComp>();
 
-  // 2. Merge without overwriting Admin-curated columns
-  const mergedMap = new Map<string, MetaComp>();
-  for (const newComp of comps) {
-    const key = `${newComp.comp_signature}:${newComp.set_id}:${newComp.patch}`;
-    const existing = existingMap.get(newComp.comp_signature);
-
-    const mergedItem: MetaComp = existing
-      ? {
-          ...newComp,
-          // PRESERVE ADMIN CURATED COLUMNS:
-          custom_name: existing.custom_name ?? newComp.custom_name,
-          tier_override: existing.tier_override ?? newComp.tier_override,
-          is_pinned: existing.is_pinned ?? newComp.is_pinned,
-          board_positioning:
-            existing.board_positioning &&
-            Array.isArray(existing.board_positioning) &&
-            existing.board_positioning.length > 0
-              ? (existing.board_positioning as HexPosition[])
-              : newComp.board_positioning,
-          guide_notes:
-            existing.guide_notes &&
-            typeof existing.guide_notes === 'object' &&
-            Object.keys(existing.guide_notes).length > 0
-              ? (existing.guide_notes as CompGuideNotes)
-              : newComp.guide_notes,
-        }
-      : newComp;
-
-    // Deduplicate by signature: keep comp with more games if duplicates occur
-    const currentInMap = mergedMap.get(key);
-    if (!currentInMap || mergedItem.games_count > currentInMap.games_count) {
-      mergedMap.set(key, mergedItem);
+  for (const row of allExisting) {
+    if (!isLegacyOrInvalidMetaCompRow(row) && !isAutoGeneratedLegacyComp(row)) {
+      genuineAdminBySig.set(row.comp_signature, row);
     }
   }
 
-  const finalComps = Array.from(mergedMap.values());
+  let preservedAdminCount = 0;
+  const mergedByKey = new Map<string, MetaComp>();
 
-  // 3. Perform Chunked Upsert (preventing PostgreSQL collision)
+  for (const newComp of comps) {
+    const key = `${newComp.comp_signature}:${newComp.set_id}:${newComp.patch}`;
+    const curated = genuineAdminBySig.get(newComp.comp_signature);
+
+    let merged: MetaComp = newComp;
+    if (curated) {
+      preservedAdminCount++;
+      const keepName =
+        curated.custom_name && !isGarbageCompTitle(curated.custom_name)
+          ? curated.custom_name
+          : newComp.custom_name;
+
+      merged = {
+        ...newComp,
+        custom_name: keepName,
+        tier_override: curated.tier_override ?? newComp.tier_override,
+        is_pinned: Boolean(curated.is_pinned),
+        board_positioning:
+          Array.isArray(curated.board_positioning) && curated.board_positioning.length >= MIN_BOARD_UNITS
+            ? curated.board_positioning
+            : newComp.board_positioning,
+        guide_notes:
+          curated.guide_notes && Object.keys(curated.guide_notes).length > 0
+            ? {
+                ...newComp.guide_notes,
+                ...curated.guide_notes,
+                custom_name_en:
+                  curated.guide_notes.custom_name_en || newComp.guide_notes.custom_name_en,
+              }
+            : newComp.guide_notes,
+      };
+    }
+
+    const prev = mergedByKey.get(key);
+    if (!prev || merged.games_count > prev.games_count) {
+      mergedByKey.set(key, merged);
+    }
+  }
+
+  // Also carry forward any genuinely Admin-pinned Set 18 comp onto the active patch if absent from recent sample
+  if (purgeStale && comps.length > 0) {
+    const targetPatch = comps[0].patch;
+    for (const [sig, curated] of genuineAdminBySig.entries()) {
+      if (!curated.is_pinned) continue;
+      const key = `${sig}:${ACTIVE_SET_ID}:${targetPatch}`;
+      if (!mergedByKey.has(key)) {
+        preservedAdminCount++;
+        mergedByKey.set(key, {
+          ...curated,
+          patch: targetPatch,
+        });
+      }
+    }
+  }
+
+  const finalComps = Array.from(mergedByKey.values());
+  let tierDConstraintFallbackUsed = false;
+
   for (let i = 0; i < finalComps.length; i += 50) {
     const chunk = finalComps.slice(i, i + 50);
-    const { error: upsertError } = await admin
+    const { error: upsertErr } = await admin
       .from('meta_comps')
       .upsert(chunk, { onConflict: 'comp_signature,set_id,patch' });
 
-    if (upsertError) {
-      throw upsertError;
+    if (upsertErr) {
+      const msg = upsertErr.message || '';
+      if (msg.includes('tier_override') || upsertErr.code === '23514') {
+        tierDConstraintFallbackUsed = true;
+        console.warn(
+          `[Meta Crawler] Remote meta_comps_tier_override_check awaits 002_telemetry_and_bilingual.sql; mapping Tier 'D' -> 'C' in DB column while preserving computed stats.`
+        );
+        const fallbackChunk = chunk.map((c) =>
+          c.tier_override === 'D' ? { ...c, tier_override: 'C' as TierRating } : c
+        );
+        const { error: retryErr } = await admin
+          .from('meta_comps')
+          .upsert(fallbackChunk, { onConflict: 'comp_signature,set_id,patch' });
+        if (retryErr) throw retryErr;
+      } else {
+        throw upsertErr;
+      }
     }
   }
 
-  console.log(`[Meta Crawler] Successfully upserted ${finalComps.length} comps (Admin columns preserved)!`);
+  let purgedCount = 0;
+  if (purgeStale) {
+    const validKeys = new Set(
+      finalComps.map((c) => `${c.comp_signature}::${c.set_id}::${c.patch}`)
+    );
+
+    const staleRows = allExisting.filter((row) => {
+      const rowKey = `${row.comp_signature}::${row.set_id}::${row.patch}`;
+      if (validKeys.has(rowKey)) return false;
+      // Never delete a genuinely Admin-pinned valid comp unless already migrated to new patch above
+      if (
+        row.is_pinned &&
+        !isLegacyOrInvalidMetaCompRow(row) &&
+        !isAutoGeneratedLegacyComp(row) &&
+        comps.length === 0
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    for (const stale of staleRows) {
+      const { error: delErr } = await admin
+        .from('meta_comps')
+        .delete()
+        .eq('comp_signature', stale.comp_signature)
+        .eq('set_id', stale.set_id)
+        .eq('patch', stale.patch);
+
+      if (!delErr) {
+        purgedCount++;
+      } else {
+        console.warn(
+          `[Meta Crawler] Warning deleting stale comp ${stale.comp_signature} (${stale.patch}): ${delErr.message}`
+        );
+      }
+    }
+  }
+
+  console.log(
+    `[Meta Crawler] Upserted ${finalComps.length} valid comps | Purged ${purgedCount} stale/noise rows | Preserved ${preservedAdminCount} Admin-curated rows.`
+  );
+
+  return {
+    upsertedCount: finalComps.length,
+    purgedCount,
+    preservedAdminCount,
+    tierDConstraintFallbackUsed,
+  };
+}
+
+/**
+ * Persists Challenger `entity_telemetry` to `/tmp/telemetry-audit/entity_telemetry_snapshot.json`
+ * AND upserts into `public.entity_telemetry` when the table is live in Supabase.
+ */
+export async function upsertEntityTelemetry(
+  rows: EntityTelemetry[]
+): Promise<{ persistedToDb: boolean; snapshotPath: string; rowCount: number }> {
+  try {
+    fs.mkdirSync(TELEMETRY_CACHE_DIR, { recursive: true });
+    fs.writeFileSync(TELEMETRY_SNAPSHOT_PATH, JSON.stringify(rows, null, 2));
+  } catch (err) {
+    console.warn(
+      `[Entity Telemetry] Warning writing local snapshot ${TELEMETRY_SNAPSHOT_PATH}: ${(err as Error).message}`
+    );
+  }
+
+  if (rows.length === 0) {
+    return { persistedToDb: false, snapshotPath: TELEMETRY_SNAPSHOT_PATH, rowCount: 0 };
+  }
+
+  const admin = getSupabaseAdmin();
+  const { error: probeError } = await admin.from('entity_telemetry').select('id').limit(1);
+
+  if (probeError) {
+    console.warn(
+      `[Entity Telemetry] ⚠️ Remote table public.entity_telemetry is not created yet (${probeError.message}).`
+    );
+    console.warn(
+      `[Entity Telemetry] 👉 Run supabase/migrations/002_telemetry_and_bilingual.sql in Supabase SQL Editor, then re-run scripts/recompute-telemetry.ts.`
+    );
+    console.warn(
+      `[Entity Telemetry] 💾 Saved all ${rows.length} computed Challenger telemetry rows to ${TELEMETRY_SNAPSHOT_PATH}.`
+    );
+    return {
+      persistedToDb: false,
+      snapshotPath: TELEMETRY_SNAPSHOT_PATH,
+      rowCount: rows.length,
+    };
+  }
+
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200);
+    const { error } = await admin
+      .from('entity_telemetry')
+      .upsert(chunk, { onConflict: 'id,set_id' });
+    if (error) {
+      throw error;
+    }
+  }
+
+  console.log(
+    `[Entity Telemetry] ✅ Upserted ${rows.length} Challenger telemetry rows into public.entity_telemetry!`
+  );
+  return {
+    persistedToDb: true,
+    snapshotPath: TELEMETRY_SNAPSHOT_PATH,
+    rowCount: rows.length,
+  };
 }
 
 /**
  * High-quality Set 18 Seed Compositions for offline development and fallback
  */
 export function generateSeedComps(): MetaComp[] {
+  const defaultPatch = extractTftPatch(null, ACTIVE_SET_ID);
   return TFT18_BASELINE_COMPS.map((comp) => ({
     ...comp,
     set_id: ACTIVE_SET_ID,
-    patch: CURRENT_PATCH,
+    patch: defaultPatch,
   }));
 }
 
-// 6. MAIN CRAWLER EXECUTION CONTROLLER
+// ============================================================================
+// 8. MAIN LIVE CRAWLER CONTROLLER
 // ============================================================================
 
 async function main(): Promise<void> {
+  const riotApiKey = (process.env.RIOT_API_KEY || '').trim();
+  const initialPatch = extractTftPatch(null, ACTIVE_SET_ID);
+
   console.log(`[Meta Crawler] ==============================================`);
-  console.log(`[Meta Crawler] Active Set: ${ACTIVE_SET_ID} | Patch: ${CURRENT_PATCH}`);
+  console.log(`[Meta Crawler] Active Set: ${ACTIVE_SET_ID} | Default Set Patch: ${initialPatch}`);
 
   const isSeedExplicit = process.argv.includes('--seed');
   const isPlaceholderKey =
-    !RIOT_API_KEY ||
-    RIOT_API_KEY.includes('xxxx') ||
-    RIOT_API_KEY.startsWith('RGAPI-xxxx') ||
-    RIOT_API_KEY.length < 30;
+    !riotApiKey ||
+    riotApiKey.includes('xxxx') ||
+    riotApiKey.startsWith('RGAPI-xxxx') ||
+    riotApiKey.length < 30;
 
-  // Resolve Target Region from CLI Arguments
-  const cliRegionArg = process.argv
-    .find((arg) => arg.startsWith('--region='))
-    ?.split('=')[1] || process.argv[2]?.replace(/^--/, '');
+  const cliRegionArg =
+    process.argv.find((arg) => arg.startsWith('--region='))?.split('=')[1] ||
+    process.argv[2]?.replace(/^--/, '');
 
   let targetRegions = REGIONS;
   if (cliRegionArg && !['seed', 'limit'].includes(cliRegionArg.toLowerCase())) {
     const matched = REGIONS.find((r) => r.code.toLowerCase() === cliRegionArg.toLowerCase());
     if (matched) {
       targetRegions = [matched];
-      console.log(`[Meta Crawler] Target: Single region ${matched.code.toUpperCase()} (${matched.regionalHost})`);
+      console.log(
+        `[Meta Crawler] Target: Single region ${matched.code.toUpperCase()} (${matched.regionalHost})`
+      );
     } else {
-      console.warn(`[Meta Crawler] Unknown region "${cliRegionArg}". Defaulting to 4-region rotation.`);
+      console.warn(
+        `[Meta Crawler] Unknown region "${cliRegionArg}". Defaulting to 4-region rotation.`
+      );
     }
   } else {
-    console.log(`[Meta Crawler] Target: 4-Region Round-Robin [${REGIONS.map((r) => r.code.toUpperCase()).join(' -> ')}]`);
+    console.log(
+      `[Meta Crawler] Target: 4-Region Round-Robin [${REGIONS.map((r) => r.code.toUpperCase()).join(' -> ')}]`
+    );
   }
   console.log(`[Meta Crawler] ==============================================`);
 
-  // Check if we should run in Seed Mode
   if (isSeedExplicit || isPlaceholderKey) {
     if (isPlaceholderKey) {
-      console.warn('\n[Meta Crawler] ⚠️  RIOT_API_KEY is unset or contains the default placeholder (RGAPI-xxxx...).');
-      console.warn('[Meta Crawler] ℹ️  To pull real live TFT matches from Riot API:');
-      console.warn('[Meta Crawler]    1. Visit https://developer.riotgames.com and login with your Riot account.');
-      console.warn('[Meta Crawler]    2. Generate or refresh your Development API Key (valid for 24h).');
-      console.warn('[Meta Crawler]    3. Update RIOT_API_KEY in .env');
-      console.log('\n[Meta Crawler] 🔄 Populating Supabase with verified Set 18 Meta Compositions (Seed Mode)...');
+      console.warn('\n[Meta Crawler] RIOT_API_KEY is unset or placeholder. Running Seed Mode...');
     } else {
-      console.log('\n[Meta Crawler] 🔄 Explicit --seed flag passed. Populating Supabase with Set 18 Meta Compositions...');
+      console.log('\n[Meta Crawler] Explicit --seed flag passed. Running Seed Mode...');
     }
 
     const seedComps = generateSeedComps();
@@ -676,34 +1994,66 @@ async function main(): Promise<void> {
       process.env.SUPABASE_SERVICE_ROLE_KEY &&
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
     ) {
-      try {
-        await safeUpsertMetaComps(seedComps);
-        console.log(`[Meta Crawler] ✅ Seed mode complete. ${seedComps.length} meta comps are live in Supabase.`);
-      } catch (dbErr) {
-        console.error(`[Meta Crawler] ❌ Database upsert failed: ${(dbErr as Error).message}`);
-      }
-    } else {
-      console.log(`[Meta Crawler] Supabase credentials not found. Dry-run complete with ${seedComps.length} seed comps.`);
+      await safeUpsertMetaComps(seedComps, { purgeStaleNoise: false });
+      console.log(`[Meta Crawler] Seed mode complete (${seedComps.length} comps).`);
     }
     return;
   }
 
-  // Live Crawling Pipeline with Jaccard Clustering
-  console.log(`[Meta Crawler] Initializing live crawler with active Riot API token...`);
-  const staticEntitiesMap = await loadStaticEntitiesMap();
-  console.log(`[Meta Crawler] Loaded ${staticEntitiesMap.size} static entities for metadata enrichment.`);
+  const staticEntities = await loadStaticEntitiesList();
+  console.log(`[Meta Crawler] Loaded ${staticEntities.length} static_entities rows.`);
 
-  const clusters: CompCluster[] = [];
+  const matchCache = loadLocalMatchCache();
   const newlyProcessedMatches: ProcessedMatch[] = [];
-  let totalSampledParticipants = 0;
+  const matchesForAggregation = new Map<string, MatchWithRegion>();
+
+  // Include previously cached matches for stronger statistical sample alongside new matches
+  const admin = getSupabaseAdmin();
+  const hasExtendedCols = await probeProcessedMatchesExtendedCols();
+  const { data: historicalRows } = await admin
+    .from('processed_matches')
+    .select(
+      hasExtendedCols
+        ? 'match_id, region, set_id, patch, played_at, game_version, raw_participants'
+        : 'match_id, region, set_id, patch, played_at'
+    )
+    .eq('set_id', ACTIVE_SET_ID);
+
+  for (const row of ((historicalRows as unknown) as ProcessedMatch[]) || []) {
+    const cachedDto = matchCache[row.match_id];
+    if (cachedDto) {
+      matchesForAggregation.set(row.match_id, {
+        matchId: row.match_id,
+        region: (row.region || 'vn2') as RegionCode,
+        match: cachedDto,
+      });
+    } else if (Array.isArray(row.raw_participants) && row.raw_participants.length > 0) {
+      matchesForAggregation.set(row.match_id, {
+        matchId: row.match_id,
+        region: (row.region || 'vn2') as RegionCode,
+        match: {
+          metadata: { data_version: '2', match_id: row.match_id, participants: [] },
+          info: {
+            game_datetime: new Date(row.played_at).getTime(),
+            game_length: 0,
+            game_version: row.game_version || '',
+            queue_id: 1100,
+            tft_set_number: parseSetNumber(ACTIVE_SET_ID),
+            participants: row.raw_participants,
+          },
+        },
+      });
+    }
+  }
+
   let allRegionsFailed401 = true;
 
   for (const region of targetRegions) {
-    console.log(`\n[Meta Crawler] 🌐 Starting crawl for region: ${region.code.toUpperCase()} (${region.platformHost})...`);
+    console.log(
+      `\n[Meta Crawler] Crawling Challenger ladder: ${region.code.toUpperCase()} (${region.platformHost})...`
+    );
 
     try {
-      // Step A: Fetch Challenger Summoners
-      const challengerLeagueUrl = `https://${region.platformHost}/tft/league/v1/challenger?queue=RANKED_TFT`;
       interface LeagueEntryDto {
         summonerId: string;
         puuid?: string;
@@ -713,174 +2063,102 @@ async function main(): Promise<void> {
         entries: LeagueEntryDto[];
       }
 
-      console.log(`[Meta Crawler] [${region.code}] Fetching Challenger ladder...`);
-      const challengerList = await riotFetch<LeagueListDto>(challengerLeagueUrl);
-      allRegionsFailed401 = false; // Successfully reached endpoint without 401
+      const challengerUrl = `https://${region.platformHost}/tft/league/v1/challenger?queue=RANKED_TFT`;
+      const challengerList = await riotFetch<LeagueListDto>(challengerUrl, riotApiKey);
+      allRegionsFailed401 = false;
 
       const topEntries = (challengerList.entries || [])
         .sort((a, b) => b.leaguePoints - a.leaguePoints)
-        .slice(0, 5); // Sample top 5 summoners per region
-
-      console.log(`[Meta Crawler] [${region.code}] Sampled ${topEntries.length} Challenger summoners.`);
+        .slice(0, 5);
 
       for (const entry of topEntries) {
-        // Resolve PUUID if not directly provided in LeagueItemDTO
         let puuid = entry.puuid;
         if (!puuid && entry.summonerId) {
           puuid = (await resolvePuuid(region, entry.summonerId)) || undefined;
         }
+        if (!puuid) continue;
 
-        if (!puuid) {
-          console.warn(`[Meta Crawler] [${region.code}] Skipped summoner without PUUID.`);
-          continue;
-        }
-
-        // Step B: Fetch recent matches by PUUID
         const matchesUrl = `https://${region.regionalHost}/tft/match/v1/matches/by-puuid/${puuid}/ids?count=10`;
-        const matchIds = await riotFetch<string[]>(matchesUrl);
+        const matchIds = await riotFetch<string[]>(matchesUrl, riotApiKey);
 
-        // Deduplication against Supabase processed_matches
         const existingIds = await getExistingMatchIds(matchIds);
         const pendingMatchIds = matchIds.filter((id) => !existingIds.has(id));
 
         console.log(
-          `[Meta Crawler] [${region.code}] Found ${pendingMatchIds.length} new matches (${matchIds.length - pendingMatchIds.length} skipped via deduplication).`
+          `[Meta Crawler] [${region.code}] ${pendingMatchIds.length} new matches (${matchIds.length - pendingMatchIds.length} already recorded).`
         );
 
         for (const matchId of pendingMatchIds) {
-          // Fetch match details
-          const matchDetailUrl = `https://${region.regionalHost}/tft/match/v1/matches/${matchId}`;
-          const matchData = await riotFetch<RiotMatchDto>(matchDetailUrl);
+          const detailUrl = `https://${region.regionalHost}/tft/match/v1/matches/${matchId}`;
+          const matchData = await riotFetch<RiotMatchDto>(detailUrl, riotApiKey);
+          if (!matchData?.info?.participants) continue;
 
-          if (!matchData.info || !matchData.info.participants) continue;
+          const queueId = matchData.info.queue_id ?? matchData.info.queueId;
+          if (queueId && queueId !== 1100) continue;
 
-          // Verify Ranked TFT queue (Queue 1100 = Ranked TFT)
-          const queueId = matchData.info.queue_id || (matchData.info as unknown as { queueId?: number }).queueId;
-          if (queueId && queueId !== 1100) {
-            continue;
-          }
+          const setNum = matchData.info.tft_set_number;
+          if (setNum && setNum !== parseSetNumber(ACTIVE_SET_ID)) continue;
 
-          // Step C: Filter Top 4 Boards (placement <= 4)
-          const top4Participants = matchData.info.participants.filter((p) => p.placement <= 4);
+          matchCache[matchId] = matchData;
+          matchesForAggregation.set(matchId, {
+            matchId,
+            region: region.code,
+            match: matchData,
+          });
 
-          for (const participant of top4Participants) {
-            totalSampledParticipants++;
-            const boardCore = extractCoreUnits(participant);
-
-            // Step D: Jaccard Clustering (>= 70% core similarity)
-            let bestCluster: CompCluster | null = null;
-            let highestSimilarity = 0;
-
-            for (const cluster of clusters) {
-              const sim = calculateJaccardSimilarity(cluster.coreSet, boardCore);
-              if (sim >= 0.70 && sim > highestSimilarity) {
-                highestSimilarity = sim;
-                bestCluster = cluster;
-              }
-            }
-
-            if (bestCluster) {
-              bestCluster.addBoard(participant, region.code);
-            } else {
-              clusters.push(new CompCluster(boardCore, participant, region.code));
-            }
-          }
-
-          // Queue match for deduplication recording
+          const detectedPatch = extractTftPatch(matchData.info, ACTIVE_SET_ID);
           newlyProcessedMatches.push({
             match_id: matchId,
             region: region.code,
             set_id: ACTIVE_SET_ID,
-            patch: CURRENT_PATCH,
+            patch: detectedPatch,
             played_at: new Date(matchData.info.game_datetime || Date.now()).toISOString(),
+            game_version: matchData.info.game_version,
+            raw_participants: matchData.info.participants,
           });
         }
       }
     } catch (regErr) {
       const err = regErr as { status?: number; message?: string };
-      console.error(`[Meta Crawler] [${region.code}] Error crawling region: ${err.message}`);
-      if (err.status !== 401) {
+      console.error(`[Meta Crawler] [${region.code}] Region error: ${err.message}`);
+      if (err.status !== 401 && err.status !== 403) {
         allRegionsFailed401 = false;
       }
     }
   }
 
-  // Handle case where Riot API key was 401 across all regions
-  if (allRegionsFailed401) {
-    console.warn('\n[Meta Crawler] ❌ Riot API returned HTTP 401 Unauthorized for all attempted regions.');
-    console.warn('[Meta Crawler] 💡 Riot Development API Keys expire every 24 hours.');
-    console.warn('[Meta Crawler]    Please refresh your key at https://developer.riotgames.com and update RIOT_API_KEY in .env.');
-    console.log('[Meta Crawler] 🔄 Automatically seeding Supabase meta_comps so the frontend remains functional...\n');
+  saveLocalMatchCache(matchCache);
 
-    const seedComps = generateSeedComps();
-    await safeUpsertMetaComps(seedComps);
+  if (allRegionsFailed401 && matchesForAggregation.size === 0) {
+    console.warn(
+      '\n[Meta Crawler] Riot API returned HTTP 401/403 across all regions and no cached matches exist.'
+    );
     return;
   }
 
-  // Merge clusters that resolved to identical signatures
-  const signatureClusterMap = new Map<string, CompCluster>();
-  for (const cluster of clusters) {
-    const sig = cluster.signature;
-    const existing = signatureClusterMap.get(sig);
-    if (!existing) {
-      signatureClusterMap.set(sig, cluster);
-    } else {
-      existing.gamesCount += cluster.gamesCount;
-      existing.placements.push(...cluster.placements);
-      cluster.regionsSeen.forEach((r) => existing.regionsSeen.add(r));
-
-      for (const [uId, uTracker] of cluster.unitsTracker) {
-        if (!existing.unitsTracker.has(uId)) {
-          existing.unitsTracker.set(uId, uTracker);
-        } else {
-          const exTracker = existing.unitsTracker.get(uId)!;
-          exTracker.totalOccurrences += uTracker.totalOccurrences;
-          exTracker.starLevels.push(...uTracker.starLevels);
-          for (const [item, count] of uTracker.itemCounts) {
-            exTracker.itemCounts.set(item, (exTracker.itemCounts.get(item) || 0) + count);
-          }
-        }
-      }
-
-      for (const [tId, tTracker] of cluster.traitsTracker) {
-        if (!existing.traitsTracker.has(tId)) {
-          existing.traitsTracker.set(tId, tTracker);
-        } else {
-          const exTrait = existing.traitsTracker.get(tId)!;
-          exTrait.totalCount += tTracker.totalCount;
-          exTrait.tierStyles.push(...tTracker.tierStyles);
-        }
-      }
-    }
+  const allMatches = Array.from(matchesForAggregation.values());
+  if (allMatches.length === 0) {
+    console.log('[Meta Crawler] No matches available to aggregate.');
+    return;
   }
 
-  const mergedClusters = Array.from(signatureClusterMap.values());
+  const aggregation = aggregateMatchesTelemetry(allMatches, staticEntities);
+  console.log(
+    `\n[Meta Crawler] Aggregated ${aggregation.totalMatches} matches (${aggregation.validBoardsCount} valid boards >=6 units, ${aggregation.filteredShortBoardsCount} sold/troll boards ignored) on patch ${aggregation.patch}.`
+  );
+  console.log(
+    `[Meta Crawler] Valid comps: ${aggregation.metaComps.length} (dropped ${aggregation.noiseClustersDroppedCount} low-sample <3 noise clusters) | Entity telemetry rows: ${aggregation.entityTelemetry.length}.`
+  );
 
-  // Transform Clusters to MetaComps with Static Entities enrichment
-  const metaComps: MetaComp[] = mergedClusters
-    .map((c) => c.toMetaComp(totalSampledParticipants, staticEntitiesMap))
-    .sort((a, b) => a.avg_placement - b.avg_placement);
-
-  console.log(`\n[Meta Crawler] Clustering Complete. Discovered ${metaComps.length} distinct meta comps.`);
-
-  // Safe Upsert to Supabase
-  if (
-    metaComps.length > 0 &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY &&
-    (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
-  ) {
-    try {
-      await safeUpsertMetaComps(metaComps);
-      await recordProcessedMatches(newlyProcessedMatches);
-    } catch (dbErr) {
-      console.error(`[Meta Crawler] Supabase upsert error: ${(dbErr as Error).message}`);
-    }
-  } else {
-    console.log(`[Meta Crawler] Finished in dry-run mode (${metaComps.length} comps).`);
-  }
+  await safeUpsertMetaComps(aggregation.metaComps, { purgeStaleNoise: true });
+  await recordProcessedMatches(newlyProcessedMatches);
+  await upsertEntityTelemetry(aggregation.entityTelemetry);
 }
 
-if (process.argv[1] && (process.argv[1].endsWith('crawl-meta.ts') || process.argv[1].endsWith('crawl-meta'))) {
+if (
+  process.argv[1] &&
+  (process.argv[1].endsWith('crawl-meta.ts') || process.argv[1].endsWith('crawl-meta'))
+) {
   main().catch((err) => {
     console.error('[Meta Crawler Fatal Error]', err);
     process.exit(1);

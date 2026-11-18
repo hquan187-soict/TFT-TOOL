@@ -7,6 +7,7 @@ import { StaticEntity, MetaComp } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
 import { parseMechanicBadge, isUnlockableChampion } from '@/lib/adapters/set-mechanic';
 import { parseChampionTelemetry } from '@/lib/adapters/champion-ability';
+import { TFT18_CHAMPION_NAME_EN_BY_ID } from '@/lib/data/tft18-codex';
 import {
   computeChampionConditionalBuilds,
   RecommendedBuildRow,
@@ -171,6 +172,10 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
   const borderColor = getCostBorderColor(champion.cost);
   const mechanic = parseMechanicBadge(champion.mechanics);
   const unlockable = isUnlockableChampion(champion.mechanics);
+  const nameEn =
+    (champion as StaticEntity & { name_en?: string }).name_en ||
+    TFT18_CHAMPION_NAME_EN_BY_ID[champion.id] ||
+    TFT18_CHAMPION_NAME_EN_BY_ID[champion.id.toLowerCase()];
   const manaPct =
     telemetry.manaMax > 0
       ? Math.min(100, Math.round((telemetry.manaStart / telemetry.manaMax) * 100))
@@ -253,6 +258,11 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 <h2 className="text-base sm:text-lg font-black text-slate-100 tracking-tight truncate">
                   {champion.name}
                 </h2>
+                {nameEn && nameEn !== champion.name && (
+                  <span className="text-xs font-mono text-slate-400">
+                    ({nameEn})
+                  </span>
+                )}
                 <span
                   className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border tabular-nums"
                   style={{
@@ -266,7 +276,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white/[0.06] text-slate-300 border border-white/[0.10]">
                   {builds.archetypeLabelVi}
                 </span>
-                {mechanic && mechanic.type !== 'standard' && (
+                {mechanic && mechanic.type === 'unlockable' && (
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${mechanic.badgeClass}`}
                   >

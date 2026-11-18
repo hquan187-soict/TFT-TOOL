@@ -6,15 +6,17 @@ import { searchPlayerAction } from '@/lib/riot/actions';
 import { PlayerProfileData } from '@/lib/riot/types';
 
 export const metadata: Metadata = {
-  title: 'Tra Cứu Lịch Sử Đấu & Đội Hình TFT | TFT.VN',
+  title: 'Tra Cứu Lịch Sử Đấu & Bậc Xếp Hạng TFT | TFT.VN',
   description:
-    'Tra cứu thông tin người chơi TFT, lịch sử 10 trận gần nhất, tỉ lệ Top 4, đội hình và trang bị hoàn chỉnh trên cụm máy chủ VN2, KR, NA1, EUW1.',
+    'Tra cứu hồ sơ xếp hạng TFT (Bậc Rank, ĐNG, Thắng/Thua), lịch sử 20 trận gần nhất, vòng dừng chân, đội hình và trang bị trên cụm máy chủ VN2, KR, NA1, EUW1.',
 };
 
 interface PlayerPageProps {
   searchParams: Promise<{
     region?: string;
     q?: string;
+    gameName?: string;
+    tagLine?: string;
     name?: string;
     tag?: string;
   }>;
@@ -27,12 +29,12 @@ export default async function PlayerPage({ searchParams }: PlayerPageProps) {
     ? (rawRegion as RegionCode)
     : 'vn2';
 
-  // Support both `?q=Name#Tag` and `?name=Name&tag=Tag`
+  // Support `?q=Name#Tag`, `?gameName=Name&tagLine=Tag`, and `?name=Name&tag=Tag`
   let query = resolvedParams.q || '';
-  if (!query && resolvedParams.name) {
-    query = resolvedParams.tag
-      ? `${resolvedParams.name}#${resolvedParams.tag}`
-      : resolvedParams.name;
+  const explicitName = resolvedParams.gameName || resolvedParams.name;
+  const explicitTag = resolvedParams.tagLine || resolvedParams.tag;
+  if (!query && explicitName) {
+    query = explicitTag ? `${explicitName}#${explicitTag}` : explicitName;
   }
 
   let initialProfile: PlayerProfileData | null = null;
@@ -53,13 +55,13 @@ export default async function PlayerPage({ searchParams }: PlayerPageProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border-subtle pb-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-primary tracking-tight flex items-center gap-2">
-            <span>Tra Cứu Lịch Sử Đấu</span>
+            <span>Tra Cứu Hồ Sơ & Lịch Sử Đấu</span>
             <span className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
               RIOT API
             </span>
           </h1>
           <p className="text-xs text-text-secondary mt-1">
-            Theo dõi phong độ leo rank, tỉ lệ thắng và đội hình thi đấu thực tế
+            Theo dõi bậc xếp hạng thực tế, điểm ĐNG (LP) và phân tích 20 trận gần nhất
           </p>
         </div>
 

@@ -43,6 +43,7 @@ export type CodexItemGroup =
 export interface UnifiedCodexItem {
   id: string;
   name: string;
+  nameEn?: string;
   iconUrl: string;
   group: Exclude<CodexItemGroup, 'all'>;
   subLabelVi: string;
@@ -50,6 +51,62 @@ export interface UnifiedCodexItem {
   statPills: string[];
   effectVi: string;
 }
+
+const PURGED_SPECIAL_ITEM_IDS = new Set<string>([
+  'tft18_item_darkfairyfruit',
+  'tft18_item_faeriequeenscrown',
+  'tft18_item_queenguardsarmor',
+]);
+
+const NON_SET18_EMBLEM_KEYS = new Set<string>([
+  'divine_emblem',
+  'duelist_emblem',
+  'sorcerer_emblem',
+  'mythic_emblem',
+  'sentinel_emblem',
+  'sniper_emblem',
+]);
+
+const VERIFIED_SET18_UNCRAFTABLE_EMBLEMS: Array<{
+  id: string;
+  name: string;
+  nameEn: string;
+  iconUrl: string;
+  effectVi: string;
+}> = [
+  {
+    id: 'DA_18_EmblemCoven',
+    name: 'Ấn Tiên Hắc Ám',
+    nameEn: 'Coven Emblem',
+    iconUrl:
+      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
+    effectVi: 'Chủ sở hữu nhận thêm tộc Tiên Hắc Ám (Không ghép được từ Xẻng/Chảo).',
+  },
+  {
+    id: 'DA_18_EmblemDefender',
+    name: 'Ấn Vệ Quân',
+    nameEn: 'Defender Emblem',
+    iconUrl:
+      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
+    effectVi: 'Chủ sở hữu nhận thêm hệ Vệ Quân (Không ghép được từ Xẻng/Chảo).',
+  },
+  {
+    id: 'DA_18_EmblemFloraFatalis',
+    name: 'Ấn Thực Vật',
+    nameEn: 'Flora Fatalis Emblem',
+    iconUrl:
+      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_florafatalis.png',
+    effectVi: 'Chủ sở hữu nhận thêm tộc Thực Vật (Không ghép được từ Xẻng/Chảo).',
+  },
+  {
+    id: 'DA_18_EmblemJuggernaut',
+    name: 'Ấn Dũng Sĩ',
+    nameEn: 'Juggernaut Emblem',
+    iconUrl:
+      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_juggernaut.png',
+    effectVi: 'Chủ sở hữu nhận thêm hệ Dũng Sĩ (Không ghép được từ Xẻng/Chảo).',
+  },
+];
 
 const COMPONENT_BONUS_BY_NAME: Record<string, string> = {
   'Kiếm B.F': '+10% SMCK',
@@ -117,11 +174,13 @@ function getGroupBadgeStyle(group: Exclude<CodexItemGroup, 'all'>, subLabel: str
   }
 }
 
-export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
+export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): UnifiedCodexItem[] {
   const list: UnifiedCodexItem[] = [];
+  const seenNames = new Set<string>();
 
   // 1. 10 Base Components
   for (const comp of TFT_BASE_COMPONENTS) {
+    seenNames.add(comp.name.toLowerCase());
     list.push({
       id: comp.id,
       name: comp.name,
@@ -135,6 +194,7 @@ export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
 
   // 2. 36 Combined Standard Items
   for (const item of Object.values(TFT_STANDARD_ITEMS)) {
+    seenNames.add(item.name.toLowerCase());
     const { statPills, effectVi } = parseStatsAndEffect(item.description);
     list.push({
       id: item.id,
@@ -148,8 +208,10 @@ export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
     });
   }
 
-  // 3. Emblems & Tactician Items
-  for (const item of Object.values(TFT_EMBLEM_ITEMS)) {
+  // 3. Craftable Set 18 Emblems & Tactician Items
+  for (const [key, item] of Object.entries(TFT_EMBLEM_ITEMS)) {
+    if (NON_SET18_EMBLEM_KEYS.has(key) || key === 'coven_emblem') continue;
+
     const isTactician =
       item.recipe &&
       (item.recipe[0] === 'Xẻng Vàng' || item.recipe[0] === 'Chảo Vàng') &&
@@ -169,6 +231,7 @@ export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
     const { statPills, effectVi } = parseStatsAndEffect(item.description);
     const mergedPills = bonusStat ? [bonusStat, ...statPills] : statPills;
 
+    seenNames.add(item.name.toLowerCase());
     list.push({
       id: item.id,
       name: item.name,
@@ -181,8 +244,25 @@ export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
     });
   }
 
+  // Verified Set 18 Uncraftable Emblems from CDragon
+  for (const emb of VERIFIED_SET18_UNCRAFTABLE_EMBLEMS) {
+    if (seenNames.has(emb.name.toLowerCase())) continue;
+    seenNames.add(emb.name.toLowerCase());
+    list.push({
+      id: emb.id,
+      name: emb.name,
+      nameEn: emb.nameEn,
+      iconUrl: emb.iconUrl,
+      group: 'emblem',
+      subLabelVi: 'Ấn Không Ghép Được',
+      statPills: [],
+      effectVi: emb.effectVi,
+    });
+  }
+
   // 4. Ornn Artifacts
   for (const item of Object.values(TFT_ARTIFACT_ITEMS)) {
+    seenNames.add(item.name.toLowerCase());
     const { statPills, effectVi } = parseStatsAndEffect(item.description);
     list.push({
       id: item.id,
@@ -195,16 +275,15 @@ export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
     });
   }
 
-  // 5. Special Set Items (Radiant, Support & Set 18 Items)
+  // 5. Radiant & Support Items (strictly excluding purged fabricated Set 18 items)
   for (const item of Object.values(TFT_SPECIAL_ITEMS)) {
-    const isRadiant = item.name.includes('Ánh Sáng');
-    const isSet18 = item.id.startsWith('TFT18_');
-    const subLabelVi = isSet18
-      ? 'Vật Phẩm Mùa 18'
-      : isRadiant
-      ? 'Trang Bị Ánh Sáng'
-      : 'Trang Bị Hỗ Trợ';
+    if (PURGED_SPECIAL_ITEM_IDS.has(item.id.toLowerCase())) continue;
+    if (item.id.startsWith('TFT18_')) continue;
 
+    const isRadiant = item.name.includes('Ánh Sáng');
+    const subLabelVi = isRadiant ? 'Trang Bị Ánh Sáng' : 'Trang Bị Hỗ Trợ';
+
+    seenNames.add(item.name.toLowerCase());
     const { statPills, effectVi } = parseStatsAndEffect(item.description);
     list.push({
       id: item.id,
@@ -214,6 +293,64 @@ export function buildUnifiedCodexItems(): UnifiedCodexItem[] {
       subLabelVi,
       statPills,
       effectVi,
+    });
+  }
+
+  // 6. Enrich additional real Artifacts / Radiant / Support items from Supabase `static_entities`
+  for (const dbItem of staticItems) {
+    const idLower = (dbItem.id || '').toLowerCase();
+    const nameClean = (dbItem.name || '').trim();
+    if (
+      !nameClean ||
+      nameClean.toLowerCase() === 'null' ||
+      nameClean.toLowerCase().startsWith('tft_') ||
+      PURGED_SPECIAL_ITEM_IDS.has(idLower) ||
+      seenNames.has(nameClean.toLowerCase()) ||
+      !dbItem.icon_url ||
+      dbItem.icon_url.includes('placeholder') ||
+      dbItem.icon_url.includes('set18_mechanicicon') ||
+      /\.(tex|dds)$/i.test(dbItem.icon_url)
+    ) {
+      continue;
+    }
+
+    const mech = dbItem.mechanics as unknown as Record<string, unknown> | undefined;
+    const rawDesc =
+      typeof mech?.desc_vi === 'string'
+        ? mech.desc_vi
+        : typeof dbItem.stats?.descriptionVi === 'string'
+        ? dbItem.stats.descriptionVi
+        : '';
+    if (/[@{}<>]|%i:|TFTUnitProperty/i.test(rawDesc)) continue;
+
+    const category = typeof mech?.category === 'string' ? mech.category : '';
+    const isArtifact = category === 'artifact' || idLower.includes('artifact') || idLower.includes('ornn');
+    const isRadiant = category === 'radiant' || idLower.includes('radiant') || nameClean.includes('Ánh Sáng');
+    const isSupport = category === 'support' || idLower.includes('support');
+
+    if (!isArtifact && !isRadiant && !isSupport) continue;
+
+    seenNames.add(nameClean.toLowerCase());
+    const nameEn =
+      typeof (dbItem as StaticEntity & { name_en?: string }).name_en === 'string'
+        ? (dbItem as StaticEntity & { name_en?: string }).name_en
+        : typeof mech?.name_en === 'string'
+        ? mech.name_en
+        : undefined;
+
+    list.push({
+      id: dbItem.id,
+      name: nameClean,
+      nameEn,
+      iconUrl: dbItem.icon_url,
+      group: isArtifact ? 'artifact' : 'special',
+      subLabelVi: isArtifact
+        ? 'Tạo Tác Ornn'
+        : isRadiant
+        ? 'Trang Bị Ánh Sáng'
+        : 'Trang Bị Hỗ Trợ',
+      statPills: dbItem.stats?.statBonuses || [],
+      effectVi: rawDesc || `Trang bị ${nameClean} đồng bộ từ CommunityDragon.`,
     });
   }
 
@@ -261,6 +398,7 @@ function HolderMiniAvatar({
 }
 
 export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
+  staticItems,
   champions,
   metaComps,
   onInspectChampion,
@@ -269,7 +407,10 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
   const [selectedComponentId, setSelectedComponentId] = useState<string>('');
   const [search, setSearch] = useState('');
 
-  const allCodexItems = useMemo(() => buildUnifiedCodexItems(), []);
+  const allCodexItems = useMemo(
+    () => buildUnifiedCodexItems(staticItems),
+    [staticItems]
+  );
 
   // Build item ID -> Top Meta Champion Holders map
   const itemHoldersMap = useMemo(() => {
@@ -342,13 +483,21 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
       if (q) {
         const nameMatch = item.name.toLowerCase().includes(q);
+        const nameEnMatch = (item.nameEn || '').toLowerCase().includes(q);
         const effectMatch = item.effectVi.toLowerCase().includes(q);
         const statMatch = item.statPills.some((s) => s.toLowerCase().includes(q));
         const recipeMatch = item.recipe?.some((r) => r.toLowerCase().includes(q));
         const holderMatch = (itemHoldersMap.get(item.id) || []).some((c) =>
           c.name.toLowerCase().includes(q)
         );
-        return nameMatch || effectMatch || statMatch || Boolean(recipeMatch) || holderMatch;
+        return (
+          nameMatch ||
+          nameEnMatch ||
+          effectMatch ||
+          statMatch ||
+          Boolean(recipeMatch) ||
+          holderMatch
+        );
       }
 
       return true;
@@ -393,7 +542,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
     },
     {
       id: 'special',
-      labelVi: 'Trang Bị Đặc Biệt',
+      labelVi: 'Ánh Sáng & Hỗ Trợ',
       count: counts.special,
       icon: <Sparkles className="w-3.5 h-3.5 text-purple-400" />,
     },
@@ -542,9 +691,16 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                         showTooltip={false}
                       />
                       <div className="min-w-0">
-                        <h3 className="text-xs sm:text-sm font-bold text-slate-100 truncate">
-                          {item.name}
-                        </h3>
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="text-xs sm:text-sm font-bold text-slate-100 truncate">
+                            {item.name}
+                          </h3>
+                          {item.nameEn && item.nameEn !== item.name && (
+                            <span className="text-[10px] font-mono text-slate-500 truncate">
+                              ({item.nameEn})
+                            </span>
+                          )}
+                        </div>
                         <span
                           className={`inline-block mt-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${getGroupBadgeStyle(
                             item.group,

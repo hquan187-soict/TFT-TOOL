@@ -1,10 +1,11 @@
 # Project Progress Log
 
 ## Current Status Overview
-- **Repository State:** Production-ready skeleton on `main` branch.
+- **Repository State:** Production-ready Phase 1 Ground-Truth platform on `main` branch (`9/9` Next.js routes compiling cleanly, `0` TypeScript errors, `0` `any`).
 - **Runtime Environment:** Next.js 15.5+ App Router, React 19, TypeScript 5.8+ Strict Mode, Tailwind CSS v3.
-- **Database Schema:** `supabase/migrations/001_init_schema.sql` fully deployed to Supabase PostgreSQL (`public.static_entities`, `public.processed_matches`, `public.meta_comps` with RLS).
-- **Static Assets Synced:** 4,330 entities (91 champions, 36 traits, 2,365 items, 1,838 augments) synced with 100% success rate into Supabase `public.static_entities`.
+- **Database Schema:** `supabase/migrations/001_init_schema.sql` live in Supabase PostgreSQL (`public.static_entities`, `public.processed_matches`, `public.meta_comps` with RLS). `supabase/migrations/002_telemetry_and_bilingual.sql` authored idempotently (`static_entities.name_en`, `processed_matches.(game_version, raw_participants)`, `meta_comps_tier_override_check` `'D'`, `public.entity_telemetry` + RLS) and ready for 1-click execution in Supabase SQL Editor.
+- **Static Assets Synced (`TFT18`):** **659** clean bilingual (VI + EN) entities (`65` playable champions, `36` traits, `151` categorized items, `407` augments; `3,671` stale/non-playable/PvE/obsolete rows purged; `0` `@...@`/`{hash}` leaks, `0` `.tex`/`.dds` URLs).
+- **Live Challenger Meta & Telemetry (`Patch 18.1`):** **46** Ranked `TFT18` matches (`365` valid `>=6`-unit boards), **31** Bayesian-scored `meta_comps` (`S: 2, A: 5, B: 6, C: 5, D: 9, Spicy: 4`), and **216** Challenger `entity_telemetry` rows (`unit: 65, item: 116, trait: 35`).
 
 ---
 
@@ -320,5 +321,33 @@
 
 ---
 
+17. **Phase 1 Ground-Truth Bilingual Overhaul, Bayesian Telemetry Engine, `/database` Hallucination Purge & `/player` Riot Audit (Task 13 Complete):**
+    - **Schema & Bilingual Foundation (`supabase/migrations/002_telemetry_and_bilingual.sql`, `src/types/tft.ts`, `src/lib/adapters/entity-resolver.ts`):**
+      - Authored idempotent migration `002_telemetry_and_bilingual.sql` adding `static_entities.name_en`, `processed_matches.(game_version, raw_participants)`, expanding `meta_comps_tier_override_check` to include `'D'`, and creating `public.entity_telemetry` (`PRIMARY KEY (id, set_id)`, indexes, RLS `Public Read` + `Service Role All`, `updated_at` trigger).
+      - Built O(1) WeakMap-memoized `entity-resolver.ts` supporting bilingual (`vi`/`en`) unit, trait, item, and augment lookups, normalizing Riot Match-v1 slugs (`DA_Krug18` $\rightarrow$ `Quái Đá Krug`/`Krug`, `DA_Nidalee18_AP` $\rightarrow$ `Nidalee`, `DA_CrimsonRaptor18` $\rightarrow$ `Chim Mẹ`/`Mama Beak`, `DA_Riftbeast18` $\rightarrow$ `Quái Rừng`/`Riftbeast`) and rejecting PvE dummies/anvils.
+    - **Ground-Truth `scripts/sync-cdragon.ts` Rewrite:**
+      - Synced **659** verified `TFT18` rows to `public.static_entities` while purging **3,671** stale/PvE/Arena/Swarm/obsolete rows:
+        - **Champions:** **65** unique playable Set 18 units (including all **10** recruitable `Quái Rừng` / `Riftbeast` jungle units once with VI+EN names, deduplicating elemental Lux variants).
+        - **Traits:** **36** active Set 18 traits with exact breakpoints and style mappings.
+        - **Items:** **151** active Set 18 equipable items categorized in `mechanics.category` (`component: 10`, `craftable: 39`, `emblem: 20`, `artifact: 30`, `radiant: 36`, `support: 16`) with exact 2-piece `apiName` compositions.
+        - **Augments:** **407** active Set 18 augments with decoded `stage_tags` and bilingual descriptions.
+      - Resolved 100% of `@Variable@` math formulas and `{hash}` FNV-1a (`0x811c9dc5`, prime `0x01000193`) placeholders across VI + EN payloads (**0** leaked tokens, **0** `.tex`/`.dds` icon URLs, **758/758** unique `.png` URLs HTTP 200).
+    - **Bayesian Meta Clustering & Challenger Entity Telemetry (`scripts/crawl-meta.ts`, `scripts/recompute-telemetry.ts`):**
+      - Replaced hardcoded LoL `14.23` patch with dynamic Set-based TFT patch detection (**`18.1`** across all **46** `processed_matches` and **31** `meta_comps`) and zero-Riot-quota local cache re-aggregation (`/tmp/telemetry-audit/match-cache.json`).
+      - Filtered out `< 6`-unit sold/troll boards (`3` ignored out of `368` boards, fixing the `Ahri 1-unit Tier S` bug) and `< 3`-game noise clusters (`53` dropped); purged **94** stale `14.23`/mock rows while preserving genuine Admin curation (`is_pinned` + `hasManualAdminGuideFields`, verified idempotent across repeat runs).
+      - Applied Bayesian prior smoothing (`K = 8`, prior `4.50`, `games_count >= 5` required for `S`/`A`, `3 <= games_count < 5` with `avg_placement <= 3.5` capped at `Spicy`/`B`): **31** valid comps (`S: 2, A: 5, B: 6, C: 5, D: 9, Spicy: 4`; DB stores `{ S: 2, A: 5, B: 6, C: 14, Spicy: 4 }` until `002` DDL enables `'D'`) with clean bilingual titles (`Quái Rừng Rồng Ngàn Tuổi`, `Tiên Linh Sivir`, `Đao Phủ Ezreal` — **0** raw API slugs).
+      - Aggregated **216** Challenger `entity_telemetry` rows (`unit: 65`, `item: 116`, `trait: 35`; Bayesian tiers `S: 56, A: 41, B: 65, C: 25, D: 29`) with Top 3 Challenger `top_relations`, persisted to `/tmp/telemetry-audit/entity_telemetry_snapshot.json` and wired for live upsert into `public.entity_telemetry`.
+    - **100% Purge of Fabricated `/database` Tables & `/player` + `/api/player` Upgrade:**
+      - Deleted 100% of AI-fabricated Set 18 lore/loot/augment RNG tables (`Trái Cây Hắc Ám`, `Bùa Chú Cửa Hàng & Dị Thường Vòng 4-6`, `Hộp Báu Vật Hoàng Kim & Kim Cương`, `Kì Vọng Bất Ngờ`, `Gọi Gì Có Nấy`, `DarkFairyFruit`) across `src/lib/data/set-tables.ts`, `src/lib/data/tft18-codex.ts`, and `src/components/database/**` (superseding Milestone 15's placeholder tables); replaced strictly with verified Lvl 1–10 Shop Odds, 1g–5g Pool Sizes (`30/25/18/10/9`), Passive/Interest/Streak Gold, Stage 1–7 structure, **65** CDragon Champions, **35** playable Traits, and **67** verified Set 18 Wisps (`Tinh Linh`).
+      - Diagnosed & fixed the `198 vàng` / missing `Stage X-Y` Player Lookup bug (`formatLastRoundToStage` empirically verified on live `vn2` payloads across Stages 1–7 + Hyper Roll `1130` & Tocker's Trials `1220`, `time_eliminated`, `total_damage_to_players`, `players_eliminated`, `AFK / TÍCH VÀNG` badge), integrated live `tft-league-v1` Ranked Tier/LP/Wins/Losses banner in `PlayerSummary.tsx`, upgraded match history to **20** matches, and exposed `GET /api/player` (`src/app/api/player/route.ts`).
+    - **Verification & Blockers:**
+      - **Discovered Operational Action:** Remote Supabase has no direct Postgres connection / SQL RPC in `.env`, so `supabase/migrations/002_telemetry_and_bilingual.sql` requires manual 1-time execution in Supabase SQL Editor, followed by `npx tsx --env-file=.env scripts/sync-cdragon.ts` and `npx tsx --env-file=.env scripts/recompute-telemetry.ts` (0 Riot API calls) to populate top-level `static_entities.name_en`, native `meta_comps` Tier `'D'`, and live `public.entity_telemetry` (`216` rows).
+      - End-to-end verifier audit (`/tmp/verifier-audit/audit.ts`) $\rightarrow$ **0 failures**.
+      - `npx tsc --noEmit` $\rightarrow$ **0 errors**.
+      - `npm run build` $\rightarrow$ **✓ 9/9 routes compiled cleanly** (`/`, `/admin`, `/api/player`, `/builder`, `/database`, `/items`, `/player`, `/_not-found`).
+
+---
+
 ## Next Immediate Action
-- **Task 7:** Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow (`.github/workflows/crawl-meta.yml`).
+1. **Manual SQL Migration Apply (1-Time):** Run `supabase/migrations/002_telemetry_and_bilingual.sql` in the Supabase SQL Editor, then run `npx tsx --env-file=.env scripts/sync-cdragon.ts` and `npx tsx --env-file=.env scripts/recompute-telemetry.ts` to populate top-level `name_en`, native Tier `'D'`, and `public.entity_telemetry` (`216` rows).
+2. **Phase 2 / Task 7:** Wire `public.entity_telemetry` UI surfaces & Playstyle Radar, deploy to Vercel, and activate the GitHub Actions 30-minute crawler workflow.
