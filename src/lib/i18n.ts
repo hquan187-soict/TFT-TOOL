@@ -5,6 +5,7 @@ export const translations = {
     // Navigation
     nav_meta_comps: 'Đội Hình Meta',
     nav_item_flex: 'Xoay Bài & Tra Cứu',
+    nav_database: 'Thông Số & Bách Khoa',
     nav_builder: 'Xếp Đội Hình',
     nav_history: 'Lịch Sử Đấu',
     nav_admin: 'Admin',
@@ -95,6 +96,14 @@ export const translations = {
     matched_comps_title: 'Đội Hình Khớp Đồ Nhất',
     matched_comps_empty: 'Chọn các mảnh đồ trên hàng chờ để gợi ý đội hình phù hợp nhất.',
 
+    // Database & Telemetry Hub
+    db_title: 'Thông Số & Bách Khoa Toàn Thư',
+    db_subtitle: 'Tỉ lệ roll cửa hàng, cơ chế hộp báu vật Mùa 18, thông số kỹ năng tướng, mốc kích hoạt tộc/hệ và kho trang bị.',
+    db_tab_odds: 'Tỉ Lệ & Cơ Chế Mùa',
+    db_tab_champions: 'Bách Khoa Tướng',
+    db_tab_traits: 'Tộc & Hệ',
+    db_tab_items: 'Kho Trang Bị & Ấn',
+
     // Common
     loading: 'Đang tải...',
     no_results: 'Không tìm thấy kết quả phù hợp.',
@@ -105,6 +114,7 @@ export const translations = {
     // Navigation
     nav_meta_comps: 'Meta Comps',
     nav_item_flex: 'Flex & Database',
+    nav_database: 'Stats & Codex',
     nav_builder: 'Team Builder',
     nav_history: 'Match History',
     nav_admin: 'Admin',
@@ -194,6 +204,14 @@ export const translations = {
     craftable_empty: 'Not enough item components on bench to craft completed items.',
     matched_comps_title: 'Top Matched Meta Comps',
     matched_comps_empty: 'Select components on your bench to calculate best comps.',
+
+    // Database & Telemetry Hub
+    db_title: 'Telemetry & Set Encyclopedia',
+    db_subtitle: 'Shop rolling odds, Set 18 loot & mechanic tables, deep champion abilities, trait breakpoints, and complete item codex.',
+    db_tab_odds: 'Game Odds & Set Tables',
+    db_tab_champions: 'Champion Inspector',
+    db_tab_traits: 'Traits & Breakpoints',
+    db_tab_items: 'Item & Emblem Codex',
 
     // Common
     loading: 'Loading...',

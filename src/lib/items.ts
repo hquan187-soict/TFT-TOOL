@@ -21,6 +21,8 @@ export interface BaseComponent {
   id: string;
   name: string;
   iconUrl: string;
+  statSummary?: string;
+  description?: string;
 }
 
 // ── 10 Base Components (Standard 8 + Spatula + Frying Pan) ───────────────────
@@ -31,60 +33,80 @@ export const TFT_BASE_COMPONENTS: BaseComponent[] = [
     name: 'Kiếm B.F',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bfsword.png',
+    statSummary: '+10% SMCK',
+    description: '+10% Sức mạnh Công kích. Nguyên liệu cốt lõi cho các trang bị sát thương vật lý.',
   },
   {
     id: 'RecurveBow',
     name: 'Cung Gỗ',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_recurvebow.png',
+    statSummary: '+10% Tốc Đánh',
+    description: '+10% Tốc độ Đánh. Nguyên liệu cốt lõi cho các trang bị tốc đánh và xuyên giáp.',
   },
   {
     id: 'NeedlesslyLargeRod',
     name: 'Gậy Quá Khổ',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_needlesslylargerod.png',
+    statSummary: '+10 SMPT',
+    description: '+10 Sức mạnh Phép thuật. Nguyên liệu cốt lõi cho các trang bị pháp sư.',
   },
   {
     id: 'TearOfTheGoddess',
     name: 'Nước Mắt Nữ Thần',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tearofthegoddess.png',
+    statSummary: '+15 Năng Lượng',
+    description: '+15 Năng lượng khởi đầu. Giúp tướng tung kỹ năng lần đầu sớm hơn trong giao tranh.',
   },
   {
     id: 'ChainVest',
     name: 'Giáp Lưới',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_chainvest.png',
+    statSummary: '+20 Giáp',
+    description: '+20 Giáp. Giảm sát thương vật lý nhận vào cho tuyến chống chịu.',
   },
   {
     id: 'NegatronCloak',
     name: 'Áo Choàng Bạc',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_negatroncloak.png',
+    statSummary: '+20 Kháng Phép',
+    description: '+20 Kháng phép. Giảm sát thương phép thuật và hỗ trợ trang bị kháng khống chế.',
   },
   {
     id: 'GiantsBelt',
     name: 'Đai Khổng Lồ',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_giantsbelt.png',
+    statSummary: '+150 Máu',
+    description: '+150 Máu tối đa. Nền tảng chống chịu và trang bị gây hiệu ứng Vết Thương Sâu.',
   },
   {
     id: 'SparringGloves',
     name: 'Găng Đấu Tập',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_sparringgloves.png',
+    statSummary: '+20% Chí Mạng',
+    description: '+20% Tỉ lệ Chí mạng. Mở khóa khả năng chí mạng cho cả sát thương vật lý lẫn phép thuật.',
   },
   {
     id: 'Spatula',
     name: 'Xẻng Vàng',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spatula.png',
+    statSummary: 'Ấn Tộc (Origin)',
+    description: 'Kết hợp với 8 mảnh trang bị cơ bản để rèn Ấn Tộc hoặc ghép Vương Miện / Áo Choàng Chiến Thuật.',
   },
   {
     id: 'FryingPan',
     name: 'Chảo Vàng',
     iconUrl:
       'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_fryingpan.png',
+    statSummary: 'Ấn Hệ (Class)',
+    description: 'Kết hợp với 8 mảnh trang bị cơ bản để rèn Ấn Hệ hoặc ghép Lá Chắn / Áo Choàng Chiến Thuật.',
   },
 ];
 
@@ -261,9 +283,9 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
   red_buff: {
     id: 'TFT_Item_RedBuff',
     name: 'Bùa Đỏ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_redbuff.png',
-    recipe: ['Cung Gỗ', 'Đai Khổng Lồ'],
-    description: '+40% Tốc đánh, +6% Khuếch đại sát thương. Đòn đánh thiêu đốt và làm giảm hồi phục máu.',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rapidfirecannon.png',
+    recipe: ['Cung Gỗ', 'Cung Gỗ'],
+    description: '+40% Tốc đánh, +6% Khuếch đại sát thương. Đòn đánh thiêu đốt 1% Máu tối đa và gây 33% Vết Thương Sâu.',
     category: 'standard',
   },
 
@@ -784,6 +806,42 @@ export const TFT_SPECIAL_ITEMS: Record<string, ItemMeta> = {
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bloodthirster.png',
     recipe: undefined,
     description: '+40% SMCK, +40 Kháng phép, +40% Hút máu toàn phần. Nhận lá chắn 40% Máu tối đa.',
+    category: 'special',
+  },
+  radiant_shojin: {
+    id: 'TFT5_Item_SpearOfShojinRadiant',
+    name: 'Ngọn Giáo Hirana (Ánh Sáng)',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spearofshojin.png',
+    description: '+35% SMCK, +35 SMPT, +20 Năng lượng. Đòn đánh hồi thêm 10 Năng lượng.',
+    category: 'special',
+  },
+  radiant_guinsoo: {
+    id: 'TFT5_Item_GuinsoosRagebladeRadiant',
+    name: 'Cuồng Đao Ánh Sáng',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_guinsoosrageblade.png',
+    description: '+20% Tốc đánh, +20 SMPT. Mỗi đòn đánh cộng dồn +10% Tốc độ đánh không giới hạn.',
+    category: 'special',
+  },
+  // Set 18 Exclusive Items
+  set18_faerie_crown: {
+    id: 'TFT18_Item_FaerieQueensCrown',
+    name: 'Vương Miện Nữ Hoàng Tiên Linh',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_crownguard.png',
+    description: 'Trang bị Tộc Tiên Linh: +30% Khuếch đại sát thương. Sau 12 lần gây sát thương nhận thêm +25% SMCK & SMPT.',
+    category: 'special',
+  },
+  set18_faerie_armor: {
+    id: 'TFT18_Item_QueenguardsArmor',
+    name: 'Giáp Hộ Vệ Nữ Hoàng',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_warmogsarmor.png',
+    description: 'Trang bị Tộc Tiên Linh: +250 Máu, +30% Hồi máu & Lá chắn nhận vào. Hồi máu dựa trên sát thương của Nữ Hoàng.',
+    category: 'special',
+  },
+  set18_coven_chalice: {
+    id: 'TFT18_Item_DarkFairyFruit',
+    name: 'Trái Cây Hắc Ám Cổ Đại',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_nightharvester.png',
+    description: 'Vật phẩm Mùa 18 (Tiên Hắc Ám): Cường hóa Thủ Lĩnh Hắc Ám thêm +25 SMPT, +15% Hút máu toàn phần và hồi 8 Năng lượng/giây.',
     category: 'special',
   },
 };

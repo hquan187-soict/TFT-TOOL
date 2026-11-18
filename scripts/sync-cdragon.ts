@@ -42,6 +42,15 @@ interface CDragonChampion {
     critChance?: number;
     critMultiplier?: number;
   };
+  ability?: {
+    name?: string;
+    desc?: string;
+    icon?: string;
+    variables?: Array<{
+      name: string;
+      value?: number[];
+    }>;
+  };
   unlockCondition?: string;
   unlockConditionVi?: string;
   isQuestReward?: boolean;
@@ -372,6 +381,10 @@ async function main(): Promise<void> {
     for (const trait of targetSet.traits) {
       if (!trait.apiName || !trait.name) continue;
 
+      const breakpoints = (trait.effects || [])
+        .map((eff) => eff.minUnits)
+        .filter((n): n is number => typeof n === 'number' && n > 0);
+
       const entity: StaticEntity = {
         id: trait.apiName.trim(),
         set_id: ACTIVE_SET_ID,
@@ -380,7 +393,10 @@ async function main(): Promise<void> {
         icon_url: sanitizeIconUrl(trait.icon),
         cost: 0,
         traits: [trait.name.trim()],
-        stats: {},
+        stats: {
+          descriptionVi: trait.desc?.trim(),
+          breakpoints: breakpoints.length > 0 ? breakpoints : undefined,
+        },
         mechanics: { type: 'standard' },
         updated_at: new Date().toISOString(),
       };
@@ -396,6 +412,8 @@ async function main(): Promise<void> {
 
       const rawIcon = champ.squareIcon || champ.tileIcon || champ.icon;
       const mechanic = resolveChampionMechanic(champ, ACTIVE_SET_ID);
+      const baseHp = champ.stats?.hp ?? 650;
+      const baseAd = champ.stats?.attackDamage ?? 50;
 
       const entity: StaticEntity = {
         id: champ.apiName.trim(),
@@ -406,16 +424,26 @@ async function main(): Promise<void> {
         cost: (Math.round(champ.cost) || 1) as ChampionCost,
         traits: champ.traits || [],
         stats: {
-          hp: champ.stats?.hp ?? 650,
+          hp: baseHp,
           armor: champ.stats?.armor ?? 30,
           magicResist: champ.stats?.magicResist ?? 30,
-          attackDamage: champ.stats?.attackDamage ?? 50,
+          attackDamage: baseAd,
           attackSpeed: champ.stats?.attackSpeed ?? 0.7,
           range: champ.stats?.range ?? 1,
           initialMana: champ.stats?.initialMana ?? 0,
           maxMana: champ.stats?.mana ?? 80,
           critChance: champ.stats?.critChance,
           critMultiplier: champ.stats?.critMultiplier,
+          hpByStar: [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)],
+          adByStar: [baseAd, Math.round(baseAd * 1.5), Math.round(baseAd * 2.25)],
+          ability: champ.ability
+            ? {
+                name: champ.ability.name,
+                desc: champ.ability.desc,
+                icon: champ.ability.icon ? sanitizeIconUrl(champ.ability.icon) : undefined,
+                variables: champ.ability.variables,
+              }
+            : undefined,
         },
         mechanics: mechanic,
         updated_at: new Date().toISOString(),
