@@ -1,113 +1,256 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
 import {
   SHOP_ROLLING_ODDS,
   CHAMPION_POOL_SIZES,
+  PASSIVE_GOLD_TABLE,
+  INTEREST_GOLD_TABLE,
+  STREAK_GOLD_TABLE,
+  STAGE_STRUCTURE_TABLE,
   SetMechanicTable,
-  SetMechanicTableCategory,
-  TableAccentTone,
 } from '@/lib/data/set-tables';
+import {
+  TFT18_CODEX_TRAITS,
+  TFT18_VERIFIED_WISPS,
+  CodexWispMetadata,
+} from '@/lib/data/tft18-codex';
 import { getCostBorderColor } from '@/lib/utils';
-import { ChampionCost } from '@/types/tft';
-import { ItemIcon } from '@/components/ui/ItemIcon';
+import { ChampionCost, StaticEntity } from '@/types/tft';
 import {
   Percent,
   Layers,
+  Coins,
+  Calendar,
   Sparkles,
-  Package,
-  Dices,
+  Hexagon,
+  Search,
+  X,
   Info,
 } from 'lucide-react';
 
 interface OddsAndMechanicsTabProps {
   mechanicTables: SetMechanicTable[];
   activeSetId: string;
+  traits?: StaticEntity[];
+  items?: StaticEntity[];
+  augments?: StaticEntity[];
 }
 
 const COST_TIERS: ChampionCost[] = [1, 2, 3, 4, 5];
 
-const CATEGORY_FILTERS: Array<{
-  id: 'all' | SetMechanicTableCategory;
-  labelVi: string;
-}> = [
-  { id: 'all', labelVi: 'Tất Cả Bảng' },
-  { id: 'set_mechanic', labelVi: 'Cơ Chế Mùa Giải' },
-  { id: 'orb_loot', labelVi: 'Hộp Báu Vật (Orbs)' },
-  { id: 'augment_loot', labelVi: 'Lõi Công Nghệ Ngẫu Nhiên' },
-];
+type Set18SubView = 'wisps' | 'trait_mechanics' | 'augments';
+type WispTierFilter = 'all' | 'standard' | 'prismatic';
 
-function getToneClasses(tone: TableAccentTone): {
-  badge: string;
-  headerBorder: string;
-  bar: string;
-} {
-  switch (tone) {
-    case 'emerald':
-      return {
-        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-        headerBorder: 'border-l-emerald-500',
-        bar: 'bg-emerald-500/70',
-      };
-    case 'sky':
-      return {
-        badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-        headerBorder: 'border-l-sky-500',
-        bar: 'bg-sky-500/70',
-      };
-    case 'purple':
-      return {
-        badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-        headerBorder: 'border-l-purple-500',
-        bar: 'bg-purple-500/70',
-      };
-    case 'amber':
-      return {
-        badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-        headerBorder: 'border-l-amber-500',
-        bar: 'bg-amber-500/70',
-      };
-    case 'rose':
-      return {
-        badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-        headerBorder: 'border-l-rose-500',
-        bar: 'bg-rose-500/70',
-      };
-    default:
-      return {
-        badge: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
-        headerBorder: 'border-l-slate-400',
-        bar: 'bg-slate-400/70',
-      };
-  }
+const INTERACTIVE_SET18_TRAIT_IDS = new Set<string>([
+  'DA_18_Blossom',
+  'DA_18_Elderwood',
+  'DA_18_Coven',
+  'DA_Riftbeast18',
+  'DA_18_Blackthorn',
+  'DA_Primal18',
+  'DA_18_Sprykin',
+  'DA_18_LuxUniqueTrait',
+]);
+
+function extractEntityDescriptionVi(entity: StaticEntity): string {
+  const mech = entity.mechanics as unknown as Record<string, unknown> | undefined;
+  const descFromMech =
+    typeof mech?.desc_vi === 'string'
+      ? mech.desc_vi
+      : typeof mech?.descriptionVi === 'string'
+      ? mech.descriptionVi
+      : '';
+  const raw = descFromMech || entity.stats?.descriptionVi || '';
+  if (!raw || /[@{}<>]|%i:|TFTUnitProperty/i.test(raw)) return '';
+  return raw.trim();
 }
 
-function getCategoryIcon(category: SetMechanicTableCategory): React.ReactNode {
-  switch (category) {
-    case 'set_mechanic':
-      return <Sparkles className="w-3.5 h-3.5 text-purple-400" />;
-    case 'orb_loot':
-      return <Package className="w-3.5 h-3.5 text-amber-400" />;
-    case 'augment_loot':
-      return <Dices className="w-3.5 h-3.5 text-emerald-400" />;
-    case 'unlockable_quest':
-      return <Layers className="w-3.5 h-3.5 text-sky-400" />;
-  }
+function WispIconBadge({ url, tier }: { url: string; tier: 'standard' | 'prismatic' }) {
+  const [err, setErr] = useState(false);
+  return (
+    <div
+      className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 overflow-hidden border ${
+        tier === 'prismatic'
+          ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+          : 'bg-[#090B10] border-white/[0.12] text-emerald-400'
+      }`}
+    >
+      {!err && url && !url.includes('placeholder') ? (
+        <Image
+          src={url}
+          alt=""
+          width={22}
+          height={22}
+          className="w-5 h-5 object-contain"
+          unoptimized
+          onError={() => setErr(true)}
+        />
+      ) : (
+        <Sparkles className="w-4 h-4" />
+      )}
+    </div>
+  );
+}
+
+function AugmentCardIcon({ url, name }: { url: string; name: string }) {
+  const [err, setErr] = useState(false);
+  return (
+    <div className="w-9 h-9 rounded-md bg-[#090B10] border border-white/[0.12] flex items-center justify-center shrink-0 overflow-hidden">
+      {!err && url && !url.includes('placeholder') && !/\.(tex|dds)$/i.test(url) ? (
+        <Image
+          src={url}
+          alt={name}
+          width={32}
+          height={32}
+          className="w-8 h-8 object-cover rounded-xs"
+          unoptimized
+          onError={() => setErr(true)}
+        />
+      ) : (
+        <Hexagon className="w-4 h-4 text-sky-400" />
+      )}
+    </div>
+  );
 }
 
 export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
-  mechanicTables,
   activeSetId,
+  items = [],
+  augments = [],
 }) => {
   const [focusedCost, setFocusedCost] = useState<ChampionCost | 0>(0);
-  const [selectedCategory, setSelectedCategory] = useState<'all' | SetMechanicTableCategory>('all');
+  const [subView, setSubView] = useState<Set18SubView>('wisps');
+  const [wispTier, setWispTier] = useState<WispTierFilter>('all');
+  const [search, setSearch] = useState('');
 
   const setNumber = activeSetId.replace(/\D/g, '') || '18';
 
-  const filteredTables = useMemo(() => {
-    if (selectedCategory === 'all') return mechanicTables;
-    return mechanicTables.filter((tbl) => tbl.category === selectedCategory);
-  }, [mechanicTables, selectedCategory]);
+  // Merge live Wisp entities from static_entities (if present) with verified CDragon Wisps
+  const unifiedWisps = useMemo((): CodexWispMetadata[] => {
+    const byId = new Map<string, CodexWispMetadata>();
+    for (const w of TFT18_VERIFIED_WISPS) {
+      byId.set(w.id.toLowerCase(), w);
+    }
+
+    for (const item of items) {
+      if (!item.icon_url?.includes('set18_mechanicicon')) continue;
+      if (/upgrade/i.test(item.id)) continue;
+      const desc = extractEntityDescriptionVi(item);
+      if (!desc) continue;
+      const mech = item.mechanics as unknown as Record<string, unknown> | undefined;
+      const nameEn =
+        typeof (item as StaticEntity & { name_en?: string }).name_en === 'string'
+          ? (item as StaticEntity & { name_en?: string }).name_en!
+          : typeof mech?.name_en === 'string'
+          ? mech.name_en
+          : item.name;
+      byId.set(item.id.toLowerCase(), {
+        id: item.id,
+        nameVi: item.name,
+        nameEn,
+        tier: /prismatic/i.test(item.id) ? 'prismatic' : 'standard',
+        icon_url: item.icon_url,
+        descriptionVi: desc,
+      });
+    }
+
+    return Array.from(byId.values());
+  }, [items]);
+
+  const filteredWisps = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return unifiedWisps.filter((w) => {
+      if (wispTier !== 'all' && w.tier !== wispTier) return false;
+      if (!q) return true;
+      return (
+        w.nameVi.toLowerCase().includes(q) ||
+        w.nameEn.toLowerCase().includes(q) ||
+        w.descriptionVi.toLowerCase().includes(q)
+      );
+    });
+  }, [unifiedWisps, wispTier, search]);
+
+  const interactiveTraits = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return TFT18_CODEX_TRAITS.filter((tr) => {
+      if (!INTERACTIVE_SET18_TRAIT_IDS.has(tr.id)) return false;
+      if (!q) return true;
+      return (
+        tr.name.toLowerCase().includes(q) ||
+        (tr.nameEn || '').toLowerCase().includes(q) ||
+        tr.descriptionVi.toLowerCase().includes(q)
+      );
+    });
+  }, [search]);
+
+  const cleanAugments = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{
+      id: string;
+      nameVi: string;
+      nameEn?: string;
+      iconUrl: string;
+      descVi: string;
+    }> = [];
+
+    for (const aug of augments) {
+      const nameVi = (aug.name || '').trim();
+      if (
+        !nameVi ||
+        nameVi.toLowerCase() === 'null' ||
+        nameVi.toLowerCase().startsWith('tft_') ||
+        /[@{}<>]/.test(nameVi)
+      ) {
+        continue;
+      }
+      const descVi = extractEntityDescriptionVi(aug);
+      const dedupKey = `${nameVi.toLowerCase()}::${descVi.slice(0, 40).toLowerCase()}`;
+      if (seen.has(dedupKey)) continue;
+      seen.add(dedupKey);
+
+      const mech = aug.mechanics as unknown as Record<string, unknown> | undefined;
+      const nameEn =
+        typeof (aug as StaticEntity & { name_en?: string }).name_en === 'string'
+          ? (aug as StaticEntity & { name_en?: string }).name_en
+          : typeof mech?.name_en === 'string'
+          ? mech.name_en
+          : undefined;
+
+      list.push({
+        id: aug.id,
+        nameVi,
+        nameEn,
+        iconUrl: aug.icon_url,
+        descVi,
+      });
+    }
+
+    // Prioritize Set 18 (`DA_18_` / `DA_`) augments with descriptions first
+    return list.sort((a, b) => {
+      const aSet18 = a.id.startsWith('DA_') ? 1 : 0;
+      const bSet18 = b.id.startsWith('DA_') ? 1 : 0;
+      if (aSet18 !== bSet18) return bSet18 - aSet18;
+      const aDesc = a.descVi ? 1 : 0;
+      const bDesc = b.descVi ? 1 : 0;
+      if (aDesc !== bDesc) return bDesc - aDesc;
+      return a.nameVi.localeCompare(b.nameVi, 'vi');
+    });
+  }, [augments]);
+
+  const filteredAugments = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const base = !q
+      ? cleanAugments
+      : cleanAugments.filter(
+          (a) =>
+            a.nameVi.toLowerCase().includes(q) ||
+            (a.nameEn || '').toLowerCase().includes(q) ||
+            a.descVi.toLowerCase().includes(q)
+        );
+    return base.slice(0, 60);
+  }, [cleanAugments, search]);
 
   return (
     <div className="space-y-6">
@@ -123,7 +266,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                   Tỉ Lệ Roll Tướng Trong Cửa Hàng (Cấp 1 – 10)
                 </h2>
                 <p className="text-[11px] text-slate-400">
-                  Xác suất xuất hiện mỗi ô cửa hàng theo cấp độ Linh Thú và mốc Slow Roll tối ưu
+                  Xác suất xuất hiện mỗi ô cửa hàng theo cấp độ Linh Thú, XP lên cấp và mốc Slow Roll chuẩn
                 </p>
               </div>
             </div>
@@ -173,6 +316,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 <tr className="bg-[#090B10] border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <th className="py-2.5 px-3 whitespace-nowrap">Cấp Độ</th>
                   <th className="py-2.5 px-2.5 whitespace-nowrap text-right">XP Kế Tiếp</th>
+                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">Tổng XP</th>
                   {COST_TIERS.map((cost) => {
                     const color = getCostBorderColor(cost);
                     return (
@@ -209,8 +353,11 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           Cấp {row.level}
                         </span>
                       </td>
-                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[11px] text-slate-400 whitespace-nowrap">
+                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[11px] text-slate-300 whitespace-nowrap">
                         {row.xpToNext !== null ? `${row.xpToNext} XP` : 'Tối đa'}
+                      </td>
+                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[11px] text-slate-500 whitespace-nowrap">
+                        {row.cumulativeXp} XP
                       </td>
                       {row.rates.map((pct, idx) => {
                         const tierCost = (idx + 1) as ChampionCost;
@@ -221,7 +368,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         return (
                           <td
                             key={tierCost}
-                            className={`py-2 px-2.5 min-w-[78px] transition-opacity ${
+                            className={`py-2 px-2.5 min-w-[74px] transition-opacity ${
                               isDimmed ? 'opacity-35' : 'opacity-100'
                             }`}
                           >
@@ -313,7 +460,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                             Tướng {tier.cost} Vàng
                           </div>
                           <div className="text-[10px] text-slate-500 font-mono tabular-nums">
-                            ~{tier.uniqueChampionsApprox} tướng • Tối đa {tier.maxThreeStarPlayers} nhà 3★
+                            {tier.uniqueChampionsSet18} tướng Mùa {setNumber} • Tối đa {tier.maxThreeStarPlayers} nhà 3★
                           </div>
                         </div>
                       </div>
@@ -349,162 +496,407 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
         </div>
       </div>
 
-      {/* ── SECTION 2: SET-AGNOSTIC LOOT & MECHANIC TABLES ── */}
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#11141D] border border-white/[0.08] rounded-lg px-4 py-3">
-          <div>
-            <h2 className="text-sm font-bold text-slate-100 tracking-tight">
-              Bảng Tỉ Lệ Cơ Chế Mùa {setNumber}, Hộp Báu Vật & Lõi Đặc Biệt
-            </h2>
-            <p className="text-[11px] text-slate-400">
-              Tra cứu nhanh xác suất Trái Cây Tiên Hắc Ám, Bùa Chú & Dị Thường, Hộp Kim Cương và xúc xắc Kì Vọng Bất Ngờ
-            </p>
+      {/* ── SECTION 2: VERIFIED ECONOMY & STAGE STRUCTURE TELEMETRY ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        {/* Economy Rules Card (5 cols on xl) */}
+        <div className="xl:col-span-5 bg-[#11141D] border border-white/[0.08] rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-2">
+            <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-100 tracking-tight">
+                Kinh Tế Trận Đấu Chuẩn (Vàng, Lợi Tức & Chuỗi)
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Quy tắc thu nhập vàng cơ bản, mốc lợi tức 10–50g và thưởng chuỗi thắng/thua
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {CATEGORY_FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setSelectedCategory(f.id)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-                  selectedCategory === f.id
-                    ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
-                    : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200 hover:border-white/[0.16]'
-                }`}
-              >
-                {f.labelVi}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Mechanic Table Cards */}
-        <div className="space-y-4">
-          {filteredTables.map((table) => (
-            <div
-              key={table.id}
-              className="bg-[#11141D] border border-white/[0.08] rounded-lg overflow-hidden"
-            >
-              {/* Table Card Header */}
-              <div className="px-4 py-3 bg-[#0D1017] border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {getCategoryIcon(table.category)}
-                    <h3 className="text-sm font-bold text-slate-100">
-                      {table.titleVi}
-                    </h3>
-                    <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-300 border border-white/[0.10]">
-                      {table.badgeVi}
-                    </span>
+          <div className="p-3.5 space-y-3">
+            {/* Passive Gold */}
+            <div className="rounded-md bg-[#090B10] border border-white/[0.07] overflow-hidden">
+              <div className="px-3 py-1.5 bg-[#0D1017] border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Thu Nhập Thụ Động & Kinh Nghiệm Mỗi Vòng
+              </div>
+              <div className="divide-y divide-white/[0.05]">
+                {PASSIVE_GOLD_TABLE.map((row) => (
+                  <div
+                    key={row.roundLabel}
+                    className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-slate-200 tabular-nums">
+                        {row.roundLabel}
+                      </span>
+                      <span className="text-[11px] text-slate-500 ml-2">
+                        {row.notesVi}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-[11px]">
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-300 font-bold">
+                        +{row.passiveGold}g
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-bold">
+                        +{row.passiveXp} XP
+                      </span>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-slate-400">{table.subtitleVi}</p>
+                ))}
+              </div>
+            </div>
+
+            {/* Interest & Streak side-by-side */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="rounded-md bg-[#090B10] border border-white/[0.07] overflow-hidden">
+                <div className="px-2.5 py-1.5 bg-[#0D1017] border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                  Lợi Tức Tích Lũy (10g – 50g)
+                </div>
+                <div className="divide-y divide-white/[0.05]">
+                  {INTEREST_GOLD_TABLE.map((row) => (
+                    <div
+                      key={row.bankThreshold}
+                      className="px-2.5 py-1.5 flex items-center justify-between text-[11px]"
+                    >
+                      <span className="font-mono text-slate-300 tabular-nums">
+                        {row.bankThreshold}
+                      </span>
+                      <span className="font-mono font-bold text-emerald-300 tabular-nums">
+                        +{row.bonusGold}g
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Summary Note */}
-              <div className="px-4 py-2.5 border-b border-white/[0.06] text-xs text-slate-300 leading-relaxed bg-[#11141D]">
-                {table.summaryVi}
-              </div>
-
-              {/* Tier Sections Grid */}
-              <div className="p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {table.tiers.map((tier) => {
-                  const tone = getToneClasses(tier.accentTone);
-                  return (
+              <div className="rounded-md bg-[#090B10] border border-white/[0.07] overflow-hidden">
+                <div className="px-2.5 py-1.5 bg-[#0D1017] border-b border-white/[0.06] text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                  Thưởng Chuỗi Thắng / Thua
+                </div>
+                <div className="divide-y divide-white/[0.05]">
+                  {STREAK_GOLD_TABLE.map((row) => (
                     <div
-                      key={tier.id}
-                      className={`rounded-md bg-[#090B10] border border-white/[0.07] border-l-2 ${tone.headerBorder} overflow-hidden flex flex-col`}
+                      key={row.streakLength}
+                      className="px-2.5 py-1.5 space-y-0.5"
                     >
-                      {/* Tier Header */}
-                      <div className="px-3 py-2 border-b border-white/[0.06] flex items-center justify-between gap-2 flex-wrap bg-[#0D1017]">
-                        <div>
-                          <div className="text-xs font-bold text-slate-100">
-                            {tier.tierLabelVi}
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-200 font-medium">
+                          {row.streakLength}
+                        </span>
+                        <span className="font-mono font-bold text-amber-300 tabular-nums">
+                          +{row.bonusGold}g
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {row.notesVi}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Stage Structure & Riot Round Mapping (7 cols on xl) */}
+        <div className="xl:col-span-7 bg-[#11141D] border border-white/[0.08] rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-white/[0.08] flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-sky-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-100 tracking-tight">
+                Cấu Trúc Giai Đoạn (Stage 1 – 7), Vòng Lõi & Mã Vòng Đấu
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Nhịp độ Đi Chợ (X-4), Vòng Quái (X-7), 3 mốc chọn Lõi Nâng Cấp (2-1, 3-2, 4-2) và chỉ số vòng chuẩn
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#090B10] border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="py-2.5 px-3 whitespace-nowrap">Giai Đoạn</th>
+                  <th className="py-2.5 px-3">Chuỗi Vòng Đấu</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Vòng Chọn Lõi</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Quái PvE</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap text-right">Chỉ Số Vòng</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05] text-xs">
+                {STAGE_STRUCTURE_TABLE.map((row) => (
+                  <tr key={row.stage} className="hover:bg-[#161B26] transition-colors">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <span className="inline-flex items-center justify-center px-2 py-0.5 rounded bg-[#090B10] border border-white/[0.08] font-mono font-bold text-[11px] text-slate-200 tabular-nums">
+                        Stage {row.stage}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-[11px] text-slate-300 leading-snug">
+                      {row.roundsLayoutVi}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {row.augmentRoundVi !== '—' ? (
+                        <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-bold text-sky-300">
+                          {row.augmentRoundVi}
+                        </span>
+                      ) : (
+                        <span className="text-slate-600 font-mono text-[11px]">—</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap text-[11px] text-slate-400">
+                      {row.pveNeutralVi}
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap text-right font-mono tabular-nums text-[11px] text-slate-400">
+                      #{row.riotLastRoundRange}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* ── SECTION 3: DYNAMIC CDRAGON SET 18 MECHANICS (WISPS, TRAIT MECHANICS & AUGMENTS) ── */}
+      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg overflow-hidden">
+        <div className="px-4 py-3.5 bg-[#0D1017] border-b border-white/[0.08] space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div>
+                <h2 className="text-sm font-bold text-slate-100 tracking-tight">
+                  Cơ Chế Mùa {setNumber} (CommunityDragon) — Tinh Linh, Tộc Tương Tác & Lõi Nâng Cấp
+                </h2>
+                <p className="text-[11px] text-slate-400">
+                  Đồng bộ trực tiếp từ dữ liệu gốc CommunityDragon VI/EN — không suy đoán xác suất ẩn
+                </p>
+              </div>
+            </div>
+
+            {/* Sub-view Switcher */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setSubView('wisps')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+                  subView === 'wisps'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                    : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                }`}
+              >
+                Tinh Linh Mùa {setNumber} ({unifiedWisps.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('trait_mechanics')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+                  subView === 'trait_mechanics'
+                    ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
+                    : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                }`}
+              >
+                Cơ Chế Tộc Đặc Trưng ({INTERACTIVE_SET18_TRAIT_IDS.size})
+              </button>
+              {cleanAugments.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSubView('augments')}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+                    subView === 'augments'
+                      ? 'bg-purple-500/15 text-purple-300 border-purple-500/35'
+                      : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                  }`}
+                >
+                  Lõi Nâng Cấp ({cleanAugments.length})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Search & Wisp Tier Filter */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm tên Tinh Linh (Wisp), cơ chế Tộc hoặc Lõi Nâng Cấp bằng tiếng Việt / tiếng Anh..."
+                className="w-full h-8 pl-8 pr-8 bg-[#090B10] border border-white/[0.08] rounded-md text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500/45"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {subView === 'wisps' && (
+              <div className="flex items-center gap-1 shrink-0">
+                {(
+                  [
+                    { id: 'all', label: 'Tất Cả Tinh Linh' },
+                    { id: 'standard', label: 'Cơ Bản' },
+                    { id: 'prismatic', label: 'Kim Cương (Prismatic)' },
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setWispTier(pill.id)}
+                    className={`px-2.5 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                      wispTier === pill.id
+                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
+                        : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sub-view 1: Set 18 Wisps (`Tinh Linh`) */}
+        {subView === 'wisps' && (
+          <div className="p-3.5 sm:p-4">
+            {filteredWisps.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">
+                Không tìm thấy Tinh Linh nào khớp với từ khóa.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {filteredWisps.map((wisp) => (
+                  <div
+                    key={wisp.id}
+                    className="p-3 rounded-md bg-[#090B10] border border-white/[0.07] hover:border-white/[0.15] transition-colors space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <WispIconBadge url={wisp.icon_url} tier={wisp.tier} />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-100 truncate">
+                            {wisp.nameVi}
                           </div>
-                          {tier.requirementVi && (
-                            <div className="text-[10px] text-slate-400 mt-0.5">
-                              {tier.requirementVi}
+                          {wisp.nameEn && wisp.nameEn !== wisp.nameVi && (
+                            <div className="text-[10px] text-slate-500 font-mono truncate">
+                              {wisp.nameEn}
                             </div>
                           )}
                         </div>
+                      </div>
 
-                        {tier.totalValueVi && (
-                          <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border tabular-nums ${tone.badge}`}
-                          >
-                            {tier.totalValueVi}
-                          </span>
+                      <span
+                        className={`shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                          wisp.tier === 'prismatic'
+                            ? 'bg-sky-400/15 text-sky-200 border-sky-400/40'
+                            : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        }`}
+                      >
+                        {wisp.tier === 'prismatic' ? 'KIM CƯƠNG' : 'TINH LINH'}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {wisp.descriptionVi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Sub-view 2: Interactive Set 18 Trait Mechanics */}
+        {subView === 'trait_mechanics' && (
+          <div className="p-3.5 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {interactiveTraits.map((tr) => (
+              <div
+                key={tr.id}
+                className="p-3.5 rounded-md bg-[#090B10] border border-white/[0.07] space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-slate-100">
+                      {tr.name}
+                    </span>
+                    {tr.nameEn && tr.nameEn !== tr.name && (
+                      <span className="text-[11px] font-mono text-slate-500">
+                        ({tr.nameEn})
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#11141D] border border-white/[0.10] text-sky-300 tabular-nums">
+                    Mốc: {tr.breakpoints.join(' / ')}
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {tr.descriptionVi}
+                </p>
+
+                <div className="rounded bg-[#11141D] border border-white/[0.06] divide-y divide-white/[0.05]">
+                  {tr.tierEffects.map((eff) => (
+                    <div
+                      key={eff.minUnits}
+                      className="px-2.5 py-1.5 flex items-start gap-2 text-[11px]"
+                    >
+                      <span className="font-mono font-bold text-amber-300 shrink-0 tabular-nums">
+                        ({eff.minUnits})
+                      </span>
+                      <span className="text-slate-200 leading-snug">
+                        {eff.descriptionVi}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Sub-view 3: Live Synced Set 18 Augments */}
+        {subView === 'augments' && (
+          <div className="p-3.5 sm:p-4">
+            {filteredAugments.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">
+                Không tìm thấy Lõi Nâng Cấp nào khớp với từ khóa.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {filteredAugments.map((aug) => (
+                  <div
+                    key={aug.id}
+                    className="p-3 rounded-md bg-[#090B10] border border-white/[0.07] hover:border-white/[0.15] transition-colors space-y-1.5"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <AugmentCardIcon url={aug.iconUrl} name={aug.nameVi} />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-100 truncate">
+                          {aug.nameVi}
+                        </div>
+                        {aug.nameEn && aug.nameEn !== aug.nameVi && (
+                          <div className="text-[10px] text-slate-500 font-mono truncate">
+                            {aug.nameEn}
+                          </div>
                         )}
                       </div>
-
-                      {/* Outcomes Table */}
-                      <div className="divide-y divide-white/[0.05] flex-1">
-                        {tier.outcomes.map((outcome, idx) => (
-                          <div
-                            key={idx}
-                            className="p-2.5 hover:bg-[#11141D] transition-colors space-y-1.5"
-                          >
-                            <div className="flex items-start justify-between gap-2.5">
-                              {/* Probability Pill */}
-                              <div className="shrink-0 w-14">
-                                <span className="inline-block w-full text-center py-0.5 px-1.5 rounded bg-[#161B26] border border-white/[0.10] font-mono font-bold text-[11px] text-slate-100 tabular-nums">
-                                  {outcome.probability}%
-                                </span>
-                                <div className="w-full h-1 rounded-full bg-white/[0.06] mt-1 overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-full ${tone.bar}`}
-                                    style={{
-                                      width: `${Math.min(100, outcome.probability)}%`,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Reward & Notes */}
-                              <div className="flex-1 min-w-0 space-y-1">
-                                <div className="flex items-start justify-between gap-2">
-                                  <span className="text-xs font-semibold text-slate-100 leading-snug">
-                                    {outcome.rewardVi}
-                                  </span>
-                                  {outcome.goldValueVi && (
-                                    <span className="shrink-0 text-[10px] font-mono font-semibold text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded tabular-nums">
-                                      {outcome.goldValueVi}
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Optional Item Icons */}
-                                {outcome.itemRefs && outcome.itemRefs.length > 0 && (
-                                  <div className="flex items-center gap-1.5 pt-0.5">
-                                    {outcome.itemRefs.map((itemRef, rIdx) => (
-                                      <ItemIcon
-                                        key={rIdx}
-                                        item={itemRef}
-                                        size={20}
-                                        showTooltip
-                                      />
-                                    ))}
-                                  </div>
-                                )}
-
-                                {outcome.notesVi && (
-                                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                                    {outcome.notesVi}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
                     </div>
-                  );
-                })}
+                    {aug.descVi && (
+                      <p className="text-[11px] text-slate-300 leading-relaxed">
+                        {aug.descVi}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

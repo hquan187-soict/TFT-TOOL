@@ -1,6 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { StaticEntity, MetaComp } from '@/types/tft';
+import { StaticEntity, MetaComp, ChampionAbility, RawCDragonAbility } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
 import { TFT18_CODEX_CHAMPIONS } from '@/lib/data/tft18-codex';
@@ -11,12 +11,42 @@ import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
 export const metadata: Metadata = {
   title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 18 | TFT.VN',
   description:
-    'Tra cứu tỉ lệ roll cửa hàng cấp 1-10, bể tướng, bảng tỉ lệ báu vật Tiên Hắc Ám, hộp Kim Cương, kỹ năng tướng tiếng Việt, mốc tộc/hệ và kho trang bị Đấu Trường Chân Lý.',
+    'Tra cứu tỉ lệ roll cửa hàng cấp 1-10, kích thước bể tướng, kinh tế vòng đấu, Tinh Linh (Wisps) Mùa 18, kỹ năng tướng tiếng Việt, mốc tộc/hệ và kho trang bị Đấu Trường Chân Lý.',
 };
 
 export const revalidate = 300; // ISR: 5-minute edge cache
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT18';
+
+const NON_PLAYABLE_OR_DUPLICATE_IDS = new Set<string>([
+  'tft_bluegolem',
+  'tft9_slime_crab',
+  'tft_trainingdummy',
+  'tft_voidspawn',
+  'tft_krug',
+  'tft_murkwolf',
+  'tft_murkwolfmini',
+  'tft_razorbeak',
+  'tft_razorbeakmini',
+  'tft_riftherald',
+  'tft_elderdragon',
+  'tft5_emblemarmorykey',
+  'tft_armorykeycompleted',
+  'tft_armorykeycomponent',
+  'tft_armorykeyornn',
+  'tft_armorykeysupport',
+  'tft6_mercenarychest',
+  // Lux Avatar element shop transforms (deduplicate onto DA_Lux18_Base)
+  'da_lux18_blackthorn',
+  'da_lux18_blossom',
+  'da_18_lux_coven',
+  'da_18_lux_elderwood',
+  'da_18_lux_fae',
+  'da_18_lux_inferno',
+  'da_18_lux_moonbeam',
+  'da_18_lux_primal',
+  'da_18_lux_sunbeam',
+]);
 
 function normalizeChampionMergeKey(str: string): string {
   return str
@@ -26,9 +56,30 @@ function normalizeChampionMergeKey(str: string): string {
     .replace(/[^a-z0-9]/g, '');
 }
 
+function hasCleanAbility(ability?: ChampionAbility | RawCDragonAbility): boolean {
+  if (!ability) return false;
+  const text =
+    'description' in ability && typeof ability.description === 'string'
+      ? ability.description
+      : 'desc' in ability && typeof ability.desc === 'string'
+      ? ability.desc
+      : '';
+  if (!text.trim()) return false;
+  if (/[@{}<>]|%i:/i.test(text)) return false;
+  return true;
+}
+
+function isValidPngUrl(url?: string): boolean {
+  if (!url) return false;
+  if (url.includes('placeholder') || url.endsWith('/none') || /\.(tex|dds)$/i.test(url) || url.includes('{')) {
+    return false;
+  }
+  return true;
+}
+
 /**
- * Merges live Supabase `static_entities` champions with curated `TFT18_CODEX_CHAMPIONS`
- * so live stats/icons take priority while guaranteeing ability metadata & complete roster coverage.
+ * Merges live Supabase `static_entities` champions with verified CDragon `TFT18_CODEX_CHAMPIONS`,
+ * filtering out PvE dummies & duplicate Avatar variants while guaranteeing zero raw token leaks.
  */
 function mergeChampionsWithCodex(liveChampions: StaticEntity[]): StaticEntity[] {
   if (!liveChampions || liveChampions.length === 0) {
@@ -42,16 +93,25 @@ function mergeChampionsWithCodex(liveChampions: StaticEntity[]): StaticEntity[] 
     codexMap.set(normalizeChampionMergeKey(seed.name), seed);
   }
 
-  // Filter out non-playable dummy/summon units with cost <= 0 or > 5 or raw internal keys
-  const validLive = liveChampions.filter(
-    (c) =>
-      c.cost >= 1 &&
-      c.cost <= 5 &&
-      c.name &&
-      !c.name.toLowerCase().startsWith('tft_') &&
-      Array.isArray(c.traits) &&
-      c.traits.length > 0
-  );
+  const seenIds = new Set<string>();
+  const validLive = liveChampions.filter((c) => {
+    const idLower = (c.id || '').toLowerCase();
+    if (!idLower || seenIds.has(idLower) || NON_PLAYABLE_OR_DUPLICATE_IDS.has(idLower)) {
+      return false;
+    }
+    if (
+      c.cost < 1 ||
+      c.cost > 5 ||
+      !c.name ||
+      c.name.toLowerCase().startsWith('tft_') ||
+      !Array.isArray(c.traits) ||
+      c.traits.length === 0
+    ) {
+      return false;
+    }
+    seenIds.add(idLower);
+    return true;
+  });
 
   if (validLive.length === 0) {
     return TFT18_CODEX_CHAMPIONS;
@@ -63,23 +123,36 @@ function mergeChampionsWithCodex(liveChampions: StaticEntity[]): StaticEntity[] 
       codexMap.get(normalizeChampionMergeKey(live.id)) ||
       codexMap.get(normalizeChampionMergeKey(live.name));
 
-    if (!seed) return live;
+    const cleanMechanics: StaticEntity['mechanics'] =
+      live.mechanics && live.mechanics.type === 'unlockable'
+        ? live.mechanics
+        : {
+            type: 'standard',
+            name_en: live.mechanics?.name_en,
+            desc_vi: live.mechanics?.desc_vi,
+            desc_en: live.mechanics?.desc_en,
+            ability_name_en: live.mechanics?.ability_name_en,
+            traits_en: live.mechanics?.traits_en,
+          };
+
+    if (!seed) {
+      return {
+        ...live,
+        mechanics: cleanMechanics,
+      };
+    }
+
+    const useLiveAbility = hasCleanAbility(live.stats?.ability);
 
     return {
       ...live,
-      icon_url:
-        live.icon_url && !live.icon_url.includes('placeholder')
-          ? live.icon_url
-          : seed.icon_url,
+      icon_url: isValidPngUrl(live.icon_url) ? live.icon_url : seed.icon_url,
       stats: {
         ...seed.stats,
         ...live.stats,
-        ability: live.stats?.ability ?? seed.stats?.ability,
+        ability: useLiveAbility ? live.stats?.ability : seed.stats?.ability,
       },
-      mechanics:
-        live.mechanics && live.mechanics.type !== 'standard'
-          ? live.mechanics
-          : seed.mechanics,
+      mechanics: cleanMechanics,
     };
   });
 }
@@ -88,6 +161,7 @@ async function fetchDatabasePayload(): Promise<{
   champions: StaticEntity[];
   traits: StaticEntity[];
   items: StaticEntity[];
+  augments: StaticEntity[];
   metaComps: MetaComp[];
   isLiveDb: boolean;
 }> {
@@ -98,12 +172,13 @@ async function fetchDatabasePayload(): Promise<{
         champions: TFT18_CODEX_CHAMPIONS,
         traits: [],
         items: [],
+        augments: [],
         metaComps: TFT18_BASELINE_COMPS,
         isLiveDb: false,
       };
     }
 
-    const [champRes, traitRes, itemRes, compRes] = await Promise.all([
+    const [champRes, traitRes, itemRes, augmentRes, compRes] = await Promise.all([
       supabase
         .from('static_entities')
         .select('*')
@@ -121,7 +196,13 @@ async function fetchDatabasePayload(): Promise<{
         .select('*')
         .eq('set_id', ACTIVE_SET_ID)
         .eq('entity_type', 'item')
-        .limit(800),
+        .limit(900),
+      supabase
+        .from('static_entities')
+        .select('*')
+        .eq('set_id', ACTIVE_SET_ID)
+        .eq('entity_type', 'augment')
+        .limit(900),
       supabase
         .from('meta_comps')
         .select('*')
@@ -147,6 +228,7 @@ async function fetchDatabasePayload(): Promise<{
       champions: mergedChamps,
       traits: liveTraits,
       items: (itemRes.data as StaticEntity[]) ?? [],
+      augments: (augmentRes.data as StaticEntity[]) ?? [],
       metaComps: liveComps,
       isLiveDb: rawChamps.length > 0,
     };
@@ -155,6 +237,7 @@ async function fetchDatabasePayload(): Promise<{
       champions: TFT18_CODEX_CHAMPIONS,
       traits: [],
       items: [],
+      augments: [],
       metaComps: TFT18_BASELINE_COMPS,
       isLiveDb: false,
     };
@@ -162,7 +245,7 @@ async function fetchDatabasePayload(): Promise<{
 }
 
 export default async function DatabasePage() {
-  const { champions, traits, items, metaComps, isLiveDb } =
+  const { champions, traits, items, augments, metaComps, isLiveDb } =
     await fetchDatabasePayload();
 
   const mechanicTables = getSetMechanicTables(ACTIVE_SET_ID);
@@ -172,6 +255,7 @@ export default async function DatabasePage() {
       champions={champions}
       traits={traits}
       items={items}
+      augments={augments}
       metaComps={metaComps}
       mechanicTables={mechanicTables}
       activeSetId={ACTIVE_SET_ID}

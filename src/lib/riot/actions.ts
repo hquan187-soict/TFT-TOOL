@@ -2,33 +2,16 @@
 
 import { revalidateTag } from 'next/cache';
 import { RegionCode } from '@/types/tft';
-import { getCachedPlayerProfile, fetchRawPlayerProfile } from './client';
+import {
+  getCachedPlayerProfile,
+  fetchRawPlayerProfile,
+  parseRiotIdInput,
+} from './client';
 import { PlayerLookupResult, PlayerProfileData } from './types';
 
 // In-memory tracker for client refresh cooldowns per player identifier
 const lastRefreshTimes = new Map<string, number>();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
-
-function parseRiotId(query: string, region: RegionCode): { gameName: string; tagLine: string } {
-  const trimmed = query.trim();
-  if (trimmed.includes('#')) {
-    const parts = trimmed.split('#');
-    const gameName = parts[0].trim();
-    const tagLine = parts.slice(1).join('#').trim();
-    return { gameName, tagLine };
-  }
-
-  // Default tags by region
-  let defaultTag = 'VN2';
-  if (region === 'kr') defaultTag = 'KR1';
-  else if (region === 'na1') defaultTag = 'NA1';
-  else if (region === 'euw1') defaultTag = 'EUW';
-
-  return {
-    gameName: trimmed,
-    tagLine: defaultTag,
-  };
-}
 
 export async function searchPlayerAction(
   region: RegionCode,
@@ -42,7 +25,7 @@ export async function searchPlayerAction(
       };
     }
 
-    const { gameName, tagLine } = parseRiotId(rawQuery, region);
+    const { gameName, tagLine } = parseRiotIdInput(rawQuery, region);
     if (!gameName) {
       return {
         success: false,
@@ -90,14 +73,12 @@ export async function refreshPlayerAction(
   }
 
   try {
-    // Invalidate next/cache tag for player-profile
     try {
       revalidateTag('player-profile');
     } catch {
       // Silently ignore if called outside Next.js request context (e.g. unit tests / scripts)
     }
 
-    // Fetch fresh profile directly
     const freshData = await fetchRawPlayerProfile(region, gameName, tagLine);
     lastRefreshTimes.set(cacheKey, now);
 

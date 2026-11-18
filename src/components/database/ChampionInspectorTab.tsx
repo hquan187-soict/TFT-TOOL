@@ -7,6 +7,7 @@ import { getCostBorderColor } from '@/lib/utils';
 import { parseMechanicBadge, isUnlockableChampion } from '@/lib/adapters/set-mechanic';
 import { parseChampionTelemetry } from '@/lib/adapters/champion-ability';
 import { computeChampionConditionalBuilds } from '@/lib/adapters/champion-builds';
+import { TFT18_CHAMPION_NAME_EN_BY_ID } from '@/lib/data/tft18-codex';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { Search, X, ChevronDown, ArrowUpRight } from 'lucide-react';
 
@@ -28,7 +29,18 @@ const COST_FILTERS: Array<{ labelVi: string; value: number }> = [
   { labelVi: '5 Vàng', value: 5 },
 ];
 
-type MechanicFilter = 'all' | 'unlockable' | 'anomaly';
+type MechanicFilter = 'all' | 'unlockable' | 'riftbeast' | 'adaptor';
+
+function resolveChampionNameEn(champion: StaticEntity): string | undefined {
+  const fromRow = (champion as StaticEntity & { name_en?: string }).name_en;
+  if (typeof fromRow === 'string' && fromRow.trim()) return fromRow.trim();
+  const mech = champion.mechanics as unknown as Record<string, unknown> | undefined;
+  if (typeof mech?.name_en === 'string' && mech.name_en.trim()) return mech.name_en.trim();
+  return (
+    TFT18_CHAMPION_NAME_EN_BY_ID[champion.id] ||
+    TFT18_CHAMPION_NAME_EN_BY_ID[champion.id.toLowerCase()]
+  );
+}
 
 function ChampionGridTile({
   champion,
@@ -46,6 +58,7 @@ function ChampionGridTile({
   const mechanic = parseMechanicBadge(champion.mechanics);
   const unlockable = isUnlockableChampion(champion.mechanics);
   const telemetry = useMemo(() => parseChampionTelemetry(champion), [champion]);
+  const nameEn = resolveChampionNameEn(champion);
 
   return (
     <button
@@ -98,6 +111,11 @@ function ChampionGridTile({
               <span className="text-sm font-bold text-slate-100 group-hover:text-sky-300 transition-colors truncate">
                 {champion.name}
               </span>
+              {nameEn && nameEn !== champion.name && (
+                <span className="text-[10px] font-mono text-slate-500 truncate">
+                  ({nameEn})
+                </span>
+              )}
               <span
                 className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border tabular-nums shrink-0"
                 style={{
@@ -108,7 +126,7 @@ function ChampionGridTile({
               >
                 {champion.cost}g
               </span>
-              {mechanic && mechanic.type !== 'standard' && !unlockable && (
+              {mechanic && mechanic.type === 'unlockable' && !unlockable && (
                 <span
                   className={`text-[8px] font-bold px-1 py-0.5 rounded border shrink-0 ${mechanic.badgeClass}`}
                 >
@@ -221,6 +239,11 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
     return map;
   }, [playableChampions, metaComps, staticItems]);
 
+  const hasAnyUnlockable = useMemo(
+    () => playableChampions.some((c) => isUnlockableChampion(c.mechanics)),
+    [playableChampions]
+  );
+
   const filteredChampions = useMemo(() => {
     const q = search.trim().toLowerCase();
     return playableChampions.filter((champ) => {
@@ -230,17 +253,18 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
       if (mechanicFilter === 'unlockable' && !isUnlockableChampion(champ.mechanics)) {
         return false;
       }
-      if (mechanicFilter === 'anomaly') {
-        const isAnomalyEligible =
-          champ.mechanics.type === 'charm'
-            ? Boolean(champ.mechanics.anomalyEligible)
-            : champ.cost >= 3;
-        if (!isAnomalyEligible) return false;
+      if (mechanicFilter === 'riftbeast' && !(champ.traits || []).includes('Quái Rừng')) {
+        return false;
+      }
+      if (mechanicFilter === 'adaptor' && !(champ.traits || []).includes('Thích Ứng')) {
+        return false;
       }
 
       if (q) {
         const telemetry = parseChampionTelemetry(champ);
-        const matchesName = champ.name.toLowerCase().includes(q);
+        const nameEn = (resolveChampionNameEn(champ) || '').toLowerCase();
+        const matchesName =
+          champ.name.toLowerCase().includes(q) || nameEn.includes(q);
         const matchesId = champ.id.toLowerCase().includes(q);
         const matchesTrait = (champ.traits || []).some((t) =>
           t.toLowerCase().includes(q)
@@ -311,38 +335,55 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
           </div>
 
-          {/* Set Unlockable / Mechanic Filter */}
+          {/* Set 18 Quick Trait Filters + Set 19 Unlockable */}
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() =>
                 setMechanicFilter((prev) =>
-                  prev === 'unlockable' ? 'all' : 'unlockable'
+                  prev === 'riftbeast' ? 'all' : 'riftbeast'
                 )
               }
               className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
-                mechanicFilter === 'unlockable'
-                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                mechanicFilter === 'riftbeast'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                   : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
               }`}
             >
-              Mở Khóa
+              Quái Rừng
             </button>
             <button
               type="button"
               onClick={() =>
                 setMechanicFilter((prev) =>
-                  prev === 'anomaly' ? 'all' : 'anomaly'
+                  prev === 'adaptor' ? 'all' : 'adaptor'
                 )
               }
               className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
-                mechanicFilter === 'anomaly'
-                  ? 'bg-purple-500/15 text-purple-300 border-purple-500/35'
+                mechanicFilter === 'adaptor'
+                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
                   : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
               }`}
             >
-              Dị Thường
+              Thích Ứng
             </button>
+            {hasAnyUnlockable && (
+              <button
+                type="button"
+                onClick={() =>
+                  setMechanicFilter((prev) =>
+                    prev === 'unlockable' ? 'all' : 'unlockable'
+                  )
+                }
+                className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
+                  mechanicFilter === 'unlockable'
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                    : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                }`}
+              >
+                Mở Khóa
+              </button>
+            )}
           </div>
         </div>
 

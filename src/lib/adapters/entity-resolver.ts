@@ -1,0 +1,1210 @@
+/**
+ * TFT Tool — Unified O(1) Bilingual Entity Resolver (Units, Traits, Items, Augments)
+ *
+ * Ground-truth verified against CommunityDragon (`vi_vn.json` + `en_us.json`) and
+ * Riot Match-v1 Set 18 (`TFT18` / `DA`) telemetry.
+ *
+ * Responsibilities:
+ * - O(1) WeakMap-memoized lookup indexes over Supabase `static_entities` with
+ *   verified Set 18 fallback seeds.
+ * - Normalizes Riot Match-v1 slugs (`DA_18_...`, `TFT18_...`, `DA_Riftbeast18`,
+ *   `DA_Nidalee18_AP`, `DA_Krug18`, `DA_18_MasterYi_AD`, `DA_18_GnarSmall`,
+ *   `DA_Lux18_*`, `DA_InfinityEdge`, `TFT_Item_*`, CDragon asset URLs).
+ * - Filters non-playable PvE monsters/dummies/anvils and hidden internal trait hooks.
+ * - Returns clean localized strings for `lang: 'vi' | 'en'`.
+ */
+
+import {
+  ChampionCost,
+  CompTraitInfo,
+  ItemCategory,
+  StaticEntity,
+  SupportedLanguage,
+} from '@/types/tft';
+import {
+  CANONICAL_HEXCORE_ICONS,
+  ITEM_ALIASES,
+  ITEM_NAMES_VI,
+  normalizeItemKey,
+} from './item-resolver';
+import { TRAIT_KEY_ALIASES } from './trait-resolver';
+
+// ============================================================================
+// 1. PUBLIC INTERFACES
+// ============================================================================
+
+export interface ResolvedUnit {
+  id: string;
+  name: string;                  // Localized per requested `lang`
+  nameVi: string;
+  nameEn: string;
+  cost: ChampionCost;
+  iconUrl: string;
+  traits: string[];              // Localized per requested `lang`
+  traitsVi: string[];
+  traitsEn: string[];
+  entity: StaticEntity;
+}
+
+export interface ResolvedTrait {
+  id: string;
+  name: string;                  // Localized per requested `lang`
+  nameVi: string;
+  nameEn: string;
+  iconUrl: string;
+  isUnique: boolean;             // True for 1-unit 5g/4g personal traits (Avatar, Old Growth, etc.)
+  entity: StaticEntity;
+}
+
+export interface ResolvedItem {
+  id: string;
+  name: string;                  // Localized per requested `lang`
+  nameVi: string;
+  nameEn: string;
+  description: string;           // Localized per requested `lang`
+  descVi: string;
+  descEn: string;
+  iconUrl: string;
+  category: ItemCategory;
+  composition: string[];
+  entity: StaticEntity;
+}
+
+export interface ResolvedAugment {
+  id: string;
+  name: string;                  // Localized per requested `lang`
+  nameVi: string;
+  nameEn: string;
+  description: string;           // Localized per requested `lang`
+  descVi: string;
+  descEn: string;
+  iconUrl: string;
+  stageTags: string[];
+  entity: StaticEntity;
+}
+
+export interface EntityResolverIndex {
+  activeSetId: string;
+  units: Map<string, ResolvedUnit>;
+  traits: Map<string, ResolvedTrait>;
+  items: Map<string, ResolvedItem>;
+  augments: Map<string, ResolvedAugment>;
+}
+
+export interface ResolveOptions {
+  lang?: SupportedLanguage;
+  entities?: StaticEntity[];
+  index?: EntityResolverIndex;
+  activeSetId?: string;
+}
+
+export interface ResolveTraitOptions extends ResolveOptions {
+  excludeUniqueTraits?: boolean;
+}
+
+// ============================================================================
+// 2. VERIFIED SET 18 GROUND-TRUTH CATALOG (CDRAGON vi_vn + en_us)
+// ============================================================================
+
+interface SeedUnitDef {
+  id: string;
+  vi: string;
+  en: string;
+  cost: ChampionCost;
+  icon: string;
+  traitsVi: string[];
+  traitsEn: string[];
+}
+
+interface SeedTraitDef {
+  id: string;
+  vi: string;
+  en: string;
+  icon: string;
+  isUnique: boolean;
+}
+
+const CDRAGON_BASE = 'https://raw.communitydragon.org/latest/game/assets';
+
+/**
+ * Exact 65 playable/recruitable Set 18 units verified against CommunityDragon & Riot Match-v1.
+ */
+const VERIFIED_SET18_UNITS: SeedUnitDef[] = [
+  { id: 'DA_Gromp18_AP', vi: 'Cóc Thành Tinh', en: 'Gromp', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_gromp/skins/base/images/t_18_gromp_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Thích Ứng'], traitsEn: ['Riftbeast', 'Adaptor'] },
+  { id: 'DA_Murkwolf18', vi: 'Sói Hắc Ám', en: 'Murkwolf', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_murkwolf/skins/base/images/t_18_murkwolf_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Tàn Phá'], traitsEn: ['Riftbeast', 'Ravager'] },
+  { id: 'DA_18_Sentry', vi: 'Sỏi', en: 'Pebbles', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_sentry/skins/base/images/t_18_sentry_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Thuật Sĩ'], traitsEn: ['Riftbeast', 'Invoker'] },
+  { id: 'DA_Cinderling18', vi: 'Mầm Non', en: 'Cinderling', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_cinderling/skins/base/images/t_18_cinderling_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Thợ Săn'], traitsEn: ['Riftbeast', 'Hunter'] },
+  { id: 'DA_Scuttlecrab18', vi: 'Cua Kỳ Cục', en: 'Scuttlecrab', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_scuttlecrab/skins/base/images/t_18_scuttlecrab_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Dũng Sĩ'], traitsEn: ['Riftbeast', 'Juggernaut'] },
+  { id: 'DA_Krug18', vi: 'Quái Đá Krug', en: 'Krug', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_krug/skins/base/images/t_18_krug_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Đấu Sĩ'], traitsEn: ['Riftbeast', 'Brawler'] },
+  { id: 'DA_Sentinel18', vi: 'Người Đá', en: 'Sentinel', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_sentinel/skins/base/images/t_18_sentinel_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Tiên Phong', 'Thuật Sĩ'], traitsEn: ['Riftbeast', 'Vanguard', 'Invoker'] },
+  { id: 'DA_Brambleback18', vi: 'Bụi Gai Đỏ', en: 'Brambleback', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_brambleback/skins/base/images/t_18_brambleback_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Tàn Phá'], traitsEn: ['Riftbeast', 'Ravager'] },
+  { id: 'DA_CrimsonRaptor18', vi: 'Chim Mẹ', en: 'Mama Beak', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_raptor/skins/base/images/t_18_crimsonraptor_teamplannersplash.png`, traitsVi: ['Quái Rừng', 'Triệu Hồi', 'Liên Kích'], traitsEn: ['Riftbeast', 'Summoner', 'Rapidfire'] },
+  { id: 'DA_18_Xayah', vi: 'Xayah', en: 'Xayah', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_xayah/skins/base/images/tft18_xayah_splash_tile_8.png`, traitsVi: ['Thần Rừng', 'Tiên Linh', 'Liên Kích'], traitsEn: ['Elderwood', 'Fae', 'Rapidfire'] },
+  { id: 'DA_18_Ornn', vi: 'Ornn', en: 'Ornn', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_ornn/skins/base/images/tft18_ornn_splash_tile_2.png`, traitsVi: ['Thần Rừng', 'Vệ Quân'], traitsEn: ['Elderwood', 'Defender'] },
+  { id: 'DA_Nidalee18_AP', vi: 'Nidalee', en: 'Nidalee', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_nidalee/skins/base/images/tft18_nidalee_splash_tile_0.png`, traitsVi: ['Nguyên Sinh', 'Thích Ứng'], traitsEn: ['Primal', 'Adaptor'] },
+  { id: 'DA_18_Hecarim', vi: 'Hecarim', en: 'Hecarim', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_hecarim/skins/base/images/tft18_hecarim_splash_tile_5.png`, traitsVi: ['Thần Rừng', 'Tiên Phong'], traitsEn: ['Elderwood', 'Vanguard'] },
+  { id: 'DA_18_Ezreal', vi: 'Ezreal', en: 'Ezreal', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_ezreal/skins/base/images/tft18_ezreal_splash_tile_1.png`, traitsVi: ['Thần Rừng', 'Đao Phủ'], traitsEn: ['Elderwood', 'Executioner'] },
+  { id: 'DA_18_Azir', vi: 'Azir', en: 'Azir', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_azir/skins/base/images/tft18_azir_splash_tile_5.png`, traitsVi: ['Gai Đen', 'Đao Phủ', 'Triệu Hồi'], traitsEn: ['Blackthorn', 'Executioner', 'Summoner'] },
+  { id: 'DA_18_RekSai', vi: "Rek'Sai", en: "Rek'Sai", cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_reksai/skins/base/images/tft18_reksai_splash_tile_17.png`, traitsVi: ['Gai Đen', 'Đấu Sĩ'], traitsEn: ['Blackthorn', 'Brawler'] },
+  { id: 'DA_18_Veigar', vi: 'Veigar', en: 'Veigar', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_veigar/skins/base/images/tft18_veigar_splash_tile_13.png`, traitsVi: ['Gai Đen', 'Tinh Nghịch', 'Thuật Sư'], traitsEn: ['Blackthorn', 'Sprykin', 'Spellweaver'] },
+  { id: 'DA_18_Maokai', vi: 'Maokai', en: 'Maokai', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_maokai/skins/base/images/tft18_maokai_splash_tile_0.png`, traitsVi: ['Cổ Thụ', 'Dũng Sĩ'], traitsEn: ['Old Growth', 'Juggernaut'] },
+  { id: 'DA_18_Malphite', vi: 'Malphite', en: 'Malphite', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_malphite/skins/base/images/tft18_malphite_splash_tile_27.png`, traitsVi: ['Gai Đen', 'Cự Thạch'], traitsEn: ['Blackthorn', 'Monolith'] },
+  { id: 'DA_18_Yorick', vi: 'Yorick', en: 'Yorick', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_yorick/skins/base/images/tft18_yorick_splash_tile_30.png`, traitsVi: ['Hoa Linh', 'Dũng Sĩ', 'Triệu Hồi'], traitsEn: ['Blossom', 'Juggernaut', 'Summoner'] },
+  { id: 'DA_18_Yunara', vi: 'Yunara', en: 'Yunara', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_yunara/skins/base/images/tft18_yunara_splash_tile_0.png`, traitsVi: ['Hoa Linh', 'Đao Phủ'], traitsEn: ['Blossom', 'Executioner'] },
+  { id: 'DA_18_Sett', vi: 'Sett', en: 'Sett', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_sett/skins/base/images/tft18_sett_splash_tile_38.png`, traitsVi: ['Hoa Linh', 'Đấu Sĩ'], traitsEn: ['Blossom', 'Brawler'] },
+  { id: 'DA_18_Ahri', vi: 'Ahri', en: 'Ahri', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_ahri/skins/base/images/tft18_ahri_splash_tile_27.png`, traitsVi: ['Hoa Linh', 'Thuật Sư'], traitsEn: ['Blossom', 'Spellweaver'] },
+  { id: 'DA_18_Ashe', vi: 'Ashe', en: 'Ashe', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_ashe/skins/base/images/tft18_ashe_splash_tile_76.png`, traitsVi: ['Hoa Linh', 'Thợ Săn'], traitsEn: ['Blossom', 'Hunter'] },
+  { id: 'DA_18_Elise', vi: 'Elise', en: 'Elise', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_elise/skins/base/images/tft18_elise_splash_tile_24.png`, traitsVi: ['Tiên Hắc Ám', 'Tiên Phong'], traitsEn: ['Coven', 'Vanguard'] },
+  { id: 'DA_18_Caitlyn', vi: 'Caitlyn', en: 'Caitlyn', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_caitlyn/skins/base/images/tft18_caitlyn_splash_tile_30.png`, traitsVi: ['Tiên Hắc Ám', 'Thợ Săn'], traitsEn: ['Coven', 'Hunter'] },
+  { id: 'DA_18_Cassiopeia', vi: 'Cassiopeia', en: 'Cassiopeia', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_cassiopeia/skins/base/images/tft18_cassiopeia_splash_tile_18.png`, traitsVi: ['Tiên Hắc Ám', 'Thuật Sư'], traitsEn: ['Coven', 'Spellweaver'] },
+  { id: 'DA_18_Morgana', vi: 'Morgana', en: 'Morgana', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_morgana/skins/base/images/tft18_morgana_splash_tile_26.png`, traitsVi: ['Tiên Hắc Ám', 'Thuật Sĩ'], traitsEn: ['Coven', 'Invoker'] },
+  { id: 'DA_18_Rakan', vi: 'Rakan', en: 'Rakan', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_rakan/skins/base/images/tft18_rakan_splash_tile_9.png`, traitsVi: ['Tiên Linh', 'Dũng Sĩ', 'Tiên Phong'], traitsEn: ['Fae', 'Juggernaut', 'Vanguard'] },
+  { id: 'DA_18_Lillia', vi: 'Lillia', en: 'Lillia', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_tile_28.png`, traitsVi: ['Tiên Linh', 'Vệ Quân'], traitsEn: ['Fae', 'Defender'] },
+  { id: 'DA_18_Kobuko', vi: 'Kobuko', en: 'Kobuko', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_kobuko/skins/base/images/tft18_kobuko_splash_tile_2.png`, traitsVi: ['Tinh Nghịch', 'Đấu Sĩ'], traitsEn: ['Sprykin', 'Brawler'] },
+  { id: 'DA_18_Teemo', vi: 'Teemo', en: 'Teemo', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_teemo/skins/base/images/tft18_teemo_splash_tile_0.png`, traitsVi: ['Tinh Nghịch', 'Thuật Sĩ'], traitsEn: ['Sprykin', 'Invoker'] },
+  { id: 'DA_18_Rammus', vi: 'Rammus', en: 'Rammus', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_rammus/skins/base/images/tft18_rammus_splash_tile_26.png`, traitsVi: ['Tinh Nghịch', 'Vệ Quân'], traitsEn: ['Sprykin', 'Defender'] },
+  { id: 'DA_18_GnarSmall', vi: 'Gnar', en: 'Gnar', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_gnar/skins/base/images/tft18_gnar_splash_tile_0.png`, traitsVi: ['Thần Rừng', 'Tinh Nghịch', 'Đấu Sĩ'], traitsEn: ['Elderwood', 'Sprykin', 'Brawler'] },
+  { id: 'DA_18_Tristana', vi: 'Tristana', en: 'Tristana', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_tristana/skins/base/images/tft18_tristana_splash_tile_61.png`, traitsVi: ['Tiên Linh', 'Tinh Nghịch', 'Thợ Săn'], traitsEn: ['Fae', 'Sprykin', 'Hunter'] },
+  { id: 'DA_18_Sivir', vi: 'Sivir', en: 'Sivir', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_sivir/skins/base/images/tft18_sivir_splash_tile_61.png`, traitsVi: ['Nguyên Sinh', 'Thợ Săn'], traitsEn: ['Primal', 'Hunter'] },
+  { id: 'DA_Vi18', vi: 'Vi', en: 'Vi', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_vi/skins/base/images/tft18_vi_splash_tile_39.png`, traitsVi: ['Nguyên Sinh', 'Dũng Sĩ'], traitsEn: ['Primal', 'Juggernaut'] },
+  { id: 'DA_18_Akali_AD', vi: 'Akali', en: 'Akali', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_akali/skins/base/images/tft18_akali_splash_tile_2.png`, traitsVi: ['Hỏa Ngục', 'Thích Ứng', 'Tàn Phá'], traitsEn: ['Inferno', 'Adaptor', 'Ravager'] },
+  { id: 'DA_18_Varus', vi: 'Varus', en: 'Varus', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_varus/skins/base/images/tft18_varus_splash_tile_9.png`, traitsVi: ['Hỏa Ngục', 'Liên Kích'], traitsEn: ['Inferno', 'Rapidfire'] },
+  { id: 'DA_Amumu18', vi: 'Amumu', en: 'Amumu', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_amumu/skins/base/images/tft18_amumu_splash_tile_17.png`, traitsVi: ['Hỏa Ngục', 'Dũng Sĩ'], traitsEn: ['Inferno', 'Juggernaut'] },
+  { id: 'DA_18_Kennen', vi: 'Kennen', en: 'Kennen', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_kennen/skins/base/images/tft18_kennen_splash_tile_8.png`, traitsVi: ['Hỏa Ngục', 'Đao Phủ'], traitsEn: ['Inferno', 'Executioner'] },
+  { id: 'DA_18_Aphelios', vi: 'Aphelios', en: 'Aphelios', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_aphelios/skins/base/images/tft18_aphelios_splash_tile_0.png`, traitsVi: ['Mặt Trăng', 'Liên Kích'], traitsEn: ['Lunar', 'Rapidfire'] },
+  { id: 'DA_18_Diana', vi: 'Diana', en: 'Diana', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_diana/skins/base/images/tft18_diana_splash_tile_0.png`, traitsVi: ['Mặt Trăng', 'Tàn Phá', 'Tiên Phong'], traitsEn: ['Lunar', 'Ravager', 'Vanguard'] },
+  { id: 'DA_18_Alune', vi: 'Alune', en: 'Alune', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_alune/skins/base/images/tft18_alune_splash_tile_15.png`, traitsVi: ['Hòa Hợp', 'Mặt Trăng', 'Thuật Sư'], traitsEn: ['Attuned', 'Lunar', 'Spellweaver'] },
+  { id: 'DA_18_Leona', vi: 'Leona', en: 'Leona', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_leona/skins/base/images/tft18_leona_splash_tile_10.png`, traitsVi: ['Mặt Trời', 'Vệ Quân'], traitsEn: ['Solar', 'Defender'] },
+  { id: 'DA_18_Kayle', vi: 'Kayle', en: 'Kayle', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_kayle/skins/base/images/tft18_kayle_splash_tile_42.png`, traitsVi: ['Mặt Trời', 'Liên Kích'], traitsEn: ['Solar', 'Rapidfire'] },
+  { id: 'DA_18_Sejuani', vi: 'Sejuani', en: 'Sejuani', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_sejuani/skins/base/images/tft18_sejuani_splash_tile_26.png`, traitsVi: ['Mặt Trời', 'Dũng Sĩ'], traitsEn: ['Solar', 'Juggernaut'] },
+  { id: 'DA_18_KhaZix', vi: "Kha'Zix", en: "Kha'Zix", cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_khazix/skins/base/images/tft18_khazix_splash_tile_0.png`, traitsVi: ['Khắc Tinh'], traitsEn: ['Rival'] },
+  { id: 'DA_18_Rengar', vi: 'Rengar', en: 'Rengar', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_rengar/skins/base/images/tft18_rengar_splash_tile_0.png`, traitsVi: ['Khắc Tinh'], traitsEn: ['Rival'] },
+  { id: 'DA_KogMaw18_AD', vi: "Kog'Maw", en: "Kog'Maw", cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_kogmaw/skins/base/images/tft18_kogmaw_splash_tile_3.png`, traitsVi: ['Ăn Mòn', 'Thích Ứng', 'Thuật Sĩ'], traitsEn: ['Caustic', 'Adaptor', 'Invoker'] },
+  { id: 'DA_18_Zyra', vi: 'Zyra', en: 'Zyra', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_zyra/skins/base/images/tft18_zyra_splash_tile_0.png`, traitsVi: ['Vườn Gai', 'Triệu Hồi'], traitsEn: ['Thornmaiden', 'Summoner'] },
+  { id: 'DA_Fiddlesticks18', vi: 'Fiddlesticks', en: 'Fiddlesticks', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_fiddlesticks/skins/base/images/tft18_fiddlesticks_splash_tile_46.png`, traitsVi: ['Thực Vật', 'Vệ Quân', 'Thuật Sư'], traitsEn: ['Flora Fatalis', 'Defender', 'Spellweaver'] },
+  { id: 'DA_18_Soraka', vi: 'Soraka', en: 'Soraka', cost: 4, icon: `${CDRAGON_BASE}/characters/tft18_soraka/skins/base/images/tft18_soraka_splash_tile_53.png`, traitsVi: ['Thực Vật', 'Đao Phủ'], traitsEn: ['Flora Fatalis', 'Executioner'] },
+  { id: 'DA_Taric18', vi: 'Taric', en: 'Taric', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_taric/skins/base/images/tft18_taric_splash_tile_1.png`, traitsVi: ['Lục Bảo', 'Tiên Phong'], traitsEn: ['Emerald Aspect', 'Vanguard'] },
+  { id: 'DA_18_Ivern', vi: 'Ivern', en: 'Ivern', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_ivern/skins/base/images/tft18_ivern_splash_tile_0.png`, traitsVi: ['Thụ Thần'], traitsEn: ['Greenfather'] },
+  { id: 'DA_Lux18_Base', vi: 'Lux', en: 'Lux', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_lux/skins/base/images/tft18_lux_splash_tile_7.png`, traitsVi: ['Thế Thần'], traitsEn: ['Avatar'] },
+  { id: 'DA_18_Alistar', vi: 'Alistar', en: 'Alistar', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_alistar/skins/base/images/tft18_alistar_splash_tile_40.png`, traitsVi: ['Thần Rừng', 'Đấu Sĩ'], traitsEn: ['Elderwood', 'Brawler'] },
+  { id: 'DA_Draven18', vi: 'Draven', en: 'Draven', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_draven/skins/base/images/tft18_draven_splash_tile_5.png`, traitsVi: ['Săn Thưởng'], traitsEn: ['Bounty Seeker'] },
+  { id: 'DA_18_ElderDragon', vi: 'Rồng Ngàn Tuổi', en: 'Elder Dragon', cost: 5, icon: `${CDRAGON_BASE}/characters/tft18_elderdragon/skins/base/images/t_18_elderdragon_teamplannersplash.png`, traitsVi: ['Bá Chủ', 'Quái Rừng'], traitsEn: ['Apex Predator', 'Riftbeast'] },
+  { id: 'DA_Karma18', vi: 'Karma', en: 'Karma', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_karma/skins/base/images/tft18_karma_splash_tile_70.png`, traitsVi: ['Hoa Linh', 'Thuật Sư'], traitsEn: ['Blossom', 'Spellweaver'] },
+  { id: 'DA_18_LeBlanc', vi: 'LeBlanc', en: 'LeBlanc', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_leblanc/skins/base/images/tft18_leblanc_splash_tile_5.png`, traitsVi: ['Thần Rừng', 'Thuật Sư'], traitsEn: ['Elderwood', 'Spellweaver'] },
+  { id: 'DA_18_MasterYi_AD', vi: 'Master Yi', en: 'Master Yi', cost: 3, icon: `${CDRAGON_BASE}/characters/tft18_masteryi/skins/base/images/tft18_masteryi_splash_tile_52.png`, traitsVi: ['Hoa Linh', 'Thích Ứng'], traitsEn: ['Blossom', 'Adaptor'] },
+  { id: 'DA_18_Shen', vi: 'Shen', en: 'Shen', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_shen/skins/base/images/tft18_shen_splash_tile_16.png`, traitsVi: ['Hỏa Ngục', 'Vệ Quân'], traitsEn: ['Inferno', 'Defender'] },
+  { id: 'DA_18_Warwick', vi: 'Warwick', en: 'Warwick', cost: 2, icon: `${CDRAGON_BASE}/characters/tft18_warwick/skins/base/images/tft18_warwick_splash_tile_35.png`, traitsVi: ['Gai Đen', 'Tàn Phá'], traitsEn: ['Blackthorn', 'Ravager'] },
+  { id: 'DA_18_Camille', vi: 'Camille', en: 'Camille', cost: 1, icon: `${CDRAGON_BASE}/characters/tft18_camille/skins/base/images/tft18_camille_splash_tile_2.png`, traitsVi: ['Tiên Hắc Ám', 'Tàn Phá'], traitsEn: ['Coven', 'Ravager'] },
+];
+
+/**
+ * Exact 36 Set 18 traits verified against CommunityDragon & Riot Match-v1.
+ */
+const VERIFIED_SET18_TRAITS: SeedTraitDef[] = [
+  { id: 'DA_18_Elderwood', vi: 'Thần Rừng', en: 'Elderwood', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_elderwood.png`, isUnique: false },
+  { id: 'DA_18_LuxUniqueTrait', vi: 'Thế Thần', en: 'Avatar', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_avatar.png`, isUnique: true },
+  { id: 'DA_18_Slayer', vi: 'Tàn Phá', en: 'Ravager', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_ravager.png`, isUnique: false },
+  { id: 'DA_DravenUniqueTrait18', vi: 'Săn Thưởng', en: 'Bounty Seeker', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_bountyseeker.png`, isUnique: true },
+  { id: 'DA_18_Solar', vi: 'Mặt Trời', en: 'Solar', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_solar.png`, isUnique: false },
+  { id: 'DA_18_Sprykin', vi: 'Tinh Nghịch', en: 'Sprykin', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_sprykin.png`, isUnique: false },
+  { id: 'DA_18_Adaptor', vi: 'Thích Ứng', en: 'Adaptor', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_adaptor.png`, isUnique: false },
+  { id: 'DA_18_Coven', vi: 'Tiên Hắc Ám', en: 'Coven', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_coven.png`, isUnique: false },
+  { id: 'DA_18_Eclipse', vi: 'Thiên Thực', en: 'Eclipse', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_eclipse.png`, isUnique: false },
+  { id: 'DA_18_Hunter', vi: 'Thợ Săn', en: 'Hunter', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_hunter.png`, isUnique: false },
+  { id: 'DA_18_Maokai_UniqueTrait', vi: 'Cổ Thụ', en: 'Old Growth', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_oldgrowth.png`, isUnique: true },
+  { id: 'DA_18_Battlemage', vi: 'Cự Thạch', en: 'Monolith', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_monolith.png`, isUnique: true },
+  { id: 'DA_Primal18', vi: 'Nguyên Sinh', en: 'Primal', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_primal.png`, isUnique: false },
+  { id: 'DA_18_Greenfather', vi: 'Thụ Thần', en: 'Greenfather', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_greenfather.png`, isUnique: true },
+  { id: 'DA_18_Invoker', vi: 'Thuật Sĩ', en: 'Invoker', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_invoker.png`, isUnique: false },
+  { id: 'DA_18_Rapidfire', vi: 'Liên Kích', en: 'Rapidfire', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_rapidfire.png`, isUnique: false },
+  { id: 'DA_Juggernaut18', vi: 'Dũng Sĩ', en: 'Juggernaut', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_juggernaut.png`, isUnique: false },
+  { id: 'DA_18_Inferno', vi: 'Hỏa Ngục', en: 'Inferno', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_inferno.png`, isUnique: false },
+  { id: 'DA_AluneUniqueTrait18', vi: 'Hòa Hợp', en: 'Attuned', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_attuned.png`, isUnique: true },
+  { id: 'DA_18_Rival', vi: 'Khắc Tinh', en: 'Rival', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_rival.png`, isUnique: false },
+  { id: 'DA_18_Vanguard', vi: 'Tiên Phong', en: 'Vanguard', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_vanguard.png`, isUnique: false },
+  { id: 'DA_18_Brawler', vi: 'Đấu Sĩ', en: 'Brawler', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_brawler.png`, isUnique: false },
+  { id: 'DA_18_Blackthorn', vi: 'Gai Đen', en: 'Blackthorn', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_oldgod.png`, isUnique: false },
+  { id: 'DA_18_Executioner', vi: 'Đao Phủ', en: 'Executioner', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_executioner.png`, isUnique: false },
+  { id: 'DA_18_ApexPredator', vi: 'Bá Chủ', en: 'Apex Predator', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_apexpredator.png`, isUnique: true },
+  { id: 'DA_Riftbeast18', vi: 'Quái Rừng', en: 'Riftbeast', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_riftbeast.png`, isUnique: false },
+  { id: 'DA_18_Caustic', vi: 'Ăn Mòn', en: 'Caustic', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_caustic.png`, isUnique: true },
+  { id: 'DA_18_Fae', vi: 'Tiên Linh', en: 'Fae', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_fae.png`, isUnique: false },
+  { id: 'DA_18_Lunar', vi: 'Mặt Trăng', en: 'Lunar', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_lunar.png`, isUnique: false },
+  { id: 'DA_18_Defender', vi: 'Vệ Quân', en: 'Defender', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_defender.png`, isUnique: false },
+  { id: 'DA_18_Spellweaver', vi: 'Thuật Sư', en: 'Spellweaver', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_spellweaver.png`, isUnique: false },
+  { id: 'DA_18_ZyraUniqueTrait', vi: 'Vườn Gai', en: 'Thornmaiden', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_zyraorigin.png`, isUnique: true },
+  { id: 'DA_FloraFatalis18', vi: 'Thực Vật', en: 'Flora Fatalis', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_florafatalis.png`, isUnique: false },
+  { id: 'DA_18_Summoner', vi: 'Triệu Hồi', en: 'Summoner', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_summoner.png`, isUnique: false },
+  { id: 'DA_18_Blossom', vi: 'Hoa Linh', en: 'Blossom', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_blossom.png`, isUnique: false },
+  { id: 'DA_Emerald18', vi: 'Lục Bảo', en: 'Emerald Aspect', icon: `${CDRAGON_BASE}/ux/traiticons/trait_icon_18_emeraldaspect.png`, isUnique: true },
+];
+
+const UNIT_SLUG_ALIASES: Record<string, string> = {
+  pebbles: 'sentry',
+  mamabeak: 'crimsonraptor',
+  crimsonraptor: 'crimsonraptor',
+  raptor: 'crimsonraptor',
+  luxblackthorn: 'lux',
+  luxblossom: 'lux',
+  luxcoven: 'lux',
+  luxelderwood: 'lux',
+  luxfae: 'lux',
+  luxinferno: 'lux',
+  luxmoonbeam: 'lux',
+  luxlunar: 'lux',
+  luxprimal: 'lux',
+  luxsunbeam: 'lux',
+  luxsolar: 'lux',
+  gnarsmall: 'gnar',
+  gnarbig: 'gnar',
+};
+
+const NON_PLAYABLE_UNIT_EXACT = new Set<string>([
+  'tft_bluegolem',
+  'tft9_slime_crab',
+  'tft_trainingdummy',
+  'tft_voidspawn',
+  'tft_krug',
+  'tft_murkwolf',
+  'tft_murkwolfmini',
+  'tft_razorbeak',
+  'tft_razorbeakmini',
+  'tft_riftherald',
+  'tft_elderdragon',
+  'tft5_emblemarmorykey',
+  'tft_armorykeycompleted',
+  'tft_armorykeycomponent',
+  'tft_armorykeyornn',
+  'tft_armorykeysupport',
+  'tft6_mercenarychest',
+  'da_18_elisespider',
+  'da_18_sprykinsummonmelee',
+  'da_18_sprykinsummonranged',
+]);
+
+/**
+ * Built-in English item names for fallback when DB hasn't synced yet
+ */
+const ITEM_NAMES_EN: Record<string, string> = {
+  bfsword: 'B.F. Sword',
+  recurvebow: 'Recurve Bow',
+  needlesslylargerod: 'Needlessly Large Rod',
+  tearofthegoddess: 'Tear of the Goddess',
+  chainvest: 'Chain Vest',
+  negatroncloak: 'Negatron Cloak',
+  giantsbelt: "Giant's Belt",
+  sparringgloves: 'Sparring Gloves',
+  spatula: 'Spatula',
+  fryingpan: 'Frying Pan',
+  infinityedge: 'Infinity Edge',
+  lastwhisper: 'Last Whisper',
+  bloodthirster: 'Bloodthirster',
+  madredsbloodrazor: 'Giant Slayer',
+  giantslayer: 'Giant Slayer',
+  deathblade: 'Deathblade',
+  guardianangel: 'Edge of Night',
+  edgeofnight: 'Edge of Night',
+  steraksgage: "Sterak's Gage",
+  hextechgunblade: 'Hextech Gunblade',
+  spearofshojin: 'Spear of Shojin',
+  bluebuff: 'Blue Buff',
+  jeweledgauntlet: 'Jeweled Gauntlet',
+  rabadonsdeathcap: "Rabadon's Deathcap",
+  archangelsstaff: "Archangel's Staff",
+  leviathan: "Nashor's Tooth",
+  nashorstooth: "Nashor's Tooth",
+  morellonomicon: 'Morellonomicon',
+  voidstaff: 'Void Staff',
+  guinsoosrageblade: "Guinsoo's Rageblade",
+  unstableconcoction: 'Hand of Justice',
+  handofjustice: 'Hand of Justice',
+  titansresolve: "Titan's Resolve",
+  rapidfirecannon: 'Red Buff',
+  redbuff: 'Red Buff',
+  powergauntlet: "Striker's Flail",
+  strikersflail: "Striker's Flail",
+  guardbreaker: "Striker's Flail",
+  warmogsarmor: "Warmog's Armor",
+  dragonsclaw: "Dragon's Claw",
+  bramblevest: 'Bramble Vest',
+  gargoylestoneplate: 'Gargoyle Stoneplate',
+  nightharvester: 'Steadfast Heart',
+  steadfastheart: 'Steadfast Heart',
+  frozenheart: "Protector's Vow",
+  protectorsvow: "Protector's Vow",
+  crownguard: 'Crownguard',
+  redemption: 'Spirit Visage',
+  spiritvisage: 'Spirit Visage',
+  ionicspark: 'Ionic Spark',
+  quicksilver: 'Quicksilver',
+  sunfirecape: 'Sunfire Cape',
+  spectralgauntlet: 'Evenshroud',
+  evenshroud: 'Evenshroud',
+  adaptivehelm: 'Adaptive Helm',
+  thiefsgloves: "Thief's Gloves",
+  runaanshurricane: "Kraken's Fury",
+  krakenslayer: "Kraken's Fury",
+  krakensfury: "Kraken's Fury",
+  statikkshiv: 'Statikk Shiv',
+  artifactstatikkshiv: 'Statikk Shiv',
+  forceofnature: "Tactician's Crown",
+  tacticianscrown: "Tactician's Crown",
+  tacticianscape: "Tactician's Cape",
+  tacticiansshield: "Tactician's Shield",
+};
+
+// ============================================================================
+// 3. SLUG NORMALIZATION & FILTERING HELPERS
+// ============================================================================
+
+/**
+ * Strips diacritics for resilient Vietnamese lookup keys (e.g. `Quái Rừng` -> `quairung`).
+ */
+function foldUnicode(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
+/**
+ * Normalizes Riot Match-v1 / CDragon identifiers into canonical alphanumeric slugs.
+ * Examples:
+ * - `DA_Nidalee18_AP` -> `nidalee`
+ * - `DA_18_MasterYi_AD` -> `masteryi`
+ * - `DA_Krug18` -> `krug`
+ * - `DA_Riftbeast18` -> `riftbeast`
+ * - `DA_Component_BFSword` -> `bfsword`
+ */
+export function normalizeEntitySlug(
+  raw: string,
+  kind: 'unit' | 'trait' | 'item' | 'augment' = 'unit'
+): string {
+  if (!raw || typeof raw !== 'string') return '';
+  let s = raw.trim();
+  if (!s) return '';
+
+  // Isolate filename if URL
+  if (s.includes('/')) {
+    s = s.split('/').pop() || s;
+    s = s.replace(/\.(png|tex|dds)$/i, '');
+  }
+
+  s = s.toLowerCase();
+
+  if (kind === 'item') {
+    s = s
+      .replace(/^da_\d+_item_/, '')
+      .replace(/^da_item_/, '')
+      .replace(/^da_component_/, '')
+      .replace(/^tft\d+_item_/, '')
+      .replace(/^tft_item_/, '')
+      .replace(/^da_\d+_/, '')
+      .replace(/^da_/, '')
+      .replace(/^tft\d+_/, '')
+      .replace(/^tft_/, '');
+    return foldUnicode(s).replace(/[^a-z0-9]/g, '');
+  }
+
+  if (kind === 'augment') {
+    s = s
+      .replace(/^da_\d+_augment_/, '')
+      .replace(/^tft\d+_augment_/, '')
+      .replace(/^tft_augment_/, '')
+      .replace(/^da_\d+_/, '')
+      .replace(/^da_/, '')
+      .replace(/^tft\d+_/, '')
+      .replace(/^tft_/, '');
+    return foldUnicode(s).replace(/[^a-z0-9]/g, '');
+  }
+
+  if (kind === 'trait') {
+    s = s
+      .replace(/^tft\d+_trait_/, '')
+      .replace(/^tft_trait_/, '')
+      .replace(/^da_\d+_/, '')
+      .replace(/^da_/, '')
+      .replace(/^tft\d+_/, '')
+      .replace(/^tft_/, '')
+      .replace(/^set\d+_/, '')
+      .replace(/\d+$/, '');
+    const folded = foldUnicode(s).replace(/[^a-z0-9]/g, '');
+    return TRAIT_KEY_ALIASES[folded] || folded;
+  }
+
+  // Unit normalization
+  s = s
+    .replace(/^da_\d+_/, '')
+    .replace(/^tft\d+_/, '')
+    .replace(/^da_/, '')
+    .replace(/^tft_/, '')
+    .replace(/(?:\d+)?_(?:ap|ad|base)$/i, '')
+    .replace(/small$/i, '')
+    .replace(/big$/i, '')
+    .replace(/\d+$/, '');
+
+  const folded = foldUnicode(s).replace(/[^a-z0-9]/g, '');
+  return UNIT_SLUG_ALIASES[folded] || folded;
+}
+
+/**
+ * Returns true if the unit identifier is a non-playable PvE monster, dummy, summon, or anvil.
+ */
+export function isNonPlayableUnit(rawSlug?: string | null): boolean {
+  if (!rawSlug || typeof rawSlug !== 'string') return true;
+  const trimmed = rawSlug.trim().toLowerCase();
+  if (!trimmed) return true;
+  if (NON_PLAYABLE_UNIT_EXACT.has(trimmed)) return true;
+  if (
+    trimmed.includes('trainingdummy') ||
+    trimmed.includes('armorykey') ||
+    trimmed.includes('mercenarychest') ||
+    trimmed.includes('slime_crab') ||
+    trimmed.includes('voidspawn') ||
+    trimmed.includes('summonmelee') ||
+    trimmed.includes('summonranged') ||
+    trimmed.includes('elisespider')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Returns true if a trait slug is a hidden/dummy internal hook (or 1-unit UniqueTrait when `excludeUniqueTraits` is true).
+ */
+export function isHiddenOrInternalTrait(
+  rawSlug?: string | null,
+  options?: { excludeUniqueTraits?: boolean; index?: EntityResolverIndex }
+): boolean {
+  if (!rawSlug || typeof rawSlug !== 'string') return true;
+  const trimmed = rawSlug.trim();
+  if (!trimmed) return true;
+
+  const resolved = resolveTrait(trimmed, {
+    index: options?.index,
+    excludeUniqueTraits: options?.excludeUniqueTraits,
+  });
+  return resolved === null;
+}
+
+// ============================================================================
+// 4. O(1) MEMOIZED INDEX CONSTRUCTION
+// ============================================================================
+
+const INDEX_WEAK_CACHE = new WeakMap<StaticEntity[], Map<string, EntityResolverIndex>>();
+let DEFAULT_EMPTY_INDEX: EntityResolverIndex | null = null;
+
+function inferItemCategory(entity: StaticEntity): ItemCategory {
+  if (entity.mechanics?.category) return entity.mechanics.category;
+  const idLower = entity.id.toLowerCase();
+  const comp = entity.mechanics?.composition || [];
+  if (
+    idLower.startsWith('da_component_') ||
+    [
+      'tft_item_bfsword',
+      'tft_item_recurvebow',
+      'tft_item_needlesslylargerod',
+      'tft_item_tearofthegoddess',
+      'tft_item_chainvest',
+      'tft_item_negatroncloak',
+      'tft_item_giantsbelt',
+      'tft_item_sparringgloves',
+      'tft_item_spatula',
+      'tft_item_fryingpan',
+    ].includes(idLower)
+  ) {
+    return 'component';
+  }
+  if (idLower.includes('emblem') || entity.name.toLowerCase().startsWith('ấn ')) {
+    return 'emblem';
+  }
+  if (idLower.includes('radiant') || entity.name.toLowerCase().includes('ánh sáng')) {
+    return 'radiant';
+  }
+  if (idLower.includes('artifact') || idLower.includes('ornn') || idLower.includes('shimmerscale')) {
+    return 'artifact';
+  }
+  if (comp.length === 2) {
+    return 'craftable';
+  }
+  return 'support';
+}
+
+function registerUnitKeys(map: Map<string, ResolvedUnit>, unit: ResolvedUnit): void {
+  map.set(unit.id, unit);
+  map.set(unit.id.toLowerCase(), unit);
+  const slug = normalizeEntitySlug(unit.id, 'unit');
+  if (slug) map.set(slug, unit);
+  if (unit.nameVi) {
+    map.set(unit.nameVi.toLowerCase(), unit);
+    const viSlug = foldUnicode(unit.nameVi.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (viSlug && !map.has(viSlug)) map.set(viSlug, unit);
+  }
+  if (unit.nameEn) {
+    map.set(unit.nameEn.toLowerCase(), unit);
+    const enSlug = foldUnicode(unit.nameEn.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (enSlug) map.set(enSlug, unit);
+  }
+}
+
+function registerTraitKeys(map: Map<string, ResolvedTrait>, trait: ResolvedTrait): void {
+  map.set(trait.id, trait);
+  map.set(trait.id.toLowerCase(), trait);
+  const slug = normalizeEntitySlug(trait.id, 'trait');
+  if (slug) map.set(slug, trait);
+  if (trait.nameVi) {
+    map.set(trait.nameVi.toLowerCase(), trait);
+    const viSlug = foldUnicode(trait.nameVi.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (viSlug) map.set(viSlug, trait);
+  }
+  if (trait.nameEn) {
+    map.set(trait.nameEn.toLowerCase(), trait);
+    const enSlug = foldUnicode(trait.nameEn.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (enSlug) map.set(enSlug, trait);
+  }
+}
+
+function registerItemKeys(map: Map<string, ResolvedItem>, item: ResolvedItem): void {
+  map.set(item.id, item);
+  map.set(item.id.toLowerCase(), item);
+  const slug = normalizeEntitySlug(item.id, 'item');
+  if (slug) map.set(slug, item);
+  const normKey = normalizeItemKey(item.id);
+  if (normKey && !map.has(normKey)) map.set(normKey, item);
+  if (item.nameVi) {
+    map.set(item.nameVi.toLowerCase(), item);
+    const viSlug = foldUnicode(item.nameVi.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (viSlug && !map.has(viSlug)) map.set(viSlug, item);
+  }
+  if (item.nameEn) {
+    map.set(item.nameEn.toLowerCase(), item);
+    const enSlug = foldUnicode(item.nameEn.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (enSlug && !map.has(enSlug)) map.set(enSlug, item);
+  }
+  if (item.iconUrl) {
+    const iconKey = normalizeItemKey(item.iconUrl);
+    if (iconKey && !map.has(iconKey)) map.set(iconKey, item);
+  }
+}
+
+function registerAugmentKeys(map: Map<string, ResolvedAugment>, aug: ResolvedAugment): void {
+  map.set(aug.id, aug);
+  map.set(aug.id.toLowerCase(), aug);
+  const slug = normalizeEntitySlug(aug.id, 'augment');
+  if (slug) map.set(slug, aug);
+  if (aug.nameVi) {
+    map.set(aug.nameVi.toLowerCase(), aug);
+  }
+  if (aug.nameEn) {
+    map.set(aug.nameEn.toLowerCase(), aug);
+  }
+}
+
+/**
+ * Builds (or returns WeakMap-memoized) O(1) lookup maps for Units, Traits, Items, and Augments.
+ */
+export function createEntityResolverIndex(
+  entities?: StaticEntity[],
+  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18'
+): EntityResolverIndex {
+  if (!entities || entities.length === 0) {
+    if (DEFAULT_EMPTY_INDEX && DEFAULT_EMPTY_INDEX.activeSetId === activeSetId) {
+      return DEFAULT_EMPTY_INDEX;
+    }
+  } else {
+    const bySet = INDEX_WEAK_CACHE.get(entities);
+    const cached = bySet?.get(activeSetId);
+    if (cached) return cached;
+  }
+
+  const units = new Map<string, ResolvedUnit>();
+  const traits = new Map<string, ResolvedTrait>();
+  const items = new Map<string, ResolvedItem>();
+  const augments = new Map<string, ResolvedAugment>();
+
+  const seedUnitBySlug = new Map<string, SeedUnitDef>();
+  const seedTraitBySlug = new Map<string, SeedTraitDef>();
+
+  // 1. Seed verified Set 18 catalog as baseline
+  if (activeSetId.toUpperCase().includes('18')) {
+    for (const u of VERIFIED_SET18_UNITS) {
+      seedUnitBySlug.set(normalizeEntitySlug(u.id, 'unit'), u);
+      const seedEntity: StaticEntity = {
+        id: u.id,
+        set_id: activeSetId,
+        entity_type: 'champion',
+        name: u.vi,
+        name_en: u.en,
+        icon_url: u.icon,
+        cost: u.cost,
+        traits: u.traitsVi,
+        stats: {},
+        mechanics: {
+          type: 'standard',
+          name_en: u.en,
+          traits_en: u.traitsEn,
+        },
+      };
+      registerUnitKeys(units, {
+        id: u.id,
+        name: u.vi,
+        nameVi: u.vi,
+        nameEn: u.en,
+        cost: u.cost,
+        iconUrl: u.icon,
+        traits: u.traitsVi,
+        traitsVi: u.traitsVi,
+        traitsEn: u.traitsEn,
+        entity: seedEntity,
+      });
+    }
+
+    for (const tr of VERIFIED_SET18_TRAITS) {
+      seedTraitBySlug.set(normalizeEntitySlug(tr.id, 'trait'), tr);
+      const seedEntity: StaticEntity = {
+        id: tr.id,
+        set_id: activeSetId,
+        entity_type: 'trait',
+        name: tr.vi,
+        name_en: tr.en,
+        icon_url: tr.icon,
+        cost: 0,
+        traits: [tr.vi],
+        stats: {},
+        mechanics: {
+          type: 'standard',
+          name_en: tr.en,
+        },
+      };
+      registerTraitKeys(traits, {
+        id: tr.id,
+        name: tr.vi,
+        nameVi: tr.vi,
+        nameEn: tr.en,
+        iconUrl: tr.icon,
+        isUnique: tr.isUnique,
+        entity: seedEntity,
+      });
+    }
+  }
+
+  // 2. Overlay live Supabase `static_entities` rows
+  if (entities && entities.length > 0) {
+    for (const ent of entities) {
+      if (!ent || !ent.id) continue;
+
+      if (ent.entity_type === 'champion') {
+        if (isNonPlayableUnit(ent.id)) continue;
+        if (/^da_(?:18_)?lux(?:18)?_(?!base$)/i.test(ent.id)) continue;
+        if (ent.cost < 1 || ent.cost > 7 || !Array.isArray(ent.traits) || ent.traits.length === 0) {
+          continue;
+        }
+        const slug = normalizeEntitySlug(ent.id, 'unit');
+        const seed = seedUnitBySlug.get(slug);
+        const nameVi = ent.name?.trim() || seed?.vi || ent.id;
+        const nameEn =
+          ent.name_en?.trim() ||
+          ent.mechanics?.name_en?.trim() ||
+          seed?.en ||
+          nameVi;
+        const traitsVi = ent.traits.length > 0 ? ent.traits : seed?.traitsVi || [];
+        const traitsEn = ent.mechanics?.traits_en || seed?.traitsEn || traitsVi;
+        const iconUrl =
+          ent.icon_url && !ent.icon_url.includes('placeholder') && !ent.icon_url.includes('{')
+            ? ent.icon_url
+            : seed?.icon || ent.icon_url;
+
+        registerUnitKeys(units, {
+          id: ent.id,
+          name: nameVi,
+          nameVi,
+          nameEn,
+          cost: (ent.cost || seed?.cost || 1) as ChampionCost,
+          iconUrl,
+          traits: traitsVi,
+          traitsVi,
+          traitsEn,
+          entity: ent,
+        });
+      } else if (ent.entity_type === 'trait') {
+        const slug = normalizeEntitySlug(ent.id, 'trait');
+        const seed = seedTraitBySlug.get(slug);
+        const nameVi = ent.name?.trim() || seed?.vi || '';
+        if (!nameVi || /^(?:da_|tft)/i.test(nameVi) || /uniquetrait/i.test(nameVi)) {
+          continue;
+        }
+        const nameEn =
+          ent.name_en?.trim() ||
+          ent.mechanics?.name_en?.trim() ||
+          seed?.en ||
+          nameVi;
+        const bps = ent.stats?.breakpoints || [];
+        const isUnique =
+          seed !== undefined
+            ? seed.isUnique
+            : (bps.length === 1 && bps[0] === 1) || /uniquetrait/i.test(ent.id);
+
+        registerTraitKeys(traits, {
+          id: ent.id,
+          name: nameVi,
+          nameVi,
+          nameEn,
+          iconUrl:
+            ent.icon_url && !ent.icon_url.includes('placeholder')
+              ? ent.icon_url
+              : seed?.icon || ent.icon_url,
+          isUnique,
+          entity: ent,
+        });
+      } else if (ent.entity_type === 'item') {
+        const nameVi = ent.name?.trim();
+        if (!nameVi || nameVi === 'null') continue;
+        const cleanKey = normalizeItemKey(ent.id);
+        const nameEn =
+          ent.name_en?.trim() ||
+          ent.mechanics?.name_en?.trim() ||
+          ITEM_NAMES_EN[cleanKey] ||
+          nameVi;
+        const descVi = ent.mechanics?.desc_vi || ent.stats?.descriptionVi || '';
+        const descEn = ent.mechanics?.desc_en || ent.stats?.descriptionEn || descVi;
+        const category = inferItemCategory(ent);
+        const composition = ent.mechanics?.composition || [];
+
+        registerItemKeys(items, {
+          id: ent.id,
+          name: nameVi,
+          nameVi,
+          nameEn,
+          description: descVi,
+          descVi,
+          descEn,
+          iconUrl: ent.icon_url,
+          category,
+          composition,
+          entity: ent,
+        });
+      } else if (ent.entity_type === 'augment') {
+        const nameVi = ent.name?.trim();
+        if (!nameVi || nameVi === 'null') continue;
+        const nameEn =
+          ent.name_en?.trim() ||
+          ent.mechanics?.name_en?.trim() ||
+          nameVi;
+        const descVi = ent.mechanics?.desc_vi || ent.stats?.descriptionVi || '';
+        const descEn = ent.mechanics?.desc_en || ent.stats?.descriptionEn || descVi;
+        const stageTags = ent.mechanics?.stage_tags || [];
+
+        registerAugmentKeys(augments, {
+          id: ent.id,
+          name: nameVi,
+          nameVi,
+          nameEn,
+          description: descVi,
+          descVi,
+          descEn,
+          iconUrl: ent.icon_url,
+          stageTags,
+          entity: ent,
+        });
+      }
+    }
+  }
+
+  const built: EntityResolverIndex = {
+    activeSetId,
+    units,
+    traits,
+    items,
+    augments,
+  };
+
+  if (!entities || entities.length === 0) {
+    DEFAULT_EMPTY_INDEX = built;
+  } else {
+    let bySet = INDEX_WEAK_CACHE.get(entities);
+    if (!bySet) {
+      bySet = new Map<string, EntityResolverIndex>();
+      INDEX_WEAK_CACHE.set(entities, bySet);
+    }
+    bySet.set(activeSetId, built);
+  }
+
+  return built;
+}
+
+// ============================================================================
+// 5. LOCALIZED O(1) ENTITY RESOLVERS
+// ============================================================================
+
+function getIndex(options?: ResolveOptions): EntityResolverIndex {
+  if (options?.index) return options.index;
+  return createEntityResolverIndex(options?.entities, options?.activeSetId);
+}
+
+/**
+ * Resolves a champion/unit ID, Riot Match-v1 `character_id`, or name in O(1).
+ * Returns `null` for PvE dummies, neutral monsters (`TFT_Krug`), summons, or anvils.
+ */
+export function resolveUnit(
+  rawSlug: string,
+  options?: ResolveOptions
+): ResolvedUnit | null {
+  if (!rawSlug || typeof rawSlug !== 'string') return null;
+  if (isNonPlayableUnit(rawSlug)) return null;
+
+  const lang: SupportedLanguage = options?.lang ?? 'vi';
+  const index = getIndex(options);
+  const trimmed = rawSlug.trim();
+  const lower = trimmed.toLowerCase();
+  const slug = normalizeEntitySlug(trimmed, 'unit');
+
+  const hit =
+    index.units.get(trimmed) ??
+    index.units.get(lower) ??
+    (slug ? index.units.get(slug) : undefined);
+
+  if (!hit) return null;
+
+  return {
+    ...hit,
+    name: lang === 'en' ? hit.nameEn : hit.nameVi,
+    traits: lang === 'en' ? hit.traitsEn : hit.traitsVi,
+  };
+}
+
+/**
+ * Resolves a trait ID, Riot Match-v1 `traits[].name` (`DA_Riftbeast18`, `Greenfather`), or localized name in O(1).
+ * Filters out hidden/internal dummy hooks. Pass `excludeUniqueTraits: true` to skip 1-unit personal traits.
+ */
+export function resolveTrait(
+  rawSlug: string,
+  options?: ResolveTraitOptions
+): ResolvedTrait | null {
+  if (!rawSlug || typeof rawSlug !== 'string') return null;
+
+  const lang: SupportedLanguage = options?.lang ?? 'vi';
+  const index = getIndex(options);
+  const trimmed = rawSlug.trim();
+  const lower = trimmed.toLowerCase();
+  const slug = normalizeEntitySlug(trimmed, 'trait');
+
+  const hit =
+    index.traits.get(trimmed) ??
+    index.traits.get(lower) ??
+    (slug ? index.traits.get(slug) : undefined);
+
+  if (!hit) return null;
+  if (options?.excludeUniqueTraits && hit.isUnique) return null;
+
+  return {
+    ...hit,
+    name: lang === 'en' ? hit.nameEn : hit.nameVi,
+  };
+}
+
+/**
+ * Resolves an item ID (`DA_InfinityEdge`, `TFT_Item_InfinityEdge`, `DA_18_EmblemLunar`), URL, or name in O(1).
+ */
+export function resolveItem(
+  rawSlug: string,
+  options?: ResolveOptions
+): ResolvedItem | null {
+  if (!rawSlug || typeof rawSlug !== 'string') return null;
+
+  const lang: SupportedLanguage = options?.lang ?? 'vi';
+  const index = getIndex(options);
+  const trimmed = rawSlug.trim();
+  const lower = trimmed.toLowerCase();
+  const slug = normalizeEntitySlug(trimmed, 'item');
+  const normKey = normalizeItemKey(trimmed);
+  const aliased = ITEM_ALIASES[normKey] || ITEM_ALIASES[slug];
+
+  const hit =
+    index.items.get(trimmed) ??
+    index.items.get(lower) ??
+    (slug ? index.items.get(slug) : undefined) ??
+    (normKey ? index.items.get(normKey) : undefined) ??
+    (aliased ? index.items.get(aliased) : undefined);
+
+  if (hit) {
+    return {
+      ...hit,
+      name: lang === 'en' ? hit.nameEn : hit.nameVi,
+      description: lang === 'en' ? hit.descEn : hit.descVi,
+    };
+  }
+
+  // Fallback to canonical hexcore dictionary when index has no DB items loaded
+  const lookupKey = normKey || slug;
+  const canonicalFile =
+    CANONICAL_HEXCORE_ICONS[lookupKey] ||
+    (aliased ? CANONICAL_HEXCORE_ICONS[aliased] : undefined);
+
+  if (!canonicalFile) return null;
+
+  const nameVi =
+    ITEM_NAMES_VI[lookupKey] ||
+    (aliased ? ITEM_NAMES_VI[aliased] : undefined) ||
+    trimmed;
+  const nameEn =
+    ITEM_NAMES_EN[lookupKey] ||
+    (aliased ? ITEM_NAMES_EN[aliased] : undefined) ||
+    nameVi;
+  const iconUrl = `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`;
+
+  const fallbackEntity: StaticEntity = {
+    id: trimmed,
+    set_id: index.activeSetId,
+    entity_type: 'item',
+    name: nameVi,
+    name_en: nameEn,
+    icon_url: iconUrl,
+    cost: 0,
+    traits: [],
+    stats: {},
+    mechanics: { type: 'standard', name_en: nameEn },
+  };
+
+  return {
+    id: trimmed,
+    name: lang === 'en' ? nameEn : nameVi,
+    nameVi,
+    nameEn,
+    description: '',
+    descVi: '',
+    descEn: '',
+    iconUrl,
+    category: inferItemCategory(fallbackEntity),
+    composition: [],
+    entity: fallbackEntity,
+  };
+}
+
+/**
+ * Resolves an augment ID (`DA_18_BigGrabBag`, `TFT_Augment_...`) or name in O(1).
+ */
+export function resolveAugment(
+  rawSlug: string,
+  options?: ResolveOptions
+): ResolvedAugment | null {
+  if (!rawSlug || typeof rawSlug !== 'string') return null;
+
+  const lang: SupportedLanguage = options?.lang ?? 'vi';
+  const index = getIndex(options);
+  const trimmed = rawSlug.trim();
+  const lower = trimmed.toLowerCase();
+  const slug = normalizeEntitySlug(trimmed, 'augment');
+
+  const hit =
+    index.augments.get(trimmed) ??
+    index.augments.get(lower) ??
+    (slug ? index.augments.get(slug) : undefined);
+
+  if (!hit) return null;
+
+  return {
+    ...hit,
+    name: lang === 'en' ? hit.nameEn : hit.nameVi,
+    description: lang === 'en' ? hit.descEn : hit.descVi,
+  };
+}
+
+// ============================================================================
+// 6. BILINGUAL STRING & COMP TITLE HELPERS
+// ============================================================================
+
+/**
+ * Extracts localized display name from a `StaticEntity` for `lang: 'vi' | 'en'`.
+ */
+export function getLocalizedEntityName(
+  entity: StaticEntity,
+  lang: SupportedLanguage = 'vi'
+): string {
+  if (lang === 'en') {
+    return entity.name_en || entity.mechanics?.name_en || entity.name;
+  }
+  return entity.name;
+}
+
+/**
+ * Extracts localized clean description from a `StaticEntity` for `lang: 'vi' | 'en'`.
+ */
+export function getLocalizedEntityDescription(
+  entity: StaticEntity,
+  lang: SupportedLanguage = 'vi'
+): string {
+  if (lang === 'en') {
+    return (
+      entity.mechanics?.desc_en ||
+      entity.stats?.descriptionEn ||
+      entity.mechanics?.desc_vi ||
+      entity.stats?.descriptionVi ||
+      ''
+    );
+  }
+  return (
+    entity.mechanics?.desc_vi ||
+    entity.stats?.descriptionVi ||
+    ''
+  );
+}
+
+const STYLE_RANK: Record<CompTraitInfo['style'], number> = {
+  prismatic: 4,
+  gold: 3,
+  silver: 2,
+  bronze: 1,
+};
+
+/**
+ * Enriches and deduplicates `CompTraitInfo[]` in `lang: 'vi' | 'en'`, filtering out hidden dummy traits.
+ */
+export function enrichResolvedTraits(
+  coreTraits: CompTraitInfo[],
+  options?: ResolveTraitOptions
+): CompTraitInfo[] {
+  if (!Array.isArray(coreTraits) || coreTraits.length === 0) return [];
+  const deduped = new Map<string, CompTraitInfo>();
+
+  for (const tr of coreTraits) {
+    if (!tr || tr.count <= 0) continue;
+    const resolved =
+      resolveTrait(tr.trait_id, options) ??
+      resolveTrait(tr.name, options);
+    if (!resolved) continue;
+
+    const enriched: CompTraitInfo = {
+      trait_id: resolved.id,
+      name: resolved.name,
+      count: tr.count,
+      style: tr.style || 'bronze',
+      icon_url: resolved.iconUrl || tr.icon_url,
+    };
+
+    const existing = deduped.get(resolved.id);
+    if (!existing || enriched.count > existing.count) {
+      deduped.set(resolved.id, enriched);
+    }
+  }
+
+  return Array.from(deduped.values()).sort((a, b) => {
+    const rA = STYLE_RANK[a.style] ?? 1;
+    const rB = STYLE_RANK[b.style] ?? 1;
+    if (rA !== rB) return rB - rA;
+    return b.count - a.count;
+  });
+}
+
+/**
+ * Detects legacy auto-generated garbage comp names (`Krug18 Carry`, `Nidalee18_AP Carry`, `Ẩn Danh`, raw API tokens)
+ * so genuine Admin-curated titles are preserved while machine-generated garbage is cleanly upgraded.
+ */
+export function isGarbageCompTitle(name?: string | null): boolean {
+  if (!name || typeof name !== 'string') return true;
+  const trimmed = name.trim();
+  if (!trimmed) return true;
+  if (
+    /ẩn danh/i.test(trimmed) ||
+    /uniquetrait/i.test(trimmed) ||
+    /\bda_/i.test(trimmed) ||
+    /\btft\d*/i.test(trimmed) ||
+    /\w+18\b/i.test(trimmed) ||
+    /_(?:ap|ad|base)\b/i.test(trimmed) ||
+    /small\b/i.test(trimmed) ||
+    /\bcarry$/i.test(trimmed)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Generates a clean, zero-slug bilingual composition title: `[Top Activated Trait] [Primary Carry Name]`
+ * (e.g. `{ vi: 'Quái Rừng Krug', en: 'Riftbeast Krug' }` or `{ vi: 'Nguyên Sinh Nidalee', en: 'Primal Nidalee' }`).
+ */
+export function generateBilingualCompTitle(
+  coreTraits: CompTraitInfo[],
+  coreUnits: Array<{
+    champion_id: string;
+    name?: string;
+    is_carry?: boolean;
+    bis_items?: string[];
+    cost?: number;
+    star_level?: number;
+  }>,
+  index?: EntityResolverIndex
+): { vi: string; en: string } {
+  const idx = index ?? createEntityResolverIndex();
+
+  // Prefer multi-unit team traits over 1-unit personal UniqueTraits when naming a comp
+  const sortedTraits = [...(coreTraits || [])]
+    .filter((t) => t && t.count > 0)
+    .map((t) => ({
+      raw: t,
+      resolved:
+        resolveTrait(t.trait_id, { index: idx }) ??
+        resolveTrait(t.name, { index: idx }),
+    }))
+    .filter((x): x is { raw: CompTraitInfo; resolved: ResolvedTrait } => x.resolved !== null)
+    .sort((a, b) => {
+      if (a.resolved.isUnique !== b.resolved.isUnique) {
+        return a.resolved.isUnique ? 1 : -1;
+      }
+      const rA = STYLE_RANK[a.raw.style] ?? 1;
+      const rB = STYLE_RANK[b.raw.style] ?? 1;
+      if (rA !== rB) return rB - rA;
+      return b.raw.count - a.raw.count;
+    });
+
+  const topTrait = sortedTraits[0]?.resolved ?? null;
+
+  // Pick primary carry (explicit is_carry -> most BiS items + cost -> highest cost)
+  const resolvedUnits = (coreUnits || [])
+    .map((u) => ({
+      raw: u,
+      resolved:
+        resolveUnit(u.champion_id, { index: idx }) ??
+        (u.name ? resolveUnit(u.name, { index: idx }) : null),
+    }))
+    .filter((x): x is { raw: (typeof coreUnits)[number]; resolved: ResolvedUnit } => x.resolved !== null);
+
+  resolvedUnits.sort((a, b) => {
+    const carryA = a.raw.is_carry ? 1 : 0;
+    const carryB = b.raw.is_carry ? 1 : 0;
+    if (carryA !== carryB) return carryB - carryA;
+    const itemsA = a.raw.bis_items?.length ?? 0;
+    const itemsB = b.raw.bis_items?.length ?? 0;
+    if (itemsA !== itemsB) return itemsB - itemsA;
+    const costA = a.resolved.cost;
+    const costB = b.resolved.cost;
+    if (costA !== costB) return costB - costA;
+    return (b.raw.star_level ?? 1) - (a.raw.star_level ?? 1);
+  });
+
+  const primaryCarry = resolvedUnits[0]?.resolved ?? null;
+  const secondaryCarry =
+    resolvedUnits.length > 1 && resolvedUnits[1].raw.is_carry
+      ? resolvedUnits[1].resolved
+      : null;
+
+  const carryVi = primaryCarry
+    ? secondaryCarry && secondaryCarry.id !== primaryCarry.id
+      ? `${primaryCarry.nameVi} & ${secondaryCarry.nameVi}`
+      : primaryCarry.nameVi
+    : '';
+  const carryEn = primaryCarry
+    ? secondaryCarry && secondaryCarry.id !== primaryCarry.id
+      ? `${primaryCarry.nameEn} & ${secondaryCarry.nameEn}`
+      : primaryCarry.nameEn
+    : '';
+
+  const traitVi = topTrait?.nameVi || primaryCarry?.traitsVi[0] || '';
+  const traitEn = topTrait?.nameEn || primaryCarry?.traitsEn[0] || '';
+
+  const vi = [traitVi, carryVi].filter(Boolean).join(' ').trim() || 'Đội Hình Chiến Thuật';
+  const en = [traitEn, carryEn].filter(Boolean).join(' ').trim() || 'Tactical Lineup';
+
+  return { vi, en };
+}

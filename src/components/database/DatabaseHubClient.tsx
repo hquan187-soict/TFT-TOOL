@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { SetMechanicTable } from '@/lib/data/set-tables';
+import { TFT18_CODEX_TRAITS } from '@/lib/data/tft18-codex';
 import { usePreferences } from '@/context/PreferencesContext';
 import { OddsAndMechanicsTab } from './OddsAndMechanicsTab';
 import { ChampionInspectorTab } from './ChampionInspectorTab';
@@ -23,6 +24,7 @@ interface DatabaseHubClientProps {
   champions: StaticEntity[];
   traits: StaticEntity[];
   items: StaticEntity[];
+  augments?: StaticEntity[];
   metaComps: MetaComp[];
   mechanicTables: SetMechanicTable[];
   activeSetId: string;
@@ -33,6 +35,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   champions,
   traits,
   items,
+  augments = [],
   metaComps,
   mechanicTables,
   activeSetId,
@@ -118,7 +121,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
     {
       id: 'odds',
       labelKey: 'db_tab_odds',
-      badgeCount: mechanicTables.length + 1,
       icon: <Percent className="w-3.5 h-3.5" />,
     },
     {
@@ -130,6 +132,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
     {
       id: 'traits',
       labelKey: 'db_tab_traits',
+      badgeCount: TFT18_CODEX_TRAITS.length,
       icon: <Hexagon className="w-3.5 h-3.5" />,
     },
     {
@@ -161,7 +164,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface border border-border-subtle text-[11px] font-mono tabular-nums text-text-secondary">
             <Database className="w-3.5 h-3.5 text-emerald-400" />
             <span>
-              {isLiveDb ? 'Dữ liệu Supabase Trực Tuyến' : `Chuẩn Dữ Liệu Mùa ${setNumber}`}
+              {isLiveDb ? 'Dữ liệu CDragon & Supabase' : `Chuẩn CDragon Mùa ${setNumber}`}
             </span>
           </div>
         </div>
@@ -208,6 +211,9 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           <OddsAndMechanicsTab
             mechanicTables={mechanicTables}
             activeSetId={activeSetId}
+            traits={traits}
+            items={items}
+            augments={augments}
           />
         )}
 

@@ -12,9 +12,23 @@
 
 export type EntityType = 'champion' | 'trait' | 'item' | 'augment';
 
+export type TelemetryEntityType = 'unit' | 'item' | 'trait';
+
+export type TelemetryTier = 'S' | 'A' | 'B' | 'C' | 'D';
+
+export type ItemCategory =
+  | 'component'
+  | 'craftable'
+  | 'emblem'
+  | 'artifact'
+  | 'radiant'
+  | 'support';
+
+export type SupportedLanguage = 'vi' | 'en';
+
 export type ChampionCost = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export type TierRating = 'S' | 'A' | 'B' | 'C' | 'Spicy';
+export type TierRating = 'S' | 'A' | 'B' | 'C' | 'D' | 'Spicy';
 
 export type PlaystyleTag =
   | 'Fast 8'
@@ -33,16 +47,32 @@ export type RegionalRouting = 'sea' | 'asia' | 'americas' | 'europe';
 // ============================================================================
 
 /**
- * Standard champion with no extra set-specific unlock/mechanic
+ * Structured bilingual & item/augment metadata stored inside `static_entities.mechanics` JSONB.
+ * Allows backward-compatible bilingual resolution even before `name_en` DDL migration runs.
  */
-export interface StandardMechanic {
+export interface BilingualEntityMetadata {
+  name_en?: string;
+  desc_vi?: string;
+  desc_en?: string;
+  composition?: string[];
+  category?: ItemCategory;
+  stage_tags?: string[];
+  associated_traits?: string[];
+  ability_name_en?: string;
+  traits_en?: string[];
+}
+
+/**
+ * Standard champion/entity with no extra set-specific unlock/mechanic
+ */
+export interface StandardMechanic extends BilingualEntityMetadata {
   type: 'standard';
 }
 
 /**
- * Set 18 mechanic representation (Charms / Bùa / Anomaly)
+ * Set 18 mechanic representation (Charms / Bùa / Anomaly / Wisps)
  */
-export interface Set18CharmMechanic {
+export interface Set18CharmMechanic extends BilingualEntityMetadata {
   type: 'charm';
   charmTier?: number;
   costInGold?: number;
@@ -52,7 +82,7 @@ export interface Set18CharmMechanic {
 /**
  * Set 19 mechanic representation (Unlockable Champions / Nhiệm Vụ Mở Khóa)
  */
-export interface Set19UnlockableMechanic {
+export interface Set19UnlockableMechanic extends BilingualEntityMetadata {
   type: 'unlockable';
   unlockCondition: string;       // English condition
   unlockConditionVi: string;     // Vietnamese condition (e.g. "Kích hoạt 4 Trùm Hóa Kỹ và đạt cấp 8")
@@ -80,8 +110,10 @@ export interface ChampionAbilityScaling {
 
 export interface ChampionAbility {
   name: string;
+  name_en?: string;
   icon_url?: string;
   description: string;           // Clean Vietnamese ability description
+  description_en?: string;       // Clean English ability description
   damageType?: 'physical' | 'magic' | 'true' | 'utility';
   scaling?: ChampionAbilityScaling[];
 }
@@ -93,7 +125,9 @@ export interface RawAbilityVariable {
 
 export interface RawCDragonAbility {
   name?: string;
+  nameEn?: string;
   desc?: string;
+  descEn?: string;
   icon?: string;
   variables?: RawAbilityVariable[];
 }
@@ -114,6 +148,7 @@ export interface ChampionStats {
   ability?: ChampionAbility | RawCDragonAbility;
   // Optional metadata when `static_entities.stats` stores trait or item details
   descriptionVi?: string;
+  descriptionEn?: string;
   breakpoints?: number[];
   traitEffects?: TraitEffectTier[];
   statBonuses?: string[];
@@ -125,6 +160,7 @@ export interface TraitEffectTier {
   style: 'bronze' | 'silver' | 'gold' | 'prismatic';
   variables?: Record<string, number>;
   descriptionVi?: string;
+  descriptionEn?: string;
 }
 
 export interface StaticEntity {
@@ -132,6 +168,7 @@ export interface StaticEntity {
   set_id: string;                // e.g. 'TFT18', 'TFT19'
   entity_type: EntityType;
   name: string;                  // Vietnamese localized name
+  name_en?: string;              // English localized name (populated when DDL applied or resolved via mechanics.name_en)
   icon_url: string;
   cost: number;                  // 1-5 for champions, 0 for others
   traits: string[];              // List of trait IDs/names
@@ -197,6 +234,8 @@ export interface CompGuideNotes {
   vietnamese_tips: string[];
   recommended_augments?: string[];
   item_priority?: string[];
+  custom_name_en?: string;       // Optional English auto/curated title
+  is_spicy?: boolean;            // Optional explicit low-sample Spicy flag
 }
 
 // ============================================================================
@@ -233,7 +272,39 @@ export interface ProcessedMatch {
   set_id: string;
   patch: string;
   played_at: string;
+  game_version?: string;
+  raw_participants?: RiotParticipantDto[];
   created_at?: string;
+}
+
+// ============================================================================
+// 8. CHALLENGER ENTITY TELEMETRY (DATABASE: entity_telemetry)
+// ============================================================================
+
+export interface EntityTelemetryRelation {
+  id: string;
+  name: string;
+  name_en?: string;
+  icon_url?: string;
+  games_count: number;
+  avg_placement: number;
+  top4_rate?: number;
+  win_rate?: number;
+}
+
+export interface EntityTelemetry {
+  id: string;
+  set_id: string;
+  patch: string;
+  entity_type: TelemetryEntityType;
+  games_count: number;
+  avg_placement: number;
+  top4_rate: number;
+  win_rate: number;
+  pick_rate: number;
+  tier: TelemetryTier;
+  top_relations: EntityTelemetryRelation[];
+  updated_at?: string;
 }
 
 export interface RiotMatchDto {
