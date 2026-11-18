@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { StaticEntity, TraitEffectTier } from '@/types/tft';
 import { TFT18_CODEX_TRAITS, CodexTraitMetadata } from '@/lib/data/tft18-codex';
 import { TFT18_TRAIT_BREAKPOINTS } from '@/lib/traits';
+import { buildTraitEntityMap, resolveTraitEntity } from '@/lib/adapters/trait-resolver';
 import {
   TFT_EMBLEM_ITEMS,
   TFT_BASE_COMPONENTS,
@@ -342,8 +343,13 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       }
     }
 
+    const resolvedTraitMap = buildTraitEntityMap(traits);
+
     for (const ct of TFT18_CODEX_TRAITS) {
-      const dbMatch = dbByName.get(ct.name.toLowerCase());
+      const dbMatch =
+        dbByName.get(ct.name.toLowerCase()) ||
+        resolveTraitEntity(ct.name, resolvedTraitMap) ||
+        resolveTraitEntity(ct.id, resolvedTraitMap);
       seenNames.add(ct.name.toLowerCase());
 
       merged.push({

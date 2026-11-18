@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
-import { MetaComp, TierRating, RegionCode } from '@/types/tft';
+import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
+import { MetaComp, TierRating, RegionCode, CompTraitInfo } from '@/types/tft';
 import { ChampionIcon } from '../ui/ChampionIcon';
 import { HexBoard } from '../ui/HexBoard';
 import { ItemIcon } from '../ui/ItemIcon';
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
+import { enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 
 interface CompCardProps {
   comp: MetaComp;
@@ -42,12 +44,12 @@ function RegionBadge({ region }: { region: RegionCode }) {
   );
 }
 
-// ─── Trait Style Dot ────────────────────────────────────────────────────────
+// ─── Trait Style Dot & Crisp Trait Icon ─────────────────────────────────────
 
 function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-gradient-to-tr from-purple-400 to-pink-400';
+      return 'bg-sky-400';
     case 'gold':
       return 'bg-amber-400';
     case 'silver':
@@ -56,6 +58,56 @@ function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): strin
     default:
       return 'bg-amber-700';
   }
+}
+
+function traitIconChipBg(style: CompTraitInfo['style']): string {
+  switch (style) {
+    case 'prismatic':
+      return 'bg-sky-950/90 border-sky-400/50';
+    case 'gold':
+      return 'bg-amber-950/90 border-amber-400/50';
+    case 'silver':
+      return 'bg-slate-800 border-slate-400/50';
+    case 'bronze':
+    default:
+      return 'bg-orange-950/90 border-amber-700/60';
+  }
+}
+
+function TraitPillIcon({
+  iconUrl,
+  name,
+  style,
+  size = 12,
+}: {
+  iconUrl?: string;
+  name: string;
+  style: CompTraitInfo['style'];
+  size?: number;
+}) {
+  const [imgErr, setImgErr] = useState(false);
+
+  if (!iconUrl || imgErr) {
+    return <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${traitStyleDot(style)}`} />;
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center justify-center rounded-[3px] border p-[1.5px] shrink-0 ${traitIconChipBg(
+        style
+      )}`}
+    >
+      <Image
+        src={iconUrl}
+        alt={name}
+        width={size}
+        height={size}
+        className="object-contain brightness-125"
+        unoptimized
+        onError={() => setImgErr(true)}
+      />
+    </span>
+  );
 }
 
 // ─── Crisp Tier Square (No gradients or glowing slop) ─────────────────────────
@@ -105,11 +157,17 @@ export const CompCard: React.FC<CompCardProps> = ({
       ? 'Spicy'
       : (comp.tier_override ?? 'B');
 
+  // Localized & filtered active traits (defense-in-depth over server enrichment)
+  const visibleTraits = useMemo(
+    () => enrichCoreTraits(comp.core_traits || []),
+    [comp.core_traits]
+  );
+
   // Auto fallback name
   const autoName = (() => {
-    const traitPart = comp.core_traits
-      ?.slice(0, 2)
-      .map((t) => t.name)
+    const traitPart = visibleTraits
+      .slice(0, 2)
+      .map((tr) => tr.name)
       .join(' + ');
     const carryName = comp.core_units?.find((u) => u.is_carry)?.name;
     return [traitPart, carryName].filter(Boolean).join(' • ') || comp.comp_signature;
@@ -136,7 +194,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   };
 
   // Top active traits for compact center strip
-  const topTraits = (comp.core_traits || []).slice(0, 4);
+  const topTraits = visibleTraits.slice(0, 4);
 
   return (
     <div className="w-full bg-surface border border-border-subtle rounded-lg overflow-hidden transition-colors hover:border-border-default shadow-sm">
@@ -206,15 +264,21 @@ export const CompCard: React.FC<CompCardProps> = ({
           {/* Active Trait Strip Directly Above Lineup */}
           {topTraits.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap">
-              {topTraits.map((tr, idx) => (
+              {topTraits.map((tr) => (
                 <span
-                  key={idx}
-                  className="flex items-center gap-1 px-1.5 py-0.2 rounded bg-canvas border border-border-subtle text-[10px] font-semibold text-text-secondary"
+                  key={tr.trait_id || tr.name}
+                  className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-canvas border border-border-subtle text-[10px] font-semibold text-text-secondary"
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${traitStyleDot(tr.style)}`} />
-                  <span>
-                    {tr.count} {tr.name}
+                  <TraitPillIcon
+                    iconUrl={tr.icon_url}
+                    name={tr.name}
+                    style={tr.style}
+                    size={11}
+                  />
+                  <span className="tabular-nums font-bold text-primary">
+                    {tr.count}
                   </span>
+                  <span>{tr.name}</span>
                 </span>
               ))}
             </div>
@@ -324,19 +388,24 @@ export const CompCard: React.FC<CompCardProps> = ({
           {/* Action Bar inside Expanded View with Copy Team Planner Button */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border-subtle">
             {/* Active Traits Bar */}
-            {comp.core_traits && comp.core_traits.length > 0 ? (
+            {visibleTraits.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider mr-1">
                   {language === 'vi' ? 'Mốc Kích Hoạt:' : 'Active Traits:'}
                 </span>
-                {comp.core_traits.map((trait, tIdx) => (
+                {visibleTraits.map((trait) => (
                   <div
-                    key={tIdx}
+                    key={trait.trait_id || trait.name}
                     className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface border border-border-subtle text-[11px] font-semibold text-text-secondary"
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${traitStyleDot(trait.style)}`} />
+                    <TraitPillIcon
+                      iconUrl={trait.icon_url}
+                      name={trait.name}
+                      style={trait.style}
+                      size={12}
+                    />
                     <span>{trait.name}</span>
-                    <span className="text-text-muted font-bold">({trait.count})</span>
+                    <span className="text-text-muted font-bold tabular-nums">({trait.count})</span>
                   </div>
                 ))}
               </div>

@@ -305,5 +305,20 @@
 
 ---
 
+16. **Home Page `core_traits` Vietnamese Localization, Icon Rendering & Dummy Trait Filter (Complete):**
+    - **Root Cause Diagnosed:**
+      - `src/app/page.tsx` previously queried `static_entities` only for `champion` and `item`, leaving `meta_comps.core_traits` un-enriched with raw crawler API tokens (e.g., `Greenfather`, `Inferno`, `Maokai_UniqueTrait`, `DA_Riftbeast18`, `DA_Juggernaut18`).
+      - `CompTraitInfo` lacked `icon_url` and `CompCard.tsx` rendered only a colored dot without the trait icon or defensive dummy-trait filtering.
+    - **Fixes Implemented:**
+      - **Unified Trait Resolver (`src/lib/adapters/trait-resolver.ts`):** Built `buildTraitEntityMap`, `resolveTraitEntity`, `isHiddenOrDummyTrait`, and `enrichCoreTraits` matching `id`, `apiName`, aliases, and normalized keys against `static_entities` (`entity_type = 'trait'`) with a verified 36-trait Set 18 CommunityDragon fallback (`trait_icon_18_*.png`), resolving exact Vietnamese names (e.g., `Greenfather` $\rightarrow$ `Thụ Thần`, `Inferno` $\rightarrow$ `Hỏa Ngục`, `DA_Riftbeast18` $\rightarrow$ `Quái Rừng`, `DA_Juggernaut18` $\rightarrow$ `Dũng Sĩ`) while stripping raw `UniqueTrait` hooks and unmapped `DA_*` / internal dummy traits.
+      - **Server & Pipeline Integration (`src/app/page.tsx`, `src/app/items/page.tsx`, `src/app/database/page.tsx`, `scripts/crawl-meta.ts`, `src/lib/riot/client.ts`):** Added parallel `entity_type = 'trait'` querying and `enrichCoreTraits` enrichment across SSR/ISR pages and crawler/player pipelines, plus purged legacy Set 13 mock signatures (`corki-rumble-gangplank-vi`, `silco-sevika-singed-warwick`) on Home Page load.
+      - **Trait Icon Pills in `CompCard` (`src/components/meta/CompCard.tsx`, `src/types/tft.ts`):** Added optional `icon_url` to `CompTraitInfo` and rendered crisp tier-tinted `TraitPillIcon` badges with `onError` dot fallback in both collapsed and expanded `CompCard` views.
+    - **Verification:**
+      - 16/16 automated assertions passed in `scripts/verify-trait-fix.ts` + 92/92 live cached `meta_comps` verified with 0 missing icons and 0 raw internal IDs.
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 8/8 pages compiled cleanly.
+
+---
+
 ## Next Immediate Action
 - **Task 7:** Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow (`.github/workflows/crawl-meta.yml`).

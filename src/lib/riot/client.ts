@@ -19,6 +19,7 @@ import {
 } from './types';
 import { resolveItem } from '@/lib/items';
 import { resolveItemEntity, buildItemEntityMap } from '@/lib/adapters/item-resolver';
+import { buildTraitEntityMap, resolveTraitEntity } from '@/lib/adapters/trait-resolver';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
 export interface RegionRoute {
@@ -157,18 +158,16 @@ async function loadStaticEntityMaps(): Promise<{
       }
 
       if (traitsRes.data) {
-        for (const t of traitsRes.data as StaticEntity[]) {
-          const rawId = t.id.toLowerCase();
-          const cleanId = rawId
-            .replace(/^tft\d+_/, '')
-            .replace(/^tft_/, '')
-            .replace(/^da_\d+_/, '')
-            .replace(/^da_/, '')
-            .replace(/\d+$/, '');
-          traitMap.set(rawId, t);
-          traitMap.set(cleanId, t);
-          traitMap.set(t.id, t);
-          if (t.name) traitMap.set(t.name.toLowerCase(), t);
+        const builtTraits = buildTraitEntityMap(
+          traitsRes.data as StaticEntity[],
+          ACTIVE_SET_ID
+        );
+        for (const [k, v] of builtTraits.entries()) {
+          traitMap.set(k, v);
+        }
+      } else {
+        for (const [k, v] of buildTraitEntityMap([], ACTIVE_SET_ID).entries()) {
+          traitMap.set(k, v);
         }
       }
 
@@ -350,36 +349,25 @@ export async function fetchRawPlayerProfile(
       };
     });
 
-    // Map traits (only keep traits with at least 1 unit, sorted by style tier)
+    // Map traits (only keep localized visible traits with >= 1 unit, sorted by style tier)
     const traits: PlayerTraitMatch[] = (participant.traits || [])
-      .filter((t) => t.num_units > 0 && t.style > 0)
-      .map((t) => {
+      .filter((t) => t.num_units > 0 && t.style > 0 && !/uniquetrait/i.test(t.name))
+      .map((t): PlayerTraitMatch | null => {
         const rawTraitId = t.name;
-        const cleanTraitId = rawTraitId
-          .toLowerCase()
-          .replace(/^tft\d+_/, '')
-          .replace(/^tft_/, '')
-          .replace(/^da_\d+_/, '')
-          .replace(/^da_/, '')
-          .replace(/\d+$/, '');
-
-        const traitEntity =
-          traitEntities.get(rawTraitId.toLowerCase()) ||
-          traitEntities.get(cleanTraitId);
-
-        const nameVi = traitEntity?.name || cleanTraitId;
-        const iconUrl = traitEntity?.icon_url;
+        const traitEntity = resolveTraitEntity(rawTraitId, traitEntities);
+        if (!traitEntity) return null;
 
         return {
-          traitId: rawTraitId,
-          nameVi,
+          traitId: traitEntity.id,
+          nameVi: traitEntity.name,
           numUnits: t.num_units,
           style: t.style,
           tierCurrent: t.tier_current,
           tierTotal: t.tier_total,
-          iconUrl,
+          iconUrl: traitEntity.icon_url,
         };
       })
+      .filter((tr): tr is PlayerTraitMatch => tr !== null)
       .sort((a, b) => b.style - a.style || b.numUnits - a.numUnits);
 
     const queueId =

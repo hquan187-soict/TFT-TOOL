@@ -123,3 +123,9 @@
     - [x] Filterable codex of 10 Base Components, all 36 Combined Standard Items, 26 Emblems & Tactician items (showing exact Spatula/Pan recipes & component stat bonuses), 10 Ornn Artifacts, and 16 Special Set Items with interactive 10-piece component recipe filter and top Meta holders.
   - [x] Added instant skeleton loader `src/app/database/loading.tsx` and enhanced `scripts/sync-cdragon.ts` to sync `ability` + trait `breakpoints` directly into `static_entities.stats`.
   - [x] Verified with 42/42 automated assertions in `scripts/verify-task12.ts` (100% pass), `npm run typecheck` (0 errors), and `npm run build` (✓ 8/8 pages compiled, ISR 5m on `/database`).
+
+- [x] **Task 12.1: Fix Home Page `CompCard` `core_traits` Vietnamese Localization, Trait Icons & Dummy Trait Filter.**
+  - [x] Created `src/lib/adapters/trait-resolver.ts` (`buildTraitEntityMap`, `resolveTraitEntity`, `enrichCoreTraits`, `isHiddenOrDummyTrait`) mapping raw API IDs (`Greenfather` → `Thụ Thần`, `Inferno` → `Hỏa Ngục`, `DA_Riftbeast18` → `Quái Rừng`, `DA_Juggernaut18` → `Dũng Sĩ`) against `static_entities` (`entity_type = 'trait'`).
+  - [x] Filtered out hidden/internal dummy traits (raw `UniqueTrait` hooks and unmapped `DA_*` / internal tokens) and sorted active traits by tier style and count descending.
+  - [x] Updated `src/types/tft.ts` (`CompTraitInfo.icon_url`), `src/app/page.tsx`, `src/components/meta/CompCard.tsx` (`TraitPillIcon`), `scripts/crawl-meta.ts`, and `src/lib/riot/client.ts`.
+  - [x] Verified with 16/16 assertions in `scripts/verify-trait-fix.ts`, `npm run typecheck` (0 errors), and `npm run build` (✓ 8/8 pages).

@@ -186,6 +186,7 @@ export interface CompTraitInfo {
   name: string;
   count: number;
   style: 'bronze' | 'silver' | 'gold' | 'prismatic';
+  icon_url?: string;
 }
 
 export interface CompGuideNotes {

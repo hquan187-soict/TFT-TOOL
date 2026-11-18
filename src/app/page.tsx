@@ -4,6 +4,7 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { CompListClient } from '@/components/meta/CompListClient';
 import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
 import { resolveItemEntity, buildItemEntityMap } from '@/lib/adapters/item-resolver';
+import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { Activity, ShieldCheck, Database } from 'lucide-react';
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
@@ -112,19 +113,34 @@ function enrichBoardPositioning(
   });
 }
 
+const OUTDATED_MOCK_SIGNATURES = new Set([
+  'corki-rumble-gangplank-vi',
+  'silco-sevika-singed-warwick',
+]);
+
+function enrichBaselineComps(comps: MetaComp[], activeSetId: string): MetaComp[] {
+  const fallbackTraitMap = buildTraitEntityMap([], activeSetId);
+  return sortComps(
+    comps.map((c) => ({
+      ...c,
+      core_traits: enrichCoreTraits(c.core_traits || [], fallbackTraitMap),
+    }))
+  );
+}
+
 // ─── Server-side data fetching ───────────────────────────────────────────────
 
 async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }> {
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+
   try {
     const supabase = getSupabaseClient();
     if (!supabase) {
-      return { comps: sortComps(TFT18_BASELINE_COMPS), isLiveDb: false };
+      return { comps: enrichBaselineComps(TFT18_BASELINE_COMPS, activeSetId), isLiveDb: false };
     }
 
-    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
-
-    // Fetch meta_comps, champions, and items in parallel
-    const [compsResult, championsResult, itemsResult] = await Promise.all([
+    // Fetch meta_comps, champions, traits, and items in parallel
+    const [compsResult, championsResult, traitsResult, itemsResult] = await Promise.all([
       supabase
         .from('meta_comps')
         .select('*')
@@ -136,6 +152,11 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
         .eq('entity_type', 'champion'),
       supabase
         .from('static_entities')
+        .select('id, set_id, name, icon_url, cost, entity_type, traits, mechanics')
+        .eq('set_id', activeSetId)
+        .eq('entity_type', 'trait'),
+      supabase
+        .from('static_entities')
         .select('id, name, icon_url, cost, entity_type, mechanics')
         .eq('set_id', activeSetId)
         .eq('entity_type', 'item')
@@ -143,7 +164,7 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
     ]);
 
     if (compsResult.error || !compsResult.data || compsResult.data.length === 0) {
-      return { comps: sortComps(TFT18_BASELINE_COMPS), isLiveDb: false };
+      return { comps: enrichBaselineComps(TFT18_BASELINE_COMPS, activeSetId), isLiveDb: false };
     }
 
     // Build champion lookup map with normalized indexing keys
@@ -160,16 +181,28 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
       }
     }
 
-    // Build item lookup map
+    // Build trait & item lookup maps
+    const traitMap = buildTraitEntityMap(
+      (traitsResult.data as StaticEntity[]) ?? [],
+      activeSetId
+    );
     const itemMap = buildItemEntityMap((itemsResult.data as StaticEntity[]) ?? []);
 
-    // Enrich and sort
-    const enriched: MetaComp[] = (compsResult.data as MetaComp[]).map((comp) => ({
+    // Filter out any legacy Set 13 mock rows & enrich units, traits, and positioning
+    const validLiveComps = (compsResult.data as MetaComp[]).filter(
+      (comp) => !OUTDATED_MOCK_SIGNATURES.has(comp.comp_signature)
+    );
+
+    const enriched: MetaComp[] = validLiveComps.map((comp) => ({
       ...comp,
       core_units: enrichCompUnits(
         Array.isArray(comp.core_units) ? comp.core_units : [],
         championMap,
         itemMap
+      ),
+      core_traits: enrichCoreTraits(
+        Array.isArray(comp.core_traits) ? comp.core_traits : [],
+        traitMap
       ),
       board_positioning: enrichBoardPositioning(
         Array.isArray(comp.board_positioning) ? comp.board_positioning : [],
@@ -180,7 +213,7 @@ async function getMetaComps(): Promise<{ comps: MetaComp[]; isLiveDb: boolean }>
 
     return { comps: sortComps(enriched), isLiveDb: true };
   } catch {
-    return { comps: sortComps(TFT18_BASELINE_COMPS), isLiveDb: false };
+    return { comps: enrichBaselineComps(TFT18_BASELINE_COMPS, activeSetId), isLiveDb: false };
   }
 }
 
