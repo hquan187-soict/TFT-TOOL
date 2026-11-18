@@ -411,3 +411,18 @@
 ## Next Immediate Action
 1. **Manual SQL Migration Apply (1-Time):** Run `supabase/migrations/002_telemetry_and_bilingual.sql` in the Supabase SQL Editor, then run `npx tsx --env-file=.env scripts/sync-cdragon.ts` and `npx tsx --env-file=.env scripts/recompute-telemetry.ts` to populate top-level `name_en`, native Tier `'D'`, and `public.entity_telemetry` (`216` rows).
 2. **Task 7 (Deployment & Automation):** Configure GitHub repository secrets, activate the 30-minute crawler GitHub Action, and deploy the production app to Vercel.
+
+---
+
+21. **Phase 3 Hardening Pass (resumed after agent quota exhaustion):**
+    - Team run stopped on `RESOURCE_EXHAUSTED (429)` during M1 gate; work resumed directly. Phase 3 core (portal, 4 cards, toolbar, CompCard, AppShell/wings) already on `main`.
+    - Applied: emoji status/actions, paginated `static_entities`, `?search=` hydration, plus pending M1 adapter edits.
+    - Verification: `npx tsc --noEmit` → 0 errors; `npm run build` → clean.
+    - **Blockers:** Agent team quota (resets ~01:30 local). No live-browser QA performed.
+    - **Next step:** Browser QA of tooltips (70/100ms timing, clamping, VI↔EN zero shift), then Task 7 deployment.
+
+22. **Phase 3 Wrap-up:**
+    - Added `comp_name_en` to `PinnedCompSnapshot` (EN comp titles in `PinnedCompsWidget`).
+    - Live-browser QA (hover 70/100ms, viewport clamp, VI↔EN zero shift) not run by agent; user will verify via screenshots.
+    - Verification: `npx tsc --noEmit` → 0 errors; `npm run build` → clean.
+    - **Next step:** Review user screenshots and fix visual issues; then Task 7 (deployment & automation).

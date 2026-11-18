@@ -20,6 +20,7 @@ import {
   normalizeEntitySlug,
   ResolvedItem,
   ResolvedUnit,
+  resolveAugment,
   resolveItem,
   resolveTrait,
   resolveUnit,
@@ -185,8 +186,8 @@ export function buildTelemetryMap(
 }
 
 /**
- * O(1) lookup for Challenger telemetry (`unit` | `item` | `trait`).
- * Always returns `null` for `'augment'` or missing telemetry rows.
+ * O(1) lookup for Challenger telemetry (`unit` | `item` | `trait` | `augment`).
+ * Returns `null` when `id` is empty or no telemetry row matches.
  */
 export function lookupTelemetry(
   telemetryMap: Map<string, EntityTelemetry>,
@@ -194,7 +195,7 @@ export function lookupTelemetry(
   id: string,
   resolverIndex?: EntityResolverIndex
 ): EntityTelemetry | null {
-  if (type === 'augment' || !id) return null;
+  if (!id) return null;
   const trimmed = id.trim();
   if (!trimmed) return null;
 
@@ -225,6 +226,8 @@ export function lookupTelemetry(
       canonicalId = resolveItem(trimmed, { index: resolverIndex })?.id;
     } else if (type === 'trait') {
       canonicalId = resolveTrait(trimmed, { index: resolverIndex })?.id;
+    } else if (type === 'augment') {
+      canonicalId = resolveAugment(trimmed, { index: resolverIndex })?.id;
     }
 
     if (canonicalId) {
@@ -241,6 +244,37 @@ export function lookupTelemetry(
   return null;
 }
 
+function getItemIconPriority(item: ResolvedItem): number {
+  const idLower = item.id.toLowerCase();
+  switch (item.category) {
+    case 'component':
+      return 0;
+    case 'craftable':
+      if (
+        idLower.startsWith('tft_item_') &&
+        !idLower.includes('support') &&
+        !idLower.includes('artifact') &&
+        !idLower.includes('radiant')
+      ) {
+        return 1;
+      }
+      if (!/^tft\d+_item_/.test(idLower)) {
+        return 2;
+      }
+      return 3;
+    case 'emblem':
+      return 4;
+    case 'artifact':
+      return 5;
+    case 'radiant':
+      return 6;
+    case 'support':
+      return 7;
+    default:
+      return 8;
+  }
+}
+
 /**
  * Builds an O(1) icon-URL-to-item map so legacy `bis_items` or `pos.items`
  * storing `.png` URLs resolve cleanly without extra allocations.
@@ -249,17 +283,28 @@ export function buildItemIconUrlMap(
   index: EntityResolverIndex
 ): Map<string, ResolvedItem> {
   const map = new Map<string, ResolvedItem>();
+  const uniqueItems: ResolvedItem[] = [];
   const seenIds = new Set<string>();
 
   for (const item of index.items.values()) {
     if (seenIds.has(item.id)) continue;
     seenIds.add(item.id);
+    uniqueItems.push(item);
+  }
 
+  uniqueItems.sort((a, b) => getItemIconPriority(a) - getItemIconPriority(b));
+
+  for (const item of uniqueItems) {
     const iconUrl = item.iconUrl?.trim();
     if (!iconUrl) continue;
 
-    map.set(iconUrl, item);
-    map.set(iconUrl.toLowerCase(), item);
+    if (!map.has(iconUrl)) {
+      map.set(iconUrl, item);
+    }
+    const lowerUrl = iconUrl.toLowerCase();
+    if (!map.has(lowerUrl)) {
+      map.set(lowerUrl, item);
+    }
 
     const fileKey = getFilenameKey(iconUrl);
     if (fileKey && !map.has(fileKey)) {

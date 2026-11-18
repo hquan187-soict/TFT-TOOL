@@ -1,22 +1,28 @@
 /**
- * TFT Tool — Champion Stats & Vietnamese Ability Parser
+ * TFT Tool — Champion Stats & Bilingual (VI/EN) Ability Parser
  *
  * Parses `static_entities.stats` into full 1★/2★/3★ combat stats and clean
- * Vietnamese ability descriptions + scaling values. Supports:
+ * localized ability descriptions + scaling values. Supports:
  * 1. Pre-structured `ChampionAbility` objects in `stats.ability`
- * 2. Raw CommunityDragon `ability: { name, desc, icon, variables }` payloads
- *    (stripping HTML/XML tags and resolving `@Variable@` tokens into 1★/2★/3★ arrays)
- * 3. Enrichment fallback via `TFT18_ABILITY_BY_CHAMPION_KEY` for legacy DB rows
+ * 2. Raw CommunityDragon `ability: { name, nameEn, desc, descEn, icon, variables }` payloads
+ *    (stripping HTML/XML/keyword/hash tokens and resolving `@Variable@` into 1★/2★/3★ arrays)
+ * 3. Enrichment fallback via `TFT18_CODEX_CHAMPIONS` & `TFT18_ABILITY_BY_CHAMPION_KEY`
+ *    for seed-only or legacy DB rows
  */
 
 import {
   StaticEntity,
+  SupportedLanguage,
   ChampionAbility,
   ChampionAbilityScaling,
   RawCDragonAbility,
   RawAbilityVariable,
 } from '@/types/tft';
-import { TFT18_ABILITY_BY_CHAMPION_KEY } from '@/lib/data/tft18-codex';
+import {
+  TFT18_ABILITY_BY_CHAMPION_KEY,
+  TFT18_CHAMPION_NAME_EN_BY_ID,
+  TFT18_CODEX_CHAMPIONS,
+} from '@/lib/data/tft18-codex';
 
 export interface ParsedChampionTelemetry {
   hpByStar: [number, number, number];
@@ -51,12 +57,187 @@ const VARIABLE_LABEL_VI: Record<string, string> = {
   arrows: 'Số đạn / mũi tên',
 };
 
+const VARIABLE_LABEL_EN: Record<string, string> = {
+  damage: 'Ability Damage',
+  magicdamage: 'Magic Damage',
+  physicaldamage: 'Physical Damage',
+  truedamage: 'True Damage',
+  modifieddamage: 'Total Ability Damage',
+  totaldamage: 'Total Damage',
+  shield: 'Shield',
+  modifiedshield: 'Modified Shield',
+  heal: 'Heal',
+  modifiedheal: 'Modified Heal',
+  healing: 'Healing',
+  duration: 'Duration (s)',
+  stunduration: 'Stun Duration (s)',
+  attackspeed: 'Bonus Attack Speed (%)',
+  percentad: 'AD Ratio (%)',
+  adpercent: 'AD Ratio (%)',
+  numtargets: 'Targets',
+  arrows: 'Projectiles / Arrows',
+};
+
+const KEYWORD_EXPANSIONS_VI: Record<string, string> = {
+  '{{tft_keyword_precision}}':
+    'Chuẩn Xác: Kỹ năng có thể chí mạng. Nếu kỹ năng vốn đã có thể chí mạng, nhận thêm Sát Thương Chí Mạng.',
+  '{{tft_keyword_wound}}': 'Vết Thương Sâu: Giảm 33% lượng hồi máu nhận được.',
+  '{{tft_keyword_burn}}':
+    'Thiêu Đốt: Gây sát thương chuẩn bằng 1% Máu tối đa của mục tiêu mỗi giây.',
+  '{{tft_keyword_chill}}': 'Tê Tái: Giảm 20% Tốc Độ Đánh.',
+};
+
+const KEYWORD_EXPANSIONS_EN: Record<string, string> = {
+  '{{tft_keyword_precision}}':
+    "Precision: Abilities can critically strike. If the holder's abilities can already critically strike, gain bonus Critical Strike Damage instead.",
+  '{{tft_keyword_wound}}': 'Wound: Reduces healing received by 33%.',
+  '{{tft_keyword_burn}}':
+    "Burn: Deals 1% of the target's max Health as true damage every second.",
+  '{{tft_keyword_chill}}': 'Chill: Reduces Attack Speed by 20%.',
+};
+
+function fnv1aHash(name: string): string {
+  const lower = name.trim().toLowerCase();
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < lower.length; i++) {
+    hash ^= lower.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `{${hash.toString(16).padStart(8, '0')}}`;
+}
+
+function foldUnicode(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
+const CODEX_SLUG_ALIASES: Record<string, string> = {
+  pebbles: 'sentry',
+  mamabeak: 'crimsonraptor',
+  raptor: 'crimsonraptor',
+  luxblackthorn: 'lux',
+  luxblossom: 'lux',
+  luxcoven: 'lux',
+  luxelderwood: 'lux',
+  luxfae: 'lux',
+  luxinferno: 'lux',
+  luxmoonbeam: 'lux',
+  luxlunar: 'lux',
+  luxprimal: 'lux',
+  luxsunbeam: 'lux',
+  luxsolar: 'lux',
+  gnarbig: 'gnar',
+  gnarsmall: 'gnar',
+};
+
 function normalizeChampionLookupKey(str: string): string {
-  return str
+  if (!str) return '';
+  const cleaned = str
+    .trim()
     .toLowerCase()
-    .replace(/^da_18_|^da_|^tft18_|^tft_/, '')
-    .replace(/_ad$|_ap$|_base$|small$|18$/i, '')
-    .replace(/[^a-z0-9]/g, '');
+    .replace(/^da_\d+_/, '')
+    .replace(/^tft\d+_/, '')
+    .replace(/^da_/, '')
+    .replace(/^tft_/, '')
+    .replace(/(?:\d+)?_(?:ap|ad|base)$/i, '')
+    .replace(/^([a-z]+)\d+_/i, '$1_')
+    .replace(/small$|big$/i, '')
+    .replace(/\d+$/, '');
+  const folded = foldUnicode(cleaned).replace(/[^a-z0-9]/g, '');
+  return CODEX_SLUG_ALIASES[folded] || folded;
+}
+
+const CODEX_CHAMPION_BY_KEY: Map<string, StaticEntity> = (() => {
+  const map = new Map<string, StaticEntity>();
+  const register = (key: string | undefined, champ: StaticEntity) => {
+    if (!key) return;
+    if (!map.has(key)) map.set(key, champ);
+  };
+
+  for (const champ of TFT18_CODEX_CHAMPIONS) {
+    register(champ.id, champ);
+    register(champ.id.toLowerCase(), champ);
+    register(normalizeChampionLookupKey(champ.id), champ);
+
+    if (champ.name) {
+      register(champ.name.toLowerCase(), champ);
+      const foldedVi = foldUnicode(champ.name.toLowerCase()).replace(/[^a-z0-9]/g, '');
+      register(foldedVi, champ);
+      register(normalizeChampionLookupKey(champ.name), champ);
+    }
+
+    const enName =
+      TFT18_CHAMPION_NAME_EN_BY_ID[champ.id] ||
+      TFT18_CHAMPION_NAME_EN_BY_ID[champ.id.toLowerCase()];
+    if (enName) {
+      register(enName.toLowerCase(), champ);
+      const foldedEn = foldUnicode(enName.toLowerCase()).replace(/[^a-z0-9]/g, '');
+      register(foldedEn, champ);
+      register(normalizeChampionLookupKey(enName), champ);
+    }
+  }
+
+  return map;
+})();
+
+function findCodexChampion(champion: StaticEntity): StaticEntity | undefined {
+  const candidates = [
+    champion.id,
+    champion.id?.toLowerCase(),
+    champion.name?.toLowerCase(),
+    champion.name ? foldUnicode(champion.name.toLowerCase()).replace(/[^a-z0-9]/g, '') : '',
+    champion.name_en?.toLowerCase(),
+    champion.mechanics?.name_en?.toLowerCase(),
+    champion.id ? normalizeChampionLookupKey(champion.id) : '',
+    champion.name ? normalizeChampionLookupKey(champion.name) : '',
+    champion.name_en ? normalizeChampionLookupKey(champion.name_en) : '',
+    champion.mechanics?.name_en
+      ? normalizeChampionLookupKey(champion.mechanics.name_en)
+      : '',
+  ];
+
+  for (const key of candidates) {
+    if (!key) continue;
+    const hit = CODEX_CHAMPION_BY_KEY.get(key);
+    if (hit) {
+      if (champion.set_id && champion.set_id.toUpperCase() !== hit.set_id.toUpperCase()) {
+        return undefined;
+      }
+      return hit;
+    }
+  }
+
+  return undefined;
+}
+
+function sanitizeAbilityText(raw?: string | null): string {
+  if (!raw || typeof raw !== 'string') return '';
+  let text = raw
+    .replace(/\\r\\n|\\n|\\r/g, ' ')
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\u200b/g, '')
+    .replace(/<rules>[^<]*@TFTUnitProperty[^<]*<\/rules>/gi, '')
+    .replace(/%i:[^%\s]+%/gi, '')
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/@[^@\n]+@%?/g, '');
+
+  while (/\{[^{}\n]*\}/.test(text)) {
+    text = text.replace(/\{[^{}\n]*\}/g, '');
+  }
+
+  return text
+    .replace(/[{}]/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\[\s*\]/g, '')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 function formatStarTuple(values: number[], isPercent = false): string {
@@ -91,15 +272,21 @@ function formatStarTuple(values: number[], isPercent = false): string {
 
 function cleanCDragonDesc(
   rawDesc: string,
-  variables: RawAbilityVariable[] = []
+  variables: RawAbilityVariable[] = [],
+  lang: SupportedLanguage = 'vi'
 ): { cleanText: string; extractedScalings: ChampionAbilityScaling[] } {
   const varMap = new Map<string, number[]>();
   const extractedScalings: ChampionAbilityScaling[] = [];
+  const labelDict = lang === 'en' ? VARIABLE_LABEL_EN : VARIABLE_LABEL_VI;
 
   for (const v of variables) {
     if (!v.name || !Array.isArray(v.value) || v.value.length === 0) continue;
     const keyLower = v.name.toLowerCase();
     varMap.set(keyLower, v.value);
+    varMap.set(fnv1aHash(keyLower), v.value);
+
+    // Skip opaque hash or formula variable names from human-readable scaling rows
+    if (v.name.startsWith('{') || v.name.includes('@')) continue;
 
     // Check if non-zero meaningful variable
     const hasNonZero = v.value.slice(0, 4).some((n) => typeof n === 'number' && Math.abs(n) > 0.001);
@@ -107,7 +294,7 @@ function cleanCDragonDesc(
 
     const isPct = keyLower.includes('percent') || keyLower.includes('pct');
     const friendlyLabel =
-      VARIABLE_LABEL_VI[keyLower] ||
+      labelDict[keyLower] ||
       v.name
         .replace(/([A-Z])/g, ' $1')
         .replace(/^./, (ch) => ch.toUpperCase())
@@ -121,27 +308,59 @@ function cleanCDragonDesc(
     }
   }
 
-  let text = rawDesc
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/%i:[^%]+%/gi, '')
-    .replace(/<[^>]+>/g, '');
+  const keywordDict = lang === 'en' ? KEYWORD_EXPANSIONS_EN : KEYWORD_EXPANSIONS_VI;
 
-  // Replace @VarName*100@ or @VarName@ tokens
-  text = text.replace(/@([A-Za-z0-9_]+)(\*100)?@/g, (_match, rawVarName: string, mult?: string) => {
-    const cleanVar = rawVarName.toLowerCase().replace(/^modified/, '');
+  let text = rawDesc
+    .replace(/\\r\\n|\\n|\\r/g, ' ')
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/<rules>[^<]*@TFTUnitProperty[^<]*<\/rules>/gi, '')
+    .replace(/%i:[^%\s]+%/gi, '')
+    .replace(/\{\{([^}]+)\}\}/g, (match) => keywordDict[match.toLowerCase()] || '');
+
+  // Replace @VarName*100@ or @VarName@ or @{hash}*100@ tokens before tag stripping
+  text = text.replace(/@([^@\n]+?)@(%?)/g, (fullMatch, innerExpr: string, trailingPct: string) => {
+    if (fullMatch.includes('TFTUnitProperty')) return '';
+    const parsed = /^([A-Za-z0-9_{}]+)(?:\*([0-9.]+))?$/.exec(innerExpr.trim());
+    if (!parsed) return '';
+
+    const rawVarName = parsed[1];
+    const multFactor = parsed[2] ? Number(parsed[2]) : undefined;
+    const lower = rawVarName.toLowerCase();
+    const stripped = lower.replace(/^(?:modified|tooltip|total|base)/, '');
+
     const arr =
-      varMap.get(rawVarName.toLowerCase()) ||
-      varMap.get(cleanVar);
+      varMap.get(lower) ||
+      varMap.get(fnv1aHash(lower)) ||
+      (stripped ? varMap.get(stripped) || varMap.get(fnv1aHash(stripped)) : undefined);
+
     if (arr && arr.length > 0) {
-      return `[${formatStarTuple(arr, Boolean(mult))}]`;
+      const isPct = multFactor === 100 || trailingPct === '%';
+      return `[${formatStarTuple(arr, isPct)}]`;
     }
     return '';
   });
 
-  // Normalize extra spaces
-  text = text.replace(/\s{2,}/g, ' ').trim();
+  while (/\{[^{}\n]*\}/.test(text)) {
+    text = text.replace(/\{[^{}\n]*\}/g, '');
+  }
 
-  return { cleanText: text, extractedScalings };
+  text = text
+    .replace(/[{}]/g, '')
+    .replace(/<[^>]+>/g, '');
+
+  return {
+    cleanText: sanitizeAbilityText(text),
+    extractedScalings,
+  };
+}
+
+function detectDamageType(desc: string): ChampionAbility['damageType'] {
+  const lower = desc.toLowerCase();
+  if (lower.includes('vật lý') || lower.includes('physical')) return 'physical';
+  if (lower.includes('chuẩn') || lower.includes('true damage')) return 'true';
+  return 'magic';
 }
 
 function isStructuredChampionAbility(
@@ -150,134 +369,282 @@ function isStructuredChampionAbility(
   return 'description' in val && typeof val.description === 'string';
 }
 
-function synthesizeFallbackAbility(champion: StaticEntity): ChampionAbility {
-  const range = champion.stats?.range ?? 1;
-  const maxMana = champion.stats?.maxMana ?? 80;
-  const ad = champion.stats?.attackDamage ?? 55;
+function synthesizeFallbackAbility(
+  champion: StaticEntity,
+  resolved: { range: number; maxMana: number; attackDamage: number },
+  lang: SupportedLanguage = 'vi'
+): ChampionAbility {
+  const { range, maxMana, attackDamage: ad } = resolved;
   const cost = champion.cost || 1;
-  const traitLabel = champion.traits?.[0] || 'Chiến Thuật';
+  const nameViChamp = champion.name;
+  const nameEnChamp = champion.name_en || champion.mechanics?.name_en || champion.name;
+  const traitVi = champion.traits?.[0] || 'Chiến Thuật';
+  const traitEn = champion.mechanics?.traits_en?.[0] || champion.traits?.[0] || 'Tactical';
 
   if (range >= 3 && ad >= 55) {
     const p1 = 220 + cost * 35;
+    const nameVi = `Tuyệt Kỹ Xạ Kích ${traitVi}`;
+    const nameEn = `${traitEn} Marksman Barrage`;
+    const descVi = `${nameViChamp} tập trung hỏa lực bắn đạn cường hóa vào mục tiêu hiện tại và kẻ địch lân cận, gây sát thương vật lý theo % SMCK và xuyên phá phòng ngự.`;
+    const descEn = `${nameEnChamp} fires empowered shots at the current target and nearby enemies, dealing physical damage scaling with AD and piercing defenses.`;
+    const scalingVi: ChampionAbilityScaling[] = [
+      { label: 'Sát thương kỹ năng (% SMCK)', values: `${p1}% / ${p1 + 20}% / ${p1 + 140}%` },
+      { label: 'Năng lượng yêu cầu', values: `${maxMana}` },
+    ];
+    const scalingEn: ChampionAbilityScaling[] = [
+      { label: 'Ability Damage (% AD)', values: `${p1}% / ${p1 + 20}% / ${p1 + 140}%` },
+      { label: 'Max Mana', values: `${maxMana}` },
+    ];
+
     return {
-      name: `Tuyệt Kỹ Xạ Kích ${traitLabel}`,
+      name: lang === 'en' ? nameEn : nameVi,
+      name_en: nameEn,
       icon_url: champion.icon_url,
       damageType: 'physical',
-      description: `${champion.name} tập trung hỏa lực bắn đạn cường hóa vào mục tiêu hiện tại và kẻ địch lân cận, gây sát thương vật lý theo % SMCK và xuyên phá phòng ngự.`,
-      scaling: [
-        { label: 'Sát thương kỹ năng (% SMCK)', values: `${p1}% / ${p1 + 20}% / ${p1 + 140}%` },
-        { label: 'Năng lượng yêu cầu', values: `${maxMana}` },
-      ],
+      description: lang === 'en' ? descEn : descVi,
+      description_en: descEn,
+      scaling: lang === 'en' ? scalingEn : scalingVi,
     };
   }
 
   if (range >= 3) {
     const m1 = 180 + cost * 55;
+    const values = `${m1} / ${Math.round(m1 * 1.5)} / ${Math.round(m1 * (cost >= 4 ? 4.2 : 2.35))}`;
+    const nameVi = `Bùng Nổ Bí Thuật ${traitVi}`;
+    const nameEn = `${traitEn} Arcane Burst`;
+    const descVi = `${nameViChamp} giải phóng năng lượng nguyên tố của hệ ${traitVi} lên cụm mục tiêu, gây sát thương phép diện rộng tỉ lệ theo SMPT.`;
+    const descEn = `${nameEnChamp} unleashes ${traitEn} elemental energy onto a cluster of enemies, dealing area magic damage scaling with AP.`;
+
     return {
-      name: `Bùng Nổ Bí Thuật ${traitLabel}`,
+      name: lang === 'en' ? nameEn : nameVi,
+      name_en: nameEn,
       icon_url: champion.icon_url,
       damageType: 'magic',
-      description: `${champion.name} giải phóng năng lượng nguyên tố của hệ ${traitLabel} lên cụm mục tiêu, gây sát thương phép diện rộng tỉ lệ theo SMPT.`,
+      description: lang === 'en' ? descEn : descVi,
+      description_en: descEn,
       scaling: [
         {
-          label: 'Sát thương phép thuật',
-          values: `${m1} / ${Math.round(m1 * 1.5)} / ${Math.round(m1 * (cost >= 4 ? 4.2 : 2.35))}`,
+          label: lang === 'en' ? 'Magic Damage' : 'Sát thương phép thuật',
+          values,
         },
       ],
     };
   }
 
   const s1 = 220 + cost * 75;
+  const shieldValues = `${s1} / ${Math.round(s1 * 1.35)} / ${Math.round(s1 * (cost >= 4 ? 3.5 : 1.95))}`;
+  const impactValues = `${Math.round(s1 * 0.65)} / ${Math.round(s1 * 0.98)} / ${Math.round(s1 * 1.65)}`;
+  const nameVi = `Hộ Thể Tiên Phong ${traitVi}`;
+  const nameEn = `${traitEn} Vanguard Aegis`;
+  const descVi = `${nameViChamp} cường hóa bản thân nhận Lá Chắn theo Máu tối đa và SMPT trong 4 giây, đồng thời giáng đòn chấn địa gây sát thương lên kẻ địch xung quanh.`;
+  const descEn = `${nameEnChamp} fortifies to gain a Shield scaling with Max Health and AP for 4 seconds, slamming the ground to damage nearby enemies.`;
+
   return {
-    name: `Hộ Thể Tiên Phong ${traitLabel}`,
+    name: lang === 'en' ? nameEn : nameVi,
+    name_en: nameEn,
     icon_url: champion.icon_url,
     damageType: 'magic',
-    description: `${champion.name} cường hóa bản thân nhận Lá Chắn theo Máu tối đa và SMPT trong 4 giây, đồng thời giáng đòn chấn địa gây sát thương lên kẻ địch xung quanh.`,
+    description: lang === 'en' ? descEn : descVi,
+    description_en: descEn,
     scaling: [
       {
-        label: 'Lá chắn chống chịu',
-        values: `${s1} / ${Math.round(s1 * 1.35)} / ${Math.round(s1 * (cost >= 4 ? 3.5 : 1.95))}`,
+        label: lang === 'en' ? 'Shield Value' : 'Lá chắn chống chịu',
+        values: shieldValues,
       },
       {
-        label: 'Sát thương xung kích',
-        values: `${Math.round(s1 * 0.65)} / ${Math.round(s1 * 0.98)} / ${Math.round(s1 * 1.65)}`,
+        label: lang === 'en' ? 'Shockwave Damage' : 'Sát thương xung kích',
+        values: impactValues,
       },
     ],
   };
 }
 
 /**
- * Parses complete base stats (including 1★/2★/3★ HP & AD) and full Vietnamese
+ * Parses complete base stats (including 1★/2★/3★ HP & AD) and localized
  * ability metadata from a `StaticEntity` champion record.
  */
-export function parseChampionTelemetry(champion: StaticEntity): ParsedChampionTelemetry {
+export function parseChampionTelemetry(
+  champion: StaticEntity,
+  lang: SupportedLanguage = 'vi'
+): ParsedChampionTelemetry {
   const s = champion.stats || {};
-  const baseHp = s.hp && s.hp > 0 ? s.hp : 550 + (champion.cost || 1) * 120;
-  const baseAd = s.attackDamage && s.attackDamage > 0 ? s.attackDamage : 45 + (champion.cost || 1) * 7;
+  const codex = findCodexChampion(champion);
+  const cs = codex?.stats;
+
+  const hasOwnHp = typeof s.hp === 'number' && s.hp > 0;
+  const hasOwnAd = typeof s.attackDamage === 'number' && s.attackDamage > 0;
+
+  const baseHp = hasOwnHp
+    ? s.hp!
+    : cs?.hp && cs.hp > 0
+    ? cs.hp
+    : 550 + (champion.cost || 1) * 120;
+
+  const baseAd = hasOwnAd
+    ? s.attackDamage!
+    : cs?.attackDamage && cs.attackDamage > 0
+    ? cs.attackDamage
+    : 45 + (champion.cost || 1) * 7;
 
   const hpByStar: [number, number, number] =
     s.hpByStar && s.hpByStar.length === 3
       ? s.hpByStar
+      : !hasOwnHp && cs?.hpByStar && cs.hpByStar.length === 3
+      ? cs.hpByStar
       : [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)];
 
   const adByStar: [number, number, number] =
     s.adByStar && s.adByStar.length === 3
       ? s.adByStar
+      : !hasOwnAd && cs?.adByStar && cs.adByStar.length === 3
+      ? cs.adByStar
       : [baseAd, Math.round(baseAd * 1.5), Math.round(baseAd * 2.25)];
 
-  const manaStart = s.initialMana ?? 0;
-  const manaMax = s.maxMana ?? 80;
-  const armor = s.armor ?? (s.range && s.range >= 3 ? 25 : 45);
-  const magicResist = s.magicResist ?? (s.range && s.range >= 3 ? 25 : 45);
-  const attackSpeed = s.attackSpeed ?? 0.75;
-  const range = s.range ?? 1;
+  const range = s.range && s.range > 0 ? s.range : cs?.range ?? 1;
+  const manaStart = s.initialMana ?? cs?.initialMana ?? 0;
+  const manaMax = s.maxMana ?? cs?.maxMana ?? 80;
+  const armor = s.armor ?? cs?.armor ?? (range >= 3 ? 25 : 45);
+  const magicResist = s.magicResist ?? cs?.magicResist ?? (range >= 3 ? 25 : 45);
+  const attackSpeed =
+    s.attackSpeed && s.attackSpeed > 0 ? s.attackSpeed : cs?.attackSpeed ?? 0.75;
 
   // 1. Check structured or raw ability in `champion.stats.ability`
   let resolvedAbility: ChampionAbility | null = null;
 
   if (s.ability) {
     if (isStructuredChampionAbility(s.ability) && s.ability.name && s.ability.description) {
+      const cleanNameVi = sanitizeAbilityText(s.ability.name) || s.ability.name.trim();
+      const rawNameEn =
+        s.ability.name_en || champion.mechanics?.ability_name_en || undefined;
+      const cleanNameEn = rawNameEn
+        ? sanitizeAbilityText(rawNameEn) || rawNameEn.trim()
+        : undefined;
+      const cleanDescVi = sanitizeAbilityText(s.ability.description);
+      const rawDescEn =
+        s.ability.description_en ||
+        champion.mechanics?.desc_en ||
+        s.descriptionEn ||
+        undefined;
+      const cleanDescEn = rawDescEn ? sanitizeAbilityText(rawDescEn) : undefined;
+
       resolvedAbility = {
         ...s.ability,
-        name: s.ability.name.trim(),
+        name: lang === 'en' ? cleanNameEn || cleanNameVi : cleanNameVi,
+        name_en: cleanNameEn,
+        description: lang === 'en' ? cleanDescEn || cleanDescVi : cleanDescVi,
+        description_en: cleanDescEn,
         icon_url: s.ability.icon_url || champion.icon_url,
       };
     } else {
       const raw = s.ability as RawCDragonAbility;
-      if (raw.name && raw.desc && !raw.name.startsWith('tft_')) {
-        const { cleanText, extractedScalings } = cleanCDragonDesc(raw.desc, raw.variables);
+      const hasViSource = Boolean(raw.name && raw.desc && !raw.name.startsWith('tft_'));
+      const hasEnSource = Boolean(
+        (raw.nameEn || raw.name) &&
+          raw.descEn &&
+          !(raw.nameEn || raw.name || '').startsWith('tft_')
+      );
+
+      if (hasViSource || hasEnSource) {
+        const viParsed = raw.desc ? cleanCDragonDesc(raw.desc, raw.variables, 'vi') : null;
+        const enParsed = raw.descEn ? cleanCDragonDesc(raw.descEn, raw.variables, 'en') : null;
+        const primaryParsed =
+          lang === 'en'
+            ? raw.descEn
+              ? enParsed
+              : raw.desc
+              ? cleanCDragonDesc(raw.desc, raw.variables, 'en')
+              : null
+            : viParsed;
+
+        const cleanNameVi = sanitizeAbilityText(raw.name || raw.nameEn || '');
+        const rawNameEn = raw.nameEn || champion.mechanics?.ability_name_en;
+        const cleanNameEn = rawNameEn ? sanitizeAbilityText(rawNameEn) : undefined;
+        const cleanDescVi = viParsed?.cleanText || enParsed?.cleanText || '';
+        const fallbackDescEn = champion.mechanics?.desc_en || s.descriptionEn;
+        const cleanDescEn =
+          enParsed?.cleanText ||
+          (fallbackDescEn ? sanitizeAbilityText(fallbackDescEn) : undefined);
+
+        const damageSource =
+          (lang === 'en' ? raw.descEn || raw.desc : raw.desc || raw.descEn) || '';
+        const extractedScalings = primaryParsed?.extractedScalings || [];
+
         resolvedAbility = {
-          name: raw.name.trim(),
+          name: lang === 'en' ? cleanNameEn || cleanNameVi : cleanNameVi,
+          name_en: cleanNameEn,
           icon_url: raw.icon || champion.icon_url,
-          damageType: raw.desc.toLowerCase().includes('vật lý')
-            ? 'physical'
-            : raw.desc.toLowerCase().includes('chuẩn')
-            ? 'true'
-            : 'magic',
-          description: cleanText,
+          damageType: detectDamageType(damageSource),
+          description: lang === 'en' ? cleanDescEn || cleanDescVi : cleanDescVi,
+          description_en: cleanDescEn,
           scaling: extractedScalings.length > 0 ? extractedScalings : undefined,
         };
       }
     }
   }
 
-  // 2. Fallback to curated Set 18 Vietnamese Ability Codex
+  // 2. Fallback to curated Set 18 Codex (`TFT18_CODEX_CHAMPIONS` & `TFT18_ABILITY_BY_CHAMPION_KEY`)
   if (!resolvedAbility) {
-    const cleanKey = normalizeChampionLookupKey(champion.id);
-    const cleanName = normalizeChampionLookupKey(champion.name);
-    const catalogHit =
-      TFT18_ABILITY_BY_CHAMPION_KEY[champion.id.toLowerCase()] ||
-      TFT18_ABILITY_BY_CHAMPION_KEY[champion.name.toLowerCase()] ||
-      TFT18_ABILITY_BY_CHAMPION_KEY[cleanKey] ||
-      TFT18_ABILITY_BY_CHAMPION_KEY[cleanName];
+    const isSet18Compatible =
+      !champion.set_id || champion.set_id.toUpperCase() === 'TFT18';
+    let catalogHit: ChampionAbility | undefined;
+
+    if (isSet18Compatible) {
+      const codexAbility =
+        codex?.stats?.ability && isStructuredChampionAbility(codex.stats.ability)
+          ? codex.stats.ability
+          : undefined;
+      const cleanKey = normalizeChampionLookupKey(champion.id);
+      const cleanName = normalizeChampionLookupKey(champion.name);
+      const foldedName = champion.name
+        ? foldUnicode(champion.name.toLowerCase()).replace(/[^a-z0-9]/g, '')
+        : '';
+      const nameEnLower = (
+        champion.name_en ||
+        champion.mechanics?.name_en ||
+        ''
+      ).toLowerCase();
+      const normEn = nameEnLower ? normalizeChampionLookupKey(nameEnLower) : '';
+
+      catalogHit =
+        codexAbility ||
+        TFT18_ABILITY_BY_CHAMPION_KEY[champion.id.toLowerCase()] ||
+        TFT18_ABILITY_BY_CHAMPION_KEY[champion.name.toLowerCase()] ||
+        (foldedName ? TFT18_ABILITY_BY_CHAMPION_KEY[foldedName] : undefined) ||
+        (nameEnLower ? TFT18_ABILITY_BY_CHAMPION_KEY[nameEnLower] : undefined) ||
+        TFT18_ABILITY_BY_CHAMPION_KEY[cleanKey] ||
+        TFT18_ABILITY_BY_CHAMPION_KEY[cleanName] ||
+        (normEn ? TFT18_ABILITY_BY_CHAMPION_KEY[normEn] : undefined);
+    }
 
     if (catalogHit) {
+      const cleanNameVi = sanitizeAbilityText(catalogHit.name) || catalogHit.name.trim();
+      const rawNameEn =
+        catalogHit.name_en || champion.mechanics?.ability_name_en || undefined;
+      const cleanNameEn = rawNameEn
+        ? sanitizeAbilityText(rawNameEn) || rawNameEn.trim()
+        : undefined;
+      const cleanDescVi = sanitizeAbilityText(catalogHit.description);
+      const rawDescEn =
+        catalogHit.description_en ||
+        champion.mechanics?.desc_en ||
+        s.descriptionEn ||
+        undefined;
+      const cleanDescEn = rawDescEn ? sanitizeAbilityText(rawDescEn) : undefined;
+
       resolvedAbility = {
         ...catalogHit,
-        name: catalogHit.name.trim(),
+        name: lang === 'en' ? cleanNameEn || cleanNameVi : cleanNameVi,
+        name_en: cleanNameEn,
+        description: lang === 'en' ? cleanDescEn || cleanDescVi : cleanDescVi,
+        description_en: cleanDescEn,
+        icon_url: catalogHit.icon_url || codex?.icon_url || champion.icon_url,
       };
     } else {
-      resolvedAbility = synthesizeFallbackAbility(champion);
+      resolvedAbility = synthesizeFallbackAbility(
+        champion,
+        { range, maxMana: manaMax, attackDamage: baseAd },
+        lang
+      );
     }
   }
 

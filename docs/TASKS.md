@@ -201,3 +201,11 @@
     - [x] Implemented resilient fallback deriving all 407 Set 18 augments from `static_entities` when live match telemetry is unpopulated.
     - [x] Integrated `<EntityTrigger type="augment">` for rich Singleton tooltips showing effect descriptions.
   - [x] **Verification:** `npx tsc --noEmit` (`0` errors, `0` `any`) and `npm run build` (`✓ 10/10` routes compiled cleanly).
+
+- [x] **Task 17 (Phase 3 Hardening Pass):**
+  - [x] Unicode emojis `⚡ Bài Dị` / `📌 Đã Ghim` in `MetaFilterToolbar`; `📌` `📋` `🛠️` quick actions in `CompCard` (replaced Lucide icons per product decision).
+  - [x] `src/app/page.tsx`: paginated `static_entities` fetch (1000/page via `.range`) so entities are never truncated; `entity_telemetry` limit raised to 1000.
+  - [x] `CompListClient`: client-side `?search=` hydration (keeps ISR cacheable) for `/tier-list` deep links.
+  - [x] Adapter hardening in working tree (`entity-resolver`, `item-resolver`, `champion-ability`, `EntityTooltipContext`, `types/tft.ts`) — typecheck/build clean.
+  - [x] `PinnedCompsContext`: added `comp_name_en` snapshot field (resolved EN trait + carry names), used by `PinnedCompsWidget` when language is `en`.
+  - [x] Live-browser QA deferred to user (will review via screenshots).

@@ -28,6 +28,7 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   steraksgage: 'tft_item_steraksgage.png',
   runaanshurricane: 'tft_item_krakenslayer.png',
   krakenslayer: 'tft_item_krakenslayer.png',
+  krakensfury: 'tft_item_krakenslayer.png',
 
   // Magic / AP
   spearofshojin: 'tft_item_spearofshojin.png',
@@ -52,6 +53,7 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   strikersflail: 'tft_item_powergauntlet.png',
   guardbreaker: 'tft_item_powergauntlet.png',
   statikkshiv: 'tft_item_artifact_stattikshiv.png',
+  artifactstattikshiv: 'tft_item_artifact_stattikshiv.png',
   artifactstatikkshiv: 'tft_item_artifact_stattikshiv.png',
 
   // Defense / Tank
@@ -79,6 +81,14 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   tacticiansshield: 'tft_item_tacticiansshield.png',
   spatula: 'tft_item_spatula.png',
   fryingpan: 'tft_item_fryingpan.png',
+  bfsword: 'tft_item_bfsword.png',
+  recurvebow: 'tft_item_recurvebow.png',
+  needlesslylargerod: 'tft_item_needlesslylargerod.png',
+  tearofthegoddess: 'tft_item_tearofthegoddess.png',
+  chainvest: 'tft_item_chainvest.png',
+  negatroncloak: 'tft_item_negatroncloak.png',
+  giantsbelt: 'tft_item_giantsbelt.png',
+  sparringgloves: 'tft_item_sparringgloves.png',
 
   // Emblems
   faerieemblem: 'tft18_item_faerieemblem.png',
@@ -117,6 +127,7 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   ornneternalwinter: 'tft4_item_ornneternalwinter.png',
   eternalwinter: 'tft4_item_ornneternalwinter.png',
   ornnhullbreaker: 'tft9_ornnitem_hullbreaker.png',
+  ornnitemhullbreaker: 'tft9_ornnitem_hullbreaker.png',
   hullbreaker: 'tft9_ornnitem_hullbreaker.png',
   artifactwitheringrelic: 'tft_item_artifact_witheringrelic.png',
   witheringrelic: 'tft_item_artifact_witheringrelic.png',
@@ -124,6 +135,36 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   theindomitable: 'tft_item_artifact_theindomitable.png',
   artifactinnervatinglocket: 'tft_item_artifact_innervatinglocket.png',
   innervatinglocket: 'tft_item_artifact_innervatinglocket.png',
+
+  // Support Items
+  supportlocket: 'tft_item_crownguard.png',
+  supportzzrotportal: 'tft_item_warmogsarmor.png',
+  supportchalice: 'tft_item_archangelsstaff.png',
+  supportzephyr: 'tft_item_quicksilver.png',
+  supportzekesherald: 'tft_item_steraksgage.png',
+  supportaegisofthelegion: 'tft_item_gargoylestoneplate.png',
+
+  // Radiant Items
+  infinityedgeradiant: 'tft_item_infinityedge.png',
+  rabadonsdeathcapradiant: 'tft_item_rabadonsdeathcap.png',
+  warmogsarmorradiant: 'tft_item_warmogsarmor.png',
+  bluebuffradiant: 'tft_item_bluebuff.png',
+  bloodthirsterradiant: 'tft_item_bloodthirster.png',
+  spearofshojinradiant: 'tft_item_spearofshojin.png',
+  guinsoosragebladeradiant: 'tft_item_guinsoosrageblade.png',
+
+  // Set 18 Exclusive Items
+  faeriequeenscrown: 'tft_item_crownguard.png',
+  queenguardsarmor: 'tft_item_warmogsarmor.png',
+  darkfairyfruit: 'tft_item_nightharvester.png',
+};
+
+/**
+ * Verified CommunityDragon icon URLs stored outside the standard `/items/hexcore/` directory
+ */
+export const CANONICAL_FULL_ICON_URLS: Record<string, string> = {
+  redemption:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/standard/redemption.png',
 };
 
 /**
@@ -141,6 +182,32 @@ export const ITEM_ALIASES: Record<string, string> = {
   edgeofnight: 'guardianangel',
   sunfirecape: 'sunfire',
   redbuff: 'rapidfirecannon',
+  runaanshurricane: 'krakensfury',
+  krakenslayer: 'krakensfury',
+  emblemfaerie: 'faerieemblem',
+  emblempyro: 'pyroemblem',
+  emblemspirit: 'spiritemblem',
+  emblemlunari: 'lunariemblem',
+  emblemelderwood: 'elderwoodemblem',
+  emblemprankster: 'pranksteremblem',
+  emblemblackthorn: 'blackthornemblem',
+  emblemprimal: 'primalemblem',
+  emblemhunter: 'hunteremblem',
+  emblemmultistriker: 'multistrikeremblem',
+  emblemmage: 'mageemblem',
+  emblemscholar: 'scholaremblem',
+  emblemvanguard: 'vanguardemblem',
+  emblemblaster: 'blasteremblem',
+  emblembruiser: 'bruiseremblem',
+  emblemexecutioner: 'executioneremblem',
+  emblemcoven: 'covenemblem',
+  emblemdivine: 'divineemblem',
+  emblemduelist: 'duelistemblem',
+  emblemsorcerer: 'sorcereremblem',
+  emblemmythic: 'mythicemblem',
+  emblemsentinel: 'sentinelemblem',
+  emblemsniper: 'sniperemblem',
+  ornnitemhullbreaker: 'ornnhullbreaker',
 };
 
 /**
@@ -194,14 +261,24 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   thiefsgloves: 'Găng Đạo Tặc',
   runaanshurricane: 'Cuồng Cung Runaan',
   krakenslayer: 'Cuồng Cung Runaan',
+  krakensfury: 'Thịnh Nộ Thủy Quái',
   statikkshiv: 'Dao Điện Statikk',
-  artifactstatikkshiv: 'Dao Điện Statikk',
+  artifactstattikshiv: 'Dao Điện Cổ Ngữ',
+  artifactstatikkshiv: 'Dao Điện Cổ Ngữ',
   forceofnature: 'Vương Miện Chiến Thuật',
   tacticianscrown: 'Vương Miện Chiến Thuật',
   tacticianscape: 'Áo Choàng Chiến Thuật',
   tacticiansshield: 'Lá Chắn Chiến Thuật',
   spatula: 'Xẻng Vàng',
   fryingpan: 'Chảo Vàng',
+  bfsword: 'Kiếm B.F',
+  recurvebow: 'Cung Gỗ',
+  needlesslylargerod: 'Gậy Quá Khổ',
+  tearofthegoddess: 'Nước Mắt Nữ Thần',
+  chainvest: 'Giáp Lưới',
+  negatroncloak: 'Áo Choàng Bạc',
+  giantsbelt: 'Đai Khổng Lồ',
+  sparringgloves: 'Găng Đấu Tập',
   faerieemblem: 'Ấn Tiên Linh',
   pyroemblem: 'Ấn Hỏa Ngục',
   spiritemblem: 'Ấn Hoa Linh',
@@ -245,6 +322,22 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   theindomitable: 'Khiên Kiên Cường',
   artifactinnervatinglocket: 'Dây Chuyền Năng Lượng',
   innervatinglocket: 'Dây Chuyền Năng Lượng',
+  supportlocket: 'Dây Chuyền Solari',
+  supportzzrotportal: "Thông Đạo Zz'Rot",
+  supportchalice: 'Chén Sức Mạnh',
+  supportzephyr: 'Phong Kiếm',
+  supportzekesherald: 'Cờ Lệnh Zeke',
+  supportaegisofthelegion: 'Lá Chắn Quân Đoàn',
+  infinityedgeradiant: 'Vô Cực Kiếm Ánh Sáng',
+  rabadonsdeathcapradiant: 'Mũ Phù Thủy Ánh Sáng',
+  warmogsarmorradiant: 'Giáp Máu Ánh Sáng',
+  bluebuffradiant: 'Bùa Xanh Ánh Sáng',
+  bloodthirsterradiant: 'Huyết Kiếm Ánh Sáng',
+  spearofshojinradiant: 'Ngọn Giáo Hirana (Ánh Sáng)',
+  guinsoosragebladeradiant: 'Cuồng Đao Ánh Sáng',
+  faeriequeenscrown: 'Vương Miện Nữ Hoàng Tiên Linh',
+  queenguardsarmor: 'Giáp Hộ Vệ Nữ Hoàng',
+  darkfairyfruit: 'Trái Cây Hắc Ám Cổ Đại',
 };
 
 // ─── Key Normalization Helper ───────────────────────────────────────────────
@@ -272,8 +365,12 @@ export function normalizeItemKey(str: string): string {
   s = s.replace(/^tft_/, '');
   s = s.replace(/^da_\d+_/, '');
   s = s.replace(/^da_item_/, '');
+  s = s.replace(/^da_component_/, '');
   s = s.replace(/^da_/, '');
   s = s.replace(/^item_/, '');
+
+  // Normalize Riot Match-v1 emblem suffix (`*EmblemItem` -> `*emblem`)
+  s = s.replace(/emblemitem$/i, 'emblem');
 
   // Strip non-alphanumeric characters
   return s.replace(/[^a-z0-9]/g, '');
@@ -300,6 +397,7 @@ function toFriendlyTitle(key: string): string {
 export function buildItemEntityMap(entities: StaticEntity[]): Map<string, StaticEntity> {
   const map = new Map<string, StaticEntity>();
 
+  // Pass 1: Primary IDs and localized names
   for (const item of entities) {
     if (!item.id) continue;
 
@@ -319,10 +417,20 @@ export function buildItemEntityMap(entities: StaticEntity[]): Map<string, Static
         map.set(cleanName, item);
       }
     }
+  }
 
-    if (item.icon_url) {
-      const fn = normalizeItemKey(item.icon_url);
-      if (fn && !map.has(fn)) {
+  // Pass 2: Icon URL keys (scoped + non-colliding fallback) so shared icon filenames
+  // like `tft_item_artifact_stattikshiv.png` never hijack another item's canonical ID.
+  for (const item of entities) {
+    if (!item.id || !item.icon_url) continue;
+    map.set(item.icon_url, item);
+    map.set(item.icon_url.toLowerCase(), item);
+    const fn = normalizeItemKey(item.icon_url);
+    if (fn) {
+      if (!map.has(`__icon__:${fn}`)) {
+        map.set(`__icon__:${fn}`, item);
+      }
+      if (!map.has(fn) && !CANONICAL_HEXCORE_ICONS[fn] && !ITEM_NAMES_VI[fn]) {
         map.set(fn, item);
       }
     }
@@ -364,11 +472,13 @@ export function resolveItemEntity(
   const alias = ITEM_ALIASES[clean];
 
   // 1. Direct and normalized lookup in caller-provided itemMap
+  const isUrlOrFilename = rawTrimmed.includes('/') || /\.(png|dds|tex)$/i.test(rawTrimmed);
   const matched =
     itemMap.get(rawTrimmed) ??
     itemMap.get(rawLower) ??
     itemMap.get(clean) ??
     (alias ? itemMap.get(alias) : undefined) ??
+    (isUrlOrFilename ? itemMap.get(`__icon__:${clean}`) : undefined) ??
     itemMap.get(`tft_item_${clean}`) ??
     itemMap.get(`da_${clean}`) ??
     itemMap.get(`tft18_item_${clean}`);
@@ -379,47 +489,118 @@ export function resolveItemEntity(
     if (iconUrl.includes('assets/items/tft/')) {
       iconUrl = iconUrl.replace('assets/items/tft/', 'assets/maps/tft/icons/items/hexcore/');
     }
-    // Verify canonical hexcore filename if available
+    // Verify canonical URL or hexcore filename if available
+    const canonicalUrl = CANONICAL_FULL_ICON_URLS[clean] || (alias ? CANONICAL_FULL_ICON_URLS[alias] : undefined);
     const canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
-    if (canonicalFile && (iconUrl.includes('placeholder') || iconUrl.includes('assets/items/tft/'))) {
-      iconUrl = `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`;
+    if (iconUrl.includes('placeholder') || iconUrl.includes('assets/items/tft/')) {
+      if (canonicalUrl) {
+        iconUrl = canonicalUrl;
+      } else if (canonicalFile) {
+        iconUrl = `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`;
+      }
     }
 
     return {
       ...matched,
-      name: ITEM_NAMES_VI[clean] || matched.name,
+      name: ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined) || matched.name,
       icon_url: iconUrl,
     };
   }
 
   // 2. Substring scan in itemMap if clean key is distinctive (>= 4 characters)
   if (clean.length >= 4) {
+    const cleanIsRadiant = clean.endsWith('radiant');
+    const cleanIsArtifact = clean.startsWith('artifact') || clean.startsWith('ornn');
+    const cleanIsSupport = clean.startsWith('support');
+    const cleanIsSet18Exclusive =
+      /^tft18_item_/i.test(rawTrimmed) && !clean.endsWith('emblem');
     for (const [k, v] of itemMap.entries()) {
-      if (k === clean || (k.length >= 4 && (k.includes(clean) || clean.includes(k)))) {
+      if (
+        k.includes('/') ||
+        k.startsWith('__icon__:') ||
+        k.includes('.') ||
+        k.includes(' ')
+      ) {
+        continue;
+      }
+      const normKey = normalizeItemKey(k);
+      const normEntityId = normalizeItemKey(v.id);
+      const entityCategory = v.mechanics?.category;
+      const kIsRadiant =
+        normKey.endsWith('radiant') ||
+        normEntityId.endsWith('radiant') ||
+        entityCategory === 'radiant';
+      const kIsArtifact =
+        normKey.startsWith('artifact') ||
+        normKey.startsWith('ornn') ||
+        normEntityId.startsWith('artifact') ||
+        normEntityId.startsWith('ornn') ||
+        entityCategory === 'artifact';
+      const kIsSupport =
+        normKey.startsWith('support') ||
+        normEntityId.startsWith('support') ||
+        entityCategory === 'support';
+      const vIsSet18Exclusive =
+        /^tft18_item_/i.test(v.id) && !normEntityId.endsWith('emblem');
+
+      if (
+        cleanIsRadiant !== kIsRadiant ||
+        cleanIsArtifact !== kIsArtifact ||
+        cleanIsSupport !== kIsSupport ||
+        (vIsSet18Exclusive && !cleanIsSet18Exclusive)
+      ) {
+        continue;
+      }
+      if (
+        normKey === clean ||
+        (normKey.length >= 4 && (normKey.includes(clean) || clean.includes(normKey)))
+      ) {
         let iconUrl = v.icon_url;
         if (iconUrl.includes('assets/items/tft/')) {
           iconUrl = iconUrl.replace('assets/items/tft/', 'assets/maps/tft/icons/items/hexcore/');
         }
         return {
           ...v,
-          name: ITEM_NAMES_VI[clean] || v.name,
+          name: ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined) || v.name,
           icon_url: iconUrl,
         };
       }
     }
   }
 
-  // 3. Canonical Hexcore Dictionary Match
-  const canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
-  const localizedName = ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined);
+  // 3. Canonical Hexcore & Full-URL Dictionary Match
+  const canonicalUrl = CANONICAL_FULL_ICON_URLS[clean] || (alias ? CANONICAL_FULL_ICON_URLS[alias] : undefined);
+  let canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
+  let localizedName = ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined);
 
-  if (canonicalFile) {
+  // Generic Radiant fallback (e.g. DA_ArchangelsStaffRadiant)
+  if (!canonicalUrl && !canonicalFile && clean.endsWith('radiant')) {
+    const baseClean = clean.slice(0, -'radiant'.length);
+    const baseAlias = ITEM_ALIASES[baseClean];
+    canonicalFile =
+      CANONICAL_HEXCORE_ICONS[baseClean] ||
+      (baseAlias ? CANONICAL_HEXCORE_ICONS[baseAlias] : undefined);
+    const baseVi =
+      ITEM_NAMES_VI[baseClean] ||
+      (baseAlias ? ITEM_NAMES_VI[baseAlias] : undefined);
+    if (!localizedName && baseVi) {
+      localizedName = `${baseVi} Ánh Sáng`;
+    }
+  }
+
+  const resolvedCanonicalUrl =
+    canonicalUrl ||
+    (canonicalFile
+      ? `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`
+      : undefined);
+
+  if (resolvedCanonicalUrl) {
     return {
       id: rawTrimmed,
       set_id: 'TFT18',
       entity_type: 'item',
       name: localizedName || toFriendlyTitle(clean),
-      icon_url: `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`,
+      icon_url: resolvedCanonicalUrl,
       cost: 0,
       traits: [],
       stats: {},

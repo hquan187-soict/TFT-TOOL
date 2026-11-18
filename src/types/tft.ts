@@ -60,6 +60,7 @@ export interface BilingualEntityMetadata {
   associated_traits?: string[];
   ability_name_en?: string;
   traits_en?: string[];
+  tier?: TelemetryTier;
 }
 
 /**
