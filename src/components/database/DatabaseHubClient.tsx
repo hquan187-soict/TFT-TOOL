@@ -143,35 +143,30 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   ];
 
   return (
-    <div className="space-y-5">
-      {/* ── Page Header & Telemetry Status Strip ── */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-border-subtle pb-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-black text-text-primary tracking-tight">
-              {t('db_title')}
-            </h1>
-            <span className="text-[10px] font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 uppercase tracking-wider">
-              MÙA {setNumber} CODEX
-            </span>
-          </div>
-          <p className="text-xs text-text-secondary max-w-3xl">
+    <div className="space-y-4">
+      {/* ── Single-Row Header & Telemetry Status Strip (py-3) ── */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">
+            {t('db_title')}
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)] truncate">
             {t('db_subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface border border-border-subtle text-[11px] font-mono tabular-nums text-text-secondary">
-            <Database className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
+            <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
-              {isLiveDb ? 'Dữ liệu CDragon & Supabase' : `Chuẩn CDragon Mùa ${setNumber}`}
+              {isLiveDb ? `CDragon & Supabase · Mùa ${setNumber}` : `CDragon · Mùa ${setNumber}`}
             </span>
           </div>
         </div>
       </div>
 
       {/* ── 4-Tab Navigation Bar ── */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-border-subtle">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--border-subtle)]">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -179,22 +174,22 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               key={tab.id}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-bold whitespace-nowrap border transition-all duration-150 ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap border transition-colors ${
                 isActive
-                  ? 'bg-[#11141D] text-sky-300 border-sky-500/40 shadow-xs'
-                  : 'bg-transparent text-slate-400 border-transparent hover:text-slate-100 hover:bg-[#11141D]/60 hover:border-white/[0.08]'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35'
+                  : 'bg-transparent text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)]'
               }`}
             >
-              <span className={isActive ? 'text-sky-400' : 'text-slate-500'}>
+              <span className={isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}>
                 {tab.icon}
               </span>
               <span>{t(tab.labelKey)}</span>
               {tab.badgeCount !== undefined && (
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded tabular-nums ${
+                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums ${
                     isActive
-                      ? 'bg-sky-500/20 text-sky-200'
-                      : 'bg-white/[0.06] text-slate-400'
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'
                   }`}
                 >
                   {tab.badgeCount}

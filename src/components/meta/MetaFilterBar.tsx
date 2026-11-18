@@ -73,7 +73,7 @@ export const MetaFilterBar: React.FC<MetaFilterBarProps> = ({
                   onClick={() => set('tier', o.value)}
                   className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors select-none ${
                     active
-                      ? 'bg-hover text-primary shadow-xs font-bold'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-xs font-bold'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -96,7 +96,7 @@ export const MetaFilterBar: React.FC<MetaFilterBarProps> = ({
                   onClick={() => set('region', o.value)}
                   className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors select-none ${
                     active
-                      ? 'bg-hover text-primary shadow-xs font-bold'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-xs font-bold'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -116,7 +116,7 @@ export const MetaFilterBar: React.FC<MetaFilterBarProps> = ({
                   onClick={() => set('mode', o.value)}
                   className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors select-none ${
                     active
-                      ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold'
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40 font-bold'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -141,7 +141,7 @@ export const MetaFilterBar: React.FC<MetaFilterBarProps> = ({
                   ? 'Tìm tướng, tộc/hệ, bài...'
                   : 'Search champion, trait or comp...'
               }
-              className="w-full bg-canvas border border-border-subtle rounded-md pl-8 pr-7 py-1 text-xs text-primary placeholder:text-text-muted focus:outline-none focus:border-border-interactive transition-colors"
+              className="w-full bg-canvas border border-border-subtle rounded-md pl-8 pr-7 py-1 text-xs text-[var(--text-primary)] placeholder:text-text-muted focus:outline-none focus:border-border-interactive transition-colors"
             />
             {filters.search && (
               <button
@@ -156,7 +156,7 @@ export const MetaFilterBar: React.FC<MetaFilterBarProps> = ({
 
           {/* Result Count Badge */}
           <div className="text-[11px] text-text-secondary tabular-nums font-semibold shrink-0 px-2.5 py-1 rounded bg-canvas border border-border-subtle">
-            <span className="text-primary font-bold">{filteredCount}</span>/{totalCount}{' '}
+            <span className="text-[var(--text-primary)] font-bold">{filteredCount}</span>/{totalCount}{' '}
             {t('filter_comps_count')}
           </div>
         </div>

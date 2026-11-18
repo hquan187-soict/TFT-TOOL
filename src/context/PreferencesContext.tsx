@@ -23,6 +23,8 @@ export interface PreferencesState {
   fontScale: FontScale;
   fontFamily: FontFamily;
   language: Language;
+  leftWingOpen: boolean;
+  rightWingOpen: boolean;
 }
 
 export interface PreferencesContextValue extends PreferencesState {
@@ -30,8 +32,12 @@ export interface PreferencesContextValue extends PreferencesState {
   setFontScale: (scale: FontScale) => void;
   setFontFamily: (family: FontFamily) => void;
   setLanguage: (lang: Language) => void;
+  setLeftWingOpen: (open: boolean) => void;
+  setRightWingOpen: (open: boolean) => void;
   toggleTheme: () => void;
   toggleLanguage: () => void;
+  toggleLeftWing: () => void;
+  toggleRightWing: () => void;
   resetPreferences: () => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
   isMounted: boolean;
@@ -44,11 +50,21 @@ const DEFAULT_PREFERENCES: PreferencesState = {
   fontScale: 'md',
   fontFamily: 'be-vietnam-pro',
   language: 'vi',
+  leftWingOpen: true,
+  rightWingOpen: true,
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
-function applyDocumentAttributes(state: PreferencesState) {
+function persistPreferences(next: PreferencesState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota error
+  }
+}
+
+function applyDocumentAttributes(state: PreferencesState): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
@@ -83,25 +99,26 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
+        const parsed = JSON.parse(saved) as Partial<Record<keyof PreferencesState, unknown>>;
         const resolved: PreferencesState = {
           theme: parsed.theme === 'light' ? 'light' : 'dark',
-          fontScale: ['sm', 'md', 'lg'].includes(parsed.fontScale)
-            ? parsed.fontScale
-            : 'md',
-          fontFamily: [
-            'be-vietnam-pro',
-            'plus-jakarta-sans',
-            'jetbrains-mono',
-          ].includes(parsed.fontFamily)
-            ? parsed.fontFamily
-            : 'be-vietnam-pro',
+          fontScale:
+            parsed.fontScale === 'sm' || parsed.fontScale === 'md' || parsed.fontScale === 'lg'
+              ? parsed.fontScale
+              : 'md',
+          fontFamily:
+            parsed.fontFamily === 'be-vietnam-pro' ||
+            parsed.fontFamily === 'plus-jakarta-sans' ||
+            parsed.fontFamily === 'jetbrains-mono'
+              ? parsed.fontFamily
+              : 'be-vietnam-pro',
           language: parsed.language === 'en' ? 'en' : 'vi',
+          leftWingOpen: typeof parsed.leftWingOpen === 'boolean' ? parsed.leftWingOpen : true,
+          rightWingOpen: typeof parsed.rightWingOpen === 'boolean' ? parsed.rightWingOpen : true,
         };
         setPreferences(resolved);
         applyDocumentAttributes(resolved);
       } else {
-        // Apply defaults to DOM if nothing in storage
         applyDocumentAttributes(DEFAULT_PREFERENCES);
       }
     } catch {
@@ -114,12 +131,8 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
   const updatePreference = useCallback(
     <K extends keyof PreferencesState>(key: K, value: PreferencesState[K]) => {
       setPreferences((prev) => {
-        const next = { ...prev, [key]: value };
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // ignore storage quota error
-        }
+        const next: PreferencesState = { ...prev, [key]: value };
+        persistPreferences(next);
         applyDocumentAttributes(next);
         return next;
       });
@@ -147,21 +160,65 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
     [updatePreference]
   );
 
+  const setLeftWingOpen = useCallback(
+    (open: boolean) => updatePreference('leftWingOpen', open),
+    [updatePreference]
+  );
+
+  const setRightWingOpen = useCallback(
+    (open: boolean) => updatePreference('rightWingOpen', open),
+    [updatePreference]
+  );
+
   const toggleTheme = useCallback(() => {
-    setTheme(preferences.theme === 'dark' ? 'light' : 'dark');
-  }, [preferences.theme, setTheme]);
+    setPreferences((prev) => {
+      const next: PreferencesState = {
+        ...prev,
+        theme: prev.theme === 'dark' ? 'light' : 'dark',
+      };
+      persistPreferences(next);
+      applyDocumentAttributes(next);
+      return next;
+    });
+  }, []);
 
   const toggleLanguage = useCallback(() => {
-    setLanguage(preferences.language === 'vi' ? 'en' : 'vi');
-  }, [preferences.language, setLanguage]);
+    setPreferences((prev) => {
+      const next: PreferencesState = {
+        ...prev,
+        language: prev.language === 'vi' ? 'en' : 'vi',
+      };
+      persistPreferences(next);
+      applyDocumentAttributes(next);
+      return next;
+    });
+  }, []);
+
+  const toggleLeftWing = useCallback(() => {
+    setPreferences((prev) => {
+      const next: PreferencesState = {
+        ...prev,
+        leftWingOpen: !prev.leftWingOpen,
+      };
+      persistPreferences(next);
+      return next;
+    });
+  }, []);
+
+  const toggleRightWing = useCallback(() => {
+    setPreferences((prev) => {
+      const next: PreferencesState = {
+        ...prev,
+        rightWingOpen: !prev.rightWingOpen,
+      };
+      persistPreferences(next);
+      return next;
+    });
+  }, []);
 
   const resetPreferences = useCallback(() => {
     setPreferences(DEFAULT_PREFERENCES);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PREFERENCES));
-    } catch {
-      // ignore
-    }
+    persistPreferences(DEFAULT_PREFERENCES);
     applyDocumentAttributes(DEFAULT_PREFERENCES);
   }, []);
 
@@ -179,8 +236,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setFontScale,
       setFontFamily,
       setLanguage,
+      setLeftWingOpen,
+      setRightWingOpen,
       toggleTheme,
       toggleLanguage,
+      toggleLeftWing,
+      toggleRightWing,
       resetPreferences,
       t,
       isMounted,
@@ -191,8 +252,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setFontScale,
       setFontFamily,
       setLanguage,
+      setLeftWingOpen,
+      setRightWingOpen,
       toggleTheme,
       toggleLanguage,
+      toggleLeftWing,
+      toggleRightWing,
       resetPreferences,
       t,
       isMounted,

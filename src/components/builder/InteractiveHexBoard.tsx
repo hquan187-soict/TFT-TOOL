@@ -77,19 +77,19 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
   return (
     <div className="w-full select-none flex flex-col items-center">
       {/* Tactical Row Hint Labels */}
-      <div className="w-full max-w-[620px] flex items-center justify-between text-[11px] font-mono text-slate-500 mb-2 px-3">
+      <div className="w-full max-w-[620px] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] mb-2 px-3">
         <span className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-500/80" />
+          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--tier-s)' }} />
           <span>HÀNG ĐẦU (Tiền Tuyến)</span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-sky-500/80" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
           <span>HÀNG SAU (Hậu Phương)</span>
         </span>
       </div>
 
       {/* Hex Board Canvas */}
-      <div className="relative p-4 sm:p-6 bg-[#0B0E16] border border-white/[0.08] rounded-xl shadow-2xl overflow-x-auto max-w-full">
+      <div className="relative p-4 sm:p-6 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg shadow-sm overflow-x-auto max-w-full">
         <div className="flex flex-col gap-1 sm:gap-1.5 items-center min-w-[560px]">
           {ROWS.map((row) => (
             <div
@@ -160,7 +160,7 @@ const HexCell: React.FC<HexCellProps> = ({
   const [imgError, setImgError] = useState(false);
 
   const cost = (unit?.cost || 1) as ChampionCost;
-  const borderColor = unit ? getCostBorderColor(cost) : 'rgba(255, 255, 255, 0.08)';
+  const borderColor = unit ? getCostBorderColor(cost) : 'var(--border-strong)';
 
   const starString =
     unit?.star_level === 3 ? '★★★' : unit?.star_level === 2 ? '★★' : '★';
@@ -168,8 +168,8 @@ const HexCell: React.FC<HexCellProps> = ({
     unit?.star_level === 3
       ? 'text-amber-300'
       : unit?.star_level === 2
-      ? 'text-slate-200'
-      : 'text-slate-400';
+      ? 'text-neutral-100'
+      : 'text-neutral-300';
 
   return (
     <div
@@ -193,11 +193,11 @@ const HexCell: React.FC<HexCellProps> = ({
         className="w-full h-full flex items-center justify-center transition-all duration-150"
         style={{
           clipPath: HEX_CLIP_PATH,
-          backgroundColor: isSelected ? '#38bdf8' : borderColor,
+          backgroundColor: isSelected ? 'var(--accent-primary)' : borderColor,
           boxShadow: isSelected
-            ? '0 0 16px rgba(56, 189, 248, 0.6)'
+            ? '0 0 12px var(--accent-subtle)'
             : unit
-            ? `0 0 10px ${borderColor}33`
+            ? `0 0 8px ${borderColor}33`
             : 'none',
         }}
       >
@@ -206,7 +206,7 @@ const HexCell: React.FC<HexCellProps> = ({
           className="relative w-[50px] h-[58px] overflow-hidden flex items-center justify-center"
           style={{
             clipPath: HEX_CLIP_PATH,
-            backgroundColor: unit ? '#090B10' : '#10141F',
+            backgroundColor: unit ? 'var(--bg-page)' : 'var(--bg-slot)',
           }}
         >
           {unit ? (
@@ -223,7 +223,7 @@ const HexCell: React.FC<HexCellProps> = ({
                   onError={() => setImgError(true)}
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-slate-800 text-xs font-black text-slate-200">
+                <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-xs font-black text-[var(--text-primary)]">
                   {unit.name.slice(0, 3)}
                 </div>
               )}
@@ -234,7 +234,8 @@ const HexCell: React.FC<HexCellProps> = ({
                   e.stopPropagation();
                   onCycleStar();
                 }}
-                className={`absolute top-1 left-1/2 -translate-x-1/2 px-1 py-0.2 rounded bg-black/75 text-[9px] font-black leading-none ${starColor} cursor-pointer hover:scale-110 z-20`}
+                className={`absolute top-1 left-1/2 -translate-x-1/2 px-1 py-0.5 rounded text-[9px] font-black leading-none ${starColor} cursor-pointer hover:scale-110 z-20`}
+                style={{ backgroundColor: 'rgba(19, 21, 25, 0.82)' }}
                 title="Nhấp để đổi số sao (1★ -> 2★ -> 3★)"
               >
                 {starString}
@@ -279,8 +280,8 @@ const HexCell: React.FC<HexCellProps> = ({
             </>
           ) : (
             /* Empty hex subtle center indicator */
-            <div className="flex flex-col items-center justify-center text-slate-600 text-[9px] font-mono group-hover:text-slate-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-white/[0.08] group-hover:bg-sky-400 transition-colors" />
+            <div className="flex flex-col items-center justify-center text-[var(--text-muted)] text-[9px] font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)]/35 group-hover:bg-[var(--accent-primary)] transition-colors" />
             </div>
           )}
         </div>

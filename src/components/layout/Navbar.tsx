@@ -1,235 +1,204 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutList,
-  Shuffle,
-  BookOpen,
-  Grid3X3,
-  User,
-  Shield,
-  Settings2,
-  Moon,
-  Sun,
-} from 'lucide-react';
+import { Search } from 'lucide-react';
+import { MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
-import { SettingsModal } from './SettingsModal';
+import { TranslationKey } from '@/lib/i18n';
+import { CommandPalette } from './CommandPalette';
 
-export const Navbar: React.FC = () => {
+export interface NavbarProps {
+  patchLabel?: string;
+  staticEntities?: StaticEntity[];
+  metaComps?: MetaComp[];
+  onOpenSearch?: () => void;
+}
+
+interface NavTabDef {
+  href: string;
+  labelKey: TranslationKey;
+}
+
+const NAV_TABS: NavTabDef[] = [
+  { href: '/', labelKey: 'nav_comps' },
+  { href: '/tier-list', labelKey: 'nav_tier_list' },
+  { href: '/items', labelKey: 'nav_items' },
+  { href: '/database', labelKey: 'nav_database' },
+  { href: '/builder', labelKey: 'nav_builder' },
+  { href: '/player', labelKey: 'nav_player' },
+];
+
+export const Navbar: React.FC<NavbarProps> = ({
+  patchLabel = '18.1',
+  staticEntities,
+  metaComps,
+  onOpenSearch,
+}) => {
   const pathname = usePathname();
-  const {
-    t,
-    theme,
-    toggleTheme,
-    language,
-    setLanguage,
-  } = usePreferences();
+  const { t } = usePreferences();
 
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [shortcutLabel, setShortcutLabel] = useState<'Ctrl+K' | '⌘K'>('Ctrl+K');
 
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
   const setNumber = activeSetId.replace(/\D/g, '') || '18';
 
-  const navLinks = [
-    {
-      href: '/',
-      labelKey: 'nav_meta_comps' as const,
-      icon: LayoutList,
-    },
-    {
-      href: '/items',
-      labelKey: 'nav_item_flex' as const,
-      icon: Shuffle,
-    },
-    {
-      href: '/database',
-      labelKey: 'nav_database' as const,
-      icon: BookOpen,
-    },
-    {
-      href: '/builder',
-      labelKey: 'nav_builder' as const,
-      icon: Grid3X3,
-    },
-    {
-      href: '/player',
-      labelKey: 'nav_history' as const,
-      icon: User,
-    },
-    {
-      href: '/admin',
-      labelKey: 'nav_admin' as const,
-      icon: Shield,
-    },
-  ];
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform)) {
+      setShortcutLabel('⌘K');
+    }
+  }, []);
+
+  const triggerSearch = useCallback(() => {
+    if (onOpenSearch) {
+      onOpenSearch();
+    } else {
+      setIsSearchOpen(true);
+    }
+  }, [onOpenSearch]);
+
+  // Global Ctrl+K / Cmd+K shortcut
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (onOpenSearch) {
+          onOpenSearch();
+        } else {
+          setIsSearchOpen((prev) => !prev);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [onOpenSearch]);
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-canvas/90 backdrop-blur-md border-b border-border-subtle transition-colors">
-        <div className="max-w-7xl mx-auto h-[52px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
-          {/* Left: Brand Wordmark & Set Pill */}
+      <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors">
+        <div className="max-w-[1640px] mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-4">
+          {/* Left: TFT.VN Wordmark & Dynamic Set/Patch Pill */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link href="/" prefetch={true} className="flex items-center gap-2 group">
-              {/* Geometric Wordmark TFT.VN */}
-              <div className="flex items-center tracking-tight">
-                <span className="text-base font-black text-primary group-hover:text-sky-400 transition-colors">
-                  TFT
-                </span>
-                <span className="text-base font-black text-sky-400 group-hover:text-primary transition-colors">
-                  .VN
-                </span>
-              </div>
+            <Link
+              href="/"
+              prefetch={true}
+              className="flex items-center tracking-tight select-none group"
+            >
+              <span className="text-base font-black text-[var(--text-primary)] transition-colors">
+                TFT
+              </span>
+              <span className="text-base font-black text-[var(--accent-primary)] transition-colors">
+                .VN
+              </span>
             </Link>
 
-            {/* Active Set Badge */}
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-surface border border-border-subtle text-[10px] font-bold text-text-secondary tracking-wider uppercase">
-              <span>
-                {t('nav_season')} {setNumber}
-              </span>
-            </div>
+            <span className="inline-flex items-center px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+              {t('nav_set_patch', { set: setNumber, patch: patchLabel })}
+            </span>
           </div>
 
-          {/* Center: Sleek Navigation Tabs */}
-          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1 overflow-x-auto">
-            {navLinks.map((item) => {
-              const Icon = item.icon;
+          {/* Center: 6 Spacious Fixed-Min-Width Navigation Tabs (Zero Scrollbar on Desktop) */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden lg:flex items-center justify-center gap-1 h-full"
+          >
+            {NAV_TABS.map((tab) => {
               const isActive =
-                item.href === '/'
+                tab.href === '/'
                   ? pathname === '/'
-                  : pathname.startsWith(item.href);
+                  : Boolean(pathname?.startsWith(tab.href));
 
               return (
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  key={tab.href}
+                  href={tab.href}
                   prefetch={true}
-                  className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors duration-150 ${
+                  className={`relative h-full min-w-[92px] px-3 flex items-center justify-center text-[13px] whitespace-nowrap text-center transition-colors ${
                     isActive
-                      ? 'text-primary bg-surface border border-border-default shadow-xs'
-                      : 'text-text-muted hover:text-text-primary hover:bg-hover border border-transparent'
+                      ? 'font-semibold text-[var(--text-primary)]'
+                      : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
                   }`}
                 >
-                  <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      isActive ? 'text-sky-400' : 'text-text-muted'
-                    }`}
-                  />
-                  <span>{t(item.labelKey)}</span>
+                  <span className="truncate">{t(tab.labelKey)}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--accent-primary)]"
+                    />
+                  )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right: MetaTFT-inspired Utility Cluster */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Live Telemetry Indicator */}
-            <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-surface border border-border-subtle text-[11px]">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <span className="text-text-secondary font-medium">{t('nav_patch')}</span>
-              <span className="inline-block w-px h-3 bg-border-subtle" />
-              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                {t('nav_live')}
-              </span>
-            </div>
-
-            {/* Quick VI / EN Language Switcher */}
-            <div className="flex items-center p-0.5 rounded bg-surface border border-border-subtle text-[11px]">
-              <button
-                type="button"
-                onClick={() => setLanguage('vi')}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                  language === 'vi'
-                    ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                    : 'text-text-muted hover:text-text-primary'
-                }`}
-                title="Tiếng Việt"
-              >
-                VI
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                  language === 'en'
-                    ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
-                    : 'text-text-muted hover:text-text-primary'
-                }`}
-                title="English"
-              >
-                EN
-              </button>
-            </div>
-
-            {/* Quick Theme Toggle (Dark / Light) */}
+          {/* Right: Compact Ctrl+K / ⌘K Global Search Trigger */}
+          <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={toggleTheme}
-              className="p-1.5 rounded bg-surface border border-border-subtle text-text-muted hover:text-text-primary hover:border-border-default transition-colors"
-              title={theme === 'dark' ? t('theme_light') : t('theme_dark')}
-              aria-label="Toggle theme"
+              onClick={triggerSearch}
+              className="h-8 px-2.5 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              aria-label={t('search_trigger')}
             >
-              {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
-              ) : (
-                <Moon className="w-3.5 h-3.5 text-sky-500" />
-              )}
-            </button>
-
-            {/* Settings Button */}
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface border border-border-subtle text-text-muted hover:text-text-primary hover:border-border-default text-xs font-semibold transition-colors"
-              title={t('settings_title')}
-            >
-              <Settings2 className="w-3.5 h-3.5 text-sky-400" />
-              <span className="hidden lg:inline text-[11px] font-bold">{t('nav_settings')}</span>
+              <Search
+                className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]"
+                strokeWidth={1.75}
+              />
+              <span className="hidden sm:inline min-w-[64px] text-left truncate">
+                {t('search_trigger')}
+              </span>
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold text-[var(--text-muted)] tabular-nums">
+                {shortcutLabel}
+              </kbd>
             </button>
           </div>
         </div>
 
         {/* Mobile Horizontal Navigation Strip */}
-        <nav className="md:hidden flex items-center gap-1 px-4 py-1.5 border-t border-border-subtle overflow-x-auto">
-          {navLinks.map((item) => {
-            const Icon = item.icon;
+        <nav
+          aria-label="Mobile Navigation"
+          className="lg:hidden flex items-center gap-1 px-3 py-1.5 border-t border-[var(--border-subtle)] overflow-x-auto"
+        >
+          {NAV_TABS.map((tab) => {
             const isActive =
-              item.href === '/'
+              tab.href === '/'
                 ? pathname === '/'
-                : pathname.startsWith(item.href);
+                : Boolean(pathname?.startsWith(tab.href));
 
             return (
               <Link
-                key={item.href}
-                href={item.href}
+                key={tab.href}
+                href={tab.href}
                 prefetch={true}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                className={`relative min-w-[76px] px-2.5 py-1.5 rounded text-xs whitespace-nowrap text-center transition-colors ${
                   isActive
-                    ? 'text-primary bg-surface border border-border-default'
-                    : 'text-text-muted hover:text-text-primary border border-transparent'
+                    ? 'font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)]'
+                    : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon
-                  className={`w-3 h-3 shrink-0 ${
-                    isActive ? 'text-sky-400' : 'text-text-muted'
-                  }`}
-                />
-                <span>{t(item.labelKey)}</span>
+                <span>{t(tab.labelKey)}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--accent-primary)]"
+                  />
+                )}
               </Link>
             );
           })}
         </nav>
       </header>
 
-      {/* Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      {!onOpenSearch && (
+        <CommandPalette
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+          staticEntities={staticEntities}
+          metaComps={metaComps}
+        />
+      )}
     </>
   );
 };

@@ -63,12 +63,12 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
       {/* ── Role Micro-Pill (Cleanly Centered Above Avatar, Zero Clipping) ── */}
       <div className="h-4 flex items-center justify-center mb-0.5">
         {isCarry && (
-          <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 leading-none shadow-sm">
+          <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 leading-none shadow-sm">
             CARRY
           </span>
         )}
         {isMainTank && !isCarry && (
-          <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 leading-none shadow-sm">
+          <span className="text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/40 leading-none shadow-sm">
             TANK
           </span>
         )}
@@ -76,7 +76,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-md overflow-hidden bg-slate-900 shadow-md transition-transform duration-200 group-hover:scale-105 champion-cost-border ${sizeClasses[size]}`}
+        className={`relative rounded-md overflow-hidden bg-[var(--bg-slot)] shadow-sm transition-transform duration-200 group-hover:scale-105 champion-cost-border ${sizeClasses[size]}`}
         style={{
           border: `2px solid ${borderColor}`,
           boxShadow: `0 0 8px ${borderColor}25`,
@@ -95,19 +95,22 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800 text-[11px] font-bold text-slate-200">
+          <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[11px] font-bold text-[var(--text-primary)]">
             {name.slice(0, 3)}
           </div>
         )}
 
         {/* Star Level Indicator (Top Left) */}
         {starLevel > 1 && (
-          <div className="absolute top-0.5 left-0.5 bg-black/80 px-1 py-0.5 rounded flex items-center gap-0.5 leading-none backdrop-blur-xs">
+          <div
+            className="absolute top-0.5 left-0.5 px-1 py-0.5 rounded flex items-center gap-0.5 leading-none"
+            style={{ backgroundColor: 'rgba(19, 21, 25, 0.82)' }}
+          >
             {Array.from({ length: starLevel }).map((_, i) => (
               <span
                 key={i}
                 className={`text-[8px] ${
-                  starLevel === 3 ? 'text-amber-400 font-extrabold' : 'text-slate-300'
+                  starLevel === 3 ? 'text-amber-400 font-extrabold' : 'text-neutral-200'
                 }`}
               >
                 ★
@@ -119,7 +122,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         {/* Mechanic Badge (e.g. Set 18 Charm / Set 19 Unlockable) */}
         {activeBadge && (
           <div
-            className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-slate-950 uppercase tracking-tighter shadow backdrop-blur-xs"
+            className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-neutral-950 uppercase tracking-tighter shadow"
             title={parsedMechanic?.tooltip}
           >
             {activeBadge}
@@ -143,7 +146,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
       {/* ── Champion Name ── */}
       {showName && (
         <span
-          className="text-[11px] font-semibold text-slate-300 truncate max-w-[54px] mt-0.5 group-hover:text-white transition-colors text-center"
+          className="text-[11px] font-semibold text-[var(--text-secondary)] truncate max-w-[54px] mt-0.5 group-hover:text-[var(--text-primary)] transition-colors text-center"
           title={name}
         >
           {name}

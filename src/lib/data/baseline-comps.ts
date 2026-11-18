@@ -13,7 +13,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
   {
     comp_signature: 'tft18-than-rung-ezreal-hecarim',
     set_id: 'TFT18',
-    patch: '14.23',
+    patch: '18.1',
     custom_name: 'Thần Rừng Ezreal & Hecarim',
     tier_override: 'S',
     is_pinned: true,
@@ -204,7 +204,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
   {
     comp_signature: 'tft18-hoa-linh-sett-ahri',
     set_id: 'TFT18',
-    patch: '14.23',
+    patch: '18.1',
     custom_name: 'Hoa Linh Sett & Ahri Phép Thuật',
     tier_override: 'S',
     is_pinned: false,
@@ -388,7 +388,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
   {
     comp_signature: 'tft18-tien-hac-am-morgana',
     set_id: 'TFT18',
-    patch: '14.23',
+    patch: '18.1',
     custom_name: 'Tiên Hắc Ám Morgana Rút Máu',
     tier_override: 'A',
     is_pinned: false,
@@ -556,7 +556,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
   {
     comp_signature: 'tft18-gai-den-malphite-azir',
     set_id: 'TFT18',
-    patch: '14.23',
+    patch: '18.1',
     custom_name: 'Gai Đen Malphite & Azir Đao Phủ',
     tier_override: 'A',
     is_pinned: false,
@@ -720,7 +720,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
   {
     comp_signature: 'tft18-tien-linh-rakan-spicy',
     set_id: 'TFT18',
-    patch: '14.23',
+    patch: '18.1',
     custom_name: 'Bài Dị: Tiên Linh Rakan Siêu Dũng Sĩ',
     tier_override: 'Spicy',
     is_pinned: false,
@@ -871,7 +871,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
   {
     comp_signature: 'tft18-exodia-the-than-lux',
     set_id: 'TFT18',
-    patch: '14.23',
+    patch: '18.1',
     custom_name: 'Lên 9 Exodia Thế Thần Lux',
     tier_override: 'S',
     is_pinned: false,

@@ -245,7 +245,7 @@ export interface CompGuideNotes {
 export interface MetaComp {
   comp_signature: string;        // Stable hash identifier
   set_id: string;                // e.g. 'TFT18', 'TFT19'
-  patch: string;                 // e.g. '14.23'
+  patch: string;                 // e.g. '18.1'
   core_units: CompUnit[];
   core_traits: CompTraitInfo[];
   games_count: number;

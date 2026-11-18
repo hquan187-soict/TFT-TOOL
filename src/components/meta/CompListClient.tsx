@@ -95,7 +95,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({ comps }) => {
           <div className="w-10 h-10 rounded-full bg-canvas border border-border-subtle flex items-center justify-center text-text-muted mb-3">
             <SearchX className="w-5 h-5" />
           </div>
-          <div className="text-sm font-bold text-primary">{t('no_results')}</div>
+          <div className="text-sm font-bold text-[var(--text-primary)]">{t('no_results')}</div>
           <div className="text-xs mt-1 text-text-muted">
             {language === 'vi'
               ? 'Thử điều chỉnh bộ lọc hoặc xóa từ khóa tìm kiếm'
@@ -120,22 +120,22 @@ export const CompListClient: React.FC<CompListClientProps> = ({ comps }) => {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 pb-6 border-t border-border-subtle">
           {/* Status Counter */}
           <div className="text-xs text-text-muted font-medium flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-sky-400" />
+            <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             {language === 'vi' ? (
               <span>
                 Đang hiển thị{' '}
-                <strong className="text-primary font-bold">
+                <strong className="text-[var(--text-primary)] font-bold">
                   {Math.min(visibleCount, filtered.length)}
                 </strong>{' '}
-                / <strong className="text-primary font-bold">{filtered.length}</strong> đội hình
+                / <strong className="text-[var(--text-primary)] font-bold">{filtered.length}</strong> đội hình
               </span>
             ) : (
               <span>
                 Showing{' '}
-                <strong className="text-primary font-bold">
+                <strong className="text-[var(--text-primary)] font-bold">
                   {Math.min(visibleCount, filtered.length)}
                 </strong>{' '}
-                of <strong className="text-primary font-bold">{filtered.length}</strong> comps
+                of <strong className="text-[var(--text-primary)] font-bold">{filtered.length}</strong> comps
               </span>
             )}
           </div>
@@ -148,9 +148,9 @@ export const CompListClient: React.FC<CompListClientProps> = ({ comps }) => {
                 onClick={() =>
                   setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filtered.length))
                 }
-                className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-surface hover:bg-hover border border-border-default hover:border-border-interactive text-xs font-bold text-primary transition-colors shadow-xs"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-surface hover:bg-[var(--bg-elevated)] border border-border-default hover:border-border-interactive text-xs font-bold text-[var(--text-primary)] transition-colors shadow-xs"
               >
-                <ChevronDown className="w-3.5 h-3.5 text-sky-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                 <span>
                   {t('pagination_show_more', {
                     current: Math.min(visibleCount, filtered.length),
@@ -164,7 +164,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({ comps }) => {
               <button
                 type="button"
                 onClick={() => setVisibleCount(filtered.length)}
-                className="px-3 py-2 rounded-md bg-canvas hover:bg-hover border border-border-subtle text-xs font-semibold text-text-muted hover:text-primary transition-colors"
+                className="px-3 py-2 rounded-md bg-canvas hover:bg-[var(--bg-elevated)] border border-border-subtle text-xs font-semibold text-text-muted hover:text-[var(--text-primary)] transition-colors"
                 title={language === 'vi' ? 'Hiển thị toàn bộ đội hình' : 'Show all comps'}
               >
                 {t('pagination_show_all', { total: filtered.length })}
@@ -178,7 +178,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({ comps }) => {
                   setVisibleCount(PAGE_SIZE);
                   window.scrollTo({ top: 120, behavior: 'smooth' });
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-canvas hover:bg-hover border border-border-subtle text-xs font-semibold text-text-muted hover:text-primary transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-canvas hover:bg-[var(--bg-elevated)] border border-border-subtle text-xs font-semibold text-text-muted hover:text-[var(--text-primary)] transition-colors"
               >
                 <ChevronUp className="w-3.5 h-3.5 text-text-muted" />
                 <span>{t('pagination_collapse', { count: PAGE_SIZE })}</span>

@@ -29,16 +29,16 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
   }, [filter, standardItems, emblemItems, items]);
 
   return (
-    <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-4 space-y-3">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-3">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Layers size={14} className="text-sky-400" />
-          <span className="text-xs font-bold text-slate-300 uppercase tracking-widest">
+          <Layers size={14} className="text-[var(--accent-primary)]" />
+          <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-widest">
             Đồ Có Thể Ghép
           </span>
           {items.length > 0 && (
-            <span className="text-[11px] font-mono tabular-nums text-sky-400 font-semibold px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-subtle)]">
               {items.length} món
             </span>
           )}
@@ -46,14 +46,14 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
 
         {/* Category Filter Pills (when items available) */}
         {items.length > 0 && (
-          <div className="flex items-center gap-1 text-[10px]">
+          <div className="flex items-center gap-1 text-[10px] tabular-nums">
             <button
               type="button"
               onClick={() => setFilter('all')}
-              className={`px-2 py-0.5 rounded transition-all ${
+              className={`px-2 py-0.5 rounded transition-colors ${
                 filter === 'all'
-                  ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/30'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold border border-[var(--accent-primary)]/35'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               Tất cả ({items.length})
@@ -62,10 +62,10 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
               <button
                 type="button"
                 onClick={() => setFilter('standard')}
-                className={`px-2 py-0.5 rounded transition-all ${
+                className={`px-2 py-0.5 rounded transition-colors ${
                   filter === 'standard'
-                    ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/30'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold border border-[var(--accent-primary)]/35'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Trang bị ({standardItems.length})
@@ -75,11 +75,12 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
               <button
                 type="button"
                 onClick={() => setFilter('emblem')}
-                className={`px-2 py-0.5 rounded transition-all ${
+                className={`px-2 py-0.5 rounded transition-colors ${
                   filter === 'emblem'
-                    ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30'
-                    : 'text-amber-400/80 hover:text-amber-300'
+                    ? 'bg-[var(--tier-a-bg)] font-bold border border-[var(--border-strong)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
+                style={filter === 'emblem' ? { color: 'var(--tier-a)' } : undefined}
               >
                 Ấn Tộc/Hệ ({emblemItems.length})
               </button>
@@ -91,17 +92,17 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
       {/* Content */}
       {benchLength === 0 ? (
         <div className="flex flex-col items-center justify-center h-28 text-center">
-          <Layers size={22} className="text-slate-700 mb-2" />
-          <p className="text-[11px] text-slate-500">
+          <Layers size={22} className="text-[var(--text-muted)] opacity-50 mb-2" />
+          <p className="text-[11px] text-[var(--text-muted)]">
             Chọn các mảnh đồ trên băng ghế để tính toán công thức ghép
           </p>
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-28 text-center">
-          <p className="text-[11px] text-slate-400 font-medium">
+          <p className="text-[11px] text-[var(--text-secondary)] font-medium">
             Chưa đủ cặp mảnh đồ để ghép thành trang bị hoàn chỉnh
           </p>
-          <p className="text-[10px] text-slate-500 mt-1">
+          <p className="text-[10px] text-[var(--text-muted)] mt-1">
             Chọn thêm mảnh đồ vào băng ghế
           </p>
         </div>
@@ -112,27 +113,30 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
             return (
               <div
                 key={item.id}
-                className={`group relative flex flex-col items-center gap-1 p-1.5 rounded-md border transition-all ${
+                className={`group relative flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors ${
                   isEmblem
-                    ? 'bg-amber-950/20 border-amber-500/25 hover:border-amber-500/50 hover:bg-amber-950/30'
-                    : 'bg-[#0D1017] border-white/[0.06] hover:border-sky-500/30 hover:bg-[#161B26]'
+                    ? 'bg-[var(--tier-a-bg)] border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
                 {/* Emblem indicator badge */}
                 {isEmblem && (
-                  <span className="absolute -top-1.5 -right-1 text-[8px] font-black uppercase tracking-wider px-1 rounded bg-amber-500 text-slate-950 shadow-sm">
+                  <span
+                    className="absolute -top-1.5 -right-1 text-[8px] font-black uppercase tracking-wider px-1 rounded text-neutral-950 shadow-xs"
+                    style={{ backgroundColor: 'var(--tier-a)' }}
+                  >
                     Ấn
                   </span>
                 )}
 
                 <ItemIcon item={item.id} size={36} showTooltip />
 
-                <span className="text-[9px] font-medium text-slate-300 group-hover:text-white text-center max-w-[60px] leading-tight truncate transition-colors">
+                <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] text-center max-w-[60px] leading-tight truncate transition-colors">
                   {item.name}
                 </span>
 
                 {item.recipe && (
-                  <span className="text-[8px] text-slate-500 group-hover:text-slate-400 text-center leading-none">
+                  <span className="text-[8px] text-[var(--text-muted)] text-center leading-none">
                     {item.recipe[0].replace('Nước Mắt Nữ Thần', 'Nước Mắt')} +{' '}
                     {item.recipe[1].replace('Nước Mắt Nữ Thần', 'Nước Mắt')}
                   </span>

@@ -253,32 +253,29 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   const { t, language } = usePreferences();
 
   return (
-    <div className="space-y-5">
-      {/* ── Page Header ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-primary flex items-center gap-2">
-            <span>{language === 'vi' ? 'Xoay Bài Theo Mảnh Đồ' : 'Smart Item Flex & Crafting'}</span>
-            <span className="text-[10px] font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
-              10 PIECES • EMBLEMS
-            </span>
+    <div className="space-y-4">
+      {/* ── Single-Row Header (py-3) ───────────────────────────────────────── */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
+            {language === 'vi' ? 'Xoay Bài Theo Mảnh Đồ' : 'Smart Item Flex & Crafting'}
           </h1>
-          <p className="text-xs text-text-muted mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] truncate">
             {language === 'vi'
-              ? 'Hỗ trợ Xẻng Vàng, Chảo Vàng và toàn bộ công thức ghép Ấn Tộc/Hệ — tự động tìm đội hình và mảnh đi chợ tối ưu'
-              : 'Supports Spatula, Frying Pan & Emblem crafting matrix — auto-matches top comps & carousel priority'}
+              ? '10 mảnh cơ bản, công thức ghép Ấn Tộc/Hệ, tự động tìm đội hình và mảnh đi chợ tối ưu'
+              : '10 base components, Emblem crafting matrix, top matched comps & carousel priority'}
           </p>
         </div>
 
         {/* Tab switcher */}
-        <div className="flex items-center gap-1 bg-surface border border-border-subtle rounded-lg p-1 transition-colors self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md p-1 shrink-0 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveTab('flex')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors ${
               activeTab === 'flex'
-                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                : 'text-text-muted hover:text-primary'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
             <Package size={12} />
@@ -287,10 +284,10 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('encyclopedia')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors ${
               activeTab === 'encyclopedia'
-                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
-                : 'text-text-muted hover:text-primary'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
             <BookOpen size={12} />

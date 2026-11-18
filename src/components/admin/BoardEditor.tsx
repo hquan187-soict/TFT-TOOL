@@ -190,12 +190,12 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="bg-[#131B2E] border border-[#1E293B] rounded-xl p-4 space-y-4">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-4">
       {/* ── Board Grid ─────────────────────────────────────────────────── */}
-      <div className="flex flex-col items-center gap-1.5 p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
-        <div className="w-full flex justify-between items-center text-[11px] text-slate-500 font-medium px-1 mb-1">
+      <div className="flex flex-col items-center gap-1.5 p-3 bg-[var(--bg-elevated)] rounded-lg border border-[var(--border-subtle)]">
+        <div className="w-full flex justify-between items-center text-[11px] text-[var(--text-muted)] font-medium px-1 mb-1">
           <span>Tiền Tuyến (Hàng 1)</span>
-          <span className="text-sky-400 font-semibold text-center hidden sm:inline">
+          <span className="text-[var(--accent-primary)] font-semibold text-center hidden sm:inline">
             Click ô trống để đặt tướng · Click tướng để gán tối đa 3 trang bị
           </span>
           <span>Hậu Phương (Hàng 4)</span>
@@ -218,8 +218,8 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                 const borderColor = placedUnit?.cost
                   ? getCostBorderColor(placedUnit.cost)
                   : isEmptySelected
-                    ? '#38bdf8'
-                    : '#1E293B';
+                    ? 'var(--accent-primary)'
+                    : 'var(--border-strong)';
 
                 return (
                   <button
@@ -228,11 +228,11 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     className={`relative w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center transition-all ${
                       placedUnit
                         ? isPlacedSelected
-                          ? 'bg-slate-900 shadow-lg ring-2 ring-amber-400 brightness-110'
-                          : 'bg-slate-900 shadow-md ring-1 hover:ring-2 hover:brightness-110'
+                          ? 'bg-[var(--bg-slot)] shadow-md ring-2 ring-amber-400 brightness-105'
+                          : 'bg-[var(--bg-slot)] shadow-sm ring-1 hover:ring-2'
                         : isEmptySelected
-                          ? 'bg-sky-900/40 border-2 border-sky-400 shadow-sky-400/20 shadow-lg'
-                          : 'bg-slate-900/40 border border-dashed border-slate-800/70 hover:border-sky-500/50 hover:bg-slate-800/40 cursor-pointer'
+                          ? 'bg-[var(--accent-subtle)] border-2 border-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-slot)] border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-primary)] cursor-pointer'
                     }`}
                     style={{
                       borderColor: placedUnit ? borderColor : undefined,
@@ -255,14 +255,17 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                             unoptimized
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-300">
+                          <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)]">
                             {placedUnit.champion_id.slice(0, 3)}
                           </div>
                         )}
 
                         {/* Equipped Items Bar on Hex */}
                         {placedUnit.items && placedUnit.items.length > 0 && (
-                          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 bg-black/80 py-0.5 z-10">
+                          <div
+                            className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 py-0.5 z-10"
+                            style={{ backgroundColor: 'rgba(19, 21, 25, 0.82)' }}
+                          >
                             {placedUnit.items.slice(0, 3).map((itemUrl, idx) => (
                               <ItemIcon
                                 key={idx}
@@ -277,10 +280,10 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     ) : (
                       <span
                         className={`text-[9px] select-none ${
-                          isEmptySelected ? 'text-sky-400 font-bold' : 'text-slate-700'
+                          isEmptySelected ? 'text-[var(--accent-primary)] font-bold' : 'text-[var(--text-muted)]'
                         }`}
                       >
-                        {isEmptySelected ? '✦' : '·'}
+                        {isEmptySelected ? '+' : '·'}
                       </span>
                     )}
                   </button>
@@ -294,8 +297,8 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
       {/* ── Board Summary & Clear ───────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-slate-500">
-            Đã đặt: <span className="text-slate-200 font-bold">{positions.length}</span>/28 ô
+          <span className="text-xs text-[var(--text-muted)] tabular-nums">
+            Đã đặt: <span className="text-[var(--text-primary)] font-bold">{positions.length}</span>/28 ô
           </span>
           {positions.map((pos) => {
             const champ = champions.find((c) => c.id === pos.champion_id);
@@ -315,8 +318,8 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                 }}
                 className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-colors border ${
                   selectedPlacedHex?.row === pos.row && selectedPlacedHex?.col === pos.col
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/50'
-                    : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
+                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
                 {pos.icon_url && (
@@ -331,7 +334,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                 )}
                 <span>{label}</span>
                 {pos.items && pos.items.length > 0 && (
-                  <span className="text-[10px] bg-slate-900 px-1 rounded text-amber-400">
+                  <span className="text-[10px] bg-[var(--bg-surface)] px-1 rounded text-[var(--accent-primary)] tabular-nums">
                     {pos.items.length} đồ
                   </span>
                 )}
@@ -343,7 +346,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
         {positions.length > 0 && (
           <button
             onClick={handleClearBoard}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 text-xs font-semibold border border-red-900/40 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-semibold border border-rose-500/30 transition-colors"
           >
             <Trash2 className="w-3 h-3" />
             <span>Xóa hết bàn</span>
@@ -353,27 +356,27 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
       {/* ── Champion Picker (when empty hex is selected) ─────────────── */}
       {selectedEmptyHex && (
-        <div className="bg-slate-900/70 border border-sky-800/60 rounded-xl p-4 space-y-3 animate-fadeIn">
+        <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-lg p-4 space-y-3 animate-fadeIn">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-bold text-sky-400">
+            <h4 className="text-sm font-bold text-[var(--accent-primary)] tabular-nums">
               Đặt Tướng vào Ô (Hàng {selectedEmptyHex.row + 1}, Cột {selectedEmptyHex.col + 1})
             </h4>
             <button
               onClick={() => setSelectedEmptyHex(null)}
-              className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+              className="p-1 rounded-md hover:bg-[var(--bg-slot)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={champSearch}
               onChange={(e) => setChampSearch(e.target.value)}
               placeholder="Tìm tướng theo tên tiếng Việt hoặc ID..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/50 focus:border-sky-500 transition-colors"
+              className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               autoFocus
             />
           </div>
@@ -383,11 +386,11 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
               <button
                 key={champ.id}
                 onClick={() => handlePlaceChampion(champ)}
-                className="flex flex-col items-center gap-0.5 p-1 rounded-lg hover:bg-slate-800 transition-colors group"
+                className="flex flex-col items-center gap-0.5 p-1 rounded-md hover:bg-[var(--bg-slot)] transition-colors group"
                 title={`${champ.name} (${champ.cost} Vàng)`}
               >
                 <div
-                  className="w-10 h-10 rounded-md overflow-hidden bg-slate-900 group-hover:scale-105 transition-transform"
+                  className="w-10 h-10 rounded-md overflow-hidden bg-[var(--bg-slot)] group-hover:scale-105 transition-transform"
                   style={{
                     border: `2px solid ${getCostBorderColor(champ.cost)}`,
                     boxShadow: `0 0 6px ${getCostBorderColor(champ.cost)}22`,
@@ -402,7 +405,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     unoptimized
                   />
                 </div>
-                <span className="text-[10px] text-slate-400 group-hover:text-slate-200 truncate max-w-[54px]">
+                <span className="text-[10px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-[54px]">
                   {champ.name}
                 </span>
               </button>
@@ -410,7 +413,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
           </div>
 
           {filteredChampions.length === 0 && (
-            <div className="text-center py-4 text-slate-500 text-sm">
+            <div className="text-center py-4 text-[var(--text-muted)] text-sm">
               Không tìm thấy tướng &quot;{champSearch}&quot;
             </div>
           )}
@@ -428,12 +431,12 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
             .replace(/^DA_/, '');
 
         return (
-          <div className="bg-slate-900/80 border border-amber-500/40 rounded-xl p-4 space-y-4 animate-fadeIn">
+          <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-lg p-4 space-y-4 animate-fadeIn">
             {/* Header of Active Unit */}
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-3">
                 <div
-                  className="w-12 h-12 rounded-lg overflow-hidden bg-slate-950 shrink-0"
+                  className="w-12 h-12 rounded-lg overflow-hidden bg-[var(--bg-slot)] shrink-0"
                   style={{
                     border: `2px solid ${getCostBorderColor(activeUnit.cost ?? 1)}`,
                   }}
@@ -448,7 +451,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                       unoptimized
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-300">
+                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-[var(--text-primary)]">
                       {activeUnit.champion_id.slice(0, 3)}
                     </div>
                   )}
@@ -456,14 +459,14 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-bold text-white">
+                    <h4 className="text-sm font-bold text-[var(--text-primary)]">
                       {champName}
                     </h4>
-                    <span className="text-[11px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700">
+                    <span className="text-[11px] bg-[var(--bg-slot)] text-[var(--text-secondary)] px-2 py-0.5 rounded border border-[var(--border-subtle)] tabular-nums">
                       Hàng {selectedPlacedHex.row + 1}, Cột {selectedPlacedHex.col + 1}
                     </span>
                   </div>
-                  <p className="text-xs text-amber-300 mt-0.5">
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     Click vào trang bị bên dưới để gán (Tối đa 3 món). Click vào trang bị đã gán để gỡ.
                   </p>
                 </div>
@@ -478,7 +481,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     });
                     setSelectedPlacedHex(null);
                   }}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-900/30 text-sky-400 hover:bg-sky-900/50 text-xs font-semibold border border-sky-800/40 transition-colors"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] hover:bg-[var(--bg-slot)] text-xs font-semibold border border-[var(--border-strong)] transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Đổi tướng</span>
@@ -487,14 +490,14 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                   onClick={() =>
                     handleRemoveChampion(selectedPlacedHex.row, selectedPlacedHex.col)
                   }
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-900/30 text-red-400 hover:bg-red-900/50 text-xs font-semibold border border-red-900/40 transition-colors"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-semibold border border-rose-500/30 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Xóa tướng</span>
                 </button>
                 <button
                   onClick={() => setSelectedPlacedHex(null)}
-                  className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
+                  className="p-1.5 rounded-md hover:bg-[var(--bg-slot)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -502,8 +505,8 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
             </div>
 
           {/* 3 Item Slots */}
-          <div className="flex items-center gap-3 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <div className="flex items-center gap-3 bg-[var(--bg-slot)] p-3 rounded-lg border border-[var(--border-subtle)]">
+            <span className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wider tabular-nums">
               Trang Bị ({activeUnit.items?.length ?? 0}/3):
             </span>
 
@@ -515,8 +518,8 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     key={slotIdx}
                     className={`relative w-10 h-10 rounded-lg flex items-center justify-center border transition-all ${
                       itemUrl
-                        ? 'border-amber-500/60 bg-slate-900 shadow-md group cursor-pointer'
-                        : 'border-dashed border-slate-700 bg-slate-900/30'
+                        ? 'border-[var(--accent-primary)] bg-[var(--bg-surface)] shadow-xs group cursor-pointer'
+                        : 'border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/50'
                     }`}
                     onClick={() => {
                       if (itemUrl) handleRemoveItemFromUnit(slotIdx);
@@ -533,12 +536,12 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                           className="w-full h-full object-cover rounded-md p-0.5"
                           unoptimized
                         />
-                        <div className="absolute inset-0 bg-red-900/80 rounded-md opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <div className="absolute inset-0 bg-rose-600/80 rounded-md opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                           <X className="w-4 h-4 text-white" />
                         </div>
                       </>
                     ) : (
-                      <Plus className="w-4 h-4 text-slate-600" />
+                      <Plus className="w-4 h-4 text-[var(--text-muted)]" />
                     )}
                   </div>
                 );
@@ -549,17 +552,17 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
           {/* Item Selector Grid */}
           <div className="space-y-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
               <input
                 type="text"
                 value={itemSearch}
                 onChange={(e) => setItemSearch(e.target.value)}
                 placeholder="Tìm trang bị theo tên..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-colors"
+                className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
               />
             </div>
 
-            <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[180px] overflow-y-auto scrollbar-thin p-1 bg-slate-950/40 rounded-lg">
+            <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[180px] overflow-y-auto scrollbar-thin p-1.5 bg-[var(--bg-slot)] rounded-lg border border-[var(--border-subtle)]">
               {filteredItems.map((item) => {
                 const isEquipped = activeUnit.items?.includes(item.icon_url);
                 const isFull = (activeUnit.items?.length ?? 0) >= 3;
@@ -569,16 +572,16 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     key={item.id}
                     disabled={isFull && !isEquipped}
                     onClick={() => handleAddItemToUnit(item)}
-                    className={`flex flex-col items-center gap-0.5 p-1 rounded-lg transition-all group ${
+                    className={`flex flex-col items-center gap-0.5 p-1 rounded-md transition-all group ${
                       isEquipped
-                        ? 'bg-amber-500/20 border border-amber-500/40'
+                        ? 'bg-[var(--accent-subtle)] border border-[var(--accent-primary)]'
                         : isFull
                           ? 'opacity-30 cursor-not-allowed'
-                          : 'hover:bg-slate-800'
+                          : 'hover:bg-[var(--bg-elevated)]'
                     }`}
                     title={item.name}
                   >
-                    <div className="relative w-8 h-8 rounded border border-slate-700 bg-slate-900 overflow-hidden group-hover:scale-105 transition-transform">
+                    <div className="relative w-8 h-8 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] overflow-hidden group-hover:scale-105 transition-transform">
                       <Image
                         src={item.icon_url}
                         alt={item.name}
@@ -588,12 +591,12 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                         unoptimized
                       />
                       {isEquipped && (
-                        <div className="absolute top-0 right-0 bg-amber-500 rounded-bl p-0.5">
-                          <Check className="w-2.5 h-2.5 text-slate-950" />
+                        <div className="absolute top-0 right-0 bg-[var(--accent-primary)] rounded-bl p-0.5">
+                          <Check className="w-2.5 h-2.5 text-white dark:text-neutral-950" />
                         </div>
                       )}
                     </div>
-                    <span className="text-[9px] text-slate-400 group-hover:text-slate-200 truncate max-w-[48px]">
+                    <span className="text-[9px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-[48px]">
                       {item.name}
                     </span>
                   </button>

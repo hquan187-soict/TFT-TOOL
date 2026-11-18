@@ -7,27 +7,20 @@ export default async function AdminPage() {
   const isAuthed = await checkAdminSession();
 
   return (
-    <div className="space-y-6">
-      {/* ── Admin Header ─────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#131B2E] via-[#101827] to-[#131B2E] border border-[#1E293B] p-6 shadow-xl">
-        <div className="relative z-10 space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
-            </span>
-            <span className="text-xs font-semibold text-amber-400 uppercase tracking-widest">
-              Bảng Điều Khiển Quản Trị
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+    <div className="space-y-4">
+      {/* ── Single-Row Admin Header (py-3) ─────────────────────────────── */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
             Admin — Quản Lý Đội Hình Meta
           </h1>
-          <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
-            Chỉnh sửa tên Việt hóa, xếp hạng tier, ghi chú hướng dẫn,
-            và bảng vị trí tướng cho các đội hình meta.
+          <p className="text-xs text-[var(--text-secondary)] truncate">
+            Chỉnh sửa tên Việt hóa, xếp hạng tier, ghi chú hướng dẫn và bảng vị trí tướng.
           </p>
         </div>
+        <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] shrink-0 self-start sm:self-auto">
+          Mùa 18 · Editor
+        </span>
       </div>
 
       {/* ── Admin Client Shell ───────────────────────────────────────── */}

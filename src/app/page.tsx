@@ -16,7 +16,8 @@ const TIER_ORDER: Record<string, number> = {
   A: 1,
   B: 2,
   C: 3,
-  Spicy: 4,
+  D: 4,
+  Spicy: 5,
 };
 
 function sortComps(comps: MetaComp[]): MetaComp[] {
@@ -225,72 +226,58 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-4">
-      {/* ── Compact Tactical Telemetry Header (Zero Clipped Text) ── */}
-      <div className="bg-surface border border-border-subtle rounded-lg p-4 sm:p-5 shadow-sm transition-colors">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
-                Dữ Liệu Thách Đấu Toàn Cầu
-              </span>
+      {/* ── Single-Row Compact Telemetry Header (py-3) ── */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
+            Bảng Xếp Hạng Đội Hình Meta ĐTCL
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)] truncate">
+            Dữ liệu Rank Thách Đấu từ 4 khu vực (VN2, KR, NA1, EUW1) • Gom cụm Jaccard
+          </p>
+        </div>
+
+        {/* Precision Telemetry Badges */}
+        <div className="flex items-center gap-3 bg-[var(--bg-slot)] px-3 py-1.5 rounded-md border border-[var(--border-subtle)] shrink-0 self-start sm:self-auto tabular-nums">
+          <div>
+            <div className="text-[10px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">
+              Trận
             </div>
-
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-primary leading-tight">
-              Bảng Xếp Hạng Đội Hình Meta ĐTCL
-            </h1>
-
-            <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
-              Tự động phân tích các trận đấu Rank Thách Đấu &amp; Đại Cao Thủ từ 4 khu vực
-              (VN2, KR, NA1, EUW1). Gom cụm bằng thuật toán Jaccard để tìm ra những đội hình tối ưu nhất.
-            </p>
+            <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] flex items-center gap-1">
+              <Activity className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+              <span>{totalMatchesSampled.toLocaleString()}</span>
+            </div>
           </div>
 
-          {/* Precision Telemetry Badges */}
-          <div className="flex items-center gap-3 sm:gap-4 bg-canvas px-3.5 py-2.5 rounded-md border border-border-subtle shrink-0 self-start md:self-auto">
-            <div>
-              <div className="text-[9px] text-text-muted font-bold uppercase tracking-wider">
-                Trận Phân Tích
-              </div>
-              <div className="text-sm sm:text-base font-black text-primary tabular-nums flex items-center gap-1.5 mt-0.5">
-                <Activity className="w-3.5 h-3.5 text-sky-400" />
-                <span>{totalMatchesSampled.toLocaleString()}</span>
-              </div>
+          <div className="w-px h-5 bg-[var(--border-subtle)]" />
+
+          <div>
+            <div className="text-[10px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">
+              Nguồn
             </div>
-
-            <div className="w-px h-6 bg-border-subtle" />
-
-            <div>
-              <div className="text-[9px] text-text-muted font-bold uppercase tracking-wider">
-                Trạng Thái DB
-              </div>
-              <div className="text-xs sm:text-sm font-bold flex items-center gap-1.5 mt-0.5">
-                {isLiveDb ? (
-                  <>
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400">Trực Tiếp</span>
-                  </>
-                ) : (
-                  <>
-                    <Database className="w-3.5 h-3.5 text-sky-400" />
-                    <span className="text-sky-300">Chuẩn Mùa 18</span>
-                  </>
-                )}
-              </div>
+            <div className="text-xs font-semibold flex items-center gap-1">
+              {isLiveDb ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--tier-c)] shrink-0" />
+                  <span style={{ color: 'var(--tier-c)' }}>Trực Tiếp</span>
+                </>
+              ) : (
+                <>
+                  <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                  <span className="text-[var(--accent-primary)]">Mùa 18</span>
+                </>
+              )}
             </div>
+          </div>
 
-            <div className="w-px h-6 bg-white/[0.08]" />
+          <div className="w-px h-5 bg-[var(--border-subtle)]" />
 
-            <div>
-              <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
-                Đội Hình
-              </div>
-              <div className="text-sm sm:text-base font-black text-slate-100 tabular-nums mt-0.5">
-                {comps.length}
-              </div>
+          <div>
+            <div className="text-[10px] text-[var(--text-muted)] font-semibold uppercase tracking-wider">
+              Đội Hình
+            </div>
+            <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+              {comps.length}
             </div>
           </div>
         </div>
