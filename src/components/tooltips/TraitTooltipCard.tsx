@@ -1,0 +1,285 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { TraitEffectTier } from '@/types/tft';
+import { useEntityTooltip } from '@/contexts/EntityTooltipContext';
+import { usePreferences } from '@/context/PreferencesContext';
+import {
+  getLocalizedEntityDescription,
+  normalizeEntitySlug,
+  resolveTrait,
+} from '@/lib/adapters/entity-resolver';
+import { TFT18_TRAIT_BREAKPOINTS } from '@/lib/traits';
+import { TFT18_CODEX_TRAITS } from '@/lib/data/tft18-codex';
+import { getCostBorderColor } from '@/lib/utils';
+import {
+  getAvgPlaceColorClass,
+  sanitizeTooltipText,
+} from './EntityTooltipPortal';
+
+export interface TraitTooltipCardProps {
+  entityId: string;
+  activeCount?: number;
+}
+
+function isUsableImageUrl(url?: string): url is string {
+  return Boolean(
+    url &&
+      !url.includes('placeholder') &&
+      !/\.(tex|dds)$/i.test(url)
+  );
+}
+
+function TraitThumb({
+  src,
+  alt,
+  size,
+  className = '',
+}: {
+  src?: string;
+  alt: string;
+  size: number;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!isUsableImageUrl(src) || failed) {
+    return (
+      <span
+        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-[9px] font-bold text-[var(--text-muted)] shrink-0 ${className}`}
+        style={{ width: size, height: size }}
+      >
+        {alt.slice(0, 2).toUpperCase()}
+      </span>
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={size}
+      height={size}
+      unoptimized
+      onError={() => setFailed(true)}
+      className={`object-cover shrink-0 ${className}`}
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
+export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
+  entityId,
+  activeCount,
+}) => {
+  const { resolverIndex, getTelemetry, getUnitsByTrait } = useEntityTooltip();
+  const { language } = usePreferences();
+
+  const resolved = resolveTrait(entityId, {
+    index: resolverIndex,
+    lang: language,
+  });
+
+  if (!resolved) {
+    return (
+      <div className="w-[300px] p-3 text-xs text-[var(--text-secondary)]">
+        <div className="font-semibold text-[var(--text-primary)] truncate">
+          {entityId}
+        </div>
+        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+          {language === 'en'
+            ? 'Trait details unavailable.'
+            : 'Chưa có thông tin chi tiết tộc/hệ.'}
+        </p>
+      </div>
+    );
+  }
+
+  const resolvedSlug = normalizeEntitySlug(resolved.id, 'trait');
+  const codexTrait = TFT18_CODEX_TRAITS.find(
+    (item) =>
+      item.id.toLowerCase() === resolved.id.toLowerCase() ||
+      normalizeEntitySlug(item.id, 'trait') === resolvedSlug ||
+      item.name.toLowerCase() === resolved.nameVi.toLowerCase()
+  );
+
+  const rawDesc =
+    getLocalizedEntityDescription(resolved.entity, language) ||
+    codexTrait?.descriptionVi ||
+    '';
+  const cleanDesc = sanitizeTooltipText(rawDesc);
+
+  // Resolve breakpoint tiers: DB stats.traitEffects -> Codex tierEffects -> breakpoints fallback
+  const dbEffects = resolved.entity.stats?.traitEffects;
+  const codexEffects = codexTrait?.tierEffects;
+  const fallbackBreakpoints =
+    resolved.entity.stats?.breakpoints ??
+    codexTrait?.breakpoints ??
+    TFT18_TRAIT_BREAKPOINTS[resolved.nameVi] ??
+    [];
+
+  const effectTiers: TraitEffectTier[] =
+    dbEffects && dbEffects.length > 0
+      ? dbEffects
+      : codexEffects && codexEffects.length > 0
+      ? codexEffects
+      : fallbackBreakpoints.map((bp, idx) => ({
+          minUnits: bp,
+          style:
+            idx === fallbackBreakpoints.length - 1 &&
+            fallbackBreakpoints.length >= 3
+              ? 'prismatic'
+              : idx === 2 ||
+                (idx === fallbackBreakpoints.length - 1 &&
+                  fallbackBreakpoints.length === 2)
+              ? 'gold'
+              : idx === 1
+              ? 'silver'
+              : 'bronze',
+        }));
+
+  let activeTierMinUnits: number | null = null;
+  if (typeof activeCount === 'number' && activeCount > 0) {
+    for (const tier of effectTiers) {
+      if (activeCount >= tier.minUnits) {
+        if (activeTierMinUnits === null || tier.minUnits > activeTierMinUnits) {
+          activeTierMinUnits = tier.minUnits;
+        }
+      }
+    }
+  }
+
+  const traitUnits = getUnitsByTrait(resolved.id);
+  const telemetry = getTelemetry('trait', resolved.id);
+
+  return (
+    <div className="w-[300px] p-3 space-y-2.5 text-[var(--text-primary)]">
+      {/* Header: Icon + Name + Active Count + Optional Avg Place */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
+            <TraitThumb
+              src={resolved.iconUrl || codexTrait?.icon_url}
+              alt={resolved.name}
+              size={22}
+              className="object-contain"
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
+                {resolved.name}
+              </h4>
+              {typeof activeCount === 'number' && (
+                <span className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-[10px] font-bold tabular-nums shrink-0">
+                  {activeCount}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {telemetry && (
+          <div className="text-right shrink-0">
+            <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+              {language === 'en' ? 'Avg' : 'TB'}
+            </div>
+            <div
+              className={`text-xs font-bold tabular-nums ${getAvgPlaceColorClass(
+                telemetry.avg_placement
+              )}`}
+            >
+              {telemetry.avg_placement.toFixed(2)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Trait Description */}
+      {cleanDesc && (
+        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          {cleanDesc}
+        </p>
+      )}
+
+      {/* Breakpoint Tiers List */}
+      {effectTiers.length > 0 && (
+        <div className="space-y-1">
+          {effectTiers.map((tier) => {
+            const isTierActive =
+              activeTierMinUnits !== null && tier.minUnits === activeTierMinUnits;
+            const hasActiveContext = typeof activeCount === 'number';
+            const tierDescRaw =
+              language === 'en'
+                ? tier.descriptionEn || tier.descriptionVi || ''
+                : tier.descriptionVi || tier.descriptionEn || '';
+            const tierDesc = sanitizeTooltipText(tierDescRaw);
+
+            return (
+              <div
+                key={tier.minUnits}
+                className={`flex items-start gap-2 px-2 py-1 rounded-md text-[11px] leading-snug transition-colors ${
+                  isTierActive
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 font-semibold'
+                    : hasActiveContext
+                    ? 'text-[var(--text-muted)] opacity-70'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                <span
+                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded text-[10px] font-bold tabular-nums shrink-0 ${
+                    isTierActive
+                      ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {tier.minUnits}
+                </span>
+                <span className="min-w-0 flex-1">
+                  {tierDesc ||
+                    (language === 'en'
+                      ? `${tier.minUnits} units`
+                      : `Mốc ${tier.minUnits} tướng`)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Footer: Mini Avatar Strip of Champions Sorted 1g -> 5g */}
+      {traitUnits.length > 0 && (
+        <div className="pt-2 border-t border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {traitUnits.map((unit) => {
+              const unitName = language === 'en' ? unit.nameEn : unit.nameVi;
+              const borderColor = getCostBorderColor(unit.cost);
+              return (
+                <div
+                  key={unit.id}
+                  title={`${unitName} (${unit.cost}g)`}
+                  className="w-7 h-7 rounded-md border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border"
+                  style={{ borderColor }}
+                >
+                  <TraitThumb
+                    src={unit.iconUrl}
+                    alt={unitName}
+                    size={24}
+                    className="w-full h-full"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TraitTooltipCard;

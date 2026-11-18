@@ -32,5 +32,5 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18' }}
-          CURRENT_PATCH: ${{ secrets.CURRENT_PATCH || '14.23' }}
+          CURRENT_PATCH: ${{ secrets.CURRENT_PATCH || '18.1' }}
         run: npx tsx scripts/crawl-meta.ts

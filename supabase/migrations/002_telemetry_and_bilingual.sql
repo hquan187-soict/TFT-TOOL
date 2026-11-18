@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS public.entity_telemetry (
     id TEXT NOT NULL,
     set_id TEXT NOT NULL,
     patch TEXT NOT NULL,
-    entity_type TEXT NOT NULL CHECK (entity_type IN ('unit', 'item', 'trait')),
+    entity_type TEXT NOT NULL CHECK (entity_type IN ('unit', 'item', 'trait', 'augment')),
     games_count INT NOT NULL DEFAULT 0,
     avg_placement NUMERIC(4, 2) NOT NULL DEFAULT 4.50,
     top4_rate NUMERIC(5, 2) NOT NULL DEFAULT 0.00,

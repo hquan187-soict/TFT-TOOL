@@ -11,6 +11,7 @@ import {
 import { usePreferences } from '@/context/PreferencesContext';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 import { getCostBorderColor } from '@/lib/utils';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { TierRating } from '@/types/tft';
 
@@ -84,7 +85,7 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({ unit, displayName }) =>
   const borderColor = getCostBorderColor(unit.cost);
 
   return (
-    <div className="flex flex-col items-center min-w-0" title={`${displayName} (${unit.cost}g)`}>
+    <div className="flex flex-col items-center min-w-0 w-full">
       <div
         className="relative w-10 h-10 rounded-md overflow-hidden bg-[var(--bg-elevated)] shrink-0"
         style={{ border: `2px solid ${borderColor}` }}
@@ -332,11 +333,18 @@ export const PinnedCompsWidget: React.FC = () => {
                           ? unit.name_en || unit.name
                           : unit.name;
                       return (
-                        <PinnedUnitTile
+                        <EntityTrigger
                           key={`${unit.champion_id}-${idx}`}
-                          unit={unit}
-                          displayName={unitName}
-                        />
+                          type="unit"
+                          id={unit.champion_id}
+                          className="w-full min-w-0 justify-center"
+                          ariaLabel={`${unitName} (${unit.cost}g)`}
+                        >
+                          <PinnedUnitTile
+                            unit={unit}
+                            displayName={unitName}
+                          />
+                        </EntityTrigger>
                       );
                     })}
                   </div>
@@ -390,11 +398,18 @@ export const PinnedCompsWidget: React.FC = () => {
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             {unit.bis_items.slice(0, 3).map((item, idx) => (
-                              <ItemIcon
+                              <EntityTrigger
                                 key={`${unit.champion_id}-${item}-${idx}`}
-                                item={item}
-                                size={18}
-                              />
+                                type="item"
+                                id={item}
+                                ariaLabel={item}
+                              >
+                                <ItemIcon
+                                  item={item}
+                                  size={18}
+                                  showTooltip={false}
+                                />
+                              </EntityTrigger>
                             ))}
                           </div>
                         </div>

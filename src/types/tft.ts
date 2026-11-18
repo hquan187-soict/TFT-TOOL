@@ -12,7 +12,7 @@
 
 export type EntityType = 'champion' | 'trait' | 'item' | 'augment';
 
-export type TelemetryEntityType = 'unit' | 'item' | 'trait';
+export type TelemetryEntityType = 'unit' | 'item' | 'trait' | 'augment';
 
 export type TelemetryTier = 'S' | 'A' | 'B' | 'C' | 'D';
 

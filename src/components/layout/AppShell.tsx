@@ -10,6 +10,8 @@ import { CommandPalette } from './CommandPalette';
 import { FloatingSettingsOrb } from './FloatingSettingsOrb';
 import { LeftWing } from '@/components/wings/LeftWing';
 import { RightWing } from '@/components/wings/RightWing';
+import { EntityTooltipProvider } from '@/contexts/EntityTooltipContext';
+import { EntityTooltipPortal } from '@/components/tooltips/EntityTooltipPortal';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -63,7 +65,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   const setNumber = activeSetId.replace(/\D/g, '') || '18';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
+    <EntityTooltipProvider
+      staticEntities={staticEntities}
+      entityTelemetry={entityTelemetry}
+      activeSetId={activeSetId}
+    >
+      <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
       {/* Unclipped 56px Sticky Global Header */}
       <Navbar
         patchLabel={patchLabel}
@@ -251,8 +258,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </footer>
 
-      {/* Global Floating Settings Orb */}
-      <FloatingSettingsOrb />
-    </div>
+        {/* Global Floating Settings Orb */}
+        <FloatingSettingsOrb />
+      </div>
+
+      {/* Singleton 60fps Global Rich Tooltip Portal */}
+      <EntityTooltipPortal />
+    </EntityTooltipProvider>
   );
 };

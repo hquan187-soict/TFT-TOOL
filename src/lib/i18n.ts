@@ -88,6 +88,16 @@ export const translations = {
     tier_list_title: 'Bảng Xếp Hạng Meta',
     tier_list_subtitle: 'Phân hạng đội hình theo điểm Bayesian từ dữ liệu Thách Đấu đa khu vực.',
     tier_list_coming_soon: 'Bảng phân hạng chuyên sâu Tướng, Trang Bị và Tộc/Hệ đang được hoàn thiện cho Giai Đoạn 4.',
+    tier_list_tab_comps: 'Đội Hình',
+    tier_list_tab_champions: 'Tướng',
+    tier_list_tab_augments: 'Tăng Cường',
+    tier_list_search_comps: 'Tìm theo tên đội hình...',
+    tier_list_search_champs: 'Tìm theo tên tướng...',
+    tier_list_search_augments: 'Tìm theo tên tăng cường...',
+    tier_list_no_data: 'Chưa có đủ dữ liệu để xếp hạng.',
+    tier_list_col_cost: 'Chi Phí',
+    tier_list_col_traits: 'Tộc/Hệ',
+    tier_list_col_stage: 'Giai Đoạn',
 
     // Preferences & Settings Modal
     settings_title: 'Tùy Chọn & Cài Đặt',
@@ -272,6 +282,16 @@ export const translations = {
     tier_list_title: 'Meta Tier List',
     tier_list_subtitle: 'Bayesian-ranked compositions from high-ELO matches across 4 regions.',
     tier_list_coming_soon: 'Dedicated Unit, Item, and Trait tier breakdowns are scheduled for Phase 4.',
+    tier_list_tab_comps: 'Comps',
+    tier_list_tab_champions: 'Champions',
+    tier_list_tab_augments: 'Augments',
+    tier_list_search_comps: 'Search comp name...',
+    tier_list_search_champs: 'Search champion name...',
+    tier_list_search_augments: 'Search augment name...',
+    tier_list_no_data: 'Not enough data yet.',
+    tier_list_col_cost: 'Cost',
+    tier_list_col_traits: 'Traits',
+    tier_list_col_stage: 'Stage',
 
     // Preferences & Settings Modal
     settings_title: 'Preferences & Settings',

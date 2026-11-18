@@ -1,8 +1,9 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { MetaComp, StaticEntity } from '@/types/tft';
+import { MetaComp, StaticEntity, EntityTelemetry } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { TFT18_BASELINE_TELEMETRY_UNITS } from '@/lib/data/baseline-telemetry';
 import {
   createEntityResolverIndex,
   generateBilingualCompTitle,
@@ -49,30 +50,55 @@ function mapCompToTierBucket(comp: MetaComp): TierBucketKey {
 async function fetchTierListData(): Promise<{
   comps: MetaComp[];
   entities: StaticEntity[];
+  telemetryUnits: EntityTelemetry[];
+  telemetryAugments: EntityTelemetry[];
   activeSetId: string;
 }> {
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
   const supabase = getSupabaseClient();
 
   if (!supabase) {
-    return { comps: TFT18_BASELINE_COMPS, entities: [], activeSetId };
+    return {
+      comps: TFT18_BASELINE_COMPS,
+      entities: [],
+      telemetryUnits: [],
+      telemetryAugments: [],
+      activeSetId,
+    };
   }
 
   try {
-    const [compsRes, entitiesRes] = await Promise.all([
-      supabase
-        .from('meta_comps')
-        .select('*')
-        .eq('set_id', activeSetId)
-        .order('avg_placement', { ascending: true })
-        .limit(60),
-      supabase
-        .from('static_entities')
-        .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
-        .eq('set_id', activeSetId)
-        .in('entity_type', ['champion', 'trait'])
-        .limit(300),
-    ]);
+    const [compsRes, entitiesRes, telemetryUnitsRes, telemetryAugsRes] =
+      await Promise.all([
+        supabase
+          .from('meta_comps')
+          .select('*')
+          .eq('set_id', activeSetId)
+          .order('avg_placement', { ascending: true })
+          .limit(60),
+        supabase
+          .from('static_entities')
+          .select(
+            'id, set_id, entity_type, name, name_en, icon_url, cost, traits, stats, mechanics'
+          )
+          .eq('set_id', activeSetId)
+          .in('entity_type', ['champion', 'trait', 'augment'])
+          .limit(600),
+        supabase
+          .from('entity_telemetry')
+          .select('*')
+          .eq('set_id', activeSetId)
+          .eq('entity_type', 'unit')
+          .gte('games_count', 3)
+          .order('avg_placement', { ascending: true }),
+        supabase
+          .from('entity_telemetry')
+          .select('*')
+          .eq('set_id', activeSetId)
+          .eq('entity_type', 'augment')
+          .gte('games_count', 3)
+          .order('avg_placement', { ascending: true }),
+      ]);
 
     const rawComps =
       !compsRes.error && Array.isArray(compsRes.data) && compsRes.data.length > 0
@@ -86,14 +112,33 @@ async function fetchTierListData(): Promise<{
         ? (entitiesRes.data as StaticEntity[])
         : [];
 
-    return { comps: rawComps, entities, activeSetId };
+    const telemetryUnits =
+      !telemetryUnitsRes.error &&
+      Array.isArray(telemetryUnitsRes.data) &&
+      telemetryUnitsRes.data.length > 0
+        ? (telemetryUnitsRes.data as EntityTelemetry[])
+        : TFT18_BASELINE_TELEMETRY_UNITS;
+
+    const telemetryAugments =
+      !telemetryAugsRes.error && Array.isArray(telemetryAugsRes.data)
+        ? (telemetryAugsRes.data as EntityTelemetry[])
+        : [];
+
+    return { comps: rawComps, entities, telemetryUnits, telemetryAugments, activeSetId };
   } catch {
-    return { comps: TFT18_BASELINE_COMPS, entities: [], activeSetId };
+    return {
+      comps: TFT18_BASELINE_COMPS,
+      entities: [],
+      telemetryUnits: TFT18_BASELINE_TELEMETRY_UNITS,
+      telemetryAugments: [],
+      activeSetId,
+    };
   }
 }
 
 export default async function TierListPage() {
-  const { comps, entities, activeSetId } = await fetchTierListData();
+  const { comps, entities, telemetryUnits, telemetryAugments, activeSetId } =
+    await fetchTierListData();
   const resolverIndex = createEntityResolverIndex(entities, activeSetId);
   const setNumber = activeSetId.replace(/\D/g, '') || '18';
 
@@ -137,5 +182,13 @@ export default async function TierListPage() {
     };
   });
 
-  return <TierListClient comps={items} setNumber={setNumber} />;
+  return (
+    <TierListClient
+      comps={items}
+      telemetryUnits={telemetryUnits}
+      telemetryAugments={telemetryAugments}
+      entities={entities}
+      setNumber={setNumber}
+    />
+  );
 }
