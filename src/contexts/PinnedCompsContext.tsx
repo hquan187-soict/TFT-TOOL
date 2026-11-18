@@ -16,7 +16,7 @@ import {
   PlaystyleTag,
   TierRating,
 } from '@/types/tft';
-import { resolveUnit } from '@/lib/adapters/entity-resolver';
+import { resolveTrait, resolveUnit } from '@/lib/adapters/entity-resolver';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 
 export const PINNED_COMPS_STORAGE_KEY = 'tft_pinned_comps_v1';
@@ -40,6 +40,7 @@ export interface PinnedCoreUnitSnapshot {
 export interface PinnedCompSnapshot {
   signature: string;
   comp_name: string;
+  comp_name_en?: string;
   custom_name?: string;
   tier: TierRating;
   playstyle: PlaystyleTag | string;
@@ -197,6 +198,18 @@ function resolveCompDisplayName(comp: MetaComp): string {
   return comp.comp_signature;
 }
 
+function resolveCompDisplayNameEn(comp: MetaComp): string | undefined {
+  const traitNames = (comp.core_traits || [])
+    .slice(0, 2)
+    .map((tr) => resolveTrait(tr.trait_id)?.nameEn || '')
+    .filter(Boolean);
+  const carry =
+    comp.core_units.find((u) => u.is_carry) || comp.core_units[0];
+  const carryEn = carry ? resolveUnit(carry.champion_id)?.nameEn : undefined;
+  if (!carryEn) return undefined;
+  return traitNames.length > 0 ? `${traitNames.join(' ')} ${carryEn}` : carryEn;
+}
+
 function buildPinnedSnapshot(comp: MetaComp): PinnedCompSnapshot {
   const coreUnits: PinnedCoreUnitSnapshot[] = (comp.core_units || [])
     .slice(0, 8)
@@ -222,6 +235,7 @@ function buildPinnedSnapshot(comp: MetaComp): PinnedCompSnapshot {
   return {
     signature: comp.comp_signature,
     comp_name: resolveCompDisplayName(comp),
+    comp_name_en: resolveCompDisplayNameEn(comp),
     custom_name: comp.custom_name,
     tier: resolveCompTier(comp),
     playstyle: comp.guide_notes?.playstyle || 'Fast 8',

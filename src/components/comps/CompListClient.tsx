@@ -315,6 +315,13 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   });
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
+  // Hydrate `?search=` deep links (client-side so the page stays ISR-cacheable)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('search');
+    if (q && q.trim()) {
+      setFilters((prev) => (prev.search === q ? prev : { ...prev, search: q }));
+    }
+  }, []);
   // Sync homepage entities & telemetry into global Singleton Tooltip Engine
   const syncStaticData = tooltipCtx?.syncStaticData;
   useEffect(() => {

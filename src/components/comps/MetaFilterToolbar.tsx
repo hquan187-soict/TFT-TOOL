@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpDown, Pin, Search, X, Zap } from 'lucide-react';
+import { ArrowsDownUp, Lightning, MagnifyingGlass, PushPin, X } from '@phosphor-icons/react';
 import { RegionCode } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 
@@ -173,7 +173,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
               }`}
             >
-              <Zap className="w-3 h-3 shrink-0" />
+              <Lightning className="w-3 h-3 shrink-0" weight="duotone" />
               <span>{language === 'vi' ? 'Bài Dị' : 'Spicy'}</span>
             </button>
             <button
@@ -186,7 +186,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
               }`}
             >
-              <Pin className="w-3 h-3 shrink-0" />
+              <PushPin className="w-3 h-3 shrink-0" weight="duotone" />
               <span>{language === 'vi' ? 'Đã Ghim' : 'Pinned'}</span>
             </button>
           </div>
@@ -196,7 +196,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 lg:flex-initial justify-end min-w-[240px]">
           {/* Sort Selector */}
           <div className="relative inline-flex items-center shrink-0">
-            <ArrowUpDown className="w-3 h-3 text-[var(--text-muted)] absolute left-2.5 pointer-events-none" />
+            <ArrowsDownUp className="w-3 h-3 text-[var(--text-muted)] absolute left-2.5 pointer-events-none" />
             <select
               value={filters.sort}
               onChange={(e) => updateFilter('sort', e.target.value as SortOption)}
@@ -219,7 +219,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
           {/* Search Input */}
           <div className="relative flex-1 min-w-[165px] sm:w-[200px] lg:w-[210px]">
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <MagnifyingGlass className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={filters.search}
@@ -243,7 +243,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" weight="bold" />
               </button>
             )}
           </div>

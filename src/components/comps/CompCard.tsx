@@ -4,13 +4,15 @@ import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  CaretDown,
+  CaretUp,
   Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Pin,
+  ClipboardText,
+  Lightning,
+  PushPin,
+  TrendUp,
   Wrench,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import {
   ChampionCost,
   CompUnit,
@@ -87,7 +89,7 @@ export function resolveEarnedStatusPill(params: {
   if (isPinned) {
     return {
       kind: 'pinned',
-      label: isEn ? '📌 Pinned' : '📌 Ghim',
+      label: isEn ? 'Pinned' : 'Ghim',
       className:
         'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
     };
@@ -96,7 +98,7 @@ export function resolveEarnedStatusPill(params: {
   if (isSpicy) {
     return {
       kind: 'spicy',
-      label: isEn ? '⚡ Spicy' : '⚡ Bài Dị',
+      label: isEn ? 'Spicy' : 'Bài Dị',
       className:
         'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
     };
@@ -105,7 +107,7 @@ export function resolveEarnedStatusPill(params: {
   if (isHotMeta && avgPlacement <= 3.85) {
     return {
       kind: 'trending',
-      label: isEn ? '🔥 Trending' : '🔥 Thịnh Hành',
+      label: isEn ? 'Trending' : 'Thịnh Hành',
       className:
         'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/35',
     };
@@ -567,7 +569,7 @@ export const CompCard: React.FC<CompCardProps> = ({
       {copiedCodeToast && (
         <div className="bg-[var(--accent-subtle)] border-b border-[var(--border-strong)] rounded-t-xl px-4 py-1.5 flex items-center justify-between text-xs text-[var(--accent-primary)]">
           <div className="flex items-center gap-2 font-medium">
-            <Check className="w-3.5 h-3.5 shrink-0" />
+            <Check className="w-3.5 h-3.5 shrink-0" weight="bold" />
             <span>{t('copied_team_planner')}</span>
           </div>
           <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] tabular-nums">
@@ -583,7 +585,7 @@ export const CompCard: React.FC<CompCardProps> = ({
           style={{ color: 'var(--tier-a)' }}
         >
           <div className="flex items-center gap-2 font-medium">
-            <Pin className="w-3.5 h-3.5 shrink-0" />
+            <PushPin className="w-3.5 h-3.5 shrink-0" weight="duotone" />
             <span>
               {isEn
                 ? `Maximum ${maxPinnedComps} pinned comps reached. Unpin one in the left wing first.`
@@ -631,10 +633,13 @@ export const CompCard: React.FC<CompCardProps> = ({
               {statusPill && (
                 <span
                   className={cn(
-                    'inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold border leading-none whitespace-nowrap',
+                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold border leading-none whitespace-nowrap',
                     statusPill.className
                   )}
                 >
+                  {statusPill.kind === 'pinned' && <PushPin className="w-2.5 h-2.5 shrink-0" weight="fill" />}
+                  {statusPill.kind === 'spicy' && <Lightning className="w-2.5 h-2.5 shrink-0" weight="fill" />}
+                  {statusPill.kind === 'trending' && <TrendUp className="w-2.5 h-2.5 shrink-0" weight="bold" />}
                   {statusPill.label}
                 </span>
               )}
@@ -708,7 +713,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                 aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
                 aria-pressed={isUserPinned}
               >
-                <Pin className="w-3.5 h-3.5" strokeWidth={isUserPinned ? 2.25 : 1.75} />
+                <PushPin className="w-3.5 h-3.5" weight={isUserPinned ? "fill" : "duotone"} />
               </button>
 
               {/* 1-Click Copy In-Game Team Planner Code */}
@@ -725,9 +730,9 @@ export const CompCard: React.FC<CompCardProps> = ({
                 aria-label={t('copy_team_planner')}
               >
                 {copiedCodeToast ? (
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-3.5 h-3.5" weight="bold" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5" />
+                  <ClipboardText className="w-3.5 h-3.5" weight="duotone" />
                 )}
               </button>
 
@@ -739,7 +744,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                 title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
                 aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
               >
-                <Wrench className="w-3 h-3 shrink-0" />
+                <Wrench className="w-3 h-3 shrink-0" weight="duotone" />
                 <span>{isEn ? 'Builder' : 'Xếp Cờ'}</span>
               </Link>
 
@@ -760,9 +765,9 @@ export const CompCard: React.FC<CompCardProps> = ({
                 className="h-7 w-7 inline-flex items-center justify-center rounded-md border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
               >
                 {expanded ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
+                  <CaretUp className="w-3.5 h-3.5" weight="bold" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+                  <CaretDown className="w-3.5 h-3.5" weight="bold" />
                 )}
               </button>
             </div>

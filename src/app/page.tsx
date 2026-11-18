@@ -270,24 +270,38 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   try {
     const supabase = getSupabaseClient();
     if (supabase) {
+      const fetchAllStaticEntities = async (): Promise<{ data: StaticEntity[] | null; error: Error | null }> => {
+        const PAGE = 1000;
+        const all: StaticEntity[] = [];
+        for (let from = 0; from < 10000; from += PAGE) {
+          const { data, error } = await supabase
+            .from('static_entities')
+            .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
+            .eq('set_id', activeSetId)
+            .in('entity_type', ['champion', 'trait', 'item', 'augment'])
+            .order('id', { ascending: true })
+            .range(from, from + PAGE - 1);
+          if (error) return { data: null, error: new Error(error.message) };
+          const rows = (data ?? []) as StaticEntity[];
+          all.push(...rows);
+          if (rows.length < PAGE) break;
+        }
+        return { data: all, error: null };
+      };
+
       const [compsResult, entitiesResult, telemetryResult] = await Promise.all([
         supabase
           .from('meta_comps')
           .select('*')
           .eq('set_id', activeSetId),
-        supabase
-          .from('static_entities')
-          .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
-          .eq('set_id', activeSetId)
-          .in('entity_type', ['champion', 'trait', 'item', 'augment'])
-          .limit(1000),
+        fetchAllStaticEntities(),
         (async () => {
           try {
             return await supabase
               .from('entity_telemetry')
               .select('*')
               .eq('set_id', activeSetId)
-              .limit(500);
+              .limit(1000);
           } catch {
             return { data: null, error: new Error('entity_telemetry unavailable') };
           }

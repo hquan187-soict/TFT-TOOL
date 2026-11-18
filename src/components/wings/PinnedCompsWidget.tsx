@@ -280,7 +280,11 @@ export const PinnedCompsWidget: React.FC = () => {
           {/* Active Comp Header */}
           {(() => {
             const tierStyle = getTierBadgeStyle(activeComp.tier, language);
-            const compTitle = activeComp.custom_name || activeComp.comp_name;
+            const compTitle =
+              activeComp.custom_name ||
+              (language === 'en'
+                ? activeComp.comp_name_en || activeComp.comp_name
+                : activeComp.comp_name);
             const rollBadge = activeComp.roll_timing || activeComp.playstyle;
             const isCopied = copiedSignature === activeComp.signature;
 

@@ -22,11 +22,19 @@ import {
   SupportedLanguage,
 } from '@/types/tft';
 import {
+  CANONICAL_FULL_ICON_URLS,
   CANONICAL_HEXCORE_ICONS,
   ITEM_ALIASES,
   ITEM_NAMES_VI,
   normalizeItemKey,
 } from './item-resolver';
+import {
+  COMPONENT_NAME_TO_ID,
+  ItemMeta,
+  TFT_ALL_ITEMS,
+  TFT_BASE_COMPONENTS,
+  type BaseComponent,
+} from '@/lib/items';
 import { TRAIT_KEY_ALIASES } from './trait-resolver';
 
 // ============================================================================
@@ -346,11 +354,72 @@ const ITEM_NAMES_EN: Record<string, string> = {
   krakenslayer: "Kraken's Fury",
   krakensfury: "Kraken's Fury",
   statikkshiv: 'Statikk Shiv',
-  artifactstatikkshiv: 'Statikk Shiv',
+  artifactstattikshiv: "Statikk's Favor",
+  artifactstatikkshiv: "Statikk's Favor",
   forceofnature: "Tactician's Crown",
   tacticianscrown: "Tactician's Crown",
   tacticianscape: "Tactician's Cape",
   tacticiansshield: "Tactician's Shield",
+  faerieemblem: 'Faerie Emblem',
+  pyroemblem: 'Pyro Emblem',
+  spiritemblem: 'Spirit Emblem',
+  lunariemblem: 'Lunari Emblem',
+  elderwoodemblem: 'Elderwood Emblem',
+  pranksteremblem: 'Prankster Emblem',
+  blackthornemblem: 'Blackthorn Emblem',
+  emblemblackthorn: 'Blackthorn Emblem',
+  primalemblem: 'Primal Emblem',
+  hunteremblem: 'Hunter Emblem',
+  multistrikeremblem: 'Multistriker Emblem',
+  mageemblem: 'Mage Emblem',
+  scholaremblem: 'Scholar Emblem',
+  vanguardemblem: 'Vanguard Emblem',
+  blasteremblem: 'Blaster Emblem',
+  bruiseremblem: 'Bruiser Emblem',
+  executioneremblem: 'Executioner Emblem',
+  emblemexecutioner: 'Executioner Emblem',
+  covenemblem: 'Coven Emblem',
+  divineemblem: 'Divine Emblem',
+  duelistemblem: 'Duelist Emblem',
+  sorcereremblem: 'Sorcerer Emblem',
+  mythicemblem: 'Mythic Emblem',
+  sentinelemblem: 'Sentinel Emblem',
+  sniperemblem: 'Sniper Emblem',
+  ornnmuramana: 'Muramana',
+  muramana: 'Muramana',
+  ornninfinityforce: 'Infinity Force',
+  infinityforce: 'Infinity Force',
+  ornnzhonyasparadox: "Zhonya's Paradox",
+  zhonyasparadox: "Zhonya's Paradox",
+  ornntrickstersglass: "Trickster's Glass",
+  trickstersglass: "Trickster's Glass",
+  ornneternalwinter: 'Eternal Winter',
+  eternalwinter: 'Eternal Winter',
+  ornnhullbreaker: 'Hullbreaker',
+  ornnitemhullbreaker: 'Hullbreaker',
+  hullbreaker: 'Hullbreaker',
+  artifactwitheringrelic: 'Withering Relic',
+  witheringrelic: 'Withering Relic',
+  artifacttheindomitable: 'The Indomitable',
+  theindomitable: 'The Indomitable',
+  artifactinnervatinglocket: 'Innervating Locket',
+  innervatinglocket: 'Innervating Locket',
+  supportlocket: 'Locket of the Iron Solari',
+  supportzzrotportal: "Zz'Rot Portal",
+  supportchalice: 'Chalice of Power',
+  supportzephyr: 'Zephyr',
+  supportzekesherald: "Zeke's Herald",
+  supportaegisofthelegion: 'Aegis of the Legion',
+  infinityedgeradiant: 'Radiant Infinity Edge',
+  rabadonsdeathcapradiant: "Radiant Rabadon's Deathcap",
+  warmogsarmorradiant: "Radiant Warmog's Armor",
+  bluebuffradiant: 'Radiant Blue Buff',
+  bloodthirsterradiant: 'Radiant Bloodthirster',
+  spearofshojinradiant: 'Radiant Spear of Shojin',
+  guinsoosragebladeradiant: "Radiant Guinsoo's Rageblade",
+  faeriequeenscrown: "Faerie Queen's Crown",
+  queenguardsarmor: "Queenguard's Armor",
+  darkfairyfruit: 'Dark Fairy Fruit',
 };
 
 // ============================================================================
@@ -403,13 +472,15 @@ export function normalizeEntitySlug(
       .replace(/^da_\d+_/, '')
       .replace(/^da_/, '')
       .replace(/^tft\d+_/, '')
-      .replace(/^tft_/, '');
+      .replace(/^tft_/, '')
+      .replace(/emblemitem$/i, 'emblem');
     return foldUnicode(s).replace(/[^a-z0-9]/g, '');
   }
 
   if (kind === 'augment') {
     s = s
       .replace(/^da_\d+_augment_/, '')
+      .replace(/^da_augment_/, '')
       .replace(/^tft\d+_augment_/, '')
       .replace(/^tft_augment_/, '')
       .replace(/^da_\d+_/, '')
@@ -440,6 +511,7 @@ export function normalizeEntitySlug(
     .replace(/^da_/, '')
     .replace(/^tft_/, '')
     .replace(/(?:\d+)?_(?:ap|ad|base)$/i, '')
+    .replace(/^([a-z]+)\d+_/i, '$1_')
     .replace(/small$/i, '')
     .replace(/big$/i, '')
     .replace(/\d+$/, '');
@@ -496,37 +568,175 @@ export function isHiddenOrInternalTrait(
 const INDEX_WEAK_CACHE = new WeakMap<StaticEntity[], Map<string, EntityResolverIndex>>();
 let DEFAULT_EMPTY_INDEX: EntityResolverIndex | null = null;
 
-function inferItemCategory(entity: StaticEntity): ItemCategory {
+const BASE_COMPONENT_SLUGS = new Set<string>([
+  'bfsword',
+  'recurvebow',
+  'needlesslylargerod',
+  'tearofthegoddess',
+  'chainvest',
+  'negatroncloak',
+  'giantsbelt',
+  'sparringgloves',
+  'spatula',
+  'fryingpan',
+]);
+
+const SET18_CRAFTABLE_COMPOSITION_FALLBACK: Record<string, [string, string]> = {
+  voidstaff: ['DA_Component_NeedlesslyLargeRod', 'DA_Component_TearOfTheGoddess'],
+  krakensfury: ['DA_Component_RecurveBow', 'DA_Component_NegatronCloak'],
+};
+
+const LEGACY_BASE_COMPONENT_BY_SLUG: Map<string, BaseComponent> = (() => {
+  const map = new Map<string, BaseComponent>();
+  for (const comp of TFT_BASE_COMPONENTS) {
+    const slug = normalizeEntitySlug(comp.id, 'item');
+    if (slug) map.set(slug, comp);
+    const norm = normalizeItemKey(comp.id);
+    if (norm && !map.has(norm)) map.set(norm, comp);
+    const viSlug = foldUnicode(comp.name.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (viSlug && !map.has(viSlug)) map.set(viSlug, comp);
+    const enName = slug ? ITEM_NAMES_EN[slug] : undefined;
+    if (enName) {
+      const enSlug = foldUnicode(enName.toLowerCase()).replace(/[^a-z0-9]/g, '');
+      if (enSlug && !map.has(enSlug)) map.set(enSlug, comp);
+    }
+    const iconKey = normalizeItemKey(comp.iconUrl);
+    if (iconKey && !map.has(iconKey)) map.set(iconKey, comp);
+  }
+  return map;
+})();
+
+const LEGACY_ITEM_BY_KEY: Map<string, ItemMeta> = (() => {
+  const map = new Map<string, ItemMeta>();
+  const orderedEntries = Object.entries(TFT_ALL_ITEMS);
+
+  // Pass 1: Register primary identifier & localized-name keys across all items
+  // (priority order: standard -> emblem -> artifact -> special via !map.has)
+  for (const [entryKey, meta] of orderedEntries) {
+    const slug = normalizeEntitySlug(meta.id, 'item');
+    if (slug && !map.has(slug)) map.set(slug, meta);
+    const norm = normalizeItemKey(meta.id);
+    if (norm && !map.has(norm)) map.set(norm, meta);
+
+    const compactEntryKey = entryKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (compactEntryKey && !map.has(compactEntryKey)) {
+      map.set(compactEntryKey, meta);
+    }
+
+    if (slug.endsWith('emblem') || slug.endsWith('emblemitem')) {
+      const strippedEmblem = slug.replace(/item$/, '');
+      if (strippedEmblem && !map.has(strippedEmblem)) {
+        map.set(strippedEmblem, meta);
+      }
+      if (!map.has(`${strippedEmblem}item`)) {
+        map.set(`${strippedEmblem}item`, meta);
+      }
+      const traitPart = strippedEmblem.replace(/emblem$/, '');
+      if (traitPart && !map.has(`emblem${traitPart}`)) {
+        map.set(`emblem${traitPart}`, meta);
+      }
+    }
+
+    const viSlug = foldUnicode(meta.name.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (viSlug && !map.has(viSlug)) map.set(viSlug, meta);
+  }
+
+  // Pass 2: Register icon-filename fallback keys only if not already claimed by a primary key
+  for (const [, meta] of orderedEntries) {
+    const iconKey = normalizeItemKey(meta.icon_url);
+    if (iconKey && !map.has(iconKey)) map.set(iconKey, meta);
+  }
+
+  return map;
+})();
+
+function extractFallbackStatBonuses(descVi?: string): string[] {
+  if (!descVi) return [];
+  const trimmed = descVi.trim();
+  if (!trimmed.startsWith('+')) return [];
+  const firstSentence = trimmed.split('.')[0] || trimmed;
+  return firstSentence
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+function resolveItemNameEn(
+  lookupKey: string,
+  slug: string,
+  aliased?: string,
+  legacyMetaKey?: string,
+  legacyBaseSlug?: string
+): string | undefined {
+  const direct =
+    ITEM_NAMES_EN[lookupKey] ||
+    (slug ? ITEM_NAMES_EN[slug] : undefined) ||
+    (aliased ? ITEM_NAMES_EN[aliased] : undefined) ||
+    (legacyMetaKey ? ITEM_NAMES_EN[legacyMetaKey] : undefined) ||
+    (legacyBaseSlug ? ITEM_NAMES_EN[legacyBaseSlug] : undefined);
+  if (direct) return direct;
+
+  if (lookupKey.endsWith('radiant')) {
+    const baseKey = lookupKey.slice(0, -'radiant'.length);
+    const baseAlias = ITEM_ALIASES[baseKey];
+    const baseEn =
+      ITEM_NAMES_EN[baseKey] || (baseAlias ? ITEM_NAMES_EN[baseAlias] : undefined);
+    if (baseEn) return `Radiant ${baseEn}`;
+  }
+  return undefined;
+}
+
+function resolveFallbackItemComposition(
+  lookupKey: string,
+  slug: string,
+  aliased?: string,
+  legacyMeta?: ItemMeta
+): string[] {
+  if (legacyMeta?.recipe && legacyMeta.recipe.length === 2) {
+    return legacyMeta.recipe.map((compName) => {
+      const compId = COMPONENT_NAME_TO_ID[compName];
+      return compId ? `DA_Component_${compId}` : compName;
+    });
+  }
+  const set18Recipe =
+    SET18_CRAFTABLE_COMPOSITION_FALLBACK[lookupKey] ||
+    (slug ? SET18_CRAFTABLE_COMPOSITION_FALLBACK[slug] : undefined) ||
+    (aliased ? SET18_CRAFTABLE_COMPOSITION_FALLBACK[aliased] : undefined);
+  return set18Recipe ? [...set18Recipe] : [];
+}
+
+function inferItemCategory(
+  entity: StaticEntity,
+  resolvedComposition?: string[],
+  legacyMeta?: ItemMeta,
+  legacyBaseComp?: BaseComponent
+): ItemCategory {
   if (entity.mechanics?.category) return entity.mechanics.category;
   const idLower = entity.id.toLowerCase();
-  const comp = entity.mechanics?.composition || [];
-  if (
-    idLower.startsWith('da_component_') ||
-    [
-      'tft_item_bfsword',
-      'tft_item_recurvebow',
-      'tft_item_needlesslylargerod',
-      'tft_item_tearofthegoddess',
-      'tft_item_chainvest',
-      'tft_item_negatroncloak',
-      'tft_item_giantsbelt',
-      'tft_item_sparringgloves',
-      'tft_item_spatula',
-      'tft_item_fryingpan',
-    ].includes(idLower)
-  ) {
+  const slug = normalizeEntitySlug(entity.id, 'item');
+  const comp = resolvedComposition ?? entity.mechanics?.composition ?? [];
+  if (legacyBaseComp || idLower.startsWith('da_component_') || BASE_COMPONENT_SLUGS.has(slug)) {
     return 'component';
   }
-  if (idLower.includes('emblem') || entity.name.toLowerCase().startsWith('ấn ')) {
+  if (
+    legacyMeta?.category === 'emblem' ||
+    idLower.includes('emblem') ||
+    entity.name.toLowerCase().startsWith('ấn ')
+  ) {
     return 'emblem';
   }
   if (idLower.includes('radiant') || entity.name.toLowerCase().includes('ánh sáng')) {
     return 'radiant';
   }
-  if (idLower.includes('artifact') || idLower.includes('ornn') || idLower.includes('shimmerscale')) {
+  if (
+    legacyMeta?.category === 'artifact' ||
+    idLower.includes('artifact') ||
+    idLower.includes('ornn') ||
+    idLower.includes('shimmerscale')
+  ) {
     return 'artifact';
   }
-  if (comp.length === 2) {
+  if (comp.length === 2 || legacyMeta?.category === 'standard') {
     return 'craftable';
   }
   return 'support';
@@ -584,8 +794,15 @@ function registerItemKeys(map: Map<string, ResolvedItem>, item: ResolvedItem): v
     if (enSlug && !map.has(enSlug)) map.set(enSlug, item);
   }
   if (item.iconUrl) {
+    map.set(item.iconUrl, item);
+    map.set(item.iconUrl.toLowerCase(), item);
     const iconKey = normalizeItemKey(item.iconUrl);
-    if (iconKey && !map.has(iconKey)) map.set(iconKey, item);
+    if (iconKey) {
+      if (!map.has(`__icon__:${iconKey}`)) map.set(`__icon__:${iconKey}`, item);
+      if (!map.has(iconKey) && !CANONICAL_HEXCORE_ICONS[iconKey] && !ITEM_NAMES_VI[iconKey]) {
+        map.set(iconKey, item);
+      }
+    }
   }
 }
 
@@ -596,9 +813,13 @@ function registerAugmentKeys(map: Map<string, ResolvedAugment>, aug: ResolvedAug
   if (slug) map.set(slug, aug);
   if (aug.nameVi) {
     map.set(aug.nameVi.toLowerCase(), aug);
+    const viSlug = foldUnicode(aug.nameVi.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (viSlug && !map.has(viSlug)) map.set(viSlug, aug);
   }
   if (aug.nameEn) {
     map.set(aug.nameEn.toLowerCase(), aug);
+    const enSlug = foldUnicode(aug.nameEn.toLowerCase()).replace(/[^a-z0-9]/g, '');
+    if (enSlug && !map.has(enSlug)) map.set(enSlug, aug);
   }
 }
 
@@ -762,15 +983,41 @@ export function createEntityResolverIndex(
         const nameVi = ent.name?.trim();
         if (!nameVi || nameVi === 'null') continue;
         const cleanKey = normalizeItemKey(ent.id);
+        const itemSlug = normalizeEntitySlug(ent.id, 'item');
+        const lookupKey = cleanKey || itemSlug;
+        const aliased = ITEM_ALIASES[lookupKey] || ITEM_ALIASES[itemSlug];
+        const legacyBaseComp =
+          (lookupKey ? LEGACY_BASE_COMPONENT_BY_SLUG.get(lookupKey) : undefined) ??
+          (itemSlug ? LEGACY_BASE_COMPONENT_BY_SLUG.get(itemSlug) : undefined) ??
+          (aliased ? LEGACY_BASE_COMPONENT_BY_SLUG.get(aliased) : undefined);
+        const legacyMeta =
+          (lookupKey ? LEGACY_ITEM_BY_KEY.get(lookupKey) : undefined) ??
+          (itemSlug ? LEGACY_ITEM_BY_KEY.get(itemSlug) : undefined) ??
+          (aliased ? LEGACY_ITEM_BY_KEY.get(aliased) : undefined);
+        const legacyMetaKey = legacyMeta ? normalizeItemKey(legacyMeta.id) : '';
+        const legacyBaseSlug = legacyBaseComp ? normalizeEntitySlug(legacyBaseComp.id, 'item') : '';
+
         const nameEn =
           ent.name_en?.trim() ||
           ent.mechanics?.name_en?.trim() ||
-          ITEM_NAMES_EN[cleanKey] ||
+          resolveItemNameEn(lookupKey, itemSlug, aliased, legacyMetaKey, legacyBaseSlug) ||
           nameVi;
         const descVi = ent.mechanics?.desc_vi || ent.stats?.descriptionVi || '';
         const descEn = ent.mechanics?.desc_en || ent.stats?.descriptionEn || descVi;
-        const category = inferItemCategory(ent);
-        const composition = ent.mechanics?.composition || [];
+
+        const dbComposition = Array.isArray(ent.mechanics?.composition)
+          ? ent.mechanics.composition
+          : [];
+        const dbCategory = ent.mechanics?.category;
+        const canDeriveComposition =
+          !dbCategory || dbCategory === 'craftable' || dbCategory === 'emblem';
+        const composition =
+          dbComposition.length > 0
+            ? dbComposition
+            : canDeriveComposition
+              ? resolveFallbackItemComposition(lookupKey, itemSlug, aliased, legacyMeta)
+              : [];
+        const category = inferItemCategory(ent, composition, legacyMeta, legacyBaseComp);
 
         registerItemKeys(items, {
           id: ent.id,
@@ -921,12 +1168,14 @@ export function resolveItem(
   const normKey = normalizeItemKey(trimmed);
   const aliased = ITEM_ALIASES[normKey] || ITEM_ALIASES[slug];
 
+  const isUrlOrFilename = trimmed.includes('/') || /\.(png|dds|tex)$/i.test(trimmed);
   const hit =
     index.items.get(trimmed) ??
     index.items.get(lower) ??
     (slug ? index.items.get(slug) : undefined) ??
     (normKey ? index.items.get(normKey) : undefined) ??
-    (aliased ? index.items.get(aliased) : undefined);
+    (aliased ? index.items.get(aliased) : undefined) ??
+    (isUrlOrFilename && normKey ? index.items.get(`__icon__:${normKey}`) : undefined);
 
   if (hit) {
     return {
@@ -936,23 +1185,92 @@ export function resolveItem(
     };
   }
 
-  // Fallback to canonical hexcore dictionary when index has no DB items loaded
+  // Fallback to canonical hexcore dictionary + legacy item catalog when index has no DB items loaded
   const lookupKey = normKey || slug;
+  const legacyBaseComp =
+    (lookupKey ? LEGACY_BASE_COMPONENT_BY_SLUG.get(lookupKey) : undefined) ??
+    (slug ? LEGACY_BASE_COMPONENT_BY_SLUG.get(slug) : undefined) ??
+    (aliased ? LEGACY_BASE_COMPONENT_BY_SLUG.get(aliased) : undefined);
+
+  const legacyMeta =
+    (lookupKey ? LEGACY_ITEM_BY_KEY.get(lookupKey) : undefined) ??
+    (slug ? LEGACY_ITEM_BY_KEY.get(slug) : undefined) ??
+    (normKey ? LEGACY_ITEM_BY_KEY.get(normKey) : undefined) ??
+    (aliased ? LEGACY_ITEM_BY_KEY.get(aliased) : undefined);
+
+  const canonicalUrl =
+    CANONICAL_FULL_ICON_URLS[lookupKey] ||
+    (slug ? CANONICAL_FULL_ICON_URLS[slug] : undefined) ||
+    (aliased ? CANONICAL_FULL_ICON_URLS[aliased] : undefined);
   const canonicalFile =
     CANONICAL_HEXCORE_ICONS[lookupKey] ||
+    (slug ? CANONICAL_HEXCORE_ICONS[slug] : undefined) ||
     (aliased ? CANONICAL_HEXCORE_ICONS[aliased] : undefined);
 
-  if (!canonicalFile) return null;
+  if (!canonicalUrl && !canonicalFile && !legacyBaseComp && !legacyMeta) return null;
+
+  const legacyBaseSlug = legacyBaseComp ? normalizeEntitySlug(legacyBaseComp.id, 'item') : '';
+  const legacyMetaKey = legacyMeta ? normalizeItemKey(legacyMeta.id) : '';
 
   const nameVi =
     ITEM_NAMES_VI[lookupKey] ||
+    (slug ? ITEM_NAMES_VI[slug] : undefined) ||
     (aliased ? ITEM_NAMES_VI[aliased] : undefined) ||
+    legacyBaseComp?.name ||
+    legacyMeta?.name ||
     trimmed;
   const nameEn =
-    ITEM_NAMES_EN[lookupKey] ||
-    (aliased ? ITEM_NAMES_EN[aliased] : undefined) ||
+    resolveItemNameEn(lookupKey, slug, aliased, legacyMetaKey, legacyBaseSlug) ||
     nameVi;
-  const iconUrl = `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`;
+  const iconUrl = canonicalUrl
+    ? canonicalUrl
+    : canonicalFile
+      ? `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`
+      : legacyBaseComp?.iconUrl || legacyMeta?.icon_url || '';
+
+  const fallbackComposition = resolveFallbackItemComposition(
+    lookupKey,
+    slug,
+    aliased,
+    legacyMeta
+  );
+  const hasTwoPieceRecipe = fallbackComposition.length === 2;
+
+  let category: ItemCategory;
+  if (legacyBaseComp || BASE_COMPONENT_SLUGS.has(slug)) {
+    category = 'component';
+  } else if (
+    legacyMeta?.category === 'emblem' ||
+    lower.includes('emblem') ||
+    nameVi.toLowerCase().startsWith('ấn ')
+  ) {
+    category = 'emblem';
+  } else if (
+    legacyMeta?.category === 'artifact' ||
+    lower.includes('artifact') ||
+    lower.includes('ornn') ||
+    lower.includes('shimmerscale')
+  ) {
+    category = 'artifact';
+  } else if (
+    lower.includes('radiant') ||
+    nameVi.toLowerCase().includes('ánh sáng')
+  ) {
+    category = 'radiant';
+  } else if (hasTwoPieceRecipe || legacyMeta?.category === 'standard') {
+    category = 'craftable';
+  } else {
+    category = 'support';
+  }
+
+  const composition: string[] =
+    category === 'craftable' || category === 'emblem' ? fallbackComposition : [];
+
+  const descVi = legacyBaseComp?.description || legacyMeta?.description || '';
+  const descEn = descVi;
+  const statBonuses = legacyBaseComp?.statSummary
+    ? [legacyBaseComp.statSummary]
+    : extractFallbackStatBonuses(descVi);
 
   const fallbackEntity: StaticEntity = {
     id: trimmed,
@@ -963,8 +1281,17 @@ export function resolveItem(
     icon_url: iconUrl,
     cost: 0,
     traits: [],
-    stats: {},
-    mechanics: { type: 'standard', name_en: nameEn },
+    stats: {
+      descriptionVi: descVi || undefined,
+      statBonuses: statBonuses.length > 0 ? statBonuses : undefined,
+    },
+    mechanics: {
+      type: 'standard',
+      name_en: nameEn,
+      desc_vi: descVi || undefined,
+      category,
+      composition,
+    },
   };
 
   return {
@@ -972,12 +1299,12 @@ export function resolveItem(
     name: lang === 'en' ? nameEn : nameVi,
     nameVi,
     nameEn,
-    description: '',
-    descVi: '',
-    descEn: '',
+    description: lang === 'en' ? descEn : descVi,
+    descVi,
+    descEn,
     iconUrl,
-    category: inferItemCategory(fallbackEntity),
-    composition: [],
+    category,
+    composition,
     entity: fallbackEntity,
   };
 }
