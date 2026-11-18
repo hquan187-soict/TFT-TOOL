@@ -9,7 +9,7 @@ import { getCostBorderColor } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
 import { Percent } from 'lucide-react';
 
-const INSPECTABLE_LEVELS = [4, 5, 6, 7, 8, 9, 10] as const;
+const INSPECTABLE_LEVELS = [4, 5, 6, 7, 8, 9, 10, 11] as const;
 
 const STANDARD_LEVEL_TIMINGS: Array<{ stage: string; level: number }> = [
   { stage: '2-1', level: 4 },
@@ -58,9 +58,9 @@ export const QuickRollOddsWidget: React.FC = () => {
         </span>
       </div>
 
-      {/* Lv4–Lv10 Selector Pills (hover or click updates immediately) */}
+      {/* Lv4–Lv11 Selector Pills (hover or click updates immediately) */}
       <div
-        className="grid grid-cols-7 gap-1 mb-2"
+        className="grid grid-cols-4 sm:grid-cols-8 gap-1 mb-2"
         onMouseLeave={() => setHoveredLevel(null)}
       >
         {INSPECTABLE_LEVELS.map((lvl) => {
@@ -162,6 +162,42 @@ export const QuickRollOddsWidget: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* 4g Pool Dilution & Set 19 Mechanics Notice */}
+      <div className="mt-2.5 p-2 rounded bg-amber-500/10 border border-amber-500/30 text-[10px] space-y-1">
+        <div className="flex items-center gap-1 font-bold text-amber-500 dark:text-amber-300 uppercase tracking-tight">
+          <span>⚠️</span>
+          <span>
+            {language === 'vi'
+              ? 'Cảnh Báo Bể Tướng 4 Vàng (22 Tướng × 10 Bản)'
+              : '4-Cost Pool Dilution (22 Champions × 10 Copies)'}
+          </span>
+        </div>
+        <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
+          {language === 'vi'
+            ? 'Mùa 19 có tới 22 tướng 4 vàng. Tránh mở khóa quá nhiều tướng 4 vàng không cần thiết để không làm loãng tỉ lệ xuất hiện của chủ lực!'
+            : 'Set 19 features 22 4-costs. Avoid unlocking unnecessary 4-costs to keep carry odds concentrated!'}
+        </p>
+      </div>
+
+      {/* 7-Gold Unlock Advisory (Lv8–Lv11) */}
+      {inspectedLevel >= 8 && (
+        <div className="mt-1.5 p-2 rounded bg-teal-500/10 border border-teal-500/30 text-[10px] space-y-0.5">
+          <div className="flex items-center gap-1 font-bold text-teal-600 dark:text-teal-300 uppercase tracking-tight">
+            <span>✦</span>
+            <span>
+              {language === 'vi'
+                ? 'Tướng 7 Vàng Huyền Thoại (Exodia Chase)'
+                : '7-Gold Exodia Units (Chase Tier)'}
+            </span>
+          </div>
+          <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
+            {language === 'vi'
+              ? 'Baron Nashor (2 ô), Rakan, Smeech & Sona chỉ xuất hiện trong Cửa Hàng sau khi hoàn thành chuỗi điều kiện mở khóa từ Cấp 8+.'
+              : 'Baron Nashor (2-slot), Rakan, Smeech & Sona only enter Shop after satisfying unlock chains at Lv8+.'}
+          </p>
+        </div>
+      )}
     </section>
   );
 };

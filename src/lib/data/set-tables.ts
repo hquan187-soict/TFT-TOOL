@@ -127,6 +127,15 @@ export const SHOP_ROLLING_ODDS: ShopLevelOddsRow[] = [
     rollTagEn: 'Max Level — 4g & 5g 3★',
     highlightCost: 5,
   },
+  {
+    level: 11,
+    xpToNext: null,
+    cumulativeXp: 340,
+    rates: [1, 2, 12, 50, 35],
+    rollTagVi: 'Đột Phá Cấp 11 (Cổ Phong 4) — 35% Tướng 5 Vàng & Mở Khóa 7 Vàng',
+    rollTagEn: 'Ascension Level 11 (Gu Feng 4) — 35% 5-Cost & 7-Cost',
+    highlightCost: 5,
+  },
 ];
 
 // ============================================================================

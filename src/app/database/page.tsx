@@ -2,21 +2,21 @@ import React from 'react';
 import { Metadata } from 'next';
 import { StaticEntity, MetaComp, ChampionAbility, RawCDragonAbility } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps, TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
 import { TFT18_CODEX_CHAMPIONS } from '@/lib/data/tft18-codex';
 import { getSetMechanicTables } from '@/lib/data/set-tables';
 import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
 
 export const metadata: Metadata = {
-  title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 18 | TFT.VN',
+  title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 19 | TFT.VN',
   description:
-    'Tra cứu tỉ lệ roll cửa hàng cấp 1-10, kích thước bể tướng, kinh tế vòng đấu, Tinh Linh (Wisps) Mùa 18, kỹ năng tướng tiếng Việt, mốc tộc/hệ và kho trang bị Đấu Trường Chân Lý.',
+    'Tra cứu tỉ lệ roll cửa hàng cấp 1-11, kích thước bể tướng, kinh tế vòng đấu, cơ chế mở khóa Mùa 19, kỹ năng tướng tiếng Việt, mốc tộc/hệ và kho trang bị Đấu Trường Chân Lý.',
 };
 
 export const revalidate = 300; // ISR: 5-minute edge cache
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 
 const NON_PLAYABLE_OR_DUPLICATE_IDS = new Set<string>([
   'tft_bluegolem',
@@ -166,6 +166,7 @@ async function fetchDatabasePayload(): Promise<{
   isLiveDb: boolean;
 }> {
   try {
+    const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
@@ -173,7 +174,7 @@ async function fetchDatabasePayload(): Promise<{
         traits: [],
         items: [],
         augments: [],
-        metaComps: TFT18_BASELINE_COMPS,
+        metaComps: fallbackComps,
         isLiveDb: false,
       };
     }
@@ -218,7 +219,7 @@ async function fetchDatabasePayload(): Promise<{
     const liveComps = (
       compRes.data && compRes.data.length > 0
         ? (compRes.data as MetaComp[])
-        : TFT18_BASELINE_COMPS
+        : fallbackComps
     ).map((comp) => ({
       ...comp,
       core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
@@ -233,12 +234,13 @@ async function fetchDatabasePayload(): Promise<{
       isLiveDb: rawChamps.length > 0,
     };
   } catch {
+    const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
     return {
       champions: TFT18_CODEX_CHAMPIONS,
       traits: [],
       items: [],
       augments: [],
-      metaComps: TFT18_BASELINE_COMPS,
+      metaComps: fallbackComps,
       isLiveDb: false,
     };
   }

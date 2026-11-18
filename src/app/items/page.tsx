@@ -1,13 +1,13 @@
 import React from 'react';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps, TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
 import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { ItemFlexClient } from '@/components/items/ItemFlexClient';
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 
 async function fetchStaticEntities(): Promise<{
   champions: StaticEntity[];
@@ -49,7 +49,7 @@ async function fetchStaticEntities(): Promise<{
 
 async function fetchMetaComps(): Promise<MetaComp[]> {
   const supabase = getSupabaseClient();
-  if (!supabase) return TFT18_BASELINE_COMPS;
+  if (!supabase) return getBaselineComps(ACTIVE_SET_ID);
 
   const { data, error } = await supabase
     .from('meta_comps')
@@ -59,7 +59,7 @@ async function fetchMetaComps(): Promise<MetaComp[]> {
     .limit(50);
 
   if (error || !data || data.length === 0) {
-    return TFT18_BASELINE_COMPS;
+    return getBaselineComps(ACTIVE_SET_ID);
   }
 
   return data as MetaComp[];

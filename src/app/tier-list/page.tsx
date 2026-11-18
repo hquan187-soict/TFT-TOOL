@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { MetaComp, StaticEntity, EntityTelemetry } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps, TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
 import { TFT18_BASELINE_TELEMETRY_UNITS } from '@/lib/data/baseline-telemetry';
 import {
   createEntityResolverIndex,
@@ -54,12 +54,13 @@ async function fetchTierListData(): Promise<{
   telemetryAugments: EntityTelemetry[];
   activeSetId: string;
 }> {
-  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const supabase = getSupabaseClient();
+  const fallbackComps = getBaselineComps(activeSetId);
 
   if (!supabase) {
     return {
-      comps: TFT18_BASELINE_COMPS,
+      comps: fallbackComps,
       entities: [],
       telemetryUnits: [],
       telemetryAugments: [],
@@ -105,7 +106,7 @@ async function fetchTierListData(): Promise<{
         ? (compsRes.data as MetaComp[]).filter(
             (c) => !OUTDATED_MOCK_SIGNATURES.has(c.comp_signature)
           )
-        : TFT18_BASELINE_COMPS;
+        : fallbackComps;
 
     const entities =
       !entitiesRes.error && Array.isArray(entitiesRes.data)
@@ -127,7 +128,7 @@ async function fetchTierListData(): Promise<{
     return { comps: rawComps, entities, telemetryUnits, telemetryAugments, activeSetId };
   } catch {
     return {
-      comps: TFT18_BASELINE_COMPS,
+      comps: fallbackComps,
       entities: [],
       telemetryUnits: TFT18_BASELINE_TELEMETRY_UNITS,
       telemetryAugments: [],

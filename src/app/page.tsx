@@ -8,7 +8,7 @@ import {
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { CompListClient } from '@/components/comps/CompListClient';
-import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { TFT18_BASELINE_COMPS, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   buildItemEntityMap,
   normalizeItemKey,
@@ -326,7 +326,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     // Gracefully fall back to baseline comps while keeping any resolved data
   }
 
-  const sourceComps = rawComps.length > 0 ? rawComps : TFT18_BASELINE_COMPS;
+  const sourceComps = rawComps.length > 0 ? rawComps : getBaselineComps(activeSetId);
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId);
   const lastUpdated = computeLastUpdated(comps, entityTelemetry);
   const totalGamesAnalyzed = comps.reduce(
@@ -334,7 +334,10 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     0
   );
   const rawPatch = comps[0]?.patch?.trim();
-  const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : '18.1';
+  const defaultPatch = activeSetId.toUpperCase().includes('19')
+    ? (process.env.CURRENT_PATCH || '19.1 PBE')
+    : '18.1';
+  const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
 
   return {
     comps,

@@ -17,6 +17,7 @@ const COST_FILTERS = [
   { label: '3 Vàng', value: 3 },
   { label: '4 Vàng', value: 4 },
   { label: '5 Vàng', value: 5 },
+  { label: '7 Vàng', value: 7 },
 ];
 
 // ── Champion Card (Collapsed) ─────────────────────────────────────────────────

@@ -1,0 +1,175 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Image from 'next/image';
+import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
+import { getCostBorderColor } from '@/lib/utils';
+import { usePreferences } from '@/context/PreferencesContext';
+import { Lock, MagnifyingGlass, Sparkle } from '@phosphor-icons/react';
+
+export const UnlockGuideWidget: React.FC = () => {
+  const { language } = usePreferences();
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'flexible' | 'capstone' | 'chase'>('all');
+
+  const lockedChampions = useMemo(
+    () => SET19_CHAMPIONS.filter((c) => c.isLocked),
+    []
+  );
+
+  const filteredChampions = useMemo(() => {
+    return lockedChampions.filter((champ) => {
+      if (selectedCategory !== 'all' && champ.unlockCategory !== selectedCategory) {
+        return false;
+      }
+      if (search.trim()) {
+        const query = search.toLowerCase().trim();
+        const matchName =
+          champ.name.toLowerCase().includes(query) ||
+          champ.nameEn.toLowerCase().includes(query);
+        const matchCond =
+          (champ.unlockCondition_vi && champ.unlockCondition_vi.toLowerCase().includes(query)) ||
+          (champ.unlockCondition_en && champ.unlockCondition_en.toLowerCase().includes(query));
+        if (!matchName && !matchCond) return false;
+      }
+      return true;
+    });
+  }, [lockedChampions, selectedCategory, search]);
+
+  const categoryLabels = {
+    all: language === 'vi' ? 'Tất Cả' : 'All',
+    flexible: language === 'vi' ? 'Linh Hoạt' : 'Flexible',
+    capstone: language === 'vi' ? 'Cột Mốc' : 'Capstone',
+    chase: language === 'vi' ? 'Tối Thượng (7g)' : 'Chase (7g)',
+  };
+
+  return (
+    <section
+      aria-label={language === 'vi' ? 'Sổ Tay Mở Khóa Mùa 19' : 'Set 19 Unlock Guide'}
+      className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5 flex flex-col gap-2"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" weight="fill" />
+          <h3 className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+            {language === 'vi' ? 'Sổ Tay Mở Khóa (36 Tướng)' : 'Unlock Guide (36 Units)'}
+          </h3>
+        </div>
+        <span className="text-[10px] font-bold text-amber-500 dark:text-amber-400 tabular-nums shrink-0">
+          {filteredChampions.length}/{lockedChampions.length}
+        </span>
+      </div>
+
+      {/* Search Input */}
+      <div className="relative">
+        <MagnifyingGlass className="w-3 h-3 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={language === 'vi' ? 'Tìm tướng hoặc điều kiện...' : 'Search unit or condition...'}
+          className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-amber-500/50 rounded-md pl-6 pr-2 py-1 text-[10px] font-medium text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-colors"
+        />
+      </div>
+
+      {/* Category Pills */}
+      <div className="grid grid-cols-4 gap-1">
+        {(['all', 'flexible', 'capstone', 'chase'] as const).map((cat) => {
+          const isActive = selectedCategory === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`py-0.5 px-1 rounded text-[9px] font-bold leading-tight truncate border transition-colors ${
+                isActive
+                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              {categoryLabels[cat]}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Scrollable Champions List */}
+      <div className="max-h-[360px] overflow-y-auto space-y-1.5 pr-0.5 scrollbar-thin">
+        {filteredChampions.map((champ) => {
+          const borderColor = getCostBorderColor(champ.cost);
+          const isCost7 = champ.cost === 7;
+          const conditionText =
+            language === 'vi'
+              ? champ.unlockCondition_vi || champ.unlockCondition_en
+              : champ.unlockCondition_en || champ.unlockCondition_vi;
+
+          return (
+            <div
+              key={champ.id}
+              className={`p-2 rounded-md bg-[var(--bg-slot)] border transition-all ${
+                isCost7
+                  ? 'border-teal-500/40 bg-teal-500/5 shadow-xs'
+                  : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                {/* Avatar with Cost Border */}
+                <div
+                  className={`relative w-8 h-8 rounded-md overflow-hidden bg-[var(--bg-page)] shrink-0 champion-cost-border ${
+                    isCost7 ? 'champion-cost-7' : ''
+                  }`}
+                  style={{
+                    border: `2px solid ${borderColor}`,
+                    boxShadow: isCost7 ? '0 0 8px rgba(45, 212, 191, 0.4)' : undefined,
+                  }}
+                >
+                  <Image
+                    src={champ.icon}
+                    alt={champ.name}
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-cover"
+                    unoptimized
+                  />
+                  <div className="absolute top-0 right-0 w-2.5 h-2.5 rounded-bl bg-amber-500/90 text-[6px] font-black flex items-center justify-center text-neutral-950">
+                    🔒
+                  </div>
+                </div>
+
+                {/* Champion Info & Condition */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1 mb-0.5">
+                    <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                      {language === 'vi' ? champ.name : champ.nameEn}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {champ.slotsRequired === 2 && (
+                        <span className="text-[7.5px] font-black uppercase px-1 py-[1px] rounded bg-teal-500/20 text-teal-400 border border-teal-500/30 leading-none">
+                          2 Ô
+                        </span>
+                      )}
+                      <span
+                        className="text-[9px] font-extrabold tabular-nums px-1 py-[1px] rounded leading-none"
+                        style={{
+                          color: borderColor,
+                          backgroundColor: `${borderColor}15`,
+                        }}
+                      >
+                        {champ.cost}g
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] text-[var(--text-secondary)] leading-relaxed line-clamp-3">
+                    {conditionText}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};

@@ -157,6 +157,25 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
   const traitUnits = getUnitsByTrait(resolved.id);
   const telemetry = getTelemetry('trait', resolved.id);
 
+  const lowerId = resolved.id.toLowerCase();
+  const lowerName = (resolved.name || '').toLowerCase();
+  const isKda = lowerId.includes('kda') || lowerName.includes('k/da') || resolvedSlug.includes('kda');
+  const isPrismaticQuestTrait =
+    isKda ||
+    lowerId.includes('truedamage') ||
+    lowerName.includes('true damage') ||
+    lowerId.includes('heartsteel') ||
+    lowerName.includes('heartsteel') ||
+    lowerId.includes('pentakill') ||
+    lowerName.includes('pentakill') ||
+    lowerId.includes('ionicspark') ||
+    lowerName.includes('ionic spark');
+  const isGuFeng =
+    lowerId.includes('gufeng') ||
+    lowerId.includes('cophong') ||
+    lowerName.includes('cổ phong') ||
+    resolvedSlug.includes('gufeng');
+
   return (
     <div className="w-[300px] p-3 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: Icon + Name + Active Count + Optional Avg Place */}
@@ -199,6 +218,54 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Set 19 Special Mechanics Callouts */}
+      {isKda && (
+        <div className="p-2 rounded bg-purple-500/10 border border-purple-500/30 text-[11px] flex items-center gap-1.5 text-purple-600 dark:text-purple-300 font-semibold">
+          <span>★</span>
+          <span>
+            {language === 'vi'
+              ? 'Tính theo Tổng Cấp Sao (★) trên sàn đấu'
+              : 'Counts total Star Levels (★) on board'}
+          </span>
+        </div>
+      )}
+
+      {isPrismaticQuestTrait && (
+        <div className="p-2 rounded bg-cyan-500/10 border border-cyan-500/30 text-[11px] space-y-0.5">
+          <div className="font-bold text-cyan-600 dark:text-cyan-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+            <span>✦</span>
+            <span>
+              {language === 'vi'
+                ? 'Nhiệm Vụ Kim Cương (Prismatic Quest)'
+                : 'Prismatic Quest Augment'}
+            </span>
+          </div>
+          <p className="text-[10px] text-[var(--text-secondary)]">
+            {language === 'vi'
+              ? 'Mốc Kim Cương yêu cầu Lõi Nhiệm Vụ riêng tại 2-1/3-2/4-2 (không cộng dồn qua Ấn).'
+              : 'Prismatic breakpoint requires dedicated Quest Augment at 2-1/3-2/4-2 (cannot stack via Emblems).'}
+          </p>
+        </div>
+      )}
+
+      {isGuFeng && (
+        <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/30 text-[11px] space-y-0.5">
+          <div className="font-bold text-emerald-600 dark:text-emerald-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+            <span>📜</span>
+            <span>
+              {language === 'vi'
+                ? 'Cuộn Chú Đột Phá Cấp 11'
+                : 'Level 11 Path Scroll'}
+            </span>
+          </div>
+          <p className="text-[10px] text-[var(--text-secondary)]">
+            {language === 'vi'
+              ? 'Tại mốc 4, Cổ Phong ban Cuộn Chú cho phép người chơi thăng cấp lên Cấp 11.'
+              : 'At breakpoint 4, Gu Feng grants a Scroll allowing player to ascend to Level 11.'}
+          </p>
+        </div>
+      )}
 
       {/* Trait Description */}
       {cleanDesc && (

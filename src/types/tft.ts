@@ -35,8 +35,10 @@ export type PlaystyleTag =
   | 'Slow Roll Lvl 5'
   | 'Slow Roll Lvl 6'
   | 'Slow Roll Lvl 7'
+  | 'Reroll Lvl 6'
   | 'Hyper Roll'
   | 'Lên 9 Exodia'
+  | 'Fast 9 / Lên 11'
   | 'Standard 4 Tiền';
 
 export type RegionCode = 'vn2' | 'kr' | 'na1' | 'euw1';
@@ -85,11 +87,16 @@ export interface Set18CharmMechanic extends BilingualEntityMetadata {
  */
 export interface Set19UnlockableMechanic extends BilingualEntityMetadata {
   type: 'unlockable';
-  unlockCondition: string;       // English condition
-  unlockConditionVi: string;     // Vietnamese condition (e.g. "Kích hoạt 4 Trùm Hóa Kỹ và đạt cấp 8")
-  isQuestReward: boolean;
+  unlockCondition?: string;       // English condition
+  unlockConditionVi?: string;     // Vietnamese condition (e.g. "Kích hoạt 4 Trùm Hóa Kỹ và đạt cấp 8")
+  unlockCondition_vi?: string;
+  unlockCondition_en?: string;
+  isQuestReward?: boolean;
   questStepCount?: number;
   secretTier?: 'exclusive' | 'quest' | 'legendary';
+  isLocked?: boolean;
+  unlockCategory?: 'flexible' | 'capstone' | 'chase';
+  slotsRequired?: number;         // e.g. 2 for Baron Nashor
 }
 
 /**
@@ -203,11 +210,16 @@ export interface CompUnit {
   name: string;                  // Vietnamese name for fallback
   cost: ChampionCost;
   icon_url: string;
-  star_level: 1 | 2 | 3;
+  star_level: 1 | 2 | 3 | 4;
   is_carry?: boolean;
   is_main_tank?: boolean;
   bis_items: string[];           // Array of up to 3 item IDs or icon URLs
   mechanic_badge?: string;       // Dynamic label e.g., 'Mở Khóa'
+  is_locked?: boolean;
+  slots_required?: number;
+  unlock_condition_vi?: string;
+  unlock_condition_en?: string;
+  unlock_category?: 'flexible' | 'capstone' | 'chase';
 }
 
 export interface HexPosition {
@@ -217,6 +229,8 @@ export interface HexPosition {
   cost?: ChampionCost;
   icon_url?: string;
   items?: string[];              // Up to 3 item IDs or icon URLs
+  is_locked?: boolean;
+  slots_required?: number;
 }
 
 export interface CompTraitInfo {
@@ -237,6 +251,15 @@ export interface CompGuideNotes {
   item_priority?: string[];
   custom_name_en?: string;       // Optional English auto/curated title
   is_spicy?: boolean;            // Optional explicit low-sample Spicy flag
+  unlock_chains?: (
+    | string
+    | {
+        champion_name: string;
+        condition_vi: string;
+        condition_en?: string;
+        category?: 'flexible' | 'capstone' | 'chase';
+      }
+  )[];
 }
 
 // ============================================================================

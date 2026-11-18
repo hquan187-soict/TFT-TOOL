@@ -10,7 +10,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_KhaZix",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 3,
     "avg_placement": 1.67,
@@ -54,7 +54,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Lux18_Base",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 51,
     "avg_placement": 3.02,
@@ -98,7 +98,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Azir",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 43,
     "avg_placement": 3.74,
@@ -142,7 +142,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Alune",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 54,
     "avg_placement": 3.76,
@@ -186,7 +186,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Taric18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 105,
     "avg_placement": 3.79,
@@ -230,7 +230,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Rengar",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 16,
     "avg_placement": 3.81,
@@ -274,7 +274,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Ivern",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 70,
     "avg_placement": 3.9,
@@ -318,7 +318,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Maokai",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 67,
     "avg_placement": 3.94,
@@ -362,7 +362,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Ashe",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 36,
     "avg_placement": 3.94,
@@ -406,7 +406,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Rammus",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 18,
     "avg_placement": 3.94,
@@ -450,7 +450,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Kennen",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 69,
     "avg_placement": 3.97,
@@ -494,7 +494,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_ElderDragon",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 70,
     "avg_placement": 3.99,
@@ -538,7 +538,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Tristana",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 19,
     "avg_placement": 4,
@@ -582,7 +582,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_GnarSmall",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 6,
     "avg_placement": 4,
@@ -626,7 +626,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Draven18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 49,
     "avg_placement": 4.12,
@@ -670,7 +670,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Sentry",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 58,
     "avg_placement": 4.16,
@@ -714,7 +714,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Xayah",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 33,
     "avg_placement": 4.18,
@@ -758,7 +758,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_MasterYi_AD",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 15,
     "avg_placement": 4.2,
@@ -802,7 +802,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Amumu18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 120,
     "avg_placement": 4.25,
@@ -846,7 +846,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Sivir",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 41,
     "avg_placement": 4.27,
@@ -890,7 +890,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Soraka",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 48,
     "avg_placement": 4.29,
@@ -934,7 +934,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Kayle",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 36,
     "avg_placement": 4.31,
@@ -978,7 +978,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Leona",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 38,
     "avg_placement": 4.32,
@@ -1022,7 +1022,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Brambleback18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 51,
     "avg_placement": 4.35,
@@ -1066,7 +1066,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Sejuani",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 46,
     "avg_placement": 4.35,
@@ -1110,7 +1110,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Sentinel18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 151,
     "avg_placement": 4.36,
@@ -1154,7 +1154,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Zyra",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 62,
     "avg_placement": 4.37,
@@ -1198,7 +1198,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Morgana",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 30,
     "avg_placement": 4.37,
@@ -1242,7 +1242,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Ahri",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 62,
     "avg_placement": 4.4,
@@ -1286,7 +1286,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Yunara",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 37,
     "avg_placement": 4.41,
@@ -1330,7 +1330,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Ezreal",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 50,
     "avg_placement": 4.42,
@@ -1374,7 +1374,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Vi18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 63,
     "avg_placement": 4.46,
@@ -1418,7 +1418,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Lillia",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 93,
     "avg_placement": 4.47,
@@ -1462,7 +1462,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Yorick",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 94,
     "avg_placement": 4.47,
@@ -1506,7 +1506,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Malphite",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 23,
     "avg_placement": 4.48,
@@ -1550,7 +1550,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Murkwolf18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 47,
     "avg_placement": 4.49,
@@ -1594,7 +1594,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Krug18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 86,
     "avg_placement": 4.51,
@@ -1638,7 +1638,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Hecarim",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 56,
     "avg_placement": 4.55,
@@ -1682,7 +1682,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Ornn",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 66,
     "avg_placement": 4.58,
@@ -1726,7 +1726,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Teemo",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 12,
     "avg_placement": 4.58,
@@ -1770,7 +1770,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Veigar",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 39,
     "avg_placement": 4.59,
@@ -1814,7 +1814,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Karma18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 41,
     "avg_placement": 4.63,
@@ -1858,7 +1858,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Diana",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 44,
     "avg_placement": 4.64,
@@ -1902,7 +1902,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Aphelios",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 33,
     "avg_placement": 4.64,
@@ -1946,7 +1946,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Alistar",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 74,
     "avg_placement": 4.66,
@@ -1990,7 +1990,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Fiddlesticks18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 90,
     "avg_placement": 4.66,
@@ -2034,7 +2034,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Rakan",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 75,
     "avg_placement": 4.67,
@@ -2078,7 +2078,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Nidalee18_AP",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 44,
     "avg_placement": 4.7,
@@ -2122,7 +2122,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Akali_AD",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 7,
     "avg_placement": 4.71,
@@ -2166,7 +2166,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Sett",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 78,
     "avg_placement": 4.72,
@@ -2210,7 +2210,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Cinderling18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 12,
     "avg_placement": 4.75,
@@ -2234,7 +2234,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_LeBlanc",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 64,
     "avg_placement": 4.78,
@@ -2278,7 +2278,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_KogMaw18_AD",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 48,
     "avg_placement": 4.79,
@@ -2322,7 +2322,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Varus",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 20,
     "avg_placement": 4.8,
@@ -2366,7 +2366,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Kobuko",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 10,
     "avg_placement": 4.8,
@@ -2400,7 +2400,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Scuttlecrab18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 36,
     "avg_placement": 4.86,
@@ -2444,7 +2444,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Warwick",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 6,
     "avg_placement": 5,
@@ -2488,7 +2488,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Shen",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 22,
     "avg_placement": 5.05,
@@ -2522,7 +2522,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_RekSai",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 28,
     "avg_placement": 5.18,
@@ -2566,7 +2566,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_Gromp18_AP",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 16,
     "avg_placement": 5.19,
@@ -2610,7 +2610,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Cassiopeia",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 18,
     "avg_placement": 5.44,
@@ -2654,7 +2654,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Caitlyn",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 9,
     "avg_placement": 5.44,
@@ -2698,7 +2698,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_CrimsonRaptor18",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 15,
     "avg_placement": 5.47,
@@ -2742,7 +2742,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Camille",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 11,
     "avg_placement": 5.55,
@@ -2786,7 +2786,7 @@ export const TFT18_BASELINE_TELEMETRY_UNITS: EntityTelemetry[] = [
   {
     "id": "DA_18_Elise",
     "set_id": "TFT18",
-    "patch": "18.1",
+    "patch": "19.1 PBE",
     "entity_type": "unit",
     "games_count": 8,
     "avg_placement": 7.38,

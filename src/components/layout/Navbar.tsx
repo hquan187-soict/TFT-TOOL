@@ -31,7 +31,7 @@ const NAV_TABS: NavTabDef[] = [
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
-  patchLabel = '18.1',
+  patchLabel = process.env.NEXT_PUBLIC_ACTIVE_SET_ID?.includes('19') ? (process.env.CURRENT_PATCH || '19.1 PBE') : '18.1',
   staticEntities,
   metaComps,
   onOpenSearch,
@@ -42,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState<'Ctrl+K' | '⌘K'>('Ctrl+K');
 
-  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
   const patchParts = patchLabel?.split('.') ?? [];
   const patchMajor = patchParts[0] || envSetDigits;

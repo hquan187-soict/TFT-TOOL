@@ -1,4 +1,20 @@
 import { MetaComp } from '@/types/tft';
+import { SET19_BASELINE_COMPS } from '@/lib/adapters/set19-ground-truth';
+
+export { SET19_BASELINE_COMPS };
+
+/**
+ * Returns baseline meta comps based on active set ID.
+ * Defaults to Set 19 when NEXT_PUBLIC_ACTIVE_SET_ID is TFT19.
+ */
+export function getBaselineComps(
+  setId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
+): MetaComp[] {
+  if (setId.toUpperCase().includes('19')) {
+    return SET19_BASELINE_COMPS;
+  }
+  return TFT18_BASELINE_COMPS;
+}
 
 /**
  * TFT Tool — Production-Grade Baseline Meta Compositions for Set 18 (TFT18)

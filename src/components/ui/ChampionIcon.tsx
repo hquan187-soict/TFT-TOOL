@@ -11,10 +11,12 @@ export interface ChampionIconProps {
   name: string;
   cost: ChampionCost | number;
   iconUrl: string;
-  starLevel?: 1 | 2 | 3;
+  starLevel?: 1 | 2 | 3 | 4;
   size?: 'sm' | 'md' | 'lg';
   isCarry?: boolean;
   isMainTank?: boolean;
+  isLocked?: boolean;
+  slotsRequired?: number;
   bisItems?: string[];
   mechanics?: ChampionMechanic;
   mechanicBadge?: string;
@@ -30,6 +32,8 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   size = 'md',
   isCarry = false,
   isMainTank = false,
+  isLocked = false,
+  slotsRequired = 1,
   bisItems = [],
   mechanics,
   mechanicBadge,
@@ -39,6 +43,21 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   const borderColor = getCostBorderColor(cost);
   const parsedMechanic = parseMechanicBadge(mechanics);
   const activeBadge = mechanicBadge || parsedMechanic?.label;
+
+  const isActuallyLocked =
+    isLocked ||
+    Boolean(
+      mechanics &&
+        'isLocked' in mechanics &&
+        mechanics.isLocked
+    );
+
+  const unitSlots =
+    slotsRequired > 1
+      ? slotsRequired
+      : mechanics && 'slotsRequired' in mechanics && typeof mechanics.slotsRequired === 'number'
+      ? mechanics.slotsRequired
+      : 1;
 
   const [imgError, setImgError] = React.useState(false);
 
@@ -58,6 +77,8 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
     lg: 56,
   };
 
+  const isCost7 = cost === 7;
+
   return (
     <div className={`flex flex-col items-center group relative select-none ${className}`}>
       {/* ── Role Micro-Pill (Cleanly Centered Above Avatar, Zero Clipping) ── */}
@@ -76,12 +97,16 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-md overflow-hidden bg-[var(--bg-slot)] shadow-sm transition-transform duration-200 group-hover:scale-105 champion-cost-border ${sizeClasses[size]}`}
+        className={`relative rounded-md overflow-hidden bg-[var(--bg-slot)] shadow-sm transition-transform duration-200 group-hover:scale-105 champion-cost-border ${
+          isCost7 ? 'champion-cost-7' : ''
+        } ${sizeClasses[size]}`}
         style={{
           border: `2px solid ${borderColor}`,
-          boxShadow: `0 0 8px ${borderColor}25`,
+          boxShadow: isCost7
+            ? '0 0 12px rgba(45, 212, 191, 0.5)'
+            : `0 0 8px ${borderColor}25`,
         }}
-        title={`${name} (${cost} Vàng)`}
+        title={`${name} (${cost} Vàng)${isActuallyLocked ? ' · [Mở Khóa]' : ''}${unitSlots === 2 ? ' · [2 Ô]' : ''}`}
       >
         {/* Champion Avatar */}
         {!imgError && iconUrl ? (
@@ -103,14 +128,18 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         {/* Star Level Indicator (Top Left) */}
         {starLevel > 1 && (
           <div
-            className="absolute top-0.5 left-0.5 px-1 py-0.5 rounded flex items-center gap-0.5 leading-none"
+            className="absolute top-0.5 left-0.5 px-1 py-0.5 rounded flex items-center gap-0.5 leading-none z-10"
             style={{ backgroundColor: 'rgba(19, 21, 25, 0.82)' }}
           >
             {Array.from({ length: starLevel }).map((_, i) => (
               <span
                 key={i}
                 className={`text-[8px] ${
-                  starLevel === 3 ? 'text-amber-400 font-extrabold' : 'text-neutral-200'
+                  starLevel === 4
+                    ? 'text-cyan-400 font-black'
+                    : starLevel === 3
+                    ? 'text-amber-400 font-extrabold'
+                    : 'text-neutral-200'
                 }`}
               >
                 ★
@@ -119,10 +148,31 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
           </div>
         )}
 
+        {/* Lock Badge (Top Right) */}
+        {isActuallyLocked && (
+          <div
+            className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/90 text-neutral-950 flex items-center justify-center text-[8px] shadow font-bold z-10 leading-none"
+            title="Tướng yêu cầu điều kiện mở khóa trong trận"
+          >
+            🔒
+          </div>
+        )}
+
+        {/* 2-Slot Unit Badge */}
+        {unitSlots === 2 && (
+          <div
+            className="absolute top-0.5 right-0.5 px-1 py-0.2 rounded bg-teal-500/90 text-neutral-950 font-black text-[7px] leading-tight uppercase tracking-tighter shadow z-10"
+            style={{ right: isActuallyLocked ? '18px' : '2px' }}
+            title="Tướng chiếm 2 ô bàn cờ"
+          >
+            2Ô
+          </div>
+        )}
+
         {/* Mechanic Badge (e.g. Set 18 Charm / Set 19 Unlockable) */}
         {activeBadge && (
           <div
-            className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-neutral-950 uppercase tracking-tighter shadow"
+            className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-neutral-950 uppercase tracking-tighter shadow z-10"
             title={parsedMechanic?.tooltip}
           >
             {activeBadge}
