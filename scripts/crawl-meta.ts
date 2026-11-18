@@ -38,6 +38,7 @@ import {
 } from '../src/types/tft';
 import { getSupabaseAdmin } from '../src/lib/supabase/admin';
 import { TFT18_BASELINE_COMPS } from '../src/lib/data/baseline-comps';
+import { buildTraitEntityMap, enrichCoreTraits } from '../src/lib/adapters/trait-resolver';
 import { resolveItemEntity } from '../src/lib/adapters/item-resolver';
 
 // ============================================================================
@@ -373,19 +374,23 @@ export class CompCluster {
       };
     });
 
-    // Pick top active traits
-    const coreTraits: CompTraitInfo[] = Array.from(this.traitsTracker.values())
-      .map((t) => {
-        const avgUnits = Math.round(t.totalCount / this.gamesCount);
-        const traitEntity = entityMap?.get(t.traitId.toLowerCase());
-        return {
-          trait_id: t.traitId,
-          name: traitEntity?.name || t.name,
-          count: Math.max(avgUnits, 1),
-          style: 'gold' as const,
-        };
-      })
-      .slice(0, 4);
+    // Pick top active traits (resolved to localized Vietnamese names & filtered of dummy/UniqueTrait hooks)
+    const traitEntities = entityMap
+      ? Array.from(new Set(entityMap.values())).filter((e) => e.entity_type === 'trait')
+      : [];
+    const traitMap = buildTraitEntityMap(traitEntities, ACTIVE_SET_ID);
+
+    const rawTraits: CompTraitInfo[] = Array.from(this.traitsTracker.values()).map((t) => {
+      const avgUnits = Math.round(t.totalCount / this.gamesCount);
+      return {
+        trait_id: t.traitId,
+        name: t.name,
+        count: Math.max(avgUnits, 1),
+        style: 'gold' as const,
+      };
+    });
+
+    const coreTraits: CompTraitInfo[] = enrichCoreTraits(rawTraits, traitMap).slice(0, 4);
 
     // Generate standard 28-hex positioning board (Frontline & Backline)
     const boardPositioning: HexPosition[] = coreUnits.map((u, idx) => {

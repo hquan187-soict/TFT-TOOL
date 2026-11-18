@@ -5,6 +5,7 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
 import { TFT18_CODEX_CHAMPIONS } from '@/lib/data/tft18-codex';
 import { getSetMechanicTables } from '@/lib/data/set-tables';
+import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
 
 export const metadata: Metadata = {
@@ -131,14 +132,20 @@ async function fetchDatabasePayload(): Promise<{
 
     const rawChamps = (champRes.data as StaticEntity[]) ?? [];
     const mergedChamps = mergeChampionsWithCodex(rawChamps);
-    const liveComps =
+    const liveTraits = (traitRes.data as StaticEntity[]) ?? [];
+    const traitMap = buildTraitEntityMap(liveTraits, ACTIVE_SET_ID);
+    const liveComps = (
       compRes.data && compRes.data.length > 0
         ? (compRes.data as MetaComp[])
-        : TFT18_BASELINE_COMPS;
+        : TFT18_BASELINE_COMPS
+    ).map((comp) => ({
+      ...comp,
+      core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
+    }));
 
     return {
       champions: mergedChamps,
-      traits: (traitRes.data as StaticEntity[]) ?? [],
+      traits: liveTraits,
       items: (itemRes.data as StaticEntity[]) ?? [],
       metaComps: liveComps,
       isLiveDb: rawChamps.length > 0,

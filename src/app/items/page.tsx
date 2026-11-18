@@ -2,6 +2,7 @@ import React from 'react';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { ItemFlexClient } from '@/components/items/ItemFlexClient';
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
@@ -65,10 +66,16 @@ async function fetchMetaComps(): Promise<MetaComp[]> {
 }
 
 export default async function ItemsPage() {
-  const [{ champions, items, traits }, metaComps] = await Promise.all([
+  const [{ champions, items, traits }, rawComps] = await Promise.all([
     fetchStaticEntities(),
     fetchMetaComps(),
   ]);
+
+  const traitMap = buildTraitEntityMap(traits, ACTIVE_SET_ID);
+  const metaComps = rawComps.map((comp) => ({
+    ...comp,
+    core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
+  }));
 
   return (
     <ItemFlexClient
