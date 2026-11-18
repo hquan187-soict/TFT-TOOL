@@ -193,7 +193,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-4">
       {/* ── Compact Tactical Telemetry Header (Zero Clipped Text) ── */}
-      <div className="bg-[#11141D] border border-white/[0.08] rounded-lg p-4 sm:p-5 shadow-sm">
+      <div className="bg-surface border border-border-subtle rounded-lg p-4 sm:p-5 shadow-sm transition-colors">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -206,32 +206,32 @@ export default async function HomePage() {
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-primary leading-tight">
               Bảng Xếp Hạng Đội Hình Meta ĐTCL
             </h1>
 
-            <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
+            <p className="text-xs text-text-secondary max-w-2xl leading-relaxed">
               Tự động phân tích các trận đấu Rank Thách Đấu &amp; Đại Cao Thủ từ 4 khu vực
               (VN2, KR, NA1, EUW1). Gom cụm bằng thuật toán Jaccard để tìm ra những đội hình tối ưu nhất.
             </p>
           </div>
 
           {/* Precision Telemetry Badges */}
-          <div className="flex items-center gap-3 sm:gap-4 bg-[#090B10] px-3.5 py-2.5 rounded-md border border-white/[0.06] shrink-0 self-start md:self-auto">
+          <div className="flex items-center gap-3 sm:gap-4 bg-canvas px-3.5 py-2.5 rounded-md border border-border-subtle shrink-0 self-start md:self-auto">
             <div>
-              <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
+              <div className="text-[9px] text-text-muted font-bold uppercase tracking-wider">
                 Trận Phân Tích
               </div>
-              <div className="text-sm sm:text-base font-black text-slate-100 tabular-nums flex items-center gap-1.5 mt-0.5">
+              <div className="text-sm sm:text-base font-black text-primary tabular-nums flex items-center gap-1.5 mt-0.5">
                 <Activity className="w-3.5 h-3.5 text-sky-400" />
                 <span>{totalMatchesSampled.toLocaleString()}</span>
               </div>
             </div>
 
-            <div className="w-px h-6 bg-white/[0.08]" />
+            <div className="w-px h-6 bg-border-subtle" />
 
             <div>
-              <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">
+              <div className="text-[9px] text-text-muted font-bold uppercase tracking-wider">
                 Trạng Thái DB
               </div>
               <div className="text-xs sm:text-sm font-bold flex items-center gap-1.5 mt-0.5">

@@ -80,3 +80,30 @@
   - [x] Made top navigation instant & lag-free: added explicit Next.js `<Link prefetch={true}>` and immediate active-state highlight in `Navbar.tsx`.
   - [x] Created instant skeleton loading screens: `src/app/loading.tsx`, `src/app/items/loading.tsx`, `src/app/player/loading.tsx`, and `src/app/builder/loading.tsx` for `< 50ms` perceived route transitions.
   - [x] Verified with 43/43 automated test assertions in `scripts/verify-task8.ts`, `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
+
+- [x] **Task 9: Global Preferences Provider (Dark/Light Mode, Font Family, Font Scale, VI/EN Language) & Navbar Polish.**
+  - [x] Created Global Preferences Context (`src/context/PreferencesContext.tsx`) with localStorage persistence and automatic `data-theme`, `data-font-scale`, `data-font-family`, and `lang` synchronization on `<html>`.
+  - [x] Configured Google Fonts via `next/font/google`: `Be Vietnam Pro` (default crisp Vietnamese diacritics), `Plus Jakarta Sans`, and `JetBrains Mono` with variable classes and zero-FOUC anti-flash script.
+  - [x] Implemented 3-level Font Size Scaling (`sm` 14px Compact, `md` 16px Default 100%, `lg` 18px Readable 112%) using clean root `rem` scaling.
+  - [x] Configured semantic CSS variable palette (`--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--text-primary`, `--text-secondary`, `--border-subtle`) in `globals.css` with high-contrast light mode styling and `champion-cost-border` drop-shadow clarity.
+  - [x] Created clean typed UI translation dictionary `src/lib/i18n.ts` covering 78 keys across navigation, settings, telemetry labels (`Hạng TB` / `Avg Place`, `Tỉ Lệ Top 4` / `Top 4%`, `Tỉ Lệ Thắng` / `Win%`, `Tỉ Lệ Chọn` / `Pick Rate`), and controls with parameter interpolation.
+  - [x] Built MetaTFT-inspired top-right utility cluster in `Navbar.tsx`: quick VI/EN badge switcher, quick Moon/Sun theme toggle, and sleek Settings button (`Settings2` icon).
+  - [x] Built interactive Settings Modal (`SettingsModal.tsx`) supporting live switching of Theme, Language, Font Family, Font Scale with live telemetry preview card and reset defaults.
+  - [x] Verified with 48/48 automated assertions in `scripts/verify-task9.ts` (100% pass), `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
+
+- [x] **Task 10: MetaTFT-Inspired Home Page (Collapsed by Default, Pagination, Trait Header & In-Game Team Planner Code).**
+  - [x] Enforced strict collapsed accordion state (`defaultExpanded = false`) for all `CompCard` instances on initial load, eliminating DOM bloat and visual clutter.
+  - [x] Implemented blazing-fast 10-item pagination in `CompListClient.tsx` with `"Xem thêm đội hình (Hiển thị 10 / 94)"` button, `"Thu gọn"` button, and `"Hiển thị tất cả"` option with automatic reset on filter/search changes.
+  - [x] Redesigned `CompCard.tsx` following MetaTFT visual hierarchy: Left Zone (Tier badge, name, playstyle, region tags, Spicy badge), Center Zone (active Trait pills with counts directly above 48px core champion avatars with cost borders, star ratings, and 18px BiS items), Right Zone (tabular telemetry numbers, quick Team Planner copy button, and expand chevron).
+  - [x] Created `src/lib/adapters/team-planner-code.ts` mapping 65 official Set 18 CommunityDragon champion codes to Riot's 12-bit hex Team Planner format (`02` + 10x3-hex slots + `TFTSet18`).
+  - [x] Added 1-click **"Sao chép mã đội"** button on collapsed card action bar and inside expanded panel with clipboard copy, toast feedback (`"Đã chép mã đội! Dán trực tiếp vào Team Planner trong game"`), and set ID badge.
+  - [x] Verified with 33/33 automated assertions in `scripts/verify-task10.ts` (100% pass), `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
+
+- [x] **Task 11: Upgrade Smart Item Flex (10 Components: Spatula + Frying Pan + Emblem Recipes) & Team Builder (Artifacts, Emblems, Special Items).**
+  - [x] Upgraded Smart Item Flex to 10 distinct base components in `BenchSelector.tsx` (`Kiếm B.F`, `Cung Gỗ`, `Gậy Quá Khổ`, `Nước Mắt Nữ Thần`, `Giáp Lưới`, `Áo Choàng Bạc`, `Đai Khổng Lồ`, `Găng Đấu Tập`, `Xẻng Vàng`, `Chảo Vàng`) with responsive `grid-cols-5 sm:grid-cols-10` layout and up to 10-piece bench capacity.
+  - [x] Created full Standard + Emblem Crafting Matrix: dynamically generates all completed items and 16 craftable emblems (`Xẻng Vàng + Mảnh cơ bản` and `Chảo Vàng + Mảnh cơ bản`), plus 3 Tactician combinations (`Vương Miện Chiến Thuật`, `Áo Choàng Chiến Thuật`, `Lá Chắn Chiến Thuật`).
+  - [x] Enhanced `CraftableItems.tsx` with category filter tabs (`Tất cả`, `Trang bị`, `Ấn Tộc/Hệ`), high-contrast emblem indicators, and exact two-component recipe equations.
+  - [x] Upgraded Smart Comp Matcher (`CompMatcher.tsx` & `ItemFlexClient.tsx`) with `resolveItem` integration: ranks Top 5 comps by `% Khớp Đồ`, highlights `Slam ngay` items, and computes `Ưu tiên Đi Chợ` (Carousel Priority) identifying the exact missing component needed to finish carry/tank BiS items.
+  - [x] Upgraded Team Builder (`ItemPicker.tsx`) with 4 clean armory category tabs (`Trang Bị Ghép`, `Ấn Tộc/Hệ`, `Tạo Tác (Ornn)`, `Trang Bị Đặc Biệt`) supporting drag-and-drop and 1-click equipping for all 60+ items.
+  - [x] Added In-Game Team Planner Code export to Team Builder (`BuilderClient.tsx`): 1-click **"Mã Đội (In-Game)"** button generating Riot's 12-bit hex code with instant clipboard copy and clear guidance toast.
+  - [x] Verified with 47/47 automated assertions in `scripts/verify-task11.ts` (100% pass), `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).

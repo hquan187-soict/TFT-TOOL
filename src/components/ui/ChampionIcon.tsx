@@ -76,7 +76,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-md overflow-hidden bg-slate-900 shadow-md transition-transform duration-200 group-hover:scale-105 ${sizeClasses[size]}`}
+        className={`relative rounded-md overflow-hidden bg-slate-900 shadow-md transition-transform duration-200 group-hover:scale-105 champion-cost-border ${sizeClasses[size]}`}
         style={{
           border: `2px solid ${borderColor}`,
           boxShadow: `0 0 8px ${borderColor}25`,

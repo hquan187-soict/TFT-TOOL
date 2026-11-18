@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -9,106 +9,190 @@ import {
   Grid3X3,
   User,
   Shield,
+  Settings2,
+  Moon,
+  Sun,
 } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
+import { SettingsModal } from './SettingsModal';
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
+  const {
+    t,
+    theme,
+    toggleTheme,
+    language,
+    setLanguage,
+  } = usePreferences();
+
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
   const setNumber = activeSetId.replace(/\D/g, '') || '18';
 
   const navLinks = [
     {
       href: '/',
-      label: 'Đội Hình Meta',
+      labelKey: 'nav_meta_comps' as const,
       icon: LayoutList,
     },
     {
       href: '/items',
-      label: 'Xoay Bài & Tra Cứu',
+      labelKey: 'nav_item_flex' as const,
       icon: Shuffle,
     },
     {
       href: '/builder',
-      label: 'Xếp Đội Hình',
+      labelKey: 'nav_builder' as const,
       icon: Grid3X3,
     },
     {
       href: '/player',
-      label: 'Lịch Sử Đấu',
+      labelKey: 'nav_history' as const,
       icon: User,
     },
     {
       href: '/admin',
-      label: 'Admin',
+      labelKey: 'nav_admin' as const,
       icon: Shield,
     },
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full h-[52px] bg-[#090B10]/95 backdrop-blur-md border-b border-white/[0.07]">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Left: Brand Wordmark & Set Pill */}
-        <div className="flex items-center gap-3">
-          <Link href="/" prefetch={true} className="flex items-center gap-2 group">
-            {/* Geometric Wordmark TFT.VN */}
-            <div className="flex items-center tracking-tight">
-              <span className="text-base font-black text-white group-hover:text-sky-400 transition-colors">
-                TFT
-              </span>
-              <span className="text-base font-black text-sky-400 group-hover:text-white transition-colors">
-                .VN
+    <>
+      <header className="sticky top-0 z-40 w-full h-[52px] bg-canvas/90 backdrop-blur-md border-b border-border-subtle transition-colors">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          {/* Left: Brand Wordmark & Set Pill */}
+          <div className="flex items-center gap-3">
+            <Link href="/" prefetch={true} className="flex items-center gap-2 group">
+              {/* Geometric Wordmark TFT.VN */}
+              <div className="flex items-center tracking-tight">
+                <span className="text-base font-black text-primary group-hover:text-sky-400 transition-colors">
+                  TFT
+                </span>
+                <span className="text-base font-black text-sky-400 group-hover:text-primary transition-colors">
+                  .VN
+                </span>
+              </div>
+            </Link>
+
+            {/* Active Set Badge */}
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-surface border border-border-subtle text-[10px] font-bold text-text-secondary tracking-wider uppercase">
+              <span>
+                {t('nav_season')} {setNumber}
               </span>
             </div>
-          </Link>
-
-          {/* Active Set Badge */}
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-[10px] font-bold text-slate-300 tracking-wider uppercase">
-            <span>MÙA {setNumber}</span>
           </div>
-        </div>
 
-        {/* Center: Sleek Navigation Tabs */}
-        <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              item.href === '/'
-                ? pathname === '/'
-                : pathname.startsWith(item.href);
+          {/* Center: Sleek Navigation Tabs */}
+          <nav className="hidden md:flex items-center gap-1">
+            {navLinks.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(item.href);
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={true}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors duration-150 ${
-                  isActive
-                    ? 'text-white bg-white/[0.08] border border-white/[0.12] shadow-xs'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03] border border-transparent'
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={true}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors duration-150 ${
+                    isActive
+                      ? 'text-primary bg-surface border border-border-default shadow-xs'
+                      : 'text-text-muted hover:text-text-primary hover:bg-hover border border-transparent'
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 ${
+                      isActive ? 'text-sky-400' : 'text-text-muted'
+                    }`}
+                  />
+                  <span>{t(item.labelKey)}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right: MetaTFT-inspired Utility Cluster */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Live Telemetry Indicator */}
+            <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded bg-surface border border-border-subtle text-[11px]">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              </span>
+              <span className="text-text-secondary font-medium">{t('nav_patch')}</span>
+              <span className="inline-block w-px h-3 bg-border-subtle" />
+              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                {t('nav_live')}
+              </span>
+            </div>
+
+            {/* Quick VI / EN Language Switcher */}
+            <div className="flex items-center p-0.5 rounded bg-surface border border-border-subtle text-[11px]">
+              <button
+                type="button"
+                onClick={() => setLanguage('vi')}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                  language === 'vi'
+                    ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
+                    : 'text-text-muted hover:text-text-primary'
                 }`}
+                title="Tiếng Việt"
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-400' : 'text-slate-500'}`} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+                VI
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
+                  language === 'en'
+                    ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+                title="English"
+              >
+                EN
+              </button>
+            </div>
 
-        {/* Right: Live Telemetry Indicator */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-[#11141D] border border-white/[0.08] text-[11px]">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span className="text-slate-400 font-medium">Bản 14.23</span>
-            <span className="hidden sm:inline-block w-px h-3 bg-white/[0.08]" />
-            <span className="hidden sm:inline-block text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-              Trực Tiếp
-            </span>
+            {/* Quick Theme Toggle (Dark / Light) */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-1.5 rounded bg-surface border border-border-subtle text-text-muted hover:text-text-primary hover:border-border-default transition-colors"
+              title={theme === 'dark' ? t('theme_light') : t('theme_dark')}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5 text-amber-400" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-sky-500" />
+              )}
+            </button>
+
+            {/* Settings Button */}
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface border border-border-subtle text-text-muted hover:text-text-primary hover:border-border-default text-xs font-semibold transition-colors"
+              title={t('settings_title')}
+            >
+              <Settings2 className="w-3.5 h-3.5 text-sky-400" />
+              <span className="hidden sm:inline text-[11px] font-bold">{t('nav_settings')}</span>
+            </button>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+      />
+    </>
   );
 };

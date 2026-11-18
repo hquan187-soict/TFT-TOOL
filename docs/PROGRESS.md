@@ -202,5 +202,132 @@
 
 ---
 
+12. **Global Preferences Provider & Navbar Polish — Task 9 Complete:**
+    - **Global Preferences Context (`src/context/PreferencesContext.tsx`):**
+      - Built unified reactive state persisting user settings in `localStorage` under key `tft_user_preferences`.
+      - Real-time DOM attribute synchronization on `document.documentElement`:
+        - `data-theme`: `dark` | `light`
+        - `data-font-scale`: `sm` | `md` | `lg`
+        - `data-font-family`: `be-vietnam-pro` | `plus-jakarta-sans` | `jetbrains-mono`
+        - `lang`: `vi` | `en`
+      - Implemented anti-FOUC inline script in `<head>` preventing flash of unstyled theme or typography on browser reload.
+    - **Theme System & High-Contrast Light Mode (`globals.css`, `tailwind.config.ts`):**
+      - Defined semantic CSS variables for dark obsidian (`--bg-canvas: #090B10`, `--bg-surface: #11141D`, `--border-subtle: rgba(255,255,255,0.08)`) and light slate (`--bg-canvas: #F8FAFC`, `--bg-surface: #FFFFFF`, `--border-subtle: #E2E8F0`).
+      - High-contrast clarity for champion cost borders in light mode (`.champion-cost-border` drop-shadow and border framing).
+    - **Typography & Font Scaling:**
+      - Integrated Google Fonts via `next/font/google`:
+        - `Be Vietnam Pro` (Default: ultra-crisp Vietnamese diacritics)
+        - `Plus Jakarta Sans` (Modern geometric)
+        - `JetBrains Mono` (Esports telemetry monospace)
+      - App-wide `rem` scaling on root: `sm` (14px Compact), `md` (16px Default 100%), `lg` (18px Readable 112%).
+    - **Typed UI Translation Engine (`src/lib/i18n.ts`):**
+      - Created comprehensive 78-key translation dictionary for `VI` and `EN`.
+      - Covers all navigation items, telemetry statistics (`Hạng TB` / `Avg Place`, `Tỉ Lệ Top 4` / `Top 4%`, `Tỉ Lệ Thắng` / `Win%`, `Tỉ Lệ Chọn` / `Pick Rate`), filter labels, tactical notes, and tool controls with dynamic parameter interpolation.
+    - **MetaTFT-Inspired Utility Cluster & Settings Modal:**
+      - Top navbar utility cluster: quick 1-click `[VI | EN]` badge switcher, quick Moon/Sun theme toggle, and sleek `Settings2` gear button.
+      - Interactive `SettingsModal` (`src/components/layout/SettingsModal.tsx`) with live preview telemetry strip, responsive design, backdrop click/Escape key dismissal, and default reset.
+    - **Verification:**
+      - 48/48 automated test assertions passed in `scripts/verify-task9.ts` (100% pass rate).
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 7/7 pages compiled.
+
+---
+
+13. **MetaTFT-Inspired Home Page, Trait Header & In-Game Team Planner Code — Task 10 Complete:**
+    - **Strict Collapsed Accordion State & 10-Item Pagination:**
+      - Fixed visual clutter and initial page freeze: every `CompCard` strictly defaults to `isExpanded = false`.
+      - Implemented 10-item pagination in `src/components/meta/CompListClient.tsx` rendering only the top 10 comps on initial load.
+      - Added interactive pagination controls: `"Xem thêm đội hình (Hiển thị 10 / 94)"` button revealing 10 more comps per click, `"Thu gọn"` button returning to top 10 with smooth scrolling, and `"Hiển thị tất cả"` option.
+      - Automatically resets pagination back to page 1 whenever search or filters change.
+    - **MetaTFT-Inspired Card Layout (`src/components/meta/CompCard.tsx`):**
+      - **Left Zone:** Tier badge (`S`, `A`, `B`, `DỊ`), prominent comp name, playstyle pill (`Fast 8`, `Reroll`), region tags (`VN2`, `KR`...), and Spicy Off-Meta badge.
+      - **Center Zone:** Active Trait pills with counts rendered directly above the lineup (e.g. `6 Tiên Hắc Ám`, `2 Đấu Sĩ`), followed by the horizontal row of 48px core champions (`size="md"`) with cost borders, star ratings, and 18px BiS item icons nested below carries/tanks.
+      - **Right Zone:** Aligned `tabular-nums` columns (`Hạng TB`, `Top 4`, `Top 1`, `Số Trận`), quick 1-click **Copy Team Planner Code** icon button, and expand chevron.
+    - **In-Game TFT Team Planner Code Generator (`src/lib/adapters/team-planner-code.ts`):**
+      - Integrated all 65 official CommunityDragon Set 18 champion codes (`team_planner_code`).
+      - Implemented `encodeTeamPlannerCode` generating Riot's official Version 2 12-bit hex code (`02` + 10x3-hex slots + `TFTSet18`).
+      - Implemented `decodeTeamPlannerCode` supporting bidirectional parsing and validation.
+      - Added one-click **"Sao chép mã đội"** button on collapsed action bar and expanded panel with instant clipboard copy and clear feedback toast (`"Đã chép mã đội! Dán trực tiếp vào Team Planner trong game"`).
+    - **Verification:**
+      - 33/33 automated test assertions passed in `scripts/verify-task10.ts` (100% pass rate).
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 7/7 pages compiled.
+
+---
+
+14. **Smart Item Flex (10 Base Pieces + Emblem Recipes) & Team Builder Upgrade — Task 11 Complete:**
+    - **10 Base Components Separation (`BenchSelector.tsx`):**
+      - Split combined Spatula/Pan into 10 separate base components: `Kiếm B.F`, `Cung Gỗ`, `Gậy Quá Khổ`, `Nước Mắt Nữ Thần`, `Giáp Lưới`, `Áo Choàng Bạc`, `Đai Khổng Lồ`, `Găng Đấu Tập`, `Xẻng Vàng`, and `Chảo Vàng`.
+      - High-craft responsive grid (`grid-cols-5 sm:grid-cols-10`) with up to 10-piece bench capacity.
+    - **Full Standard + Emblem Crafting Matrix (`src/lib/items.ts`, `ItemFlexClient.tsx`):**
+      - Full recipe matrix covering 36 standard completed items and 16 craftable emblems:
+        - Spatula: `Ấn Tiên Linh`, `Ấn Hỏa Ngục`, `Ấn Hoa Linh`, `Ấn Mặt Trăng`, `Ấn Thần Rừng`, `Ấn Tinh Nghịch`, `Ấn Gai Đen`, `Ấn Nguyên Sinh`.
+        - Frying Pan: `Ấn Thợ Săn`, `Ấn Liên Kích`, `Ấn Thuật Sư`, `Ấn Thuật Sĩ`, `Ấn Tiên Phong`, `Ấn Tàn Phá`, `Ấn Đấu Sĩ`, `Ấn Đao Phủ`.
+        - Tactician Items: `Vương Miện Chiến Thuật` (Spatula+Spatula), `Áo Choàng Chiến Thuật` (Spatula+Pan), `Lá Chắn Chiến Thuật` (Pan+Pan).
+    - **Upgraded Craftable Items Panel (`CraftableItems.tsx`):**
+      - Added instant category filter pills (`Tất cả`, `Trang bị`, `Ấn Tộc/Hệ`), clear `Ấn` indicator badges, and exact two-component equations.
+    - **Smart Comp Matcher & Carousel Priority (`CompMatcher.tsx`, `ItemFlexClient.tsx`):**
+      - Unified `resolveItem` matching against carry and tank BiS items.
+      - Displays Top 5 matching comps ranked by `% Khớp Đồ`.
+      - Highlights `Slam ngay` items craftable on current bench.
+      - Computes `Ưu tiên Đi Chợ` (Carousel Priority): identifies the exact missing component needed to finish carry/tank BiS items with target item preview.
+    - **Team Builder Armory Tabs & In-Game Planner Code (`ItemPicker.tsx`, `BuilderClient.tsx`):**
+      - Expanded Item Armory into 4 clean tabs: `Trang Bị Ghép`, `Ấn Tộc/Hệ`, `Tạo Tác (Ornn)`, `Trang Bị Đặc Biệt` (Support & Radiant) supporting drag-and-drop and 1-click equipping.
+      - Added **"Mã Đội (In-Game)"** export button generating Riot's 12-bit hex Team Planner code with instant clipboard copy and clear user guidance toast.
+    - **Verification:**
+      - 47/47 automated test assertions passed in `scripts/verify-task11.ts` (100% pass rate).
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 7/7 pages compiled.
+
+---
+
+13. **MetaTFT-Inspired Home Page, Trait Header & In-Game Team Planner Code — Task 10 Complete:**
+    - **Strict Collapsed Accordion State & 10-Item Pagination:**
+      - Fixed visual clutter and initial page freeze: every `CompCard` strictly defaults to `isExpanded = false`.
+      - Implemented 10-item pagination in `src/components/meta/CompListClient.tsx` rendering only the top 10 comps on initial load.
+      - Added interactive pagination controls: `"Xem thêm đội hình (Hiển thị 10 / 94)"` button revealing 10 more comps per click, `"Thu gọn"` button returning to top 10 with smooth scrolling, and `"Hiển thị tất cả"` option.
+      - Automatically resets pagination back to page 1 whenever search or filters change.
+    - **MetaTFT-Inspired Card Layout (`src/components/meta/CompCard.tsx`):**
+      - **Left Zone:** Tier badge (`S`, `A`, `B`, `DỊ`), prominent comp name, playstyle pill (`Fast 8`, `Reroll`), region tags (`VN2`, `KR`...), and Spicy Off-Meta badge.
+      - **Center Zone:** Active Trait pills with counts rendered directly above the lineup (e.g. `6 Tiên Hắc Ám`, `2 Đấu Sĩ`), followed by the horizontal row of 48px core champions (`size="md"`) with cost borders, star ratings, and 18px BiS item icons nested below carries/tanks.
+      - **Right Zone:** Aligned `tabular-nums` columns (`Hạng TB`, `Top 4`, `Top 1`, `Số Trận`), quick 1-click **Copy Team Planner Code** icon button, and expand chevron.
+    - **In-Game TFT Team Planner Code Generator (`src/lib/adapters/team-planner-code.ts`):**
+      - Integrated all 65 official CommunityDragon Set 18 champion codes (`team_planner_code`).
+      - Implemented `encodeTeamPlannerCode` generating Riot's official Version 2 12-bit hex code (`02` + 10x3-hex slots + `TFTSet18`).
+      - Implemented `decodeTeamPlannerCode` supporting bidirectional parsing and validation.
+      - Added one-click **"Sao chép mã đội"** button on collapsed action bar and expanded panel with instant clipboard copy and clear feedback toast (`"Đã chép mã đội! Dán trực tiếp vào Team Planner trong game"`).
+    - **Verification:**
+      - 33/33 automated test assertions passed in `scripts/verify-task10.ts` (100% pass rate).
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 7/7 pages compiled.
+
+---
+
+14. **Smart Item Flex (10 Base Pieces + Emblem Recipes) & Team Builder Upgrade — Task 11 Complete:**
+    - **10 Base Components Separation (`BenchSelector.tsx`):**
+      - Split combined Spatula/Pan into 10 separate base components: `Kiếm B.F`, `Cung Gỗ`, `Gậy Quá Khổ`, `Nước Mắt Nữ Thần`, `Giáp Lưới`, `Áo Choàng Bạc`, `Đai Khổng Lồ`, `Găng Đấu Tập`, `Xẻng Vàng`, and `Chảo Vàng`.
+      - High-craft responsive grid (`grid-cols-5 sm:grid-cols-10`) with up to 10-piece bench capacity.
+    - **Full Standard + Emblem Crafting Matrix (`src/lib/items.ts`, `ItemFlexClient.tsx`):**
+      - Full recipe matrix covering 36 standard completed items and 16 craftable emblems:
+        - Spatula: `Ấn Tiên Linh`, `Ấn Hỏa Ngục`, `Ấn Hoa Linh`, `Ấn Mặt Trăng`, `Ấn Thần Rừng`, `Ấn Tinh Nghịch`, `Ấn Gai Đen`, `Ấn Nguyên Sinh`.
+        - Frying Pan: `Ấn Thợ Săn`, `Ấn Liên Kích`, `Ấn Thuật Sư`, `Ấn Thuật Sĩ`, `Ấn Tiên Phong`, `Ấn Tàn Phá`, `Ấn Đấu Sĩ`, `Ấn Đao Phủ`.
+        - Tactician Items: `Vương Miện Chiến Thuật` (Spatula+Spatula), `Áo Choàng Chiến Thuật` (Spatula+Pan), `Lá Chắn Chiến Thuật` (Pan+Pan).
+    - **Upgraded Craftable Items Panel (`CraftableItems.tsx`):**
+      - Added instant category filter pills (`Tất cả`, `Trang bị`, `Ấn Tộc/Hệ`), clear `Ấn` indicator badges, and exact two-component equations.
+    - **Smart Comp Matcher & Carousel Priority (`CompMatcher.tsx`, `ItemFlexClient.tsx`):**
+      - Unified `resolveItem` matching against carry and tank BiS items.
+      - Displays Top 5 matching comps ranked by `% Khớp Đồ`.
+      - Highlights `Slam ngay` items craftable on current bench.
+      - Computes `Ưu tiên Đi Chợ` (Carousel Priority): identifies the exact missing component needed to finish carry/tank BiS items with target item preview.
+    - **Team Builder Armory Tabs & In-Game Planner Code (`ItemPicker.tsx`, `BuilderClient.tsx`):**
+      - Expanded Item Armory into 4 clean tabs: `Trang Bị Ghép`, `Ấn Tộc/Hệ`, `Tạo Tác (Ornn)`, `Trang Bị Đặc Biệt` (Support & Radiant) supporting drag-and-drop and 1-click equipping.
+      - Added **"Mã Đội (In-Game)"** export button generating Riot's 12-bit hex Team Planner code with instant clipboard copy and clear user guidance toast.
+    - **Verification:**
+      - 47/47 automated test assertions passed in `scripts/verify-task11.ts` (100% pass rate).
+      - `npm run typecheck` (`tsc --noEmit`) $\rightarrow$ 0 errors.
+      - `npm run build` $\rightarrow$ ✓ 7/7 pages compiled.
+
+---
+
 ## Next Immediate Action
 - **Task 7:** Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow (`.github/workflows/crawl-meta.yml`).
