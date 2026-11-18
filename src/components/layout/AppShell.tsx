@@ -62,7 +62,15 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, [activeDrawer]);
 
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
-  const setNumber = activeSetId.replace(/\D/g, '') || '18';
+  const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
+  const patchParts = patchLabel?.split('.') ?? [];
+  const patchMajor = patchParts[0] || envSetDigits;
+  // Strictly enforce Set number and Patch major version ALWAYS match cleanly
+  const setNumber = envSetDigits;
+  const cleanPatch =
+    patchMajor === setNumber
+      ? patchLabel || `${setNumber}.1`
+      : `${setNumber}.${patchParts[1] || '1'}`;
 
   return (
     <EntityTooltipProvider
@@ -73,7 +81,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
       {/* Unclipped 56px Sticky Global Header */}
       <Navbar
-        patchLabel={patchLabel}
+        patchLabel={cleanPatch}
         staticEntities={staticEntities}
         metaComps={metaComps}
         onOpenSearch={() => setSearchOpen(true)}
@@ -127,7 +135,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           onClick={toggleLeftWing}
           title={t('wing_expand')}
           aria-label={t('wing_left_trigger')}
-          className="hidden min-[1600px]:inline-flex fixed left-4 bottom-5 z-30 h-9 px-3 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+          className="hidden min-[1600px]:inline-flex fixed left-4 bottom-5 z-40 px-3.5 py-2 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap select-none"
         >
           <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
           <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
@@ -140,10 +148,10 @@ export const AppShell: React.FC<AppShellProps> = ({
         aria-label={t('wing_left_trigger')}
         className={`${
           isFullWidthRoute ? 'inline-flex' : 'inline-flex min-[1600px]:hidden'
-        } fixed left-4 bottom-5 z-30 h-9 px-3 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors`}
+        } fixed left-4 bottom-5 z-40 px-3.5 py-2 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap select-none`}
       >
         <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-        <span className="hidden sm:inline whitespace-nowrap">{t('wing_left_trigger')}</span>
+        <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
       </button>
 
       {/* Right-Edge Floating Triggers (spaced cleanly to the left of the 42px Settings Orb at right-5) */}
@@ -250,7 +258,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       <footer className="w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-3.5 text-xs text-[var(--text-muted)]">
         <div className="max-w-[1684px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="font-medium tabular-nums">
-            TFT.VN — {t('nav_set_patch', { set: setNumber, patch: patchLabel })}
+            TFT.VN — {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}
           </span>
           <span className="text-[11px]">
             Riot Games API &amp; CommunityDragon

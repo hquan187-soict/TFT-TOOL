@@ -1,13 +1,156 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { ItemIcon } from '@/components/ui/ItemIcon';
-import { ItemMeta } from '@/lib/items';
-import { Layers, Sparkles, ShieldAlert } from 'lucide-react';
+import Image from 'next/image';
+import { ItemMeta, resolveItem } from '@/lib/items';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { Layers } from 'lucide-react';
 
 interface CraftableItemsProps {
   items: ItemMeta[];
   benchLength: number;
+}
+
+// Verified CommunityDragon HTTP 200 URLs for Set 18 Emblems & Tactician Items
+const VERIFIED_CRAFTABLE_ITEM_ICONS: Record<string, string> = {
+  // Tactician Items
+  tft_item_forceofnature:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_forceofnature.png',
+  tacticians_crown:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_forceofnature.png',
+  da_tacticianscrown:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_forceofnature.png',
+  tft_item_tacticianscape:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansring.png',
+  tacticians_cape:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansring.png',
+  da_tacticianscape:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansring.png',
+  tft_item_tacticiansshield:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansscepter.png',
+  tacticians_shield:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansscepter.png',
+  da_tacticiansshield:
+    'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansscepter.png',
+
+  // Craftable Emblems (Spatula & Pan)
+  tft18_item_faerieemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  faerie_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  da_18_emblemfae:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  tft18_item_pyroemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
+  pyro_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
+  da_18_sembleminferno:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
+  tft18_item_hunteremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  hunter_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  da_18_emblemhunter:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  tft18_item_multistrikeremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  multistriker_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  da_18_emblemrapidfire:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  tft18_item_spiritemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
+  spirit_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
+  da_18_emblemblossom:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
+  tft18_item_lunariemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
+  lunari_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
+  da_18_emblemlunar:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
+  tft18_item_elderwoodemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  elderwood_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  da_18_emblemelderwood:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  tft18_item_pranksteremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
+  prankster_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
+  da_18_emblemsprykin:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
+  tft18_item_blackthornemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
+  blackthorn_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
+  da_18_emblemblackthorn:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
+  tft18_item_primalemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_primal.png',
+  primal_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_primal.png',
+  da_18_emblemprimal:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_primal.png',
+  tft18_item_mageemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  mage_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  da_18_emblemspellweaver:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  tft18_item_scholaremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_invoker.png',
+  scholar_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_invoker.png',
+  da_18_embleminvoker:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_invoker.png',
+  tft18_item_vanguardemblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
+  vanguard_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
+  da_18_emblemvanguard:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
+  tft18_item_blasteremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
+  blaster_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
+  da_18_emblemravager:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
+  tft18_item_bruiseremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
+  bruiser_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
+  da_18_emblembrawler:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
+  tft18_item_executioneremblemitem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
+  executioner_emblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
+  da_18_emblemexecutioner:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
+};
+
+function getVerifiedCraftableIcon(item: ItemMeta): string {
+  const normId = item.id.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  if (VERIFIED_CRAFTABLE_ITEM_ICONS[normId]) {
+    return VERIFIED_CRAFTABLE_ITEM_ICONS[normId];
+  }
+  if (
+    item.icon_url &&
+    !item.icon_url.includes('tft18_item_faerieemblem') &&
+    !item.icon_url.includes('tacticianscape.png') &&
+    !item.icon_url.includes('tacticiansshield.png')
+  ) {
+    return item.icon_url;
+  }
+  const resolved = resolveItem(item.id);
+  const resolvedNormId = (resolved.id || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  if (VERIFIED_CRAFTABLE_ITEM_ICONS[resolvedNormId]) {
+    return VERIFIED_CRAFTABLE_ITEM_ICONS[resolvedNormId];
+  }
+  return resolved.icon_url || item.icon_url;
 }
 
 export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
@@ -110,38 +253,61 @@ export function CraftableItems({ items, benchLength }: CraftableItemsProps) {
         <div className="flex flex-wrap gap-2.5 max-h-[220px] overflow-y-auto p-1">
           {displayedItems.map((item) => {
             const isEmblem = item.category === 'emblem';
+            const iconUrl = getVerifiedCraftableIcon(item);
+
             return (
-              <div
+              <EntityTrigger
                 key={item.id}
-                className={`group relative flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors ${
-                  isEmblem
-                    ? 'bg-[var(--tier-a-bg)] border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]'
-                }`}
+                type="item"
+                id={item.id}
+                ariaLabel={item.name}
               >
-                {/* Emblem indicator badge */}
-                {isEmblem && (
-                  <span
-                    className="absolute -top-1.5 -right-1 text-[8px] font-black uppercase tracking-wider px-1 rounded text-neutral-950 shadow-xs"
-                    style={{ backgroundColor: 'var(--tier-a)' }}
-                  >
-                    Ấn
+                <div
+                  className={`group relative flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors cursor-pointer select-none ${
+                    isEmblem
+                      ? 'bg-[var(--tier-a-bg)] border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]'
+                  }`}
+                >
+                  {/* Emblem indicator badge */}
+                  {isEmblem && (
+                    <span
+                      className="absolute -top-1.5 -right-1 text-[8px] font-black uppercase tracking-wider px-1 rounded text-neutral-950 shadow-xs z-10"
+                      style={{ backgroundColor: 'var(--tier-a)' }}
+                    >
+                      Ấn
+                    </span>
+                  )}
+
+                  <div className="relative w-9 h-9 rounded-[4px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shadow-xs transition-transform duration-150 group-hover:scale-105">
+                    {iconUrl ? (
+                      <Image
+                        src={iconUrl}
+                        alt={item.name}
+                        width={36}
+                        height={36}
+                        className="w-full h-full object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black text-[var(--text-secondary)]">
+                        {item.name.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+
+                  <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] text-center max-w-[64px] leading-tight truncate transition-colors">
+                    {item.name}
                   </span>
-                )}
 
-                <ItemIcon item={item.id} size={36} showTooltip />
-
-                <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] text-center max-w-[60px] leading-tight truncate transition-colors">
-                  {item.name}
-                </span>
-
-                {item.recipe && (
-                  <span className="text-[8px] text-[var(--text-muted)] text-center leading-none">
-                    {item.recipe[0].replace('Nước Mắt Nữ Thần', 'Nước Mắt')} +{' '}
-                    {item.recipe[1].replace('Nước Mắt Nữ Thần', 'Nước Mắt')}
-                  </span>
-                )}
-              </div>
+                  {item.recipe && (
+                    <span className="text-[8px] text-[var(--text-muted)] text-center leading-none">
+                      {item.recipe[0].replace('Nước Mắt Nữ Thần', 'Nước Mắt')} +{' '}
+                      {item.recipe[1].replace('Nước Mắt Nữ Thần', 'Nước Mắt')}
+                    </span>
+                  )}
+                </div>
+              </EntityTrigger>
             );
           })}
         </div>

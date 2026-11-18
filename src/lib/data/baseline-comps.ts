@@ -436,7 +436,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
         is_carry: true,
         bis_items: [
           'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
-          'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_nashorstooth.png',
+          'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_leviathan.png',
         ],
       },
       {
@@ -635,7 +635,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
         name: 'Lillia',
         cost: 4,
         icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_centered_1.png',
+          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_tile_28.png',
         star_level: 2,
         bis_items: [],
       },
@@ -684,7 +684,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
         col: 1,
         cost: 4,
         icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_centered_1.png',
+          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_tile_28.png',
       },
       {
         champion_id: 'DA_18_Veigar',
@@ -750,7 +750,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
         name: 'Lillia',
         cost: 4,
         icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_centered_1.png',
+          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_tile_28.png',
         star_level: 2,
         bis_items: [],
       },
@@ -843,7 +843,7 @@ export const TFT18_BASELINE_COMPS: MetaComp[] = [
         col: 2,
         cost: 4,
         icon_url:
-          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_centered_1.png',
+          'https://raw.communitydragon.org/latest/game/assets/characters/tft18_lillia/skins/base/images/tft18_lillia_splash_tile_28.png',
       },
       {
         champion_id: 'DA_18_Xayah',

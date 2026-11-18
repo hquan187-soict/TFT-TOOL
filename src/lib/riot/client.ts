@@ -192,8 +192,8 @@ async function riotApiRequest<T>(url: string, retries = 2): Promise<T> {
     if (res.status === 404) {
       throw new Error('404: Không tìm thấy dữ liệu.');
     }
-    if (res.status === 403) {
-      throw new Error('403: Riot API Key không hợp lệ hoặc đã hết hạn.');
+    if (res.status === 401 || res.status === 403) {
+      throw new Error('Riot API Key đã hết hạn (sau 24h) hoặc không hợp lệ. Vui lòng lấy key mới tại developer.riotgames.com và cập nhật vào file .env');
     }
     if (res.status === 429) {
       if (retries > 0) {

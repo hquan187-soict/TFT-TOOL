@@ -77,8 +77,8 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   thiefsgloves: 'tft_item_thiefsgloves.png',
   forceofnature: 'tft_item_forceofnature.png',
   tacticianscrown: 'tft_item_forceofnature.png',
-  tacticianscape: 'tft_item_tacticianscape.png',
-  tacticiansshield: 'tft_item_tacticiansshield.png',
+  tacticianscape: 'tft_item_tacticiansring.png',
+  tacticiansshield: 'tft_item_tacticiansscepter.png',
   spatula: 'tft_item_spatula.png',
   fryingpan: 'tft_item_fryingpan.png',
   bfsword: 'tft_item_bfsword.png',
@@ -90,30 +90,7 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   giantsbelt: 'tft_item_giantsbelt.png',
   sparringgloves: 'tft_item_sparringgloves.png',
 
-  // Emblems
-  faerieemblem: 'tft18_item_faerieemblem.png',
-  pyroemblem: 'tft18_item_pyroemblem.png',
-  spiritemblem: 'tft18_item_spiritemblem.png',
-  lunariemblem: 'tft18_item_lunariemblem.png',
-  elderwoodemblem: 'tft18_item_elderwoodemblem.png',
-  pranksteremblem: 'tft18_item_pranksteremblem.png',
-  blackthornemblem: 'tft18_item_blackthornemblem.png',
-  primalemblem: 'tft18_item_primalemblem.png',
-  hunteremblem: 'tft18_item_hunteremblem.png',
-  multistrikeremblem: 'tft18_item_multistrikeremblem.png',
-  mageemblem: 'tft18_item_mageemblem.png',
-  scholaremblem: 'tft18_item_scholaremblem.png',
-  vanguardemblem: 'tft18_item_vanguardemblem.png',
-  blasteremblem: 'tft18_item_blasteremblem.png',
-  bruiseremblem: 'tft18_item_bruiseremblem.png',
-  executioneremblem: 'tft18_item_executioneremblem.png',
-  covenemblem: 'tft18_item_covenemblem.png',
-  divineemblem: 'tft18_item_divineemblem.png',
-  duelistemblem: 'tft18_item_duelistemblem.png',
-  sorcereremblem: 'tft18_item_sorcereremblem.png',
-  mythicemblem: 'tft18_item_mythicemblem.png',
-  sentinelemblem: 'tft18_item_sentinelemblem.png',
-  sniperemblem: 'tft18_item_sniperemblem.png',
+  // Emblems — keys here are intentionally omitted; resolved via CANONICAL_FULL_ICON_URLS below
 
   // Ornn Artifacts
   ornnmuramana: 'tft4_item_ornnmuramana.png',
@@ -165,6 +142,59 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
 export const CANONICAL_FULL_ICON_URLS: Record<string, string> = {
   redemption:
     'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/standard/redemption.png',
+  // Emblems — verified HTTP 200 spatula/set18 paths
+  faerieemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  pyroemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
+  spiritemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
+  lunariemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
+  elderwoodemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  pranksteremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
+  blackthornemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
+  primalemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_primal.png',
+  hunteremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
+  multistrikeremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  mageemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  scholaremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_invoker.png',
+  vanguardemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
+  blasteremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
+  bruiseremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
+  executioneremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
+  covenemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
+  defenderemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
+  florafatalisemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_florafatalis.png',
+  juggernautemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_juggernaut.png',
+  divineemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
+  duelistemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
+  sorcereremblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
+  mythicemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
+  sentinelemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
+  sniperemblem:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
 };
 
 /**

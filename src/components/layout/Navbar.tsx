@@ -43,7 +43,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [shortcutLabel, setShortcutLabel] = useState<'Ctrl+K' | '⌘K'>('Ctrl+K');
 
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
-  const setNumber = activeSetId.replace(/\D/g, '') || '18';
+  const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
+  const patchParts = patchLabel?.split('.') ?? [];
+  const patchMajor = patchParts[0] || envSetDigits;
+  // Strictly enforce Set number and Patch major version ALWAYS match cleanly
+  const setNumber = envSetDigits;
+  const cleanPatch =
+    patchMajor === setNumber
+      ? patchLabel || `${setNumber}.1`
+      : `${setNumber}.${patchParts[1] || '1'}`;
 
   useEffect(() => {
     if (typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform)) {
@@ -96,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </Link>
 
             <span className="inline-flex items-center px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-              {t('nav_set_patch', { set: setNumber, patch: patchLabel })}
+              {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}
             </span>
           </div>
 

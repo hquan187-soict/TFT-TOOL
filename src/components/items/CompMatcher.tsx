@@ -6,6 +6,8 @@ import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { CompMatchScore } from './ItemFlexClient';
 import { Crosshair, Zap, Compass, CheckCircle2 } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
+import { resolveUnit } from '@/lib/adapters/entity-resolver';
 
 interface CompMatcherProps {
   topComps: CompMatchScore[];
@@ -30,6 +32,7 @@ function ScoreBadge({ score }: { score: number }) {
 }
 
 export function CompMatcher({ topComps, benchLength }: CompMatcherProps) {
+  const { language } = usePreferences();
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-3">
       {/* Header */}
@@ -100,7 +103,7 @@ export function CompMatcher({ topComps, benchLength }: CompMatcherProps) {
                             : { color: 'var(--accent-primary)', backgroundColor: 'var(--accent-subtle)', borderColor: 'color-mix(in srgb, var(--accent-primary) 32%, transparent)' }
                         }
                       >
-                        {comp.tier_override}
+                        {comp.tier_override === 'Spicy' ? (language === 'vi' ? 'Bài Dị' : 'Spicy') : comp.tier_override}
                       </span>
                     )}
                     {comp.guide_notes?.playstyle && (
@@ -112,21 +115,31 @@ export function CompMatcher({ topComps, benchLength }: CompMatcherProps) {
                   <ScoreBadge score={score} />
                 </div>
 
-                {/* Row 2: Core Units with Star & Carry Indicator */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {comp.core_units.slice(0, 8).map((unit) => (
-                    <ChampionIcon
-                      key={unit.champion_id}
-                      name={unit.name}
-                      cost={unit.cost}
-                      iconUrl={unit.icon_url}
-                      size="sm"
-                      isCarry={unit.is_carry}
-                      isMainTank={unit.is_main_tank}
-                      showName={false}
-                      className="shrink-0"
-                    />
-                  ))}
+                {/* Row 2: Core Units with Star, Carry Indicator & BiS Items */}
+                <div className="flex items-start gap-1.5 flex-wrap">
+                  {comp.core_units.slice(0, 8).map((unit) => {
+                    const resolved =
+                      resolveUnit(unit.champion_id, { lang: language }) ??
+                      (unit.name ? resolveUnit(unit.name, { lang: language }) : null);
+                    const finalIcon = resolved?.iconUrl || unit.icon_url;
+                    const finalName = resolved?.name || unit.name;
+                    const finalCost = resolved?.cost ?? unit.cost;
+
+                    return (
+                      <ChampionIcon
+                        key={unit.champion_id}
+                        name={finalName}
+                        cost={finalCost}
+                        iconUrl={finalIcon}
+                        size="sm"
+                        isCarry={unit.is_carry}
+                        isMainTank={unit.is_main_tank}
+                        bisItems={unit.bis_items}
+                        showName={false}
+                        className="shrink-0"
+                      />
+                    );
+                  })}
                 </div>
 
                 {/* Row 3: Actionable Insights (Slam Ngay & Ưu Tiên Đi Chợ) */}
