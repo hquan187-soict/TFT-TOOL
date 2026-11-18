@@ -3,22 +3,75 @@
 @tailwind utilities;
 
 :root {
-  --background: #090B10;
-  --foreground: #F1F5F9;
+  /* Default: Dark Theme (Obsidian Pro Esports Telemetry) */
+  --bg-canvas: #090B10;
+  --bg-surface: #11141D;
+  --bg-elevated: #161B26;
+  --bg-subtle: #0D1017;
+  --bg-hover: #1E2536;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-interactive: rgba(255, 255, 255, 0.22);
+  --header-bg: rgba(9, 11, 16, 0.95);
+  --popover-bg: #11141D;
+  --font-base: 16px;
+}
+
+[data-theme="light"], .light {
+  /* Light Theme (Clean Slate Telemetry) */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F1F5F9;
+  --bg-subtle: #F1F5F9;
+  --bg-hover: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --border-subtle: #E2E8F0;
+  --border-default: #CBD5E1;
+  --border-interactive: #94A3B8;
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --popover-bg: #FFFFFF;
+}
+
+/* Font Scales */
+html[data-font-scale="sm"] {
+  font-size: 14px;
+}
+html[data-font-scale="md"] {
+  font-size: 16px;
+}
+html[data-font-scale="lg"] {
+  font-size: 18px;
+}
+
+/* Font Family Selection */
+html[data-font-family="be-vietnam-pro"] body {
+  font-family: var(--font-be-vietnam-pro), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+html[data-font-family="plus-jakarta-sans"] body {
+  font-family: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+html[data-font-family="jetbrains-mono"] body {
+  font-family: var(--font-jetbrains-mono), monospace;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  font-family: var(--font-be-vietnam-pro), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 ::selection {
   background: rgba(56, 189, 248, 0.25);
-  color: #F8FAFC;
+  color: inherit;
 }
 
 /* Custom sleek scrollbar */
@@ -28,14 +81,87 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090B10;
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1C2333;
+  background: var(--border-interactive);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2D3748;
+  background: var(--text-muted);
+}
+
+/* Light mode overrides for existing hardcoded dark utility classes */
+[data-theme="light"] .bg-\[\#090B10\] {
+  background-color: var(--bg-canvas) !important;
+}
+[data-theme="light"] .bg-\[\#090B10\]\/95 {
+  background-color: var(--header-bg) !important;
+}
+[data-theme="light"] .bg-\[\#11141D\] {
+  background-color: var(--bg-surface) !important;
+}
+[data-theme="light"] .bg-\[\#11141D\]\/60 {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+}
+[data-theme="light"] .bg-\[\#161B26\] {
+  background-color: var(--bg-elevated) !important;
+}
+[data-theme="light"] .hover\:bg-\[\#141824\]:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+/* Borders in Light Mode */
+[data-theme="light"] .border-white\/\[0\.05\],
+[data-theme="light"] .border-white\/\[0\.06\],
+[data-theme="light"] .border-white\/\[0\.07\],
+[data-theme="light"] .border-white\/\[0\.08\],
+[data-theme="light"] .border-white\/\[0\.10\],
+[data-theme="light"] .border-white\/\[0\.12\] {
+  border-color: var(--border-subtle) !important;
+}
+[data-theme="light"] .border-white\/\[0\.15\],
+[data-theme="light"] .border-white\/\[0\.16\],
+[data-theme="light"] .border-white\/\[0\.18\],
+[data-theme="light"] .border-white\/\[0\.25\] {
+  border-color: var(--border-default) !important;
+}
+[data-theme="light"] .hover\:border-white\/\[0\.15\]:hover,
+[data-theme="light"] .hover\:border-white\/\[0\.16\]:hover,
+[data-theme="light"] .hover\:border-white\/\[0\.18\]:hover {
+  border-color: var(--border-interactive) !important;
+}
+
+/* Text in Light Mode */
+[data-theme="light"] .text-white {
+  color: var(--text-primary) !important;
+}
+[data-theme="light"] .text-slate-100 {
+  color: var(--text-primary) !important;
+}
+[data-theme="light"] .text-slate-200 {
+  color: var(--text-primary) !important;
+}
+[data-theme="light"] .text-slate-300 {
+  color: var(--text-secondary) !important;
+}
+[data-theme="light"] .text-slate-400 {
+  color: var(--text-muted) !important;
+}
+[data-theme="light"] .text-slate-500 {
+  color: #64748B !important;
+}
+
+/* Light mode card shadow polish */
+[data-theme="light"] .shadow-md,
+[data-theme="light"] .shadow-lg,
+[data-theme="light"] .shadow-xl {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Champion cost border high-contrast clarity in light mode */
+[data-theme="light"] .champion-cost-border {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.08);
 }

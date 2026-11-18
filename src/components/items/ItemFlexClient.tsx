@@ -6,104 +6,45 @@ import { BenchSelector } from './BenchSelector';
 import { CraftableItems } from './CraftableItems';
 import { CompMatcher } from './CompMatcher';
 import { ChampionEncyclopedia } from './ChampionEncyclopedia';
-import { TFT_STANDARD_ITEMS, ItemMeta } from '@/lib/items';
+import {
+  TFT_STANDARD_ITEMS,
+  TFT_EMBLEM_ITEMS,
+  TFT_BASE_COMPONENTS,
+  COMPONENT_NAME_TO_ID,
+  BaseComponent,
+  ItemMeta,
+  resolveItem,
+} from '@/lib/items';
 import { Package, BookOpen } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
 
-// ── 9 Base Components (fixed TFT pieces) ─────────────────────────────────────
-
-export interface BaseComponent {
-  id: string;
-  name: string;
-  iconUrl: string;
-}
-
-export const BASE_COMPONENTS: BaseComponent[] = [
-  {
-    id: 'BFSword',
-    name: 'Kiếm B.F',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bfsword.png',
-  },
-  {
-    id: 'RecurveBow',
-    name: 'Cung Gỗ',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_recurvebow.png',
-  },
-  {
-    id: 'NeedlesslyLargeRod',
-    name: 'Gậy Quá Khổ',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_needlesslylargerod.png',
-  },
-  {
-    id: 'TearOfTheGoddess',
-    name: 'Nước Mắt',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tearofthegoddess.png',
-  },
-  {
-    id: 'ChainVest',
-    name: 'Giáp Lưới',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_chainvest.png',
-  },
-  {
-    id: 'NegatronCloak',
-    name: 'Áo Choàng Bạc',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_negatroncloak.png',
-  },
-  {
-    id: 'GiantsBelt',
-    name: 'Đai Khổng Lồ',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_giantsbelt.png',
-  },
-  {
-    id: 'SparringGloves',
-    name: 'Găng Đấu Tập',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_sparringgloves.png',
-  },
-  {
-    id: 'Spatula',
-    name: 'Xẻng/Chảo',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spatula.png',
-  },
-];
-
-// ── Component-name to base component ID mapping (matches items.ts recipe names) ──
-
-const COMPONENT_NAME_TO_ID: Record<string, string> = {
-  'Kiếm B.F': 'BFSword',
-  'Cung Gỗ': 'RecurveBow',
-  'Gậy Quá Khổ': 'NeedlesslyLargeRod',
-  'Nước Mắt Nữ Thần': 'TearOfTheGoddess',
-  'Nước Mắt': 'TearOfTheGoddess',
-  'Giáp Lưới': 'ChainVest',
-  'Áo Choàng Bạc': 'NegatronCloak',
-  'Đai Khổng Lồ': 'GiantsBelt',
-  'Găng Đấu Tập': 'SparringGloves',
-  'Xẻng/Chảo': 'Spatula',
-  'Xẻng': 'Spatula',
-  'Chảo': 'Spatula',
-};
+export type { BaseComponent };
+export const BASE_COMPONENTS: BaseComponent[] = TFT_BASE_COMPONENTS;
 
 /**
  * Given a bench (list of component IDs with duplicates), compute all craftable
- * completed items from TFT_STANDARD_ITEMS using multiset matching.
+ * completed items and emblems from TFT_STANDARD_ITEMS and TFT_EMBLEM_ITEMS
+ * using multiset matching.
  */
-export function computeCraftableItems(benchIds: string[]): ItemMeta[] {
+export function computeCraftableItems(
+  benchIds: string[],
+  extraItems: StaticEntity[] = []
+): ItemMeta[] {
   const freqMap: Record<string, number> = {};
   for (const id of benchIds) {
     freqMap[id] = (freqMap[id] ?? 0) + 1;
   }
 
   const craftable: ItemMeta[] = [];
+  const seenIds = new Set<string>();
 
-  for (const item of Object.values(TFT_STANDARD_ITEMS)) {
+  // Check standard completed items and all craftable emblems (Spatula & Frying Pan)
+  const candidatePool: ItemMeta[] = [
+    ...Object.values(TFT_STANDARD_ITEMS),
+    ...Object.values(TFT_EMBLEM_ITEMS).filter((i) => Boolean(i.recipe)),
+  ];
+
+  for (const item of candidatePool) {
     if (!item.recipe) continue;
 
     const [comp1Name, comp2Name] = item.recipe;
@@ -112,14 +53,14 @@ export function computeCraftableItems(benchIds: string[]): ItemMeta[] {
 
     if (!id1 || !id2) continue;
 
-    // Check if both components are available (handle same-component recipes)
     const tmpMap = { ...freqMap };
     const canBuild =
       id1 === id2
         ? (tmpMap[id1] ?? 0) >= 2
         : (tmpMap[id1] ?? 0) >= 1 && (tmpMap[id2] ?? 0) >= 1;
 
-    if (canBuild) {
+    if (canBuild && !seenIds.has(item.id)) {
+      seenIds.add(item.id);
       craftable.push(item);
     }
   }
@@ -127,52 +68,137 @@ export function computeCraftableItems(benchIds: string[]): ItemMeta[] {
   return craftable;
 }
 
-/**
- * Score how many BiS items of a comp can be built from craftable items.
- * Returns a score 0–100 and which items matched.
- */
+// ── Carousel Priority & Comp Matcher Interface ──────────────────────────────
+
+export interface CarouselPriority {
+  componentId: string;
+  componentName: string;
+  iconUrl: string;
+  targetItemName: string;
+  targetItemIconUrl?: string;
+}
+
 export interface CompMatchScore {
   comp: MetaComp;
   score: number;
   matchedItems: string[];
   slamItem: string | null;
+  carouselPriority: CarouselPriority | null;
 }
 
+/**
+ * Score how many BiS items of a comp can be built from craftable items and bench components.
+ * Returns a score 0–100, which items matched, which item can be slammed immediately,
+ * and which missing component to prioritize on the next Carousel.
+ */
 export function scoreCompMatch(
   comp: MetaComp,
-  craftableItems: ItemMeta[]
+  craftableItems: ItemMeta[],
+  benchIds: string[] = []
 ): CompMatchScore {
-  // Collect all BiS items across all carry units
-  const allBisItems: string[] = [];
+  if (benchIds.length === 0) {
+    return { comp, score: 0, matchedItems: [], slamItem: null, carouselPriority: null };
+  }
+
+  // 1. Collect all BiS items across carries and tanks
+  const rawBisItems: string[] = [];
   for (const unit of comp.core_units) {
-    if (unit.is_carry && unit.bis_items) {
-      allBisItems.push(...unit.bis_items);
+    if ((unit.is_carry || unit.is_main_tank) && unit.bis_items) {
+      rawBisItems.push(...unit.bis_items);
     }
   }
 
-  if (allBisItems.length === 0) {
-    return { comp, score: 0, matchedItems: [], slamItem: null };
+  // Fallback if no carries flagged
+  if (rawBisItems.length === 0) {
+    for (const unit of comp.core_units) {
+      if (unit.bis_items && unit.bis_items.length > 0) {
+        rawBisItems.push(...unit.bis_items);
+      }
+    }
   }
 
-  const craftableNames = craftableItems.map((i) => i.name.toLowerCase());
-  const craftableIds = craftableItems.map((i) => i.id.toLowerCase());
+  if (rawBisItems.length === 0) {
+    return { comp, score: 0, matchedItems: [], slamItem: null, carouselPriority: null };
+  }
+
+  // Frequency map of current bench
+  const benchFreq: Record<string, number> = {};
+  for (const id of benchIds) {
+    benchFreq[id] = (benchFreq[id] ?? 0) + 1;
+  }
+
+  // Canonical craftable index
+  const craftableSet = new Set<string>();
+  for (const item of craftableItems) {
+    craftableSet.add(item.id.toLowerCase());
+    craftableSet.add(item.name.toLowerCase());
+  }
 
   const matched: string[] = [];
-  for (const bisItem of allBisItems) {
-    const bisLower = bisItem.toLowerCase();
-    if (
-      craftableNames.some((n) => n === bisLower || bisLower.includes(n)) ||
-      craftableIds.some((id) => id === bisLower || bisLower.includes(id))
-    ) {
-      matched.push(bisItem);
+  const incompleteItems: Array<{ item: ItemMeta; missingCompId: string; missingCompName: string }> = [];
+
+  for (const raw of rawBisItems) {
+    const resolved = resolveItem(raw);
+    const isCraftable =
+      craftableSet.has(resolved.id.toLowerCase()) ||
+      craftableSet.has(resolved.name.toLowerCase());
+
+    if (isCraftable) {
+      if (!matched.includes(resolved.name)) {
+        matched.push(resolved.name);
+      }
+    } else if (resolved.recipe) {
+      // Check if player has 1 of the 2 recipe pieces
+      const [comp1Name, comp2Name] = resolved.recipe;
+      const id1 = COMPONENT_NAME_TO_ID[comp1Name];
+      const id2 = COMPONENT_NAME_TO_ID[comp2Name];
+
+      if (id1 && id2) {
+        const has1 = (benchFreq[id1] ?? 0) >= 1;
+        const has2 = (benchFreq[id2] ?? 0) >= 1;
+
+        if (has1 && !has2) {
+          incompleteItems.push({
+            item: resolved,
+            missingCompId: id2,
+            missingCompName: comp2Name,
+          });
+        } else if (has2 && !has1) {
+          incompleteItems.push({
+            item: resolved,
+            missingCompId: id1,
+            missingCompName: comp1Name,
+          });
+        }
+      }
     }
   }
 
-  const score = Math.round((matched.length / allBisItems.length) * 100);
-  // Slam item = first matched item (highest priority BiS)
+  // Slam item: first craftable item that matches a BiS item
   const slamItem = matched.length > 0 ? matched[0] : null;
 
-  return { comp, score, matchedItems: matched, slamItem };
+  // Carousel priority: the missing piece for the first incomplete item
+  let carouselPriority: CarouselPriority | null = null;
+  if (incompleteItems.length > 0) {
+    const candidate = incompleteItems[0];
+    const compMeta = TFT_BASE_COMPONENTS.find((c) => c.id === candidate.missingCompId);
+    if (compMeta) {
+      carouselPriority = {
+        componentId: compMeta.id,
+        componentName: compMeta.name,
+        iconUrl: compMeta.iconUrl,
+        targetItemName: candidate.item.name,
+        targetItemIconUrl: candidate.item.icon_url,
+      };
+    }
+  }
+
+  // Calculate score: complete matches + partial half-matches
+  const baseMatchRate = (matched.length / rawBisItems.length) * 100;
+  const halfMatchBonus = (incompleteItems.length / rawBisItems.length) * 40;
+  const score = Math.min(100, Math.round(baseMatchRate + halfMatchBonus));
+
+  return { comp, score, matchedItems: matched, slamItem, carouselPriority };
 }
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -189,16 +215,17 @@ export interface ItemFlexClientProps {
 
 export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   champions,
+  items,
   traits,
   metaComps,
   activeSetId,
 }) => {
-  // Bench: array of component IDs (supports duplicates)
+  // Bench: array of component IDs (supports up to 10 pieces with duplicates)
   const [bench, setBench] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'flex' | 'encyclopedia'>('flex');
 
   const addToBench = useCallback((componentId: string) => {
-    setBench((prev) => (prev.length < 9 ? [...prev, componentId] : prev));
+    setBench((prev) => (prev.length < 10 ? [...prev, componentId] : prev));
   }, []);
 
   const removeFromBench = useCallback((index: number) => {
@@ -207,64 +234,74 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
 
   const clearBench = useCallback(() => setBench([]), []);
 
-  // Compute craftable items from current bench
+  // Compute craftable items & emblems from current bench
   const craftableItems = useMemo(
-    () => computeCraftableItems(bench),
-    [bench]
+    () => computeCraftableItems(bench, items),
+    [bench, items]
   );
 
-  // Score and sort top 3 comps
+  // Score and sort top 5 comps
   const topComps = useMemo((): CompMatchScore[] => {
     if (bench.length === 0) return [];
     return metaComps
-      .map((comp) => scoreCompMatch(comp, craftableItems))
+      .map((comp) => scoreCompMatch(comp, craftableItems, bench))
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-  }, [metaComps, craftableItems, bench.length]);
+      .slice(0, 5);
+  }, [metaComps, craftableItems, bench]);
+
+  const { t, language } = usePreferences();
 
   return (
     <div className="space-y-5">
       {/* ── Page Header ────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100">
-            Xoay Bài Theo Mảnh Đồ
+          <h1 className="text-xl font-bold tracking-tight text-primary flex items-center gap-2">
+            <span>{language === 'vi' ? 'Xoay Bài Theo Mảnh Đồ' : 'Smart Item Flex & Crafting'}</span>
+            <span className="text-[10px] font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
+              10 PIECES • EMBLEMS
+            </span>
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Chọn mảnh đồ trên băng ghế — hệ thống tự ghép đồ và gợi ý đội hình phù hợp
+          <p className="text-xs text-text-muted mt-0.5">
+            {language === 'vi'
+              ? 'Hỗ trợ Xẻng Vàng, Chảo Vàng và toàn bộ công thức ghép Ấn Tộc/Hệ — tự động tìm đội hình và mảnh đi chợ tối ưu'
+              : 'Supports Spatula, Frying Pan & Emblem crafting matrix — auto-matches top comps & carousel priority'}
           </p>
         </div>
+
         {/* Tab switcher */}
-        <div className="flex items-center gap-1 bg-[#11141D] border border-white/[0.08] rounded-lg p-1">
+        <div className="flex items-center gap-1 bg-surface border border-border-subtle rounded-lg p-1 transition-colors self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => setActiveTab('flex')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               activeTab === 'flex'
-                ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                : 'text-text-muted hover:text-primary'
             }`}
           >
             <Package size={12} />
-            Xoay Bài
+            {t('tab_item_flex')}
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('encyclopedia')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
               activeTab === 'encyclopedia'
-                ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                : 'text-text-muted hover:text-primary'
             }`}
           >
             <BookOpen size={12} />
-            Trang Bị
+            {t('tab_encyclopedia')}
           </button>
         </div>
       </div>
 
       {activeTab === 'flex' && (
         <div className="space-y-4">
-          {/* ── Bench Component Selector ──────────────────────────────────── */}
+          {/* ── Bench Component Selector (10 Components) ───────────────────── */}
           <BenchSelector
             bench={bench}
             onAdd={addToBench}

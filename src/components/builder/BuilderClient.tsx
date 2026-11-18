@@ -21,7 +21,10 @@ import {
   Sword,
   Shield,
   Edit2,
+  Copy,
 } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
+import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 
 interface BuilderClientProps {
   initialCode?: string;
@@ -76,6 +79,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   );
   const [activeTab, setActiveTab] = useState<'roster' | 'items'>('roster');
   const [copiedToast, setCopiedToast] = useState(false);
+  const [copiedPlannerToast, setCopiedPlannerToast] = useState(false);
 
   // Synchronize decoded title
   useEffect(() => {
@@ -329,23 +333,37 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     });
   };
 
+  // Copy In-Game Team Planner Code
+  const handleCopyPlannerCode = () => {
+    if (typeof window === 'undefined' || units.length === 0) return;
+    const plannerCode = encodeTeamPlannerCode(units, 'TFTSet18');
+
+    navigator.clipboard.writeText(plannerCode).then(() => {
+      setCopiedPlannerToast(true);
+      setTimeout(() => setCopiedPlannerToast(false), 3000);
+    });
+  };
+
+  const { t, language } = usePreferences();
+
   return (
     <div className="w-full space-y-6">
       {/* Top Action Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 bg-[#11141D] border border-white/[0.08] rounded-lg shadow-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 bg-surface border border-border-subtle rounded-lg shadow-md transition-colors">
         {/* Editable Title */}
         <div className="flex items-center gap-2 flex-1 max-w-md">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Đặt tên đội hình..."
-            className="w-full px-3 py-1.5 bg-[#090B10] border border-white/[0.08] rounded text-sm font-bold text-white focus:outline-none focus:border-sky-500/50"
+            placeholder={language === 'vi' ? 'Đặt tên đội hình...' : 'Name your team comp...'}
+            className="w-full px-3 py-1.5 bg-canvas border border-border-subtle rounded text-sm font-bold text-primary focus:outline-none focus:border-sky-500/50"
           />
         </div>
 
-        {/* Action Buttons: Copy Share Link & Clear */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Action Buttons: Copy Share Link, Copy Team Planner Code & Clear */}
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {/* Copy Share Link */}
           <button
             type="button"
             onClick={handleCopyLink}
@@ -354,12 +372,33 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             {copiedToast ? (
               <>
                 <Check className="w-3.5 h-3.5 text-white" />
-                <span>Đã Sao Chép!</span>
+                <span>{language === 'vi' ? 'Đã Sao Chép Link!' : 'Copied Link!'}</span>
               </>
             ) : (
               <>
                 <Share2 className="w-3.5 h-3.5" />
-                <span>Sao Chép Link Chia Sẻ</span>
+                <span>{t('copy_share_link')}</span>
+              </>
+            )}
+          </button>
+
+          {/* Copy In-Game Team Planner Code */}
+          <button
+            type="button"
+            onClick={handleCopyPlannerCode}
+            disabled={units.length === 0}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            title={language === 'vi' ? 'Sao chép mã để dán vào Team Planner trong game' : 'Copy code to paste in TFT in-game Team Planner'}
+          >
+            {copiedPlannerToast ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{language === 'vi' ? 'Đã Chép Mã Đội!' : 'Copied Code!'}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5 text-amber-400" />
+                <span>{language === 'vi' ? 'Mã Đội (In-Game)' : 'Team Planner Code'}</span>
               </>
             )}
           </button>
@@ -368,14 +407,28 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={handleClearBoard}
             disabled={units.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-rose-950/40 hover:text-rose-300 border border-white/[0.08] hover:border-rose-500/30 text-slate-400 text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Xóa toàn bộ tướng"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-canvas hover:bg-rose-950/40 hover:text-rose-300 border border-border-subtle hover:border-rose-500/30 text-text-muted text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title={language === 'vi' ? 'Xóa toàn bộ tướng' : 'Clear all units'}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Xóa Bàn Cờ</span>
+            <span className="hidden sm:inline">
+              {language === 'vi' ? 'Xóa Bàn Cờ' : 'Clear Board'}
+            </span>
           </button>
         </div>
       </div>
+
+      {/* In-Game Planner Toast Notice */}
+      {copiedPlannerToast && (
+        <div className="flex items-center gap-2 px-3.5 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs animate-in fade-in duration-200 shadow-md">
+          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>
+            {language === 'vi'
+              ? 'Đã chép mã đội! Dán trực tiếp vào Team Planner trong game TFT để lưu đội hình.'
+              : 'Team Planner code copied! Paste directly into the in-game TFT Team Planner to import.'}
+          </span>
+        </div>
+      )}
 
       {/* Main Workspace Grid (Hex Board + Trait Sidebar) */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">

@@ -48,36 +48,34 @@ export default async function PlayerPage({ searchParams }: PlayerPageProps) {
   }
 
   return (
-    <main className="min-h-screen bg-[#090B10] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Page Title & Breadcrumb Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <span>Tra Cứu Lịch Sử Đấu</span>
-              <span className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
-                RIOT API
-              </span>
-            </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Theo dõi phong độ leo rank, tỉ lệ thắng và đội hình thi đấu thực tế
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Máy chủ: VN2, KR, NA1, EUW1</span>
-          </div>
+    <div className="space-y-6">
+      {/* Page Title & Breadcrumb Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border-subtle pb-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-black text-primary tracking-tight flex items-center gap-2">
+            <span>Tra Cứu Lịch Sử Đấu</span>
+            <span className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/20">
+              RIOT API
+            </span>
+          </h1>
+          <p className="text-xs text-text-secondary mt-1">
+            Theo dõi phong độ leo rank, tỉ lệ thắng và đội hình thi đấu thực tế
+          </p>
         </div>
 
-        {/* Client Interactive Workspace */}
-        <PlayerClient
-          initialRegion={validRegion}
-          initialQuery={query}
-          initialProfile={initialProfile}
-          initialError={initialError}
-        />
+        <div className="flex items-center gap-2 text-xs text-text-muted">
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          <span>Máy chủ: VN2, KR, NA1, EUW1</span>
+        </div>
       </div>
-    </main>
+
+      {/* Client Interactive Workspace */}
+      <PlayerClient
+        initialRegion={validRegion}
+        initialQuery={query}
+        initialProfile={initialProfile}
+        initialError={initialError}
+      />
+    </div>
   );
 }
