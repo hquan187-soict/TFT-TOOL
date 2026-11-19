@@ -63,6 +63,11 @@ export interface BilingualEntityMetadata {
   ability_name_en?: string;
   traits_en?: string[];
   tier?: TelemetryTier;
+  rarity?: 'silver' | 'gold' | 'prismatic';
+  is_prismatic_quest?: boolean;
+  is_hero_augment?: boolean;
+  isPrismaticQuest?: boolean;
+  isHeroAugment?: boolean;
 }
 
 /**

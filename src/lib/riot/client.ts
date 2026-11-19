@@ -67,7 +67,7 @@ export const MATCH_HISTORY_COUNT = 20;
 const MATCH_FETCH_BATCH_SIZE = 5;
 const MATCH_BATCH_DELAY_MS = 65;
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
 export function parseRiotIdInput(
   query: string,
@@ -305,7 +305,7 @@ async function loadStaticEntityMaps(): Promise<{
         for (const c of champsRes.data as StaticEntity[]) {
           if (
             c.cost >= 1 &&
-            c.cost <= 5 &&
+            c.cost <= 7 &&
             Array.isArray(c.traits) &&
             c.traits.length > 0 &&
             c.icon_url &&

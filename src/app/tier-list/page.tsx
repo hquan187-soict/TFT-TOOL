@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { MetaComp, StaticEntity, EntityTelemetry } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getBaselineComps, TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT18_BASELINE_TELEMETRY_UNITS } from '@/lib/data/baseline-telemetry';
 import {
   createEntityResolverIndex,
@@ -80,11 +80,11 @@ async function fetchTierListData(): Promise<{
         supabase
           .from('static_entities')
           .select(
-            'id, set_id, entity_type, name, name_en, icon_url, cost, traits, stats, mechanics'
+            'id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics'
           )
           .eq('set_id', activeSetId)
           .in('entity_type', ['champion', 'trait', 'augment'])
-          .limit(600),
+          .limit(1000),
         supabase
           .from('entity_telemetry')
           .select('*')
@@ -113,11 +113,14 @@ async function fetchTierListData(): Promise<{
         ? (entitiesRes.data as StaticEntity[])
         : [];
 
+    const isSet19 = activeSetId.toUpperCase().includes('19');
     const telemetryUnits =
       !telemetryUnitsRes.error &&
       Array.isArray(telemetryUnitsRes.data) &&
       telemetryUnitsRes.data.length > 0
         ? (telemetryUnitsRes.data as EntityTelemetry[])
+        : isSet19
+        ? []
         : TFT18_BASELINE_TELEMETRY_UNITS;
 
     const telemetryAugments =
@@ -127,10 +130,11 @@ async function fetchTierListData(): Promise<{
 
     return { comps: rawComps, entities, telemetryUnits, telemetryAugments, activeSetId };
   } catch {
+    const isSet19 = activeSetId.toUpperCase().includes('19');
     return {
       comps: fallbackComps,
       entities: [],
-      telemetryUnits: TFT18_BASELINE_TELEMETRY_UNITS,
+      telemetryUnits: isSet19 ? [] : TFT18_BASELINE_TELEMETRY_UNITS,
       telemetryAugments: [],
       activeSetId,
     };
@@ -141,7 +145,7 @@ export default async function TierListPage() {
   const { comps, entities, telemetryUnits, telemetryAugments, activeSetId } =
     await fetchTierListData();
   const resolverIndex = createEntityResolverIndex(entities, activeSetId);
-  const setNumber = activeSetId.replace(/\D/g, '') || '18';
+  const setNumber = activeSetId.replace(/\D/g, '') || '19';
 
   const items: TierListCompItem[] = comps.map((comp) => {
     const generated = generateBilingualCompTitle(

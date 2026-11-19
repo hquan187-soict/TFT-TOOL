@@ -8,7 +8,7 @@ import {
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { CompListClient } from '@/components/comps/CompListClient';
-import { TFT18_BASELINE_COMPS, getBaselineComps } from '@/lib/data/baseline-comps';
+import { getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   buildItemEntityMap,
   normalizeItemKey,
@@ -24,7 +24,7 @@ import {
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
 // ─── Tier sort order ─────────────────────────────────────────────────────────
 
@@ -75,6 +75,7 @@ function findChampionEntity(
     entityMap.get(idOrName) ??
     entityMap.get(rawKey) ??
     entityMap.get(cleanKey) ??
+    entityMap.get(`tft19_${cleanKey}`) ??
     entityMap.get(`da_18_${cleanKey}`) ??
     entityMap.get(`da_${cleanKey}`) ??
     entityMap.get(`tft18_${cleanKey}`) ??

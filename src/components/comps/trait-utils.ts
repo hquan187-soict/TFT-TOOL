@@ -6,6 +6,14 @@ import {
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
 import { TFT18_TRAIT_BREAKPOINTS, TraitStyle } from '@/lib/traits';
+import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
+
+const SET19_TRAIT_BREAKPOINTS: Record<string, number[]> = {};
+for (const tr of SET19_TRAITS) {
+  SET19_TRAIT_BREAKPOINTS[tr.name] = tr.breakpoints;
+  SET19_TRAIT_BREAKPOINTS[tr.nameEn] = tr.breakpoints;
+  SET19_TRAIT_BREAKPOINTS[tr.id] = tr.breakpoints;
+}
 
 const STYLE_PRIORITY: Record<TraitStyle, number> = {
   prismatic: 4,
@@ -79,8 +87,14 @@ export function computeActiveTraitsFromUnits(
 
   for (const [traitId, { count, resolved }] of traitCounts.entries()) {
     const nameVi = resolved?.nameVi || resolved?.name || traitId;
+    const isSet19 = index.activeSetId?.includes('19') ?? true;
     const tiers =
       (resolved?.entity?.stats?.breakpoints as number[] | undefined) ||
+      (isSet19
+        ? SET19_TRAIT_BREAKPOINTS[nameVi] ||
+          SET19_TRAIT_BREAKPOINTS[resolved?.name ?? ''] ||
+          SET19_TRAIT_BREAKPOINTS[traitId]
+        : undefined) ||
       TFT18_TRAIT_BREAKPOINTS[nameVi] ||
       TFT18_TRAIT_BREAKPOINTS[resolved?.name ?? ''] ||
       [2, 4, 6];
@@ -135,6 +149,46 @@ export interface ResolvedAugmentBadge {
   iconUrl: string;
   isEntity: true;
 }
+
+const SET19_TRAIT_AUGMENT_MAP: Record<string, { id: string; vi: string; en: string; icon: string }> = {
+  kda: {
+    id: 'TFT19_Augment_KDAPrismaticTour',
+    vi: 'K/DA Prismatic Tour',
+    en: 'K/DA Prismatic Tour',
+    icon: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/kda-prismatic-tour-iii.png',
+  },
+  pentakill: {
+    id: 'TFT19_Augment_PentakillPrismaticTour',
+    vi: 'Pentakill Prismatic Tour',
+    en: 'Pentakill Prismatic Tour',
+    icon: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/pentakill-prismatic-tour-iii.png',
+  },
+  heartsteel: {
+    id: 'TFT19_Augment_HeartsteelPrismaticTour',
+    vi: 'Heartsteel Prismatic Tour',
+    en: 'Heartsteel Prismatic Tour',
+    icon: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/heartsteel-prismatic-tour-iii.png',
+  },
+  ionicspark: {
+    id: 'TFT19_Augment_IonicSparkPrismaticTour',
+    vi: 'Ionic Spark Prismatic Tour',
+    en: 'Ionic Spark Prismatic Tour',
+    icon: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/ionicspark-prismatic-tour-iii.png',
+  },
+  truedamage: {
+    id: 'TFT19_Augment_TrueDamagePrismaticTour',
+    vi: 'True Damage Prismatic Tour',
+    en: 'True Damage Prismatic Tour',
+    icon: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/truedamage-prismatic-tour-iii.png',
+  },
+};
+
+const DEFAULT_SET19_AUGMENTS = [
+  'TFT19_Augment_MaGianLan',
+  'TFT19_Augment_MoHinhDaCap',
+  'TFT19_Augment_ThoaThuanNhanBan',
+  'TFT19_Augment_RerollExe',
+];
 
 const TRAIT_AUGMENT_MAP: Record<string, { id: string; vi: string; en: string; icon: string }> = {
   elderwood: {
@@ -220,6 +274,12 @@ export function deriveCompRecommendedAugments(
   lang: SupportedLanguage = 'vi'
 ): ResolvedAugmentBadge[] {
   const isEn = lang === 'en';
+  const isSet19 =
+    (comp.set_id || index.activeSetId || process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19')
+      .toUpperCase()
+      .includes('19');
+  const activeTraitMap = isSet19 ? SET19_TRAIT_AUGMENT_MAP : TRAIT_AUGMENT_MAP;
+  const activeDefaultAugments = isSet19 ? DEFAULT_SET19_AUGMENTS : DEFAULT_AUGMENTS;
   const rawAugs = comp.guide_notes?.recommended_augments ?? [];
 
   if (rawAugs.length > 0) {
@@ -230,7 +290,7 @@ export function deriveCompRecommendedAugments(
         if (!iconUrl || iconUrl.includes('missing-t2')) {
           // Check if associated with trait
           const lowerId = resolved.id.toLowerCase();
-          for (const [key, mapping] of Object.entries(TRAIT_AUGMENT_MAP)) {
+          for (const [key, mapping] of Object.entries(activeTraitMap)) {
             if (lowerId.includes(key)) {
               iconUrl = mapping.icon;
               break;
@@ -251,7 +311,7 @@ export function deriveCompRecommendedAugments(
 
       // Check trait augment mapping by text
       const cleanRaw = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
-      for (const [key, mapping] of Object.entries(TRAIT_AUGMENT_MAP)) {
+      for (const [key, mapping] of Object.entries(activeTraitMap)) {
         if (cleanRaw.includes(key)) {
           return {
             raw,
@@ -279,7 +339,7 @@ export function deriveCompRecommendedAugments(
 
   for (const tr of visibleTraits.slice(0, 3)) {
     const slug = (tr.trait_id || tr.name).toLowerCase().replace(/[^a-z0-9]/g, '');
-    for (const [key, mapping] of Object.entries(TRAIT_AUGMENT_MAP)) {
+    for (const [key, mapping] of Object.entries(activeTraitMap)) {
       if (slug.includes(key) && !addedIds.has(mapping.id)) {
         addedIds.add(mapping.id);
         const resolved = resolveAugment(mapping.id, { index, lang });
@@ -287,7 +347,7 @@ export function deriveCompRecommendedAugments(
           raw: mapping.id,
           id: mapping.id,
           name: resolved?.name || (isEn ? mapping.en : mapping.vi),
-          iconUrl: mapping.icon,
+          iconUrl: resolved?.iconUrl || mapping.icon,
           isEntity: true,
         });
         break;
@@ -296,7 +356,7 @@ export function deriveCompRecommendedAugments(
   }
 
   // Add universal augments to reach 3-4 augments
-  for (const augId of DEFAULT_AUGMENTS) {
+  for (const augId of activeDefaultAugments) {
     if (result.length >= 4) break;
     if (addedIds.has(augId)) continue;
     addedIds.add(augId);

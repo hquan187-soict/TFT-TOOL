@@ -15,6 +15,7 @@ import {
   ItemMeta,
   resolveItem,
 } from '@/lib/items';
+import { buildDynamicItemRecipes, normalizeItemKey } from '@/lib/adapters/item-resolver';
 import { Package, BookOpen } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 
@@ -23,8 +24,8 @@ export const BASE_COMPONENTS: BaseComponent[] = TFT_BASE_COMPONENTS;
 
 /**
  * Given a bench (list of component IDs with duplicates), compute all craftable
- * completed items and emblems from TFT_STANDARD_ITEMS and TFT_EMBLEM_ITEMS
- * using multiset matching.
+ * completed items and emblems dynamically from synced static_entities when
+ * available, falling back to Set 19 canonical recipes.
  */
 export function computeCraftableItems(
   benchIds: string[],
@@ -37,8 +38,37 @@ export function computeCraftableItems(
 
   const craftable: ItemMeta[] = [];
   const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
 
-  // Check standard completed items and all craftable emblems (Spatula & Frying Pan)
+  const compNameById = new Map<string, string>(
+    TFT_BASE_COMPONENTS.map((c) => [normalizeItemKey(c.id), c.name])
+  );
+
+  if (extraItems.length > 0) {
+    const matrix = buildDynamicItemRecipes(extraItems);
+    const dynamicMatches = matrix.findCraftableFromBench(benchIds);
+    for (const entry of dynamicMatches) {
+      const idLower = entry.id.toLowerCase();
+      const nameLower = entry.nameVi.toLowerCase();
+      if (seenIds.has(idLower) || seenNames.has(nameLower)) continue;
+      seenIds.add(idLower);
+      seenNames.add(nameLower);
+      const slugA = entry.componentSlugs?.[0] || normalizeItemKey(entry.components[0]);
+      const slugB = entry.componentSlugs?.[1] || normalizeItemKey(entry.components[1]);
+      const compAName = compNameById.get(slugA) || entry.components[0];
+      const compBName = compNameById.get(slugB) || entry.components[1];
+      craftable.push({
+        id: entry.id,
+        name: entry.nameVi,
+        description: entry.descriptionVi,
+        icon_url: entry.iconUrl,
+        category: entry.category === 'emblem' ? 'emblem' : 'standard',
+        recipe: [compAName, compBName],
+      });
+    }
+  }
+
+  // Fallback / supplement from canonical Set 19 TFT_STANDARD_ITEMS & TFT_EMBLEM_ITEMS
   const candidatePool: ItemMeta[] = [
     ...Object.values(TFT_STANDARD_ITEMS),
     ...Object.values(TFT_EMBLEM_ITEMS).filter((i) => Boolean(i.recipe)),
@@ -59,8 +89,11 @@ export function computeCraftableItems(
         ? (tmpMap[id1] ?? 0) >= 2
         : (tmpMap[id1] ?? 0) >= 1 && (tmpMap[id2] ?? 0) >= 1;
 
-    if (canBuild && !seenIds.has(item.id)) {
-      seenIds.add(item.id);
+    const idLower = item.id.toLowerCase();
+    const nameLower = item.name.toLowerCase();
+    if (canBuild && !seenIds.has(idLower) && !seenNames.has(nameLower)) {
+      seenIds.add(idLower);
+      seenNames.add(nameLower);
       craftable.push(item);
     }
   }

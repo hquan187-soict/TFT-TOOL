@@ -45,12 +45,27 @@ const getCachedShellData = unstable_cache(
     let entityTelemetry: EntityTelemetry[] = [];
 
     try {
-      const [entitiesRes, compsRes] = await Promise.all([
-        supabase
-          .from('static_entities')
-          .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
-          .eq('set_id', activeSetId)
-          .limit(1000),
+      const fetchAllStaticEntities = async (): Promise<StaticEntity[]> => {
+        const all: StaticEntity[] = [];
+        const pageSize = 1000;
+        let offset = 0;
+        while (true) {
+          const { data, error } = await supabase
+            .from('static_entities')
+            .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
+            .eq('set_id', activeSetId)
+            .order('id', { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (error || !Array.isArray(data) || data.length === 0) break;
+          all.push(...(data as StaticEntity[]));
+          if (data.length < pageSize) break;
+          offset += pageSize;
+        }
+        return all;
+      };
+
+      const [allEntities, compsRes] = await Promise.all([
+        fetchAllStaticEntities(),
         supabase
           .from('meta_comps')
           .select('*')
@@ -60,9 +75,7 @@ const getCachedShellData = unstable_cache(
           .limit(40),
       ]);
 
-      if (!entitiesRes.error && Array.isArray(entitiesRes.data)) {
-        staticEntities = entitiesRes.data as StaticEntity[];
-      }
+      staticEntities = allEntities;
 
       if (!compsRes.error && Array.isArray(compsRes.data) && compsRes.data.length > 0) {
         const filtered = (compsRes.data as MetaComp[]).filter(
@@ -101,7 +114,7 @@ const getCachedShellData = unstable_cache(
       patchLabel,
     };
   },
-  ['app-shell-data-v1'],
+  ['app-shell-data-v2'],
   { revalidate: 300 }
 );
 

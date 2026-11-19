@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { SetMechanicTable } from '@/lib/data/set-tables';
 import { TFT18_CODEX_TRAITS } from '@/lib/data/tft18-codex';
+import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { usePreferences } from '@/context/PreferencesContext';
 import { OddsAndMechanicsTab } from './OddsAndMechanicsTab';
 import { ChampionInspectorTab } from './ChampionInspectorTab';
@@ -46,7 +47,8 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   const [inspectedChampionId, setInspectedChampionId] = useState<string | null>(null);
   const [jumpedTraitFilter, setJumpedTraitFilter] = useState<string>('');
 
-  const setNumber = activeSetId.replace(/\D/g, '') || '18';
+  const isSet19 = activeSetId.toUpperCase().includes('19');
+  const setNumber = activeSetId.replace(/\D/g, '') || '19';
 
   // Read initial `?tab=` from URL if present on client mount
   useEffect(() => {
@@ -71,10 +73,10 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
     }
   }, []);
 
-  // Sorted playable champions for Prev/Next drawer navigation
+  // Sorted playable champions (1g–7g) for Prev/Next drawer navigation
   const orderedChampions = useMemo(() => {
     return [...champions]
-      .filter((c) => c.cost >= 1 && c.cost <= 5)
+      .filter((c) => c.cost >= 1 && c.cost <= 7)
       .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
   }, [champions]);
 
@@ -132,7 +134,9 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
     {
       id: 'traits',
       labelKey: 'db_tab_traits',
-      badgeCount: TFT18_CODEX_TRAITS.length,
+      badgeCount: isSet19
+        ? Math.max(traits.length, SET19_TRAITS.length)
+        : TFT18_CODEX_TRAITS.length,
       icon: <Hexagon className="w-3.5 h-3.5" />,
     },
     {
@@ -227,6 +231,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           <TraitsCodexTab
             traits={traits}
             champions={orderedChampions}
+            activeSetId={activeSetId}
             onInspectChampion={(id) => setInspectedChampionId(id)}
           />
         )}

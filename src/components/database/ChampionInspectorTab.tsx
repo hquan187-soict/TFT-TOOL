@@ -27,6 +27,7 @@ const COST_FILTERS: Array<{ labelVi: string; value: number }> = [
   { labelVi: '3 Vàng', value: 3 },
   { labelVi: '4 Vàng', value: 4 },
   { labelVi: '5 Vàng', value: 5 },
+  { labelVi: '7 Vàng', value: 7 },
 ];
 
 type MechanicFilter = 'all' | 'unlockable' | 'riftbeast' | 'adaptor';
@@ -36,6 +37,9 @@ function resolveChampionNameEn(champion: StaticEntity): string | undefined {
   if (typeof fromRow === 'string' && fromRow.trim()) return fromRow.trim();
   const mech = champion.mechanics as unknown as Record<string, unknown> | undefined;
   if (typeof mech?.name_en === 'string' && mech.name_en.trim()) return mech.name_en.trim();
+  if (champion.set_id?.toUpperCase().includes('19')) {
+    return champion.name;
+  }
   return (
     TFT18_CHAMPION_NAME_EN_BY_ID[champion.id] ||
     TFT18_CHAMPION_NAME_EN_BY_ID[champion.id.toLowerCase()]
@@ -206,15 +210,20 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
     }
   }, [initialTraitFilter]);
 
-  // Playable 1–5g units sorted by cost ascending then Vietnamese name
+  // Playable 1–7g units sorted by cost ascending then Vietnamese name
   const playableChampions = useMemo(() => {
     return [...champions]
-      .filter((c) => c.cost >= 1 && c.cost <= 5)
+      .filter((c) => c.cost >= 1 && c.cost <= 7)
       .sort((a, b) => {
         if (a.cost !== b.cost) return a.cost - b.cost;
         return a.name.localeCompare(b.name, 'vi');
       });
   }, [champions]);
+
+  const isSet19 = useMemo(() => {
+    if (playableChampions.some((c) => c.set_id?.toUpperCase().includes('19'))) return true;
+    return (process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19').toUpperCase().includes('19');
+  }, [playableChampions]);
 
   const allTraitNames = useMemo(() => {
     const set = new Set<string>();
@@ -335,38 +344,42 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
           </div>
 
-          {/* Set 18 Quick Trait Filters + Set 19 Unlockable */}
+          {/* Set-specific Quick Mechanic Filters */}
           <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                setMechanicFilter((prev) =>
-                  prev === 'riftbeast' ? 'all' : 'riftbeast'
-                )
-              }
-              className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
-                mechanicFilter === 'riftbeast'
-                  ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/40'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Quái Rừng
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setMechanicFilter((prev) =>
-                  prev === 'adaptor' ? 'all' : 'adaptor'
-                )
-              }
-              className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
-                mechanicFilter === 'adaptor'
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Thích Ứng
-            </button>
+            {!isSet19 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMechanicFilter((prev) =>
+                      prev === 'riftbeast' ? 'all' : 'riftbeast'
+                    )
+                  }
+                  className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
+                    mechanicFilter === 'riftbeast'
+                      ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/40'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Quái Rừng
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMechanicFilter((prev) =>
+                      prev === 'adaptor' ? 'all' : 'adaptor'
+                    )
+                  }
+                  className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
+                    mechanicFilter === 'adaptor'
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Thích Ứng
+                </button>
+              </>
+            )}
             {hasAnyUnlockable && (
               <button
                 type="button"

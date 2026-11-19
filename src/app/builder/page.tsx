@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export const revalidate = 300; // 5-minute ISR cache
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 
 async function fetchStaticEntities(): Promise<{
   champions: StaticEntity[];
@@ -55,6 +55,7 @@ export default async function BuilderPage({ searchParams }: BuilderPageProps) {
   const initialCode = resolvedParams.code || '';
 
   const { champions, traits } = await fetchStaticEntities();
+  const setNumber = ACTIVE_SET_ID.replace(/\D/g, '') || '19';
 
   return (
     <div className="space-y-4">
@@ -71,7 +72,7 @@ export default async function BuilderPage({ searchParams }: BuilderPageProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
-            Mùa 18 · URL Sharing
+            Mùa {setNumber} · URL Sharing
           </span>
         </div>
       </div>
@@ -81,6 +82,7 @@ export default async function BuilderPage({ searchParams }: BuilderPageProps) {
         initialCode={initialCode}
         allChampions={champions}
         allTraits={traits}
+        activeSetId={ACTIVE_SET_ID}
       />
     </div>
   );

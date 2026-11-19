@@ -4,8 +4,14 @@ import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { StaticEntity, TraitEffectTier } from '@/types/tft';
 import { TFT18_CODEX_TRAITS, CodexTraitMetadata } from '@/lib/data/tft18-codex';
-import { TFT18_TRAIT_BREAKPOINTS } from '@/lib/traits';
-import { buildTraitEntityMap, resolveTraitEntity } from '@/lib/adapters/trait-resolver';
+import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
+import { TFT18_TRAIT_BREAKPOINTS, SET19_TRAIT_BREAKPOINTS } from '@/lib/traits';
+import {
+  buildTraitEntityMap,
+  normalizeTraitKey,
+  resolveTraitEntity,
+  TRAIT_KEY_ALIASES,
+} from '@/lib/adapters/trait-resolver';
 import {
   TFT_EMBLEM_ITEMS,
   TFT_BASE_COMPONENTS,
@@ -19,7 +25,13 @@ import { Search, X, Hexagon } from 'lucide-react';
 interface TraitsCodexTabProps {
   traits: StaticEntity[];
   champions: StaticEntity[];
+  activeSetId?: string;
   onInspectChampion: (championId: string) => void;
+}
+
+function canonicalTraitGroupKey(raw: string): string {
+  const norm = normalizeTraitKey(raw);
+  return TRAIT_KEY_ALIASES[norm] || norm;
 }
 
 type TraitCategoryFilter = 'all' | 'origin' | 'class' | 'unique' | 'craftable_emblem';
@@ -312,23 +324,21 @@ function TraitUnitAvatar({
 export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
   traits,
   champions,
+  activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
   onInspectChampion,
 }) => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<TraitCategoryFilter>('all');
 
-  // Merge live Supabase traits + TFT18_CODEX_TRAITS + champion associations
+  // Merge live Supabase traits + active-set ground-truth codex + champion associations
   const resolvedTraits = useMemo((): ResolvedTraitEntry[] => {
-    const codexByName = new Map<string, CodexTraitMetadata>();
-    for (const ct of TFT18_CODEX_TRAITS) {
-      codexByName.set(ct.name.toLowerCase(), ct);
-      codexByName.set(ct.id.toLowerCase(), ct);
-    }
+    const isSet19 = activeSetId.toUpperCase().includes('19');
 
-    // Group champions by trait name
+    // Group champions by both exact trait name and normalized canonical key (handles EN/VI variants)
     const champsByTrait = new Map<string, StaticEntity[]>();
+    const champsByCanonicalKey = new Map<string, StaticEntity[]>();
     for (const champ of champions) {
-      if (champ.cost < 1 || champ.cost > 5) continue;
+      if (champ.cost < 1 || champ.cost > 7) continue;
       for (const rawT of champ.traits || []) {
         const tName = rawT.trim();
         if (!tName) continue;
@@ -337,16 +347,28 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           list.push(champ);
         }
         champsByTrait.set(tName, list);
+
+        const canonKey = canonicalTraitGroupKey(tName);
+        if (canonKey) {
+          const canonList = champsByCanonicalKey.get(canonKey) || [];
+          if (!canonList.some((existing) => existing.id === champ.id)) {
+            canonList.push(champ);
+          }
+          champsByCanonicalKey.set(canonKey, canonList);
+        }
       }
     }
     for (const list of champsByTrait.values()) {
       list.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
     }
+    for (const list of champsByCanonicalKey.values()) {
+      list.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
+    }
 
     const seenNames = new Set<string>();
+    const seenCanonKeys = new Set<string>();
     const merged: ResolvedTraitEntry[] = [];
 
-    // 1. Seed from TFT18_CODEX_TRAITS enriched with live DB icons/descriptions if present
     const dbByName = new Map<string, StaticEntity>();
     for (const dbTrait of traits) {
       if (dbTrait.name && !dbTrait.name.startsWith('tft_')) {
@@ -354,54 +376,139 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       }
     }
 
-    const resolvedTraitMap = buildTraitEntityMap(traits);
+    const resolvedTraitMap = buildTraitEntityMap(traits, activeSetId);
 
-    for (const ct of TFT18_CODEX_TRAITS) {
-      const dbMatch =
-        dbByName.get(ct.name.toLowerCase()) ||
-        resolveTraitEntity(ct.name, resolvedTraitMap) ||
-        resolveTraitEntity(ct.id, resolvedTraitMap);
-      seenNames.add(ct.name.toLowerCase());
+    if (isSet19) {
+      for (const st of SET19_TRAITS) {
+        const dbMatch =
+          dbByName.get(st.name.toLowerCase()) ||
+          resolveTraitEntity(st.name, resolvedTraitMap) ||
+          resolveTraitEntity(st.nameEn, resolvedTraitMap) ||
+          resolveTraitEntity(st.id, resolvedTraitMap);
 
-      merged.push({
-        id: dbMatch?.id || ct.id,
-        name: ct.name,
-        nameEn:
-          (dbMatch as (StaticEntity & { name_en?: string }) | undefined)?.name_en ||
-          ct.nameEn,
-        category: ct.category,
-        icon_url:
-          dbMatch?.icon_url &&
-          !dbMatch.icon_url.includes('placeholder') &&
-          !/\.(tex|dds)$/i.test(dbMatch.icon_url)
-            ? dbMatch.icon_url
-            : ct.icon_url,
-        descriptionVi: isCleanTraitText(dbMatch?.stats?.descriptionVi)
-          ? dbMatch!.stats.descriptionVi!
-          : ct.descriptionVi,
-        breakpoints:
+        seenNames.add(st.name.toLowerCase());
+        const canonKey = canonicalTraitGroupKey(st.name);
+        if (canonKey) seenCanonKeys.add(canonKey);
+
+        const bp =
           dbMatch?.stats?.breakpoints && dbMatch.stats.breakpoints.length > 0
             ? dbMatch.stats.breakpoints
-            : ct.breakpoints,
-        tierEffects: ct.tierEffects,
-        emblem: findEmblemForTrait(ct.name, ct.emblemKey),
-        champions: champsByTrait.get(ct.name) || [],
-      });
+            : st.breakpoints;
+
+        const category: 'origin' | 'class' | 'unique' =
+          st.type === 'unique' ? 'unique' : st.type === 'class' ? 'class' : 'origin';
+
+        const associated =
+          champsByTrait.get(st.name) ||
+          (canonKey ? champsByCanonicalKey.get(canonKey) : undefined) ||
+          [];
+
+        merged.push({
+          id: dbMatch?.id || st.id,
+          name: st.name,
+          nameEn:
+            (dbMatch as (StaticEntity & { name_en?: string }) | undefined)?.name_en ||
+            dbMatch?.mechanics?.name_en ||
+            st.nameEn,
+          category,
+          icon_url:
+            dbMatch?.icon_url &&
+            !dbMatch.icon_url.includes('placeholder') &&
+            !/\.(tex|dds)$/i.test(dbMatch.icon_url)
+              ? dbMatch.icon_url
+              : st.iconUrl,
+          descriptionVi: isCleanTraitText(dbMatch?.stats?.descriptionVi)
+            ? dbMatch!.stats.descriptionVi!
+            : st.descriptionVi,
+          breakpoints: bp,
+          tierEffects:
+            dbMatch?.stats?.traitEffects && dbMatch.stats.traitEffects.length > 0
+              ? dbMatch.stats.traitEffects
+              : bp.map((count, idx) => ({
+                  minUnits: count,
+                  style:
+                    bp.length === 1
+                      ? 'gold'
+                      : idx === bp.length - 1 && bp.length >= 3
+                      ? 'prismatic'
+                      : idx >= 2 || idx === bp.length - 1
+                      ? 'gold'
+                      : idx === 1
+                      ? 'silver'
+                      : 'bronze',
+                  descriptionVi: `Kích hoạt mốc ${count} ${st.name}`,
+                })),
+          emblem: findEmblemForTrait(st.name),
+          champions: associated,
+        });
+      }
+    } else {
+      const codexByName = new Map<string, CodexTraitMetadata>();
+      for (const ct of TFT18_CODEX_TRAITS) {
+        codexByName.set(ct.name.toLowerCase(), ct);
+        codexByName.set(ct.id.toLowerCase(), ct);
+      }
+
+      for (const ct of TFT18_CODEX_TRAITS) {
+        const dbMatch =
+          dbByName.get(ct.name.toLowerCase()) ||
+          resolveTraitEntity(ct.name, resolvedTraitMap) ||
+          resolveTraitEntity(ct.id, resolvedTraitMap);
+        seenNames.add(ct.name.toLowerCase());
+        const canonKey = canonicalTraitGroupKey(ct.name);
+        if (canonKey) seenCanonKeys.add(canonKey);
+
+        merged.push({
+          id: dbMatch?.id || ct.id,
+          name: ct.name,
+          nameEn:
+            (dbMatch as (StaticEntity & { name_en?: string }) | undefined)?.name_en ||
+            ct.nameEn,
+          category: ct.category,
+          icon_url:
+            dbMatch?.icon_url &&
+            !dbMatch.icon_url.includes('placeholder') &&
+            !/\.(tex|dds)$/i.test(dbMatch.icon_url)
+              ? dbMatch.icon_url
+              : ct.icon_url,
+          descriptionVi: isCleanTraitText(dbMatch?.stats?.descriptionVi)
+            ? dbMatch!.stats.descriptionVi!
+            : ct.descriptionVi,
+          breakpoints:
+            dbMatch?.stats?.breakpoints && dbMatch.stats.breakpoints.length > 0
+              ? dbMatch.stats.breakpoints
+              : ct.breakpoints,
+          tierEffects: ct.tierEffects,
+          emblem: findEmblemForTrait(ct.name, ct.emblemKey),
+          champions:
+            champsByTrait.get(ct.name) ||
+            (canonKey ? champsByCanonicalKey.get(canonKey) : undefined) ||
+            [],
+        });
+      }
     }
 
-    // 2. Append any additional live DB traits not in codex
+    // 2. Append any additional live DB traits not already in active codex
     for (const dbTrait of traits) {
       const cleanName = dbTrait.name?.trim();
       if (!cleanName || cleanName.startsWith('tft_') || seenNames.has(cleanName.toLowerCase())) {
         continue;
       }
-      const associated = champsByTrait.get(cleanName) || [];
+      const canonKey = canonicalTraitGroupKey(cleanName);
+      if (canonKey && seenCanonKeys.has(canonKey)) continue;
+
+      const associated =
+        champsByTrait.get(cleanName) ||
+        (canonKey ? champsByCanonicalKey.get(canonKey) : undefined) ||
+        [];
       if (associated.length === 0) continue;
 
       seenNames.add(cleanName.toLowerCase());
+      if (canonKey) seenCanonKeys.add(canonKey);
+
       const bp =
         dbTrait.stats?.breakpoints ||
-        TFT18_TRAIT_BREAKPOINTS[cleanName] ||
+        (isSet19 ? SET19_TRAIT_BREAKPOINTS[cleanName] : TFT18_TRAIT_BREAKPOINTS[cleanName]) ||
         (associated.length === 1 ? [1] : [2, 4, 6]);
 
       const emblem = findEmblemForTrait(cleanName);
@@ -415,6 +522,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       merged.push({
         id: dbTrait.id,
         name: cleanName,
+        nameEn: dbTrait.name_en || dbTrait.mechanics?.name_en,
         category: inferredCategory,
         icon_url: dbTrait.icon_url,
         descriptionVi: isCleanTraitText(dbTrait.stats?.descriptionVi)
@@ -441,7 +549,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
     }
 
     return merged;
-  }, [traits, champions]);
+  }, [traits, champions, activeSetId]);
 
   const filteredTraits = useMemo(() => {
     const q = search.trim().toLowerCase();

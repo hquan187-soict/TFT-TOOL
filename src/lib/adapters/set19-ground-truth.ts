@@ -52,6 +52,33 @@ export interface Set19AugmentDef {
   isHeroAugment?: boolean;
 }
 
+export interface Set19EmblemDef {
+  id: string;
+  key: string;
+  name: string;
+  nameEn: string;
+  traitId: string;
+  traitVi: string;
+  traitEn: string;
+  composition: [string, string];
+  recipeVi: [string, string];
+  iconUrl: string;
+  descriptionVi: string;
+  descriptionEn: string;
+}
+
+export interface Set19ReworkedItemDef {
+  id: string;
+  key: string;
+  nameVi: string;
+  nameEn: string;
+  descriptionVi: string;
+  descriptionEn: string;
+  statBonusesVi: string[];
+  recipeVi: [string, string];
+  iconUrl: string;
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // 1. ALL 94 SET 19 CHAMPIONS (100% Verified HTTP 200 URLs)
 // ────────────────────────────────────────────────────────────────────────────
@@ -427,7 +454,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Seraphine',
     cost: 2,
     icon: `${LOL_CDN}/147.png`,
-    traits: ['Indie', 'Biên Đạo'],
+    traits: ['Indie / Ngôi Sao Mới', 'Biên Đạo'],
     traitsEn: ['Indie', 'Choreographer'],
     isLocked: true,
     unlockCategory: 'flexible',
@@ -442,7 +469,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     cost: 2,
     icon: `${LOL_CDN}/18.png`,
     traits: ['Hyperpop', 'Tốc Kích'],
-    traitsEn: ['Hyperpop', 'Swiftstristriker'],
+    traitsEn: ['Hyperpop', 'Swiftstriker'],
     isLocked: true,
     unlockCategory: 'flexible',
     unlockCondition_vi: 'Đạt 5 mạng hạ gục khi kích hoạt Hyperpop',
@@ -457,7 +484,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Amumu',
     cost: 3,
     icon: `${LOL_CDN}/32.png`,
-    traits: ['Emo', 'Vệ Sĩ'],
+    traits: ['Cảm Xúc', 'Vệ Sĩ'],
     traitsEn: ['Emo', 'Bodyguard'],
     isLocked: false,
     poolCount: 18,
@@ -501,7 +528,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Draven',
     cost: 3,
     icon: `${LOL_CDN}/119.png`,
-    traits: ['Collab', 'Tốc Kích'],
+    traits: ['Hợp Tác', 'Tốc Kích'],
     traitsEn: ['Collab', 'Swiftstriker'],
     isLocked: false,
     poolCount: 18,
@@ -573,7 +600,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Malzahar',
     cost: 3,
     icon: `${LOL_CDN}/90.png`,
-    traits: ['Composer', 'Thần Đồng'],
+    traits: ['Nhạc Trưởng', 'Thần Đồng'],
     traitsEn: ['Composer', 'Prodigy'],
     isLocked: false,
     poolCount: 18,
@@ -658,7 +685,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Alistar',
     cost: 4,
     icon: `${LOL_CDN}/12.png`,
-    traits: ['Country', 'Vệ Sĩ'],
+    traits: ['Đồng Quê', 'Vệ Sĩ'],
     traitsEn: ['Country', 'Bodyguard'],
     isLocked: true,
     unlockCategory: 'capstone',
@@ -758,7 +785,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Leona',
     cost: 4,
     icon: `${LOL_CDN}/89.png`,
-    traits: ['Manager', 'Vệ Sĩ'],
+    traits: ['Quản Lý', 'Vệ Sĩ'],
     traitsEn: ['Manager', 'Bodyguard'],
     isLocked: false,
     poolCount: 10,
@@ -769,7 +796,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Locke',
     cost: 4,
     icon: `${LOL_CDN}/805.png`,
-    traits: ['Collab', 'Tạo Hit'],
+    traits: ['Hợp Tác', 'Tạo Hit'],
     traitsEn: ['Collab', 'Hitmaker'],
     isLocked: false,
     poolCount: 10,
@@ -780,7 +807,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Mel',
     cost: 4,
     icon: 'https://raw.communitydragon.org/latest/game/assets/characters/tft16_mel/hud/tft16_mel_square.png',
-    traits: ['R&B', 'Manager'],
+    traits: ['R&B', 'Quản Lý'],
     traitsEn: ['R&B', 'Manager'],
     isLocked: false,
     poolCount: 10,
@@ -891,7 +918,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Yuumi',
     cost: 4,
     icon: `${LOL_CDN}/350.png`,
-    traits: ['Manager', 'Pháp Sư'],
+    traits: ['Quản Lý', 'Pháp Sư'],
     traitsEn: ['Manager', 'Arcanist'],
     isLocked: false,
     poolCount: 10,
@@ -932,7 +959,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Akali True Damage',
     cost: 5,
     icon: `${LOL_CDN}/84.png`,
-    traits: ['True Damage', 'Freestyle'],
+    traits: ['True Damage', 'Phong Cách Tự Do'],
     traitsEn: ['True Damage', 'Freestyle'],
     isLocked: true,
     unlockCategory: 'capstone',
@@ -960,7 +987,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Dr. Mundo',
     cost: 5,
     icon: `${LOL_CDN}/36.png`,
-    traits: ['Record Mogul', 'Dũng Sĩ'],
+    traits: ['Trùm Phát Hành', 'Dũng Sĩ'],
     traitsEn: ['Record Mogul', 'Juggernaut'],
     isLocked: false,
     poolCount: 9,
@@ -971,7 +998,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Gwen',
     cost: 5,
     icon: `${LOL_CDN}/887.png`,
-    traits: ['Ionic Spark', 'Melodic Heart'],
+    traits: ['Ionic Spark', 'Trái Tim Giai Điệu'],
     traitsEn: ['Ionic Spark', 'Melodic Heart'],
     isLocked: true,
     unlockCategory: 'capstone',
@@ -985,7 +1012,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Janna',
     cost: 5,
     icon: `${LOL_CDN}/40.png`,
-    traits: ['Cổ Phong', 'Windblessed'],
+    traits: ['Cổ Phong', 'Phong Chúc'],
     traitsEn: ['Gu Feng', 'Windblessed'],
     isLocked: true,
     unlockCategory: 'capstone',
@@ -999,7 +1026,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Lee Sin',
     cost: 5,
     icon: `${LOL_CDN}/64.png`,
-    traits: ['Cổ Phong', 'Collab'],
+    traits: ['Cổ Phong', 'Hợp Tác'],
     traitsEn: ['Gu Feng', 'Collab'],
     isLocked: true,
     unlockCategory: 'capstone',
@@ -1074,7 +1101,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Rell',
     cost: 5,
     icon: `${LOL_CDN}/526.png`,
-    traits: ['R&B', 'Beat Master'],
+    traits: ['R&B', 'Bậc Thầy Tiết Tấu'],
     traitsEn: ['R&B', 'Beat Master'],
     isLocked: false,
     poolCount: 9,
@@ -1099,7 +1126,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Teemo',
     cost: 5,
     icon: `${LOL_CDN}/17.png`,
-    traits: ['Hyperpop', 'Hype Man'],
+    traits: ['Hyperpop', 'Hoạt Náo Viên'],
     traitsEn: ['Hyperpop', 'Hype Man'],
     isLocked: true,
     unlockCategory: 'capstone',
@@ -1162,7 +1189,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Baron Nashor',
     cost: 7,
     icon: 'https://raw.communitydragon.org/latest/game/assets/characters/tft16_baronnashor/hud/tft16_baronnashor_square.png',
-    traits: ['One Monster Band'],
+    traits: ['Độc Tấu Quái Vật'],
     traitsEn: ['One Monster Band'],
     isLocked: true,
     unlockCategory: 'chase',
@@ -1177,7 +1204,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Rakan',
     cost: 7,
     icon: `${LOL_CDN}/497.png`,
-    traits: ['Boy Band', 'Biên Đạo'],
+    traits: ['Ban Nhạc Mỹ Nam', 'Biên Đạo'],
     traitsEn: ['Boy Band', 'Choreographer'],
     isLocked: true,
     unlockCategory: 'chase',
@@ -1207,7 +1234,7 @@ export const SET19_CHAMPIONS: Set19ChampionDef[] = [
     nameEn: 'Sona',
     cost: 7,
     icon: `${LOL_CDN}/37.png`,
-    traits: ['Producer', 'Collab'],
+    traits: ['Nhà Sản Xuất', 'Hợp Tác'],
     traitsEn: ['Producer', 'Collab'],
     isLocked: true,
     unlockCategory: 'chase',
@@ -1688,7 +1715,7 @@ export const SET19_TRAITS: Set19TraitDef[] = [
     nameEn: 'Slayer',
     descriptionVi: 'Nhận thêm Hút Máu Toàn Phần và sát thương khuếch đại tăng gấp đôi lên các mục tiêu dưới 50% Máu.',
     descriptionEn: 'Gains Omnivamp and amplified damage doubled against targets below 50% health.',
-    iconUrl: `${TRAIT_ICON_BASE}/trait_icon_18_slayer.png`,
+    iconUrl: `${TRAIT_ICON_BASE}/trait_icon_18_ravager.png`,
     breakpoints: [2, 4, 6],
     isUnique: false,
     type: 'class',
@@ -1754,6 +1781,8 @@ export const SET19_TRAITS: Set19TraitDef[] = [
 // 3. SET 19 PRISMATIC QUEST AUGMENTS & REWORKED ITEMS
 // ────────────────────────────────────────────────────────────────────────────
 
+const AUG_HEX_CDN = 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore';
+
 export const SET19_AUGMENTS: Set19AugmentDef[] = [
   // 5 Prismatic Quest Augments
   {
@@ -1763,7 +1792,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mở khóa mốc Kim Cương K/DA 21★. Nhận 1 Neeko và 1 Lillia. Cần hoàn thành nhiệm vụ ngôi sao ở vòng 2-1/3-2/4-2 thay vì ghép Ấn.',
     descriptionEn: 'Unlocks K/DA 21★ Prismatic Quest tier. Grants Neeko and Lillia. Requires quest completion across stages.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/tft10_augment_kda.png',
+    iconUrl: `${AUG_HEX_CDN}/crown_sorcerer_iii.png`,
     isPrismaticQuest: true,
   },
   {
@@ -1773,7 +1802,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mở khóa mốc Kim Cương Pentakill. Nhận 1 Olaf và 1 Viego. Hạ gục kẻ địch kích hoạt đại tiệc kim cương thay vì chỉ ghép Ấn.',
     descriptionEn: 'Unlocks Pentakill Prismatic Quest tier. Grants Olaf and Viego.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/tft10_augment_pentakill.png',
+    iconUrl: `${AUG_HEX_CDN}/crown_conqueror_iii.png`,
     isPrismaticQuest: true,
   },
   {
@@ -1783,7 +1812,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mở khóa mốc Kim Cương Heartsteel 10. Nhận 1 Sett và 1 Ezreal. Nhân 3 lượng Trái Tim thu được ở mỗi vòng đấu.',
     descriptionEn: 'Unlocks Heartsteel 10 Prismatic Quest tier. Grants Sett and Ezreal. Triples Hearts gained.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/tft10_augment_heartsteel.png',
+    iconUrl: `${AUG_HEX_CDN}/crown_academy_iii.png`,
     isPrismaticQuest: true,
   },
   {
@@ -1793,7 +1822,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mở khóa mốc Kim Cương Ionic Spark 10. Nhận 1 Annie và 1 Varus. Tăng tốc độ cổ vũ của Fan lên gấp 4 lần.',
     descriptionEn: 'Unlocks Ionic Spark 10 Prismatic Quest tier. Grants Annie and Varus.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/tft10_augment_electronic.png',
+    iconUrl: `${AUG_HEX_CDN}/crown_dominator_iii.png`,
     isPrismaticQuest: true,
   },
   {
@@ -1803,39 +1832,69 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mở khóa mốc Kim Cương True Damage. Nhận 1 Kennen và 1 Qiyana. Mọi đòn đánh đều gây 100% sát thương chuẩn.',
     descriptionEn: 'Unlocks True Damage Prismatic Quest tier. Grants Kennen and Qiyana.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/tft10_augment_truedamage.png',
+    iconUrl: `${AUG_HEX_CDN}/crown_rebel_iii.png`,
     isPrismaticQuest: true,
   },
 
-  // Hero Augments
+  // 6 Hero Augments (Annie, Kennen, Elise, Sett, Lillia, Renekton)
   {
     id: 'TFT19_Augment_AnnieHero',
     name: 'Hỏa Cầu Tibbers (Annie)',
     nameEn: 'Pyromania (Annie)',
-    descriptionVi: 'Kỹ năng của Annie gây thêm 45% sát thương và triệu hồi phân thân mini Tibbers hỗ chiến.',
-    descriptionEn: 'Annie deals 45% increased damage and summons a mini Tibbers clone.',
+    descriptionVi: 'Nhận 1 Annie. Kỹ năng của Annie gây thêm 45% sát thương và triệu hồi phân thân mini Tibbers hỗ chiến.',
+    descriptionEn: 'Gain an Annie. Annie deals 45% increased damage and summons a mini Tibbers clone.',
     tier: 'gold',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/pyromania-ii.png',
+    iconUrl: `${AUG_HEX_CDN}/pyromaniac_ii.png`,
     isHeroAugment: true,
   },
   {
     id: 'TFT19_Augment_KennenHero',
     name: 'Bão Tố Sấm Sét (Kennen)',
     nameEn: 'Thunderstorm (Kennen)',
-    descriptionVi: 'Chiêu của Kennen mở rộng toàn bàn cờ và làm choáng kẻ địch thêm 1.5 giây.',
-    descriptionEn: 'Kennen spell covers entire board and stuns for an additional 1.5s.',
+    descriptionVi: 'Nhận 1 Kennen. Chiêu của Kennen mở rộng toàn bàn cờ và làm choáng kẻ địch thêm 1.5 giây.',
+    descriptionEn: 'Gain a Kennen. Kennen spell covers entire board and stuns for an additional 1.5s.',
     tier: 'gold',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/thunderstorm-ii.png',
+    iconUrl: `${AUG_HEX_CDN}/shock-treatment-ii.png`,
     isHeroAugment: true,
   },
   {
     id: 'TFT19_Augment_EliseHero',
     name: 'Dấu Răng Elise',
-    nameEn: 'Spider Fangs (Elise)',
-    descriptionVi: 'Elise hóa nhện nhận 80% Tốc Đánh và cắn hồi phục 100% sát thương gây ra.',
-    descriptionEn: 'Elise gains 80% Attack Speed in spider form and bites heal 100% damage dealt.',
+    nameEn: 'Bite Marks (Elise)',
+    descriptionVi: 'Nhận 1 Elise. Elise mạnh nhất trở thành Sát Thủ Phép, cắn hồi phục 100% sát thương và tái kích hoạt khi hạ gục mục tiêu thấp máu.',
+    descriptionEn: 'Gain an Elise. Your strongest Elise becomes a Magic Assassin and recasts her bite on low-Health kills.',
     tier: 'gold',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/spider-ii.png',
+    iconUrl: `${AUG_HEX_CDN}/vampirism-ii.png`,
+    isHeroAugment: true,
+  },
+  {
+    id: 'TFT19_Augment_SettHero',
+    name: 'Cú Đấm Siêu Hạng (Sett)',
+    nameEn: 'Showstopper (Sett)',
+    descriptionVi: 'Nhận 1 Sett. Sett mạnh nhất trở thành Đấu Sĩ Vật Lý với cú đấm kết liễu và hất văng kẻ địch qua sàn đấu.',
+    descriptionEn: 'Gain a Sett. Your strongest Sett becomes an Attack Fighter with an executing punch that sends foes flying.',
+    tier: 'gold',
+    iconUrl: `${AUG_HEX_CDN}/prime-hero-ii.png`,
+    isHeroAugment: true,
+  },
+  {
+    id: 'TFT19_Augment_LilliaHero',
+    name: 'Vũ Điệu Ngủ Mơ (Lillia)',
+    nameEn: 'Dreamy Prance (Lillia)',
+    descriptionVi: 'Nhận 1 Lillia. Lillia mạnh nhất trở thành Pháp Sư Cận Chiến, nhảy múa quanh bàn cờ và gây sát thương phép cộng dồn liên tục.',
+    descriptionEn: 'Gain a Lillia. Your strongest Lillia becomes a Magic Fighter who prances around the board dealing stacking magic damage.',
+    tier: 'gold',
+    iconUrl: `${AUG_HEX_CDN}/poppyhero_i.png`,
+    isHeroAugment: true,
+  },
+  {
+    id: 'TFT19_Augment_RenektonHero',
+    name: 'Tắm Nắng Phục Kích (Renekton)',
+    nameEn: 'Sunbather (Renekton)',
+    descriptionVi: 'Nhận 1 Renekton. Renekton mạnh nhất trở thành Đấu Sĩ Tắm Nắng đầu trận rồi lao vào giao tranh với chỉ số SMCK & Hút Máu vượt trội.',
+    descriptionEn: 'Gain a Renekton. Your strongest Renekton becomes an Attack Fighter who sunbathes early then dives in with pumped-up stats.',
+    tier: 'gold',
+    iconUrl: `${AUG_HEX_CDN}/aatroxhero_i.png`,
     isHeroAugment: true,
   },
 
@@ -1847,7 +1906,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mỗi khi một đồng minh tử trận, chuyển toàn bộ vàng tích lũy thành sát thương cho tướng sống sót.',
     descriptionEn: 'When an ally dies, turns interest into damage amplification.',
     tier: 'gold',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/pyramid-scheme-ii.png',
+    iconUrl: `${AUG_HEX_CDN}/all-that-shimmers-ii.png`,
   },
   {
     id: 'TFT19_Augment_MaGianLan',
@@ -1856,7 +1915,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Nhận ngay 3 tướng Mở Khóa ngẫu nhiên mà không cần hoàn thành điều kiện nhiệm vụ.',
     descriptionEn: 'Instantly grants 3 random locked champions bypassing quest requirements.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/cheat-code-iii.png',
+    iconUrl: `${AUG_HEX_CDN}/riggedshop_i.png`,
   },
   {
     id: 'TFT19_Augment_ThoaThuanNhanBan',
@@ -1865,7 +1924,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Tạo 1 bản sao 1 sao của tướng đắt giá nhất trên sân vào đầu mỗi vòng đấu.',
     descriptionEn: 'Creates a 1-star clone of your highest-cost fielded champion each round.',
     tier: 'gold',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/cloning-agreement-ii.png',
+    iconUrl: `${AUG_HEX_CDN}/trickmirror_ii.png`,
   },
   {
     id: 'TFT19_Augment_LaTaDay',
@@ -1874,7 +1933,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Tướng carry chính nhận thêm 1 ô chứa trang bị thứ 4.',
     descriptionEn: 'Your main carry gains a 4th item slot.',
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/its-me-iii.png',
+    iconUrl: `${AUG_HEX_CDN}/minmax_iii.png`,
   },
   {
     id: 'TFT19_Augment_ManagementTrack',
@@ -1883,7 +1942,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Kích hoạt mốc Quản Lý ban thêm 2 ô Spotlight trên sân.',
     descriptionEn: 'Fielding Manager trait grants 2 additional Spotlight hexes.',
     tier: 'silver',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/management-track-i.png',
+    iconUrl: `${AUG_HEX_CDN}/reach-the-summit-i.png`,
   },
   {
     id: 'TFT19_Augment_RerollExe',
@@ -1892,7 +1951,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mỗi lượt đổi lại cửa hàng tốn 1 Vàng thay vì 2 Vàng trong 2 vòng tiếp theo.',
     descriptionEn: 'Rerolls cost 1 gold instead of 2 for the next 2 combat rounds.',
     tier: 'gold',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/reroll-exe-ii.png',
+    iconUrl: `${AUG_HEX_CDN}/reroll-transfer-i.png`,
   },
   {
     id: 'TFT19_Augment_HangOBaRon',
@@ -1901,9 +1960,285 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
     descriptionVi: 'Mở khóa ngay Baron Nashor 7 Vàng và tặng kèm 1 Giáp Gai cùng 1 Vuốt Rồng.',
     descriptionEn: "Immediately unlocks 7-Gold Baron Nashor and grants a Bramble Vest and Dragon's Claw.",
     tier: 'prismatic',
-    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/barons-lair-iii.png',
+    iconUrl: `${AUG_HEX_CDN}/thebaronslair_iii.png`,
   },
 ];
+
+export const SET19_HERO_AUGMENT_IDS: ReadonlySet<string> = new Set(
+  SET19_AUGMENTS.filter((a) => a.isHeroAugment).map((a) => a.id.toLowerCase())
+);
+
+// ────────────────────────────────────────────────────────────────────────────
+// 3B. SET 19 CRAFTABLE EMBLEMS (SPATULA + FRYING PAN) & REWORKED CORE ITEMS
+// ────────────────────────────────────────────────────────────────────────────
+
+const SPATULA_ICON_BASE = 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18';
+
+export const SET19_EMBLEMS: Set19EmblemDef[] = [
+  // Spatula + 8 Base Components (Bands)
+  {
+    id: 'TFT19_Item_PentakillEmblemItem',
+    key: 'pentakill_emblem',
+    name: 'Ấn Pentakill',
+    nameEn: 'Pentakill Emblem',
+    traitId: 'TFT19_Pentakill',
+    traitVi: 'Pentakill',
+    traitEn: 'Pentakill',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_BFSword'],
+    recipeVi: ['Xẻng Vàng', 'Kiếm B.F'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_blackthorn.png`,
+    descriptionVi: '+10% SMCK. Người mang nhận thêm Tộc Pentakill.',
+    descriptionEn: '+10% AD. The holder gains the Pentakill trait.',
+  },
+  {
+    id: 'TFT19_Item_RockEmblemItem',
+    key: 'rock_emblem',
+    name: 'Ấn Rock',
+    nameEn: 'Rock Emblem',
+    traitId: 'TFT19_Rock',
+    traitVi: 'Rock',
+    traitEn: 'Rock',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_RecurveBow'],
+    recipeVi: ['Xẻng Vàng', 'Cung Gỗ'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_inferno.png`,
+    descriptionVi: '+10% Tốc Đánh. Người mang nhận thêm Tộc Rock.',
+    descriptionEn: '+10% AS. The holder gains the Rock trait.',
+  },
+  {
+    id: 'TFT19_Item_KDAEmblemItem',
+    key: 'kda_emblem',
+    name: 'Ấn K/DA',
+    nameEn: 'K/DA Emblem',
+    traitId: 'TFT19_KDA',
+    traitVi: 'K/DA',
+    traitEn: 'K/DA',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_NeedlesslyLargeRod'],
+    recipeVi: ['Xẻng Vàng', 'Gậy Quá Khổ'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_fae.png`,
+    descriptionVi: '+10 SMPT. Người mang nhận thêm Tộc K/DA.',
+    descriptionEn: '+10 AP. The holder gains the K/DA trait.',
+  },
+  {
+    id: 'TFT19_Item_ClassicalEmblemItem',
+    key: 'classical_emblem',
+    name: 'Ấn Classical',
+    nameEn: 'Classical Emblem',
+    traitId: 'TFT19_Classical',
+    traitVi: 'Classical',
+    traitEn: 'Classical',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_TearOfTheGoddess'],
+    recipeVi: ['Xẻng Vàng', 'Nước Mắt Nữ Thần'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_lunar.png`,
+    descriptionVi: '+15 Năng Lượng. Người mang nhận thêm Tộc Classical.',
+    descriptionEn: '+15 Mana. The holder gains the Classical trait.',
+  },
+  {
+    id: 'TFT19_Item_HeartsteelEmblemItem',
+    key: 'heartsteel_emblem',
+    name: 'Ấn Heartsteel',
+    nameEn: 'Heartsteel Emblem',
+    traitId: 'TFT19_Heartsteel',
+    traitVi: 'Heartsteel',
+    traitEn: 'Heartsteel',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_ChainVest'],
+    recipeVi: ['Xẻng Vàng', 'Giáp Lưới'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_primal.png`,
+    descriptionVi: '+20 Giáp. Người mang nhận thêm Tộc Heartsteel.',
+    descriptionEn: '+20 Armor. The holder gains the Heartsteel trait.',
+  },
+  {
+    id: 'TFT19_Item_BeachPopEmblemItem',
+    key: 'beach_pop_emblem',
+    name: 'Ấn Beach Pop',
+    nameEn: 'Beach Pop Emblem',
+    traitId: 'TFT19_BeachPop',
+    traitVi: 'Beach Pop',
+    traitEn: 'Beach Pop',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_NegatronCloak'],
+    recipeVi: ['Xẻng Vàng', 'Áo Choàng Bạc'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_sprykin.png`,
+    descriptionVi: '+20 Kháng Phép. Người mang nhận thêm Tộc Beach Pop.',
+    descriptionEn: '+20 MR. The holder gains the Beach Pop trait.',
+  },
+  {
+    id: 'TFT19_Item_GuFengEmblemItem',
+    key: 'gu_feng_emblem',
+    name: 'Ấn Cổ Phong',
+    nameEn: 'Gu Feng Emblem',
+    traitId: 'TFT19_GuFeng',
+    traitVi: 'Cổ Phong',
+    traitEn: 'Gu Feng',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_GiantsBelt'],
+    recipeVi: ['Xẻng Vàng', 'Đai Khổng Lồ'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_elderwood.png`,
+    descriptionVi: '+150 Máu. Người mang nhận thêm Tộc Cổ Phong (Gu Feng).',
+    descriptionEn: '+150 Health. The holder gains the Gu Feng trait.',
+  },
+  {
+    id: 'TFT19_Item_HyperpopEmblemItem',
+    key: 'hyperpop_emblem',
+    name: 'Ấn Hyperpop',
+    nameEn: 'Hyperpop Emblem',
+    traitId: 'TFT19_Hyperpop',
+    traitVi: 'Hyperpop',
+    traitEn: 'Hyperpop',
+    composition: ['TFT_Item_Spatula', 'TFT_Item_SparringGloves'],
+    recipeVi: ['Xẻng Vàng', 'Găng Đấu Tập'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_blossom.png`,
+    descriptionVi: '+20% Chí Mạng. Người mang nhận thêm Tộc Hyperpop.',
+    descriptionEn: '+20% Crit Chance. The holder gains the Hyperpop trait.',
+  },
+
+  // Frying Pan + 8 Base Components (Classes + Ionic Spark)
+  {
+    id: 'TFT19_Item_SlayerEmblemItem',
+    key: 'slayer_emblem',
+    name: 'Ấn Đồ Tể',
+    nameEn: 'Slayer Emblem',
+    traitId: 'TFT19_Slayer',
+    traitVi: 'Đồ Tể',
+    traitEn: 'Slayer',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_BFSword'],
+    recipeVi: ['Chảo Vàng', 'Kiếm B.F'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_executioner.png`,
+    descriptionVi: '+10% SMCK. Người mang nhận thêm Hệ Đồ Tể.',
+    descriptionEn: '+10% AD. The holder gains the Slayer trait.',
+  },
+  {
+    id: 'TFT19_Item_SwiftstrikerEmblemItem',
+    key: 'swiftstriker_emblem',
+    name: 'Ấn Tốc Kích',
+    nameEn: 'Swiftstriker Emblem',
+    traitId: 'TFT19_Swiftstriker',
+    traitVi: 'Tốc Kích',
+    traitEn: 'Swiftstriker',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_RecurveBow'],
+    recipeVi: ['Chảo Vàng', 'Cung Gỗ'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_rapidfire.png`,
+    descriptionVi: '+10% Tốc Đánh. Người mang nhận thêm Hệ Tốc Kích.',
+    descriptionEn: '+10% AS. The holder gains the Swiftstriker trait.',
+  },
+  {
+    id: 'TFT19_Item_ArcanistEmblemItem',
+    key: 'arcanist_emblem',
+    name: 'Ấn Pháp Sư',
+    nameEn: 'Arcanist Emblem',
+    traitId: 'TFT19_Arcanist',
+    traitVi: 'Pháp Sư',
+    traitEn: 'Arcanist',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_NeedlesslyLargeRod'],
+    recipeVi: ['Chảo Vàng', 'Gậy Quá Khổ'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_spellweaver.png`,
+    descriptionVi: '+10 SMPT. Người mang nhận thêm Hệ Pháp Sư.',
+    descriptionEn: '+10 AP. The holder gains the Arcanist trait.',
+  },
+  {
+    id: 'TFT19_Item_ProdigyEmblemItem',
+    key: 'prodigy_emblem',
+    name: 'Ấn Thần Đồng',
+    nameEn: 'Prodigy Emblem',
+    traitId: 'TFT19_Prodigy',
+    traitVi: 'Thần Đồng',
+    traitEn: 'Prodigy',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_TearOfTheGoddess'],
+    recipeVi: ['Chảo Vàng', 'Nước Mắt Nữ Thần'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_invoker.png`,
+    descriptionVi: '+15 Năng Lượng. Người mang nhận thêm Hệ Thần Đồng.',
+    descriptionEn: '+15 Mana. The holder gains the Prodigy trait.',
+  },
+  {
+    id: 'TFT19_Item_BodyguardEmblemItem',
+    key: 'bodyguard_emblem',
+    name: 'Ấn Vệ Sĩ',
+    nameEn: 'Bodyguard Emblem',
+    traitId: 'TFT19_Bodyguard',
+    traitVi: 'Vệ Sĩ',
+    traitEn: 'Bodyguard',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_ChainVest'],
+    recipeVi: ['Chảo Vàng', 'Giáp Lưới'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_defender.png`,
+    descriptionVi: '+20 Giáp. Người mang nhận thêm Hệ Vệ Sĩ.',
+    descriptionEn: '+20 Armor. The holder gains the Bodyguard trait.',
+  },
+  {
+    id: 'TFT19_Item_IonicSparkEmblemItem',
+    key: 'ionic_spark_emblem',
+    name: 'Ấn Ionic Spark',
+    nameEn: 'Ionic Spark Emblem',
+    traitId: 'TFT19_IonicSpark',
+    traitVi: 'Ionic Spark',
+    traitEn: 'Ionic Spark',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_NegatronCloak'],
+    recipeVi: ['Chảo Vàng', 'Áo Choàng Bạc'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_vanguard.png`,
+    descriptionVi: '+20 Kháng Phép. Người mang nhận thêm Tộc Ionic Spark.',
+    descriptionEn: '+20 MR. The holder gains the Ionic Spark trait.',
+  },
+  {
+    id: 'TFT19_Item_JuggernautEmblemItem',
+    key: 'juggernaut_emblem',
+    name: 'Ấn Dũng Sĩ',
+    nameEn: 'Juggernaut Emblem',
+    traitId: 'TFT19_Juggernaut',
+    traitVi: 'Dũng Sĩ',
+    traitEn: 'Juggernaut',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_GiantsBelt'],
+    recipeVi: ['Chảo Vàng', 'Đai Khổng Lồ'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_juggernaut.png`,
+    descriptionVi: '+150 Máu. Người mang nhận thêm Hệ Dũng Sĩ.',
+    descriptionEn: '+150 Health. The holder gains the Juggernaut trait.',
+  },
+  {
+    id: 'TFT19_Item_RenegadeEmblemItem',
+    key: 'renegade_emblem',
+    name: 'Ấn Ngoại Đạo',
+    nameEn: 'Renegade Emblem',
+    traitId: 'TFT19_Renegade',
+    traitVi: 'Ngoại Đạo',
+    traitEn: 'Renegade',
+    composition: ['TFT_Item_FryingPan', 'TFT_Item_SparringGloves'],
+    recipeVi: ['Chảo Vàng', 'Găng Đấu Tập'],
+    iconUrl: `${SPATULA_ICON_BASE}/tft18_emblem_ravager.png`,
+    descriptionVi: '+20% Chí Mạng. Người mang nhận thêm Hệ Ngoại Đạo.',
+    descriptionEn: '+20% Crit Chance. The holder gains the Renegade trait.',
+  },
+];
+
+export const SET19_REWORKED_ITEMS: Record<string, Set19ReworkedItemDef> = {
+  TFT_Item_Crownguard: {
+    id: 'TFT_Item_Crownguard',
+    key: 'crownguard',
+    nameVi: 'Vương Miện Hoàng Gia',
+    nameEn: 'Crownguard',
+    descriptionVi: '+20 Giáp, +100 Máu, +20 SMPT. Làm lại Mùa 19 (Thuần Tank): Bắt đầu giao tranh nhận lá chắn bằng 30% Máu tối đa trong 8 giây và tăng cường chống chịu tuyến trước.',
+    descriptionEn: '+20 Armor, +100 Health, +20 AP. Set 19 Tank Rework: At combat start, gain a 30% max Health shield for 8 seconds with frontline durability.',
+    statBonusesVi: ['+20 Giáp', '+100 Máu', '+20 SMPT'],
+    recipeVi: ['Gậy Quá Khổ', 'Giáp Lưới'],
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_crownguard.png',
+  },
+  TFT_Item_RabadonsDeathcap: {
+    id: 'TFT_Item_RabadonsDeathcap',
+    key: 'rabadons_deathcap',
+    nameVi: 'Mũ Phù Thủy Rabadon',
+    nameEn: "Rabadon's Deathcap",
+    descriptionVi: '+55 SMPT, +15% Khuếch Đại Sát Thương. Làm lại Mùa 19: Trang bị khuếch đại sức mạnh phép thuật tối thượng cho các Pháp Sư chủ lực.',
+    descriptionEn: "+55 AP, +15% Damage Amp. Set 19 AP Core Rework: Supreme spellpower multiplier for AP carries.",
+    statBonusesVi: ['+55 SMPT', '+15% Khuếch Đại Sát Thương'],
+    recipeVi: ['Gậy Quá Khổ', 'Gậy Quá Khổ'],
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rabadonsdeathcap.png',
+  },
+  TFT_Item_BlueBuff: {
+    id: 'TFT_Item_BlueBuff',
+    key: 'blue_buff',
+    nameVi: 'Bùa Xanh',
+    nameEn: 'Blue Buff',
+    descriptionVi: '+15% SMCK, +15 SMPT, +5 Hồi Năng Lượng. Làm lại Mùa 19: Nhận thêm 10% SMCK và SMPT từ mọi nguồn, tối ưu hóa nhịp tung chiêu liên tục.',
+    descriptionEn: '+15% AD, +15 AP, +5 Mana Regen. Set 19 Caster Rework: Gain 10% additional AD and AP from all sources while accelerating spell casts.',
+    statBonusesVi: ['+15% SMCK', '+15 SMPT', '+5 Hồi Năng Lượng'],
+    recipeVi: ['Nước Mắt Nữ Thần', 'Nước Mắt Nữ Thần'],
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
+  },
+};
 
 // ────────────────────────────────────────────────────────────────────────────
 // 4. 8 AUTHENTIC SET 19 PBE META COMPS
@@ -1987,7 +2322,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         is_locked: true,
         unlock_category: 'capstone',
         unlock_condition_vi: 'Tích lũy 900 điểm Phấn Khích / Hype từ Hyperpop',
-        bis_items: [`${ITEM_CDN}/tft_item_morellonomicon.png`, `${ITEM_CDN}/tft_item_statikkshiv.png`],
+        bis_items: [`${ITEM_CDN}/tft_item_morellonomicon.png`, `${ITEM_CDN}/tft_item_artifact_stattikshiv.png`],
       },
       {
         champion_id: 'TFT19_Elise',
@@ -2026,7 +2361,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
       { champion_id: 'TFT19_Shyvana', row: 0, col: 4, cost: 4, icon_url: `${LOL_CDN}/102.png`, items: [`${ITEM_CDN}/tft_item_crownguard.png`] },
       { champion_id: 'TFT19_Elise', row: 0, col: 2, cost: 1, icon_url: `${LOL_CDN}/60.png`, items: [] },
       { champion_id: 'TFT19_Lulu', row: 2, col: 1, cost: 2, icon_url: `${LOL_CDN}/117.png`, items: [`${ITEM_CDN}/tft_item_spearofshojin.png`], is_locked: true },
-      { champion_id: 'TFT19_Teemo', row: 3, col: 2, cost: 5, icon_url: `${LOL_CDN}/17.png`, items: [`${ITEM_CDN}/tft_item_morellonomicon.png`, `${ITEM_CDN}/tft_item_statikkshiv.png`], is_locked: true },
+      { champion_id: 'TFT19_Teemo', row: 3, col: 2, cost: 5, icon_url: `${LOL_CDN}/17.png`, items: [`${ITEM_CDN}/tft_item_morellonomicon.png`, `${ITEM_CDN}/tft_item_artifact_stattikshiv.png`], is_locked: true },
       { champion_id: 'TFT19_Ziggs', row: 3, col: 3, cost: 1, icon_url: `${LOL_CDN}/115.png`, items: [`${ITEM_CDN}/tft_item_bluebuff.png`, `${ITEM_CDN}/tft_item_jeweledgauntlet.png`, `${ITEM_CDN}/tft_item_rabadonsdeathcap.png`] },
       { champion_id: 'TFT19_Tristana', row: 3, col: 4, cost: 2, icon_url: `${LOL_CDN}/18.png`, items: [`${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_lastwhisper.png`], is_locked: true },
       { champion_id: 'TFT19_Yunara', row: 3, col: 5, cost: 1, icon_url: `${LOL_CDN}/804.png`, items: [] },
@@ -2211,7 +2546,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         cost: 2,
         icon_url: `${LOL_CDN}/79.png`,
         star_level: 3,
-        bis_items: [`${ITEM_CDN}/tft_item_sunfirecape.png`],
+        bis_items: [`${ITEM_CDN}/tft_item_redbuff.png`],
       },
       {
         champion_id: 'TFT19_Lillia',
@@ -2230,7 +2565,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         is_locked: true,
         unlock_category: 'flexible',
         unlock_condition_vi: 'Triển khai 3 tướng K/DA hoặc Renegade',
-        bis_items: [`${ITEM_CDN}/tft_item_handofjustice.png`],
+        bis_items: [`${ITEM_CDN}/tft_item_unstableconcoction.png`],
       },
       {
         champion_id: 'TFT19_KaiSa',
@@ -2278,7 +2613,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         bis_items: [
           `${ITEM_CDN}/tft_item_bloodthirster.png`,
           `${ITEM_CDN}/tft_item_infinityedge.png`,
-          `${ITEM_CDN}/tft_item_edgeofnight.png`,
+          `${ITEM_CDN}/tft_item_guardianangel.png`,
         ],
       },
     ],
@@ -2286,15 +2621,15 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
       { trait_id: 'TFT19_KDA', name: 'K/DA', count: 7, style: 'gold', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_fae.png` },
       { trait_id: 'TFT19_Arcanist', name: 'Pháp Sư', count: 2, style: 'bronze', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_spellweaver.png` },
       { trait_id: 'TFT19_Swiftstriker', name: 'Tốc Kích', count: 2, style: 'bronze', icon_url: `${TRAIT_ICON_BASE}/trait_icon_10_rapidfire.png` },
-      { trait_id: 'TFT19_Slayer', name: 'Đồ Tể', count: 2, style: 'bronze', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_slayer.png` },
+      { trait_id: 'TFT19_Slayer', name: 'Đồ Tể', count: 2, style: 'bronze', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_ravager.png` },
       { trait_id: 'TFT19_Bodyguard', name: 'Vệ Sĩ', count: 2, style: 'bronze', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_defender.png` },
     ],
     board_positioning: [
       { champion_id: 'TFT19_Neeko', row: 0, col: 2, cost: 1, icon_url: `${LOL_CDN}/518.png`, items: [`${ITEM_CDN}/tft_item_warmogsarmor.png`, `${ITEM_CDN}/tft_item_gargoylestoneplate.png`, `${ITEM_CDN}/tft_item_dragonsclaw.png`] },
-      { champion_id: 'TFT19_Gragas', row: 0, col: 3, cost: 2, icon_url: `${LOL_CDN}/79.png`, items: [`${ITEM_CDN}/tft_item_sunfirecape.png`] },
+      { champion_id: 'TFT19_Gragas', row: 0, col: 3, cost: 2, icon_url: `${LOL_CDN}/79.png`, items: [`${ITEM_CDN}/tft_item_redbuff.png`] },
       { champion_id: 'TFT19_Leona', row: 0, col: 4, cost: 4, icon_url: `${LOL_CDN}/89.png`, items: [] },
-      { champion_id: 'TFT19_AkaliKDA', row: 1, col: 5, cost: 5, icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_akali/skins/base/images/tft18_akali_splash_tile_2.png', items: [`${ITEM_CDN}/tft_item_bloodthirster.png`, `${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_edgeofnight.png`], is_locked: true },
-      { champion_id: 'TFT19_Evelynn', row: 1, col: 1, cost: 3, icon_url: `${LOL_CDN}/28.png`, items: [`${ITEM_CDN}/tft_item_handofjustice.png`], is_locked: true },
+      { champion_id: 'TFT19_AkaliKDA', row: 1, col: 5, cost: 5, icon_url: 'https://raw.communitydragon.org/latest/game/assets/characters/tft18_akali/skins/base/images/tft18_akali_splash_tile_2.png', items: [`${ITEM_CDN}/tft_item_bloodthirster.png`, `${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_guardianangel.png`], is_locked: true },
+      { champion_id: 'TFT19_Evelynn', row: 1, col: 1, cost: 3, icon_url: `${LOL_CDN}/28.png`, items: [`${ITEM_CDN}/tft_item_unstableconcoction.png`], is_locked: true },
       { champion_id: 'TFT19_Lillia', row: 2, col: 2, cost: 1, icon_url: `${LOL_CDN}/876.png`, items: [] },
       { champion_id: 'TFT19_KaiSa', row: 3, col: 1, cost: 3, icon_url: `${LOL_CDN}/145.png`, items: [`${ITEM_CDN}/tft_item_guinsoosrageblade.png`, `${ITEM_CDN}/tft_item_hextechgunblade.png`, `${ITEM_CDN}/tft_item_infinityedge.png`] },
       { champion_id: 'TFT19_Ahri', row: 3, col: 3, cost: 4, icon_url: `${LOL_CDN}/103.png`, items: [`${ITEM_CDN}/tft_item_bluebuff.png`, `${ITEM_CDN}/tft_item_jeweledgauntlet.png`, `${ITEM_CDN}/tft_item_rabadonsdeathcap.png`] },
@@ -2343,7 +2678,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         bis_items: [
           `${ITEM_CDN}/tft_item_infinityedge.png`,
           `${ITEM_CDN}/tft_item_lastwhisper.png`,
-          `${ITEM_CDN}/tft_item_runaanshurricane.png`,
+          `${ITEM_CDN}/tft_item_krakenslayer.png`,
         ],
       },
       {
@@ -2433,7 +2768,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
       { champion_id: 'TFT19_Briar', row: 1, col: 4, cost: 3, icon_url: `${LOL_CDN}/233.png`, items: [] },
       { champion_id: 'TFT19_Aurora', row: 2, col: 3, cost: 4, icon_url: `${LOL_CDN}/893.png`, items: [] },
       { champion_id: 'TFT19_Annie', row: 3, col: 2, cost: 2, icon_url: `${LOL_CDN}/1.png`, items: [`${ITEM_CDN}/tft_item_spearofshojin.png`] },
-      { champion_id: 'TFT19_Jinx', row: 3, col: 4, cost: 4, icon_url: `${LOL_CDN}/222.png`, items: [`${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_lastwhisper.png`, `${ITEM_CDN}/tft_item_runaanshurricane.png`], is_locked: true },
+      { champion_id: 'TFT19_Jinx', row: 3, col: 4, cost: 4, icon_url: `${LOL_CDN}/222.png`, items: [`${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_lastwhisper.png`, `${ITEM_CDN}/tft_item_krakenslayer.png`], is_locked: true },
     ],
     guide_notes: {
       playstyle: 'Fast 8',
@@ -2654,7 +2989,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         cost: 4,
         icon_url: `${LOL_CDN}/83.png`,
         star_level: 2,
-        bis_items: [`${ITEM_CDN}/tft_item_sunfirecape.png`],
+        bis_items: [`${ITEM_CDN}/tft_item_redbuff.png`],
       },
       {
         champion_id: 'TFT19_Viego',
@@ -2662,7 +2997,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         cost: 3,
         icon_url: `${LOL_CDN}/234.png`,
         star_level: 2,
-        bis_items: [`${ITEM_CDN}/tft_item_handofjustice.png`],
+        bis_items: [`${ITEM_CDN}/tft_item_unstableconcoction.png`],
       },
       {
         champion_id: 'TFT19_Karthus',
@@ -2702,14 +3037,14 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
     ],
     core_traits: [
       { trait_id: 'TFT19_Pentakill', name: 'Pentakill', count: 7, style: 'gold', icon_url: `${TRAIT_ICON_BASE}/trait_icon_10_pentakill.png` },
-      { trait_id: 'TFT19_Slayer', name: 'Đồ Tể', count: 4, style: 'silver', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_slayer.png` },
+      { trait_id: 'TFT19_Slayer', name: 'Đồ Tể', count: 4, style: 'silver', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_ravager.png` },
       { trait_id: 'TFT19_Frontman', name: 'Chủ Xướng', count: 2, style: 'bronze', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_brawler.png` },
     ],
     board_positioning: [
       { champion_id: 'TFT19_Mordekaiser', row: 0, col: 3, cost: 5, icon_url: `${LOL_CDN}/82.png`, items: [`${ITEM_CDN}/tft_item_bloodthirster.png`, `${ITEM_CDN}/tft_item_titansresolve.png`, `${ITEM_CDN}/tft_item_crownguard.png`], is_locked: true },
-      { champion_id: 'TFT19_Yorick', row: 0, col: 4, cost: 4, icon_url: `${LOL_CDN}/83.png`, items: [`${ITEM_CDN}/tft_item_sunfirecape.png`] },
+      { champion_id: 'TFT19_Yorick', row: 0, col: 4, cost: 4, icon_url: `${LOL_CDN}/83.png`, items: [`${ITEM_CDN}/tft_item_redbuff.png`] },
       { champion_id: 'TFT19_Olaf', row: 0, col: 2, cost: 1, icon_url: `${LOL_CDN}/2.png`, items: [] },
-      { champion_id: 'TFT19_Viego', row: 1, col: 2, cost: 3, icon_url: `${LOL_CDN}/234.png`, items: [`${ITEM_CDN}/tft_item_handofjustice.png`] },
+      { champion_id: 'TFT19_Viego', row: 1, col: 2, cost: 3, icon_url: `${LOL_CDN}/234.png`, items: [`${ITEM_CDN}/tft_item_unstableconcoction.png`] },
       { champion_id: 'TFT19_Pyke', row: 1, col: 5, cost: 5, icon_url: `${LOL_CDN}/555.png`, items: [`${ITEM_CDN}/tft_item_infinityedge.png`], is_locked: true },
       { champion_id: 'TFT19_Gnar', row: 1, col: 1, cost: 1, icon_url: `${LOL_CDN}/150.png`, items: [] },
       { champion_id: 'TFT19_Karthus', row: 3, col: 2, cost: 2, icon_url: `${LOL_CDN}/30.png`, items: [] },
@@ -2757,7 +3092,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         bis_items: [
           `${ITEM_CDN}/tft_item_infinityedge.png`,
           `${ITEM_CDN}/tft_item_bloodthirster.png`,
-          `${ITEM_CDN}/tft_item_edgeofnight.png`,
+          `${ITEM_CDN}/tft_item_guardianangel.png`,
         ],
       },
       {
@@ -2771,7 +3106,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         unlock_category: 'capstone',
         unlock_condition_vi: 'Đạt đủ điểm True Damage Bling - khóa Akali K/DA',
         bis_items: [
-          `${ITEM_CDN}/tft_item_handofjustice.png`,
+          `${ITEM_CDN}/tft_item_unstableconcoction.png`,
           `${ITEM_CDN}/tft_item_infinityedge.png`,
           `${ITEM_CDN}/tft_item_titansresolve.png`,
         ],
@@ -2840,14 +3175,14 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
     core_traits: [
       { trait_id: 'TFT19_TrueDamage', name: 'True Damage', count: 6, style: 'gold', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_executioner.png` },
       { trait_id: 'TFT19_Freestyle', name: 'Phong Cách Tự Do', count: 1, style: 'gold', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_executioner.png` },
-      { trait_id: 'TFT19_Slayer', name: 'Đồ Tể', count: 4, style: 'silver', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_slayer.png` },
+      { trait_id: 'TFT19_Slayer', name: 'Đồ Tể', count: 4, style: 'silver', icon_url: `${TRAIT_ICON_BASE}/trait_icon_18_ravager.png` },
     ],
     board_positioning: [
       { champion_id: 'TFT19_Ekko', row: 0, col: 3, cost: 3, icon_url: `${LOL_CDN}/245.png`, items: [`${ITEM_CDN}/tft_item_warmogsarmor.png`, `${ITEM_CDN}/tft_item_dragonsclaw.png`] },
       { champion_id: 'TFT19_Kennen', row: 0, col: 4, cost: 1, icon_url: `${LOL_CDN}/85.png`, items: [] },
-      { champion_id: 'TFT19_Qiyana', row: 1, col: 2, cost: 2, icon_url: `${LOL_CDN}/246.png`, items: [`${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_bloodthirster.png`, `${ITEM_CDN}/tft_item_edgeofnight.png`] },
+      { champion_id: 'TFT19_Qiyana', row: 1, col: 2, cost: 2, icon_url: `${LOL_CDN}/246.png`, items: [`${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_bloodthirster.png`, `${ITEM_CDN}/tft_item_guardianangel.png`] },
       { champion_id: 'TFT19_Yasuo', row: 1, col: 3, cost: 4, icon_url: `${LOL_CDN}/157.png`, items: [`${ITEM_CDN}/tft_item_crownguard.png`], is_locked: true },
-      { champion_id: 'TFT19_AkaliTD', row: 1, col: 4, cost: 5, icon_url: `${LOL_CDN}/84.png`, items: [`${ITEM_CDN}/tft_item_handofjustice.png`, `${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_titansresolve.png`], is_locked: true },
+      { champion_id: 'TFT19_AkaliTD', row: 1, col: 4, cost: 5, icon_url: `${LOL_CDN}/84.png`, items: [`${ITEM_CDN}/tft_item_unstableconcoction.png`, `${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_titansresolve.png`], is_locked: true },
       { champion_id: 'TFT19_Pyke', row: 1, col: 5, cost: 5, icon_url: `${LOL_CDN}/555.png`, items: [`${ITEM_CDN}/tft_item_lastwhisper.png`], is_locked: true },
       { champion_id: 'TFT19_Evelynn', row: 2, col: 1, cost: 3, icon_url: `${LOL_CDN}/28.png`, items: [], is_locked: true },
       { champion_id: 'TFT19_Senna', row: 3, col: 3, cost: 3, icon_url: `${LOL_CDN}/235.png`, items: [] },

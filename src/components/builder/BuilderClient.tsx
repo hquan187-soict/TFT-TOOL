@@ -30,12 +30,14 @@ interface BuilderClientProps {
   initialCode?: string;
   allChampions: StaticEntity[];
   allTraits: StaticEntity[];
+  activeSetId?: string;
 }
 
 export const BuilderClient: React.FC<BuilderClientProps> = ({
   initialCode = '',
   allChampions,
   allTraits,
+  activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
 }) => {
   // Champion entity map for quick rehydration
   const champMap = useMemo(() => {
@@ -105,10 +107,20 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     window.history.replaceState(null, '', url);
   }, [title, units]);
 
+  const traitIconMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const tr of allTraits) {
+      if (tr.name && tr.icon_url) map.set(tr.name.toLowerCase(), tr.icon_url);
+      const nameEn = tr.name_en || tr.mechanics?.name_en;
+      if (nameEn && tr.icon_url) map.set(nameEn.toLowerCase(), tr.icon_url);
+    }
+    return map;
+  }, [allTraits]);
+
   // Real-time Trait Calculation
   const { activeTraits, inactiveTraits } = useMemo(() => {
-    return calculateBoardTraits(units);
-  }, [units]);
+    return calculateBoardTraits(units, traitIconMap, activeSetId);
+  }, [units, traitIconMap, activeSetId]);
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
@@ -336,7 +348,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   // Copy In-Game Team Planner Code
   const handleCopyPlannerCode = () => {
     if (typeof window === 'undefined' || units.length === 0) return;
-    const plannerCode = encodeTeamPlannerCode(units, 'TFTSet18');
+    const plannerCode = encodeTeamPlannerCode(units, activeSetId);
 
     navigator.clipboard.writeText(plannerCode).then(() => {
       setCopiedPlannerToast(true);

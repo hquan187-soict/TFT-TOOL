@@ -7,6 +7,7 @@
  */
 
 import { resolveItemEntity } from './adapters/item-resolver';
+import { SET19_EMBLEMS, SET19_REWORKED_ITEMS } from './adapters/set19-ground-truth';
 
 export interface ItemMeta {
   id: string;
@@ -211,7 +212,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     name: 'Bùa Xanh',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
     recipe: ['Nước Mắt Nữ Thần', 'Nước Mắt Nữ Thần'],
-    description: '+30 Năng lượng khởi đầu, +15% SMCK, +15 SMPT. Giảm 10 Năng lượng tối đa của kỹ năng.',
+    description: SET19_REWORKED_ITEMS.TFT_Item_BlueBuff.descriptionVi,
     category: 'standard',
   },
   jeweled_gauntlet: {
@@ -227,7 +228,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     name: 'Mũ Phù Thủy Rabadon',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rabadonsdeathcap.png',
     recipe: ['Gậy Quá Khổ', 'Gậy Quá Khổ'],
-    description: '+50 SMPT, +20% Khuếch đại sát thương phép.',
+    description: SET19_REWORKED_ITEMS.TFT_Item_RabadonsDeathcap.descriptionVi,
     category: 'standard',
   },
   archangels_staff: {
@@ -281,7 +282,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     category: 'standard',
   },
   red_buff: {
-    id: 'TFT_Item_RedBuff',
+    id: 'TFT_Item_RapidFireCannon',
     name: 'Bùa Đỏ',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rapidfirecannon.png',
     recipe: ['Cung Gỗ', 'Cung Gỗ'],
@@ -323,7 +324,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     category: 'standard',
   },
   steadfast_heart: {
-    id: 'TFT_Item_SteadfastHeart',
+    id: 'TFT_Item_NightHarvester',
     name: 'Trái Tim Kiên Định',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_nightharvester.png',
     recipe: ['Găng Đấu Tập', 'Giáp Lưới'],
@@ -343,15 +344,15 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     name: 'Vương Miện Hoàng Gia',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_crownguard.png',
     recipe: ['Gậy Quá Khổ', 'Giáp Lưới'],
-    description: '+20 SMPT, +20 Giáp, +100 Máu. Bắt đầu giao tranh nhận lá chắn bằng 30% Máu tối đa.',
+    description: SET19_REWORKED_ITEMS.TFT_Item_Crownguard.descriptionVi,
     category: 'standard',
   },
   redemption: {
     id: 'TFT_Item_Redemption',
-    name: 'Dây Chuyền Chuộc Tội',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/standard/redemption.png',
+    name: 'Giáp Tâm Linh',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spiritvisagerr.png',
     recipe: ['Nước Mắt Nữ Thần', 'Đai Khổng Lồ'],
-    description: '+15 Năng lượng, +150 Máu. Mỗi 5 giây hồi 15% Máu đã mất cho đồng minh trong phạm vi 1 ô.',
+    description: '+300 Máu. Hồi lại 2% Máu đã mất mỗi giây.',
     category: 'standard',
   },
   ionic_spark: {
@@ -371,7 +372,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     category: 'standard',
   },
   sunfire_cape: {
-    id: 'TFT_Item_SunfireCape',
+    id: 'TFT_Item_RedBuff',
     name: 'Áo Choàng Lửa',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_redbuff.png',
     recipe: ['Giáp Lưới', 'Đai Khổng Lồ'],
@@ -420,156 +421,41 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
   },
   runaans_hurricane: {
     id: 'TFT_Item_RunaansHurricane',
-    name: 'Cuồng Cung Runaan',
+    name: 'Thịnh Nộ Thủy Quái',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_krakenslayer.png',
     recipe: ['Cung Gỗ', 'Áo Choàng Bạc'],
-    description: '+20% Tốc đánh, +20 Kháng phép. Đòn đánh bắn tia phụ gây 55% SMCK lên kẻ địch kề cận.',
+    description: '+10% SMCK, +10% Tốc đánh, +20 Kháng phép. Đòn đánh cho 3.5% SMCK cộng dồn (tối đa 15 lần), sau 15 đòn nhận thêm 15% Tốc đánh.',
     category: 'standard',
   },
   statikk_shiv: {
     id: 'TFT_Item_StatikkShiv',
-    name: 'Dao Điện Statikk',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_stattikshiv.png',
+    name: 'Trượng Hư Vô',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_voidstaff.png',
     recipe: ['Cung Gỗ', 'Nước Mắt Nữ Thần'],
-    description: '+15 Năng lượng, +15% Tốc đánh, +15 SMPT. Mỗi đòn đánh thứ 3 giật sét Phân Tách 30% Kháng phép.',
+    description: '+35 SMPT, +15% Tốc đánh. Sát thương từ đòn đánh và kỹ năng Cào Xé 30% Kháng phép mục tiêu trong 5 giây.',
     category: 'standard',
   },
 };
 
-// ── Craftable & Uncraftable Emblems (Spatula & Frying Pan Matrix) ────────────
+// ── Craftable Set 19 Emblems (Spatula & Frying Pan Matrix) + Tactician Items ──
+
+const SET19_EMBLEM_MAP: Record<string, ItemMeta> = (() => {
+  const rec: Record<string, ItemMeta> = {};
+  for (const emb of SET19_EMBLEMS) {
+    rec[emb.key] = {
+      id: emb.id,
+      name: emb.name,
+      icon_url: emb.iconUrl,
+      recipe: emb.recipeVi,
+      description: emb.descriptionVi,
+      category: 'emblem',
+    };
+  }
+  return rec;
+})();
 
 export const TFT_EMBLEM_ITEMS: Record<string, ItemMeta> = {
-  // Spatula + Components (8 Emblems)
-  faerie_emblem: {
-    id: 'DA_18_EmblemFae',
-    name: 'Ấn Tiên Linh',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
-    recipe: ['Xẻng Vàng', 'Kiếm B.F'],
-    description: 'Người mang nhận thêm tộc Tiên Linh.',
-    category: 'emblem',
-  },
-  pyro_emblem: {
-    id: 'DA_18_EmblemInferno',
-    name: 'Ấn Hỏa Ngục',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
-    recipe: ['Xẻng Vàng', 'Cung Gỗ'],
-    description: 'Người mang nhận thêm tộc Hỏa Ngục.',
-    category: 'emblem',
-  },
-  spirit_emblem: {
-    id: 'DA_18_EmblemBlossom',
-    name: 'Ấn Hoa Linh',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
-    recipe: ['Xẻng Vàng', 'Gậy Quá Khổ'],
-    description: 'Người mang nhận thêm tộc Hoa Linh.',
-    category: 'emblem',
-  },
-  lunari_emblem: {
-    id: 'DA_18_EmblemLunar',
-    name: 'Ấn Mặt Trăng',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
-    recipe: ['Xẻng Vàng', 'Nước Mắt Nữ Thần'],
-    description: 'Người mang nhận thêm tộc Mặt Trăng.',
-    category: 'emblem',
-  },
-  elderwood_emblem: {
-    id: 'DA_18_EmblemElderwood',
-    name: 'Ấn Thần Rừng',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
-    recipe: ['Xẻng Vàng', 'Giáp Lưới'],
-    description: 'Người mang nhận thêm tộc Thần Rừng.',
-    category: 'emblem',
-  },
-  prankster_emblem: {
-    id: 'DA_18_EmblemSprykin',
-    name: 'Ấn Tinh Nghịch',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
-    recipe: ['Xẻng Vàng', 'Áo Choàng Bạc'],
-    description: 'Người mang nhận thêm tộc Tinh Nghịch.',
-    category: 'emblem',
-  },
-  blackthorn_emblem: {
-    id: 'DA_18_EmblemBlackthorn',
-    name: 'Ấn Gai Đen',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
-    recipe: ['Xẻng Vàng', 'Đai Khổng Lồ'],
-    description: 'Người mang nhận thêm tộc Gai Đen.',
-    category: 'emblem',
-  },
-  primal_emblem: {
-    id: 'DA_18_EmblemPrimal',
-    name: 'Ấn Nguyên Sinh',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_primal.png',
-    recipe: ['Xẻng Vàng', 'Găng Đấu Tập'],
-    description: 'Người mang nhận thêm tộc Nguyên Sinh.',
-    category: 'emblem',
-  },
-
-  // Frying Pan + Components (8 Emblems)
-  hunter_emblem: {
-    id: 'DA_18_EmblemHunter',
-    name: 'Ấn Thợ Săn',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
-    recipe: ['Chảo Vàng', 'Kiếm B.F'],
-    description: 'Người mang nhận thêm hệ Thợ Săn.',
-    category: 'emblem',
-  },
-  multistriker_emblem: {
-    id: 'DA_18_EmblemRapidfire',
-    name: 'Ấn Liên Kích',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-    recipe: ['Chảo Vàng', 'Cung Gỗ'],
-    description: 'Người mang nhận thêm hệ Liên Kích.',
-    category: 'emblem',
-  },
-  mage_emblem: {
-    id: 'DA_18_EmblemSpellweaver',
-    name: 'Ấn Thuật Sư',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
-    recipe: ['Chảo Vàng', 'Gậy Quá Khổ'],
-    description: 'Người mang nhận thêm hệ Thuật Sư.',
-    category: 'emblem',
-  },
-  scholar_emblem: {
-    id: 'DA_18_EmblemInvoker',
-    name: 'Ấn Thuật Sĩ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_invoker.png',
-    recipe: ['Chảo Vàng', 'Nước Mắt Nữ Thần'],
-    description: 'Người mang nhận thêm hệ Thuật Sĩ.',
-    category: 'emblem',
-  },
-  vanguard_emblem: {
-    id: 'DA_18_EmblemVanguard',
-    name: 'Ấn Tiên Phong',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
-    recipe: ['Chảo Vàng', 'Giáp Lưới'],
-    description: 'Người mang nhận thêm hệ Tiên Phong.',
-    category: 'emblem',
-  },
-  blaster_emblem: {
-    id: 'DA_18_EmblemSlayer',
-    name: 'Ấn Tàn Phá',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
-    recipe: ['Chảo Vàng', 'Áo Choàng Bạc'],
-    description: 'Người mang nhận thêm hệ Tàn Phá.',
-    category: 'emblem',
-  },
-  bruiser_emblem: {
-    id: 'DA_18_EmblemBrawler',
-    name: 'Ấn Đấu Sĩ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
-    recipe: ['Chảo Vàng', 'Đai Khổng Lồ'],
-    description: 'Người mang nhận thêm hệ Đấu Sĩ.',
-    category: 'emblem',
-  },
-  executioner_emblem: {
-    id: 'DA_18_EmblemExecutioner',
-    name: 'Ấn Đao Phủ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
-    recipe: ['Chảo Vàng', 'Găng Đấu Tập'],
-    description: 'Người mang nhận thêm hệ Đao Phủ.',
-    category: 'emblem',
-  },
+  ...SET19_EMBLEM_MAP,
 
   // Tactician Items (Spatula & Pan Combos)
   tacticians_crown: {
@@ -596,149 +482,77 @@ export const TFT_EMBLEM_ITEMS: Record<string, ItemMeta> = {
     description: '+1 quy mô đội hình. Toàn đội nhận thêm 10% Máu tối đa.',
     category: 'emblem',
   },
-
-  // Uncraftable Emblems (for Team Builder & Armory)
-  coven_emblem: {
-    id: 'DA_18_EmblemCoven',
-    name: 'Ấn Tiên Hắc Ám',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
-    description: 'Người mang nhận thêm tộc Tiên Hắc Ám.',
-    category: 'emblem',
-  },
-  defender_emblem: {
-    id: 'DA_18_EmblemDefender',
-    name: 'Ấn Vệ Quân',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
-    description: 'Người mang nhận thêm hệ Vệ Quân.',
-    category: 'emblem',
-  },
-  florafatalis_emblem: {
-    id: 'DA_18_EmblemFloraFatalis',
-    name: 'Ấn Thực Vật',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_florafatalis.png',
-    description: 'Người mang nhận thêm tộc Thực Vật.',
-    category: 'emblem',
-  },
-  juggernaut_emblem: {
-    id: 'DA_18_EmblemJuggernaut',
-    name: 'Ấn Dũng Sĩ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_juggernaut.png',
-    description: 'Người mang nhận thêm hệ Dũng Sĩ.',
-    category: 'emblem',
-  },
-  divine_emblem: {
-    id: 'TFT18_Item_DivineEmblemItem',
-    name: 'Ấn Thần Thánh',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
-    description: 'Người mang nhận thêm tộc Thần Thánh.',
-    category: 'emblem',
-  },
-  duelist_emblem: {
-    id: 'TFT18_Item_DuelistEmblemItem',
-    name: 'Ấn Song Đấu',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-    description: 'Người mang nhận thêm hệ Song Đấu.',
-    category: 'emblem',
-  },
-  sorcerer_emblem: {
-    id: 'TFT18_Item_SorcererEmblemItem',
-    name: 'Ấn Ma Pháp',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
-    description: 'Người mang nhận thêm hệ Ma Pháp.',
-    category: 'emblem',
-  },
-  mythic_emblem: {
-    id: 'TFT18_Item_MythicEmblemItem',
-    name: 'Ấn Thần Thoại',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
-    description: 'Người mang nhận thêm tộc Thần Thoại.',
-    category: 'emblem',
-  },
-  sentinel_emblem: {
-    id: 'TFT18_Item_SentinelEmblemItem',
-    name: 'Ấn Hộ Vệ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
-    description: 'Người mang nhận thêm hệ Hộ Vệ.',
-    category: 'emblem',
-  },
-  sniper_emblem: {
-    id: 'TFT18_Item_SniperEmblemItem',
-    name: 'Ấn Xạ Thủ',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
-    description: 'Người mang nhận thêm hệ Xạ Thủ.',
-    category: 'emblem',
-  },
 };
 
-// ── Ornn Artifact Items ─────────────────────────────────────────────────────
+// ── Ornn Artifact Items (Verified Set 19 Pool) ──────────────────────────────
 
 export const TFT_ARTIFACT_ITEMS: Record<string, ItemMeta> = {
   muramana: {
     id: 'TFT4_Item_OrnnMuramana',
-    name: 'Muramana',
+    name: 'Thánh Kiếm Manazane',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornnmuramana.png',
     description: '+15 SMCK, +15% Tốc đánh, +15 Năng lượng. Sau khi dùng kỹ năng lần đầu, hồi 120 Năng lượng trong 5 giây.',
     category: 'artifact',
   },
   infinity_force: {
     id: 'TFT4_Item_OrnnInfinityForce',
-    name: 'Tam Hợp Kiếm',
+    name: 'Tam Luyện Kiếm',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornninfinityforce.png',
     description: '+25 SMCK, +25 SMPT, +25% Tốc đánh, +25 Giáp, +25 Kháng phép, +250 Máu, +25 Năng lượng.',
     category: 'artifact',
   },
   zhonyas_paradox: {
     id: 'TFT4_Item_OrnnZhonyasParadox',
-    name: 'Đồng Hồ Cát Zhonya',
+    name: 'Lưỡng Cực Zhonya',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornnzhonyasparadox.png',
     description: '+45 SMPT, +30 Giáp, +30 Kháng phép. Khi tụt xuống dưới 40% Máu, hóa vàng không thể bị chỉ định trong 3 giây.',
     category: 'artifact',
   },
   tricksters_glass: {
     id: 'TFT9_Item_OrnnTrickstersGlass',
-    name: 'Gương Lam Lừa Gạt',
+    name: 'Gương Lừa Gạt',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft9_item_ornntrickstersglass.png',
-    description: '+15 Giáp, +15 Kháng phép, +15% Tốc đánh, +15% Chí mạng. Tạo một bản sao bóng tối có 70% Máu tối đa.',
+    description: '+15 Giáp, +15 Kháng phép, +15% Tốc đánh, +15% Chí mạng. Tạo một bản sao có 70% Máu tối đa.',
     category: 'artifact',
   },
   eternal_winter: {
     id: 'TFT4_Item_OrnnEternalWinter',
-    name: 'Mảnh Băng Vĩnh Cửu',
+    name: 'Mùa Đông Vĩnh Cửu',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornneternalwinter.png',
     description: '+200 Máu, +20 Giáp, +20 Kháng phép. Kẻ địch tấn công chủ sở hữu bị giảm 20% Tốc đánh, tích đủ 7 lần bị Đóng Băng.',
     category: 'artifact',
   },
   hullbreaker: {
     id: 'TFT9_Item_OrnnHullbreaker',
-    name: 'Tàu Sân Bay Vàng',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft9_ornnitem_hullbreaker.png',
+    name: 'Thần Búa Tiến Công',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_ornnitem_hullbreaker.png',
     description: '+30% Tốc đánh, +35 Giáp, +35 Kháng phép. Nếu bắt đầu giao tranh không có đồng minh kề cạnh nhận thêm 550 Máu.',
     category: 'artifact',
   },
   artifact_statikk: {
-    id: 'TFT_Item_Artifact_StattikShiv',
-    name: 'Dao Điện Cổ Ngữ',
+    id: 'TFT_Item_Artifact_StatikkShiv',
+    name: 'Dao Điện Statikk',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_stattikshiv.png',
     description: '+30% Tốc đánh, +30 SMPT. Mỗi đòn đánh phóng tia sét gây sát thương phép lan ra 4 mục tiêu.',
     category: 'artifact',
   },
   withering_relic: {
     id: 'TFT_Item_Artifact_WitheringRelic',
-    name: 'Di Vật Tàn Tạ',
+    name: 'Di Vật Tàn Úa',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_witheringrelic.png',
     description: '+250 Máu, +25 SMPT. Sát thương gây ra áp dụng hiệu ứng thiêu đốt và làm giảm hồi phục của mục tiêu.',
     category: 'artifact',
   },
   the_indomitable: {
     id: 'TFT_Item_Artifact_TheIndomitable',
-    name: 'Khiên Kiên Cường',
+    name: 'Bất Khuất',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_theindomitable.png',
     description: '+400 Máu, +30 Giáp, +30 Kháng phép. Miễn nhiễm hiệu ứng khống chế cứng trong 10 giây đầu.',
     category: 'artifact',
   },
   innervating_locket: {
     id: 'TFT_Item_Artifact_InnervatingLocket',
-    name: 'Dây Chuyền Năng Lượng',
+    name: 'Dây Chuyền Tự Lực',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_innervatinglocket.png',
     description: '+150 Máu, +15 Năng lượng. Khi tung chiêu, hồi phục 2% Máu tối đa và hồi thêm Năng lượng cho bản thân.',
     category: 'artifact',
@@ -843,28 +657,6 @@ export const TFT_SPECIAL_ITEMS: Record<string, ItemMeta> = {
     description: '+20% Tốc đánh, +20 SMPT. Mỗi đòn đánh cộng dồn +10% Tốc độ đánh không giới hạn.',
     category: 'special',
   },
-  // Set 18 Exclusive Items
-  set18_faerie_crown: {
-    id: 'TFT18_Item_FaerieQueensCrown',
-    name: 'Vương Miện Nữ Hoàng Tiên Linh',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_crownguard.png',
-    description: 'Trang bị Tộc Tiên Linh: +30% Khuếch đại sát thương. Sau 12 lần gây sát thương nhận thêm +25% SMCK & SMPT.',
-    category: 'special',
-  },
-  set18_faerie_armor: {
-    id: 'TFT18_Item_QueenguardsArmor',
-    name: 'Giáp Hộ Vệ Nữ Hoàng',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_warmogsarmor.png',
-    description: 'Trang bị Tộc Tiên Linh: +250 Máu, +30% Hồi máu & Lá chắn nhận vào. Hồi máu dựa trên sát thương của Nữ Hoàng.',
-    category: 'special',
-  },
-  set18_coven_chalice: {
-    id: 'TFT18_Item_DarkFairyFruit',
-    name: 'Trái Cây Hắc Ám Cổ Đại',
-    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_nightharvester.png',
-    description: 'Vật phẩm Mùa 18 (Tiên Hắc Ám): Cường hóa Thủ Lĩnh Hắc Ám thêm +25 SMPT, +15% Hút máu toàn phần và hồi 8 Năng lượng/giây.',
-    category: 'special',
-  },
 };
 
 // ── Combined Registry ───────────────────────────────────────────────────────
@@ -885,7 +677,7 @@ export function resolveItem(itemInput: string): ItemMeta {
     return {
       id: 'unknown',
       name: 'Trang Bị',
-      icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_unknown.png',
+      icon_url: '',
       category: 'standard',
     };
   }

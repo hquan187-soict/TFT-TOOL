@@ -64,15 +64,15 @@ export interface ChampionConditionalBuilds {
 function normalizeUnitKey(str: string): string {
   return str
     .toLowerCase()
-    .replace(/^da_18_|^da_|^tft18_|^tft_/, '')
+    .replace(/^da_18_|^da_|^tft\d+_|^tft_/, '')
     .replace(/_ad$|_ap$|_base$|small$|18$/i, '')
     .replace(/[^a-z0-9]/g, '');
 }
 
-const AD_TRAITS = new Set(['Thợ Săn', 'Xạ Thủ', 'Săn Thưởng']);
-const AP_TRAITS = new Set(['Thuật Sư', 'Thuật Sĩ', 'Tiên Hắc Ám', 'Thế Thần']);
-const FIGHTER_TRAITS = new Set(['Liên Kích', 'Song Đấu', 'Nguyên Sinh']);
-const TANK_TRAITS = new Set(['Tiên Phong', 'Vệ Quân', 'Dũng Sĩ', 'Hộ Vệ', 'Cự Thạch', 'Cổ Thụ', 'Lục Bảo']);
+const AD_TRAITS = new Set(['Thợ Săn', 'Xạ Thủ', 'Săn Thưởng', 'Tốc Kích', 'Xạ Thuật Sư', 'Swiftstriker', 'Trickshot']);
+const AP_TRAITS = new Set(['Thuật Sư', 'Thuật Sĩ', 'Tiên Hắc Ám', 'Thế Thần', 'Pháp Sư', 'Thần Đồng', 'Arcanist', 'Prodigy', 'K/DA']);
+const FIGHTER_TRAITS = new Set(['Liên Kích', 'Song Đấu', 'Nguyên Sinh', 'Đồ Tể', 'Ngoại Đạo', 'Pentakill', 'Slayer', 'Renegade']);
+const TANK_TRAITS = new Set(['Tiên Phong', 'Vệ Quân', 'Dũng Sĩ', 'Hộ Vệ', 'Cự Thạch', 'Cổ Thụ', 'Lục Bảo', 'Vệ Sĩ', 'Rock', 'Bodyguard', 'Juggernaut']);
 
 function inferArchetype(
   champion: StaticEntity,
@@ -490,19 +490,35 @@ export function computeChampionConditionalBuilds(
 
   // Second: smart archetype-synergistic emblems not already carried by this unit
   const nativeSet = new Set(champion.traits || []);
-  const archetypeEmblemFallbacks: ItemMeta[] =
+  const rawFallbacks: Array<ItemMeta | undefined> =
     archetype === 'ad_carry'
-      ? [TFT_EMBLEM_ITEMS.executioner_emblem, TFT_EMBLEM_ITEMS.hunter_emblem, TFT_EMBLEM_ITEMS.pyro_emblem]
+      ? [TFT_EMBLEM_ITEMS.swiftstriker_emblem, TFT_EMBLEM_ITEMS.slayer_emblem, TFT_EMBLEM_ITEMS.pentakill_emblem]
       : archetype === 'ap_carry'
-      ? [TFT_EMBLEM_ITEMS.mage_emblem, TFT_EMBLEM_ITEMS.scholar_emblem, TFT_EMBLEM_ITEMS.spirit_emblem]
+      ? [TFT_EMBLEM_ITEMS.arcanist_emblem, TFT_EMBLEM_ITEMS.prodigy_emblem, TFT_EMBLEM_ITEMS.kda_emblem]
       : archetype === 'melee_fighter'
-      ? [TFT_EMBLEM_ITEMS.elderwood_emblem, TFT_EMBLEM_ITEMS.multistriker_emblem, TFT_EMBLEM_ITEMS.bruiser_emblem]
-      : [TFT_EMBLEM_ITEMS.vanguard_emblem, TFT_EMBLEM_ITEMS.blackthorn_emblem, TFT_EMBLEM_ITEMS.elderwood_emblem];
+      ? [TFT_EMBLEM_ITEMS.renegade_emblem, TFT_EMBLEM_ITEMS.slayer_emblem, TFT_EMBLEM_ITEMS.juggernaut_emblem]
+      : [TFT_EMBLEM_ITEMS.bodyguard_emblem, TFT_EMBLEM_ITEMS.juggernaut_emblem, TFT_EMBLEM_ITEMS.heartsteel_emblem];
+
+  const archetypeEmblemFallbacks = rawFallbacks.filter(
+    (fb): fb is ItemMeta => Boolean(fb && fb.id && fb.name)
+  );
 
   for (const fb of archetypeEmblemFallbacks) {
+    if (!fb?.name) continue;
     const traitStripped = fb.name.replace(/^Ấn\s+/i, '').trim();
     if (!nativeSet.has(traitStripped) && !candidateEmblems.some((e) => e.id === fb.id)) {
       candidateEmblems.push(fb);
+    }
+  }
+
+  if (candidateEmblems.length === 0) {
+    for (const fb of Object.values(TFT_EMBLEM_ITEMS)) {
+      if (!fb?.name || !fb.id) continue;
+      const traitStripped = fb.name.replace(/^Ấn\s+/i, '').trim();
+      if (!nativeSet.has(traitStripped) && !candidateEmblems.some((e) => e.id === fb.id)) {
+        candidateEmblems.push(fb);
+        if (candidateEmblems.length >= 2) break;
+      }
     }
   }
 
@@ -522,37 +538,8 @@ export function computeChampionConditionalBuilds(
     };
   });
 
-  // ── 4. TRANG BỊ ĐẶC BIỆT (RADIANT / SUPPORT / SET 18 SPECIAL) ─────────────
+  // ── 4. TRANG BỊ ĐẶC BIỆT (RADIANT / SUPPORT) ─────────────────────────────
   const withSpecial: RecommendedBuildRow[] = [];
-
-  // Set 18 Trait-specific special item if applicable
-  if (nativeSet.has('Tiên Linh')) {
-    withSpecial.push({
-      id: 'special-faerie-crown',
-      stageTagVi: 'ĐỒ TỘC TIÊN LINH',
-      labelVi: `${TFT_SPECIAL_ITEMS.set18_faerie_crown.name} + 2 Đồ Chuẩn`,
-      subBadgeVi: 'Mốc 2 / 4 / 5 Tiên Linh',
-      items: [
-        champion.stats?.range && champion.stats.range <= 1 && archetype === 'tank_support'
-          ? TFT_SPECIAL_ITEMS.set18_faerie_armor
-          : TFT_SPECIAL_ITEMS.set18_faerie_crown,
-        core1,
-        core2,
-      ],
-      noteVi: `Tận dụng ô trang bị độc quyền của Tộc Tiên Linh; chừa đúng 1 ô trống trên ${champion.name} trước khi vào giao tranh.`,
-      avgPlacement: Math.max(3.1, Math.round((baseAvgPlace - 0.25) * 100) / 100),
-    });
-  } else if (nativeSet.has('Tiên Hắc Ám')) {
-    withSpecial.push({
-      id: 'special-coven-fruit',
-      stageTagVi: 'VẬT PHẨM HẮC ÁM',
-      labelVi: `${TFT_SPECIAL_ITEMS.set18_coven_chalice.name} + Khung Chuẩn`,
-      subBadgeVi: 'Thủ Lĩnh Tiên Hắc Ám',
-      items: [TFT_SPECIAL_ITEMS.set18_coven_chalice, core1, core2],
-      noteVi: `Đặt ${champion.name} làm Thủ Lĩnh Tiên Hắc Ám để nhận hồi Năng lượng mỗi giây cùng Hút máu toàn phần vượt trội.`,
-      avgPlacement: Math.max(3.08, Math.round((baseAvgPlace - 0.28) * 100) / 100),
-    });
-  }
 
   // Radiant / Support build
   if (archetype === 'ad_carry') {

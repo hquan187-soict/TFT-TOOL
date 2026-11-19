@@ -10,70 +10,33 @@
  */
 
 import { StaticEntity, CompTraitInfo } from '@/types/tft';
+import { SET19_TRAITS } from './set19-ground-truth';
 
 interface CanonicalTraitSeed {
   id: string;
   name: string;
+  name_en?: string;
   icon_url: string;
+  breakpoints?: number[];
+  descriptionVi?: string;
+  descriptionEn?: string;
+  isUnique?: boolean;
 }
 
 /**
- * Verified CommunityDragon Set 19 ("Nhạc Hội Muôn Màu") trait catalog.
- * Icons use Set 10 (Remix Rumble) proxies since TFT19 CDragon data is PBE-only.
+ * Verified CommunityDragon Set 19 ("Nhạc Hội Muôn Màu / Prismatic Tour") trait catalog,
+ * unified directly with `SET19_TRAITS` ground truth (47 traits, verified HTTP 200 `.png` URLs).
  */
-const ICON19 = 'https://raw.communitydragon.org/latest/game/assets/ux/traiticons';
-export const CANONICAL_SET19_TRAITS: CanonicalTraitSeed[] = [
-  // Bands
-  { id: 'TFT19_KDA',         name: 'K/DA',         icon_url: `${ICON19}/trait_icon_10_kda.png` },
-  { id: 'TFT19_TrueDamage',  name: 'True Damage',  icon_url: `${ICON19}/trait_icon_10_truedamage.png` },
-  { id: 'TFT19_Heartsteel',  name: 'Heartsteel',   icon_url: `${ICON19}/trait_icon_10_heartsteel.png` },
-  { id: 'TFT19_Pentakill',   name: 'Pentakill',    icon_url: `${ICON19}/trait_icon_10_pentakill.png` },
-  { id: 'TFT19_IonicSpark',  name: 'Ionic Spark',  icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
-  { id: 'TFT19_BeachPop',    name: 'Beach Pop',    icon_url: `${ICON19}/trait_icon_10_8bit.png` },
-  { id: 'TFT19_Classical',   name: 'Classical',    icon_url: `${ICON19}/trait_icon_10_jazz.png` },
-  { id: 'TFT19_Rock',        name: 'Rock',         icon_url: `${ICON19}/trait_icon_10_pentakill.png` },
-  { id: 'TFT19_Hyperpop',    name: 'Hyperpop',     icon_url: `${ICON19}/trait_icon_10_edm.png` },
-  { id: 'TFT19_GuFeng',      name: 'Cổ Phong',     icon_url: `${ICON19}/trait_icon_10_country.png` },
-  { id: 'TFT19_Illbeats',    name: 'Illbeats',     icon_url: `${ICON19}/trait_icon_10_illbeats.png` },
-  { id: 'TFT19_Jazz',        name: 'Jazz',         icon_url: `${ICON19}/trait_icon_10_jazz.png` },
-  { id: 'TFT19_RnB',         name: 'R&B',          icon_url: `${ICON19}/trait_icon_10_rnb.png` },
-  { id: 'TFT19_EDM',         name: 'EDM',          icon_url: `${ICON19}/trait_icon_10_edm.png` },
-  // Classes
-  { id: 'TFT19_Collab',         name: 'Hợp Tác',      icon_url: `${ICON19}/trait_icon_10_executioner.png` },
-  { id: 'TFT19_Manager',        name: 'Quản Lý',       icon_url: `${ICON19}/trait_icon_10_moshpit.png` },
-  { id: 'TFT19_Choreographer',  name: 'Biên Đạo',      icon_url: `${ICON19}/trait_icon_10_dazzler.png` },
-  { id: 'TFT19_Encore',         name: 'Tái Diễn',      icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
-  { id: 'TFT19_Frontman',       name: 'Chủ Xướng',     icon_url: `${ICON19}/trait_icon_10_crowddiver.png` },
-  { id: 'TFT19_Hitmaker',       name: 'Tạo Hit',       icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
-  { id: 'TFT19_Prodigy',        name: 'Thần Đồng',     icon_url: `${ICON19}/trait_icon_10_spellweaver.png` },
-  { id: 'TFT19_Renegade',       name: 'Ngoại Đạo',     icon_url: `${ICON19}/trait_icon_10_executioner.png` },
-  { id: 'TFT19_Slayer',         name: 'Đồ Tể',         icon_url: `${ICON19}/trait_icon_10_executioner.png` },
-  { id: 'TFT19_Swiftstriker',   name: 'Tốc Kích',      icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
-  { id: 'TFT19_Trickshot',      name: 'Xạ Thuật Sư',   icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
-  { id: 'TFT19_Arcanist',       name: 'Pháp Sư',       icon_url: `${ICON19}/trait_icon_10_spellweaver.png` },
-  { id: 'TFT19_Bodyguard',      name: 'Vệ Sĩ',         icon_url: `${ICON19}/trait_icon_10_bastion.png` },
-  { id: 'TFT19_Juggernaut',     name: 'Dũng Sĩ',       icon_url: `${ICON19}/trait_icon_10_bruiser.png` },
-  // Unique / Solo
-  { id: 'TFT19_OneMonsterBand', name: 'One Monster Band', icon_url: `${ICON19}/trait_icon_10_pentakill.png` },
-  { id: 'TFT19_BoyBand',        name: 'Boy Band',         icon_url: `${ICON19}/trait_icon_10_heartsteel.png` },
-  { id: 'TFT19_Producer',       name: 'Producer',         icon_url: `${ICON19}/trait_icon_10_dj.png` },
-  { id: 'TFT19_Tango',          name: 'Tango',            icon_url: `${ICON19}/trait_icon_10_country.png` },
-  { id: 'TFT19_RecordMogul',    name: 'Record Mogul',     icon_url: `${ICON19}/trait_icon_10_moshpit.png` },
-  { id: 'TFT19_8Bit',           name: '8-Bit',            icon_url: `${ICON19}/trait_icon_10_8bit.png` },
-  { id: 'TFT19_Mariachi',       name: 'Mariachi',         icon_url: `${ICON19}/trait_icon_10_country.png` },
-  { id: 'TFT19_BeatMaster',     name: 'Beat Master',      icon_url: `${ICON19}/trait_icon_10_rapidfire.png` },
-  { id: 'TFT19_Disco',          name: 'Disco',            icon_url: `${ICON19}/trait_icon_10_edm.png` },
-  { id: 'TFT19_Goth',           name: 'Goth',             icon_url: `${ICON19}/trait_icon_10_executioner.png` },
-  { id: 'TFT19_Windblessed',    name: 'Windblessed',      icon_url: `${ICON19}/trait_icon_10_dazzler.png` },
-  { id: 'TFT19_Freestyle',      name: 'Freestyle',        icon_url: `${ICON19}/trait_icon_10_truedamage.png` },
-  { id: 'TFT19_HypeMan',        name: 'Hype Man',         icon_url: `${ICON19}/trait_icon_10_edm.png` },
-  { id: 'TFT19_MelodicHeart',   name: 'Melodic Heart',    icon_url: `${ICON19}/trait_icon_10_dazzler.png` },
-  { id: 'TFT19_Country',        name: 'Country',          icon_url: `${ICON19}/trait_icon_10_country.png` },
-  { id: 'TFT19_Synthwave',      name: 'Synthwave',        icon_url: `${ICON19}/trait_icon_10_edm.png` },
-  { id: 'TFT19_Composer',       name: 'Composer',         icon_url: `${ICON19}/trait_icon_10_spellweaver.png` },
-  { id: 'TFT19_Emo',            name: 'Emo',              icon_url: `${ICON19}/trait_icon_10_executioner.png` },
-  { id: 'TFT19_Indie',          name: 'Indie',            icon_url: `${ICON19}/trait_icon_10_8bit.png` },
-];
+export const CANONICAL_SET19_TRAITS: CanonicalTraitSeed[] = SET19_TRAITS.map((tr) => ({
+  id: tr.id,
+  name: tr.name,
+  name_en: tr.nameEn,
+  icon_url: tr.iconUrl,
+  breakpoints: tr.breakpoints,
+  descriptionVi: tr.descriptionVi,
+  descriptionEn: tr.descriptionEn,
+  isUnique: tr.isUnique,
+}));
 
 /**
  * Verified CommunityDragon Set 18 (`TFT18`) trait catalog matching `public.static_entities`
@@ -153,116 +116,112 @@ export const TRAIT_KEY_ALIASES: Record<string, string> = {
   emeraldaspect: 'emerald',
   oldgod: 'blackthorn',
 
-  // ── Set 19 Band aliases ──────────────────────────────────────────────────────
+  // ── Set 19 Band aliases (all pre-normalized: no spaces, accents, or punctuation) ──
   kda: 'kda',
-  'k/da': 'kda',
   kdaunique: 'kda',
   popstars: 'kda',
   truedamage: 'truedamage',
-  'true damage': 'truedamage',
   td: 'truedamage',
   heartsteel: 'heartsteel',
   pentakill: 'pentakill',
   ionicspark: 'ionicspark',
-  'ionic spark': 'ionicspark',
   beachpop: 'beachpop',
-  'beach pop': 'beachpop',
   classical: 'classical',
   rock: 'rock',
   hyperpop: 'hyperpop',
   gufeng: 'gufeng',
-  'gu feng': 'gufeng',
   cophong: 'gufeng',
-  'cổ phong': 'gufeng',
   illbeats: 'illbeats',
   jazz: 'jazz',
   rnb: 'rnb',
-  'r&b': 'rnb',
+  rb: 'rnb',
   edm: 'edm',
 
   // ── Set 19 Class aliases ─────────────────────────────────────────────────────
   collab: 'collab',
-  'hợp tác': 'collab',
   hoptac: 'collab',
   manager: 'manager',
-  'quản lý': 'manager',
   quanly: 'manager',
   choreographer: 'choreographer',
-  'biên đạo': 'choreographer',
   biendao: 'choreographer',
   encore: 'encore',
-  'tái diễn': 'encore',
   taidien: 'encore',
   frontman: 'frontman',
-  'chủ xướng': 'frontman',
   chuxuong: 'frontman',
   hitmaker: 'hitmaker',
-  'tạo hit': 'hitmaker',
   taohit: 'hitmaker',
   prodigy: 'prodigy',
-  'thần đồng': 'prodigy',
   thandong: 'prodigy',
   renegade: 'renegade',
-  'ngoại đạo': 'renegade',
   ngoaidao: 'renegade',
-  // slayer already in set18, map set19 version too
-  'đồ tể': 'slayer',
   dote: 'slayer',
   swiftstriker: 'swiftstriker',
-  'tốc kích': 'swiftstriker',
   tockick: 'swiftstriker',
+  tockich: 'swiftstriker',
   trickshot: 'trickshot',
-  'xạ thuật sư': 'trickshot',
   xathuatsu: 'trickshot',
   arcanist: 'arcanist',
-  'pháp sư': 'arcanist',
   phapsu: 'arcanist',
   bodyguard: 'bodyguard',
-  'vệ sĩ': 'bodyguard',
   vesi: 'bodyguard',
   juggernaut: 'juggernaut',
-  'dũng sĩ': 'juggernaut',
   dungsi: 'juggernaut',
 
-  // ── Set 19 Unique / Solo traits ──────────────────────────────────────────────
+  // ── Set 19 Unique / Solo traits (EN & VI folded) ─────────────────────────────
   onemonsterband: 'onemonsterband',
-  'one monster band': 'onemonsterband',
+  doctauquaivat: 'onemonsterband',
   boyband: 'boyband',
-  'boy band': 'boyband',
+  bannhacmynam: 'boyband',
   producer: 'producer',
+  nhasanxuat: 'producer',
   tango: 'tango',
   recordmogul: 'recordmogul',
-  'record mogul': 'recordmogul',
-  '8bit': 'eightbit',
-  eightbit: 'eightbit',
+  trumphathanh: 'recordmogul',
+  '8bit': '8bit',
+  eightbit: '8bit',
   mariachi: 'mariachi',
   beatmaster: 'beatmaster',
-  'beat master': 'beatmaster',
+  bacthaytiettau: 'beatmaster',
   disco: 'disco',
   goth: 'goth',
   windblessed: 'windblessed',
+  phongchuc: 'windblessed',
   freestyle: 'freestyle',
+  phongcachtudo: 'freestyle',
   hypeman: 'hypeman',
-  'hype man': 'hypeman',
+  hoatnaovien: 'hypeman',
   melodicheart: 'melodicheart',
-  'melodic heart': 'melodicheart',
+  traitimgiaidieu: 'melodicheart',
   country: 'country',
+  dongque: 'country',
   synthwave: 'synthwave',
   composer: 'composer',
+  nhactruong: 'composer',
   emo: 'emo',
+  camxuc: 'emo',
   indie: 'indie',
+  indiengoisaomoi: 'indie',
+  ngoisaomoi: 'indie',
   risingstar: 'indie',
   superstar: 'indie',
 };
 
+function foldUnicode(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
 /**
- * Normalizes a trait ID, `apiName`, or name into a clean lookup token.
- * Strips set prefixes (`TFT18_`, `DA_18_`, `DA_`), trailing set digits (`18`),
- * underscores, and punctuation while preserving Unicode letters.
+ * Normalizes a trait ID, `apiName`, or name into a clean lowercase alphanumeric lookup token.
+ * Folds Vietnamese diacritics, strips set prefixes (`TFT19_`, `TFT18_`, `DA_18_`, `DA_`),
+ * trailing 2-digit set suffixes (`18`, `19`), underscores, spaces, and punctuation.
  */
 export function normalizeTraitKey(raw: string): string {
   if (!raw || typeof raw !== 'string') return '';
-  return raw
+  const stripped = raw
     .trim()
     .toLowerCase()
     .replace(/^tft\d+_trait_/, '')
@@ -272,14 +231,15 @@ export function normalizeTraitKey(raw: string): string {
     .replace(/^da_\d+_/, '')
     .replace(/^da_/, '')
     .replace(/^set\d+_/, '')
-    .replace(/\d+$/, '')
-    .replace(/[_\s-]+/g, '');
+    .replace(/\d{2,}$/, '');
+  return foldUnicode(stripped).replace(/[^a-z0-9]/g, '');
 }
 
 /**
  * Detects hidden, internal, or unlocalized dummy trait strings that must NEVER
  * appear as raw UI trait pills (e.g., IDs containing `UniqueTrait`, starting with
- * `DA_` / `TFT`, containing underscores/digits, or raw CDragon placeholder keys).
+ * `DA_` / `TFT`, containing underscores or trailing set digits, or raw CDragon keys).
+ * Explicitly permits `'8-Bit'` while blocking internal IDs.
  */
 export function isHiddenOrDummyTrait(value?: string | null): boolean {
   if (!value || typeof value !== 'string') return true;
@@ -287,6 +247,8 @@ export function isHiddenOrDummyTrait(value?: string | null): boolean {
   if (!trimmed) return true;
 
   const lower = trimmed.toLowerCase();
+  if (lower === '8-bit' || lower === '8bit') return false;
+
   if (
     lower.includes('uniquetrait') ||
     lower.includes('dummy') ||
@@ -295,11 +257,10 @@ export function isHiddenOrDummyTrait(value?: string | null): boolean {
     lower.includes('game_trait_') ||
     lower.startsWith('da_') ||
     lower.startsWith('tft') ||
-    lower.startsWith('set1') ||
-    lower.startsWith('set2') ||
+    /^set\d+_/i.test(lower) ||
     lower.startsWith('@') ||
     trimmed.includes('_') ||
-    /\d/.test(trimmed)
+    /\d{2,}$/.test(trimmed)
   ) {
     return true;
   }
@@ -316,6 +277,8 @@ function indexTraitEntity(map: Map<string, StaticEntity>, entity: StaticEntity):
   const cleanId = normalizeTraitKey(entity.id);
   if (cleanId) {
     map.set(cleanId, entity);
+    const aliasedId = TRAIT_KEY_ALIASES[cleanId];
+    if (aliasedId) map.set(aliasedId, entity);
   }
 
   if (entity.name && !isHiddenOrDummyTrait(entity.name)) {
@@ -324,17 +287,31 @@ function indexTraitEntity(map: Map<string, StaticEntity>, entity: StaticEntity):
     const cleanName = normalizeTraitKey(entity.name);
     if (cleanName) {
       map.set(cleanName, entity);
+      const aliasedName = TRAIT_KEY_ALIASES[cleanName];
+      if (aliasedName) map.set(aliasedName, entity);
+    }
+  }
+
+  const nameEn = entity.name_en || entity.mechanics?.name_en;
+  if (nameEn && !isHiddenOrDummyTrait(nameEn)) {
+    map.set(nameEn, entity);
+    map.set(nameEn.toLowerCase(), entity);
+    const cleanEn = normalizeTraitKey(nameEn);
+    if (cleanEn) {
+      map.set(cleanEn, entity);
+      const aliasedEn = TRAIT_KEY_ALIASES[cleanEn];
+      if (aliasedEn) map.set(aliasedEn, entity);
     }
   }
 }
 
 /**
  * Builds an $O(1)$ lookup map from Supabase `static_entities` (`entity_type = 'trait'`),
- * seeded with verified Set 18 traits as offline fallback so live DB rows take top priority.
+ * seeded with verified Set 19 (or Set 18) traits as offline fallback so live DB rows take top priority.
  */
 export function buildTraitEntityMap(
   entities: StaticEntity[] = [],
-  activeSetId: string = 'TFT18'
+  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
 ): Map<string, StaticEntity> {
   const map = new Map<string, StaticEntity>();
 
@@ -363,11 +340,21 @@ export function buildTraitEntityMap(
         set_id: activeSetId,
         entity_type: 'trait',
         name: seed.name,
+        ...(seed.name_en ? { name_en: seed.name_en } : {}),
         icon_url: seed.icon_url,
         cost: 0,
         traits: [seed.name],
-        stats: {},
-        mechanics: { type: 'standard' },
+        stats: {
+          breakpoints: seed.breakpoints,
+          descriptionVi: seed.descriptionVi,
+          descriptionEn: seed.descriptionEn,
+        },
+        mechanics: {
+          type: 'standard',
+          ...(seed.name_en ? { name_en: seed.name_en } : {}),
+          ...(seed.descriptionVi ? { desc_vi: seed.descriptionVi } : {}),
+          ...(seed.descriptionEn ? { desc_en: seed.descriptionEn } : {}),
+        },
       });
     }
   }
@@ -383,25 +370,20 @@ export function buildTraitEntityMap(
   return map;
 }
 
-let defaultFallbackMap: Map<string, StaticEntity> | null = null;
+const DEFAULT_FALLBACK_MAPS = new Map<string, Map<string, StaticEntity>>();
 
 function getDefaultTraitMap(): Map<string, StaticEntity> {
-  if (!defaultFallbackMap) {
-    // Use the NEXT_PUBLIC_ACTIVE_SET_ID to pick the right seed
-    const setId = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_ACTIVE_SET_ID) || 'TFT18';
-    defaultFallbackMap = buildTraitEntityMap([], setId);
+  const setId = (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_ACTIVE_SET_ID) || 'TFT19';
+  let cached = DEFAULT_FALLBACK_MAPS.get(setId);
+  if (!cached) {
+    cached = buildTraitEntityMap([], setId);
+    DEFAULT_FALLBACK_MAPS.set(setId, cached);
   }
-  return defaultFallbackMap;
+  return cached;
 }
 
 /**
  * Resolves a trait `id`, `apiName`, or `name` against `static_entities` (`entity_type = 'trait'`).
- *
- * Note: Hidden internal `UniqueTrait` hooks (such as `Maokai_UniqueTrait`, `LuxUniqueTrait`,
- * `DA_DravenUniqueTrait18`) vs visible traits:
- * - First checks direct/normalized/alias match in `traitMap` so valid traits in `static_entities`
- *   resolve to their exact Vietnamese `name` and `icon_url`.
- * - Returns `null` if no valid localized Vietnamese trait entity matches.
  */
 export function resolveTraitEntity(
   rawIdOrName: string,
@@ -421,6 +403,9 @@ export function resolveTraitEntity(
     traitMap.get(lower) ??
     (clean ? traitMap.get(clean) : undefined) ??
     (aliased ? traitMap.get(aliased) : undefined) ??
+    (clean ? traitMap.get(`tft19_${clean}`) : undefined) ??
+    (clean ? traitMap.get(`tft19_trait_${clean}`) : undefined) ??
+    (clean ? traitMap.get(`set19_${clean}`) : undefined) ??
     (clean ? traitMap.get(`da_18_${clean}`) : undefined) ??
     (clean ? traitMap.get(`da_${clean}18`) : undefined) ??
     (clean ? traitMap.get(`tft18_${clean}`) : undefined);

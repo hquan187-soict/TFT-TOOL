@@ -450,7 +450,7 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
   children,
   staticEntities,
   entityTelemetry,
-  activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18',
+  activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
 }) => {
   const [entitiesState, setEntitiesState] = useState<StaticEntity[]>(
     () => staticEntities ?? []

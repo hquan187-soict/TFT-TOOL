@@ -36,7 +36,12 @@ import {
   type BaseComponent,
 } from '@/lib/items';
 import { TRAIT_KEY_ALIASES } from './trait-resolver';
-import { SET19_CHAMPIONS, SET19_TRAITS } from './set19-ground-truth';
+import {
+  SET19_AUGMENTS,
+  SET19_CHAMPIONS,
+  SET19_EMBLEMS,
+  SET19_TRAITS,
+} from './set19-ground-truth';
 
 // ============================================================================
 // 1. PUBLIC INTERFACES
@@ -266,6 +271,13 @@ const UNIT_SLUG_ALIASES: Record<string, string> = {
   luxsolar: 'lux',
   gnarsmall: 'gnar',
   gnarbig: 'gnar',
+  // Set 19 unit aliases
+  monkeyking: 'ngokhong',
+  wukong: 'ngokhong',
+  nunu: 'nunuwillump',
+  renata: 'renataglasc',
+  akalitruedamage: 'akalitd',
+  baron: 'baronnashor',
 };
 
 const NON_PLAYABLE_UNIT_EXACT = new Set<string>([
@@ -329,7 +341,7 @@ const ITEM_NAMES_EN: Record<string, string> = {
   handofjustice: 'Hand of Justice',
   titansresolve: "Titan's Resolve",
   rapidfirecannon: 'Red Buff',
-  redbuff: 'Red Buff',
+  redbuff: 'Sunfire Cape',
   powergauntlet: "Striker's Flail",
   strikersflail: "Striker's Flail",
   guardbreaker: "Striker's Flail",
@@ -344,6 +356,7 @@ const ITEM_NAMES_EN: Record<string, string> = {
   crownguard: 'Crownguard',
   redemption: 'Spirit Visage',
   spiritvisage: 'Spirit Visage',
+  spiritvisagerr: 'Spirit Visage',
   ionicspark: 'Ionic Spark',
   quicksilver: 'Quicksilver',
   sunfirecape: 'Sunfire Cape',
@@ -354,40 +367,47 @@ const ITEM_NAMES_EN: Record<string, string> = {
   runaanshurricane: "Kraken's Fury",
   krakenslayer: "Kraken's Fury",
   krakensfury: "Kraken's Fury",
-  statikkshiv: 'Statikk Shiv',
+  statikkshiv: 'Void Staff',
   artifactstattikshiv: "Statikk's Favor",
   artifactstatikkshiv: "Statikk's Favor",
   forceofnature: "Tactician's Crown",
   tacticianscrown: "Tactician's Crown",
+  tacticiansring: "Tactician's Cape",
   tacticianscape: "Tactician's Cape",
+  tacticiansscepter: "Tactician's Shield",
   tacticiansshield: "Tactician's Shield",
-  faerieemblem: 'Faerie Emblem',
-  pyroemblem: 'Pyro Emblem',
-  spiritemblem: 'Spirit Emblem',
-  lunariemblem: 'Lunari Emblem',
-  elderwoodemblem: 'Elderwood Emblem',
-  pranksteremblem: 'Prankster Emblem',
-  blackthornemblem: 'Blackthorn Emblem',
-  emblemblackthorn: 'Blackthorn Emblem',
-  primalemblem: 'Primal Emblem',
-  hunteremblem: 'Hunter Emblem',
-  multistrikeremblem: 'Multistriker Emblem',
-  mageemblem: 'Mage Emblem',
-  scholaremblem: 'Scholar Emblem',
-  vanguardemblem: 'Vanguard Emblem',
-  blasteremblem: 'Blaster Emblem',
-  bruiseremblem: 'Bruiser Emblem',
-  executioneremblem: 'Executioner Emblem',
-  emblemexecutioner: 'Executioner Emblem',
-  covenemblem: 'Coven Emblem',
-  divineemblem: 'Divine Emblem',
-  duelistemblem: 'Duelist Emblem',
-  sorcereremblem: 'Sorcerer Emblem',
-  mythicemblem: 'Mythic Emblem',
-  sentinelemblem: 'Sentinel Emblem',
-  sniperemblem: 'Sniper Emblem',
-  ornnmuramana: 'Muramana',
-  muramana: 'Muramana',
+  kdaemblem: 'K/DA Emblem',
+  truedamageemblem: 'True Damage Emblem',
+  heartsteelemblem: 'Heartsteel Emblem',
+  pentakillemblem: 'Pentakill Emblem',
+  ionicsparkemblem: 'Ionic Spark Emblem',
+  beachpopemblem: 'Beach Pop Emblem',
+  classicalemblem: 'Classical Emblem',
+  rockemblem: 'Rock Emblem',
+  hyperpopemblem: 'Hyperpop Emblem',
+  gufengemblem: 'Gu Feng Emblem',
+  cophongemblem: 'Gu Feng Emblem',
+  illbeatsemblem: 'Illbeats Emblem',
+  jazzemblem: 'Jazz Emblem',
+  rnbemblem: 'R&B Emblem',
+  edmemblem: 'EDM Emblem',
+  collabemblem: 'Collab Emblem',
+  manageremblem: 'Manager Emblem',
+  choreographeremblem: 'Choreographer Emblem',
+  encoremblem: 'Encore Emblem',
+  frontmanemblem: 'Frontman Emblem',
+  hitmakeremblem: 'Hitmaker Emblem',
+  prodigyemblem: 'Prodigy Emblem',
+  renegadeemblem: 'Renegade Emblem',
+  slayeremblem: 'Slayer Emblem',
+  swiftstrikeremblem: 'Swiftstriker Emblem',
+  trickshotemblem: 'Trickshot Emblem',
+  arcanistemblem: 'Arcanist Emblem',
+  bodyguardemblem: 'Bodyguard Emblem',
+  juggernautemblem: 'Juggernaut Emblem',
+  ornnmuramana: 'Manazane',
+  muramana: 'Manazane',
+  manazane: 'Manazane',
   ornninfinityforce: 'Infinity Force',
   infinityforce: 'Infinity Force',
   ornnzhonyasparadox: "Zhonya's Paradox",
@@ -396,9 +416,10 @@ const ITEM_NAMES_EN: Record<string, string> = {
   trickstersglass: "Trickster's Glass",
   ornneternalwinter: 'Eternal Winter',
   eternalwinter: 'Eternal Winter',
-  ornnhullbreaker: 'Hullbreaker',
-  ornnitemhullbreaker: 'Hullbreaker',
-  hullbreaker: 'Hullbreaker',
+  ornnhullbreaker: 'Hullcrusher',
+  ornnitemhullbreaker: 'Hullcrusher',
+  hullbreaker: 'Hullcrusher',
+  hullcrusher: 'Hullcrusher',
   artifactwitheringrelic: 'Withering Relic',
   witheringrelic: 'Withering Relic',
   artifacttheindomitable: 'The Indomitable',
@@ -418,9 +439,6 @@ const ITEM_NAMES_EN: Record<string, string> = {
   bloodthirsterradiant: 'Radiant Bloodthirster',
   spearofshojinradiant: 'Radiant Spear of Shojin',
   guinsoosragebladeradiant: "Radiant Guinsoo's Rageblade",
-  faeriequeenscrown: "Faerie Queen's Crown",
-  queenguardsarmor: "Queenguard's Armor",
-  darkfairyfruit: 'Dark Fairy Fruit',
 };
 
 // ============================================================================
@@ -567,7 +585,7 @@ export function isHiddenOrInternalTrait(
 // ============================================================================
 
 const INDEX_WEAK_CACHE = new WeakMap<StaticEntity[], Map<string, EntityResolverIndex>>();
-let DEFAULT_EMPTY_INDEX: EntityResolverIndex | null = null;
+const DEFAULT_EMPTY_INDEX_MAP = new Map<string, EntityResolverIndex>();
 
 const BASE_COMPONENT_SLUGS = new Set<string>([
   'bfsword',
@@ -582,9 +600,9 @@ const BASE_COMPONENT_SLUGS = new Set<string>([
   'fryingpan',
 ]);
 
-const SET18_CRAFTABLE_COMPOSITION_FALLBACK: Record<string, [string, string]> = {
-  voidstaff: ['DA_Component_NeedlesslyLargeRod', 'DA_Component_TearOfTheGoddess'],
-  krakensfury: ['DA_Component_RecurveBow', 'DA_Component_NegatronCloak'],
+const CRAFTABLE_COMPOSITION_FALLBACK: Record<string, [string, string]> = {
+  voidstaff: ['TFT_Item_RecurveBow', 'TFT_Item_TearOfTheGoddess'],
+  krakensfury: ['TFT_Item_RecurveBow', 'TFT_Item_NegatronCloak'],
 };
 
 const LEGACY_BASE_COMPONENT_BY_SLUG: Map<string, BaseComponent> = (() => {
@@ -696,14 +714,14 @@ function resolveFallbackItemComposition(
   if (legacyMeta?.recipe && legacyMeta.recipe.length === 2) {
     return legacyMeta.recipe.map((compName) => {
       const compId = COMPONENT_NAME_TO_ID[compName];
-      return compId ? `DA_Component_${compId}` : compName;
+      return compId ? `TFT_Item_${compId}` : compName;
     });
   }
-  const set18Recipe =
-    SET18_CRAFTABLE_COMPOSITION_FALLBACK[lookupKey] ||
-    (slug ? SET18_CRAFTABLE_COMPOSITION_FALLBACK[slug] : undefined) ||
-    (aliased ? SET18_CRAFTABLE_COMPOSITION_FALLBACK[aliased] : undefined);
-  return set18Recipe ? [...set18Recipe] : [];
+  const fallbackRecipe =
+    CRAFTABLE_COMPOSITION_FALLBACK[lookupKey] ||
+    (slug ? CRAFTABLE_COMPOSITION_FALLBACK[slug] : undefined) ||
+    (aliased ? CRAFTABLE_COMPOSITION_FALLBACK[aliased] : undefined);
+  return fallbackRecipe ? [...fallbackRecipe] : [];
 }
 
 function inferItemCategory(
@@ -829,11 +847,12 @@ function registerAugmentKeys(map: Map<string, ResolvedAugment>, aug: ResolvedAug
  */
 export function createEntityResolverIndex(
   entities?: StaticEntity[],
-  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18'
+  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
 ): EntityResolverIndex {
   if (!entities || entities.length === 0) {
-    if (DEFAULT_EMPTY_INDEX && DEFAULT_EMPTY_INDEX.activeSetId === activeSetId) {
-      return DEFAULT_EMPTY_INDEX;
+    const cachedEmpty = DEFAULT_EMPTY_INDEX_MAP.get(activeSetId);
+    if (cachedEmpty) {
+      return cachedEmpty;
     }
   } else {
     const bySet = INDEX_WEAK_CACHE.get(entities);
@@ -934,16 +953,22 @@ export function createEntityResolverIndex(
         cost: u.cost,
         traits: u.traits,
         stats: {},
-        mechanics: {
-          type: 'unlockable',
-          name_en: u.nameEn,
-          traits_en: u.traitsEn,
-          isLocked: u.isLocked,
-          unlockCategory: u.unlockCategory,
-          unlockCondition_vi: u.unlockCondition_vi,
-          unlockCondition_en: u.unlockCondition_en,
-          slotsRequired: u.slotsRequired,
-        },
+        mechanics: u.isLocked
+          ? {
+              type: 'unlockable',
+              name_en: u.nameEn,
+              traits_en: u.traitsEn,
+              isLocked: true,
+              unlockCategory: u.unlockCategory,
+              unlockCondition_vi: u.unlockCondition_vi,
+              unlockCondition_en: u.unlockCondition_en,
+              slotsRequired: u.slotsRequired,
+            }
+          : {
+              type: 'standard',
+              name_en: u.nameEn,
+              traits_en: u.traitsEn,
+            },
       };
       registerUnitKeys(units, {
         id: u.id,
@@ -976,8 +1001,17 @@ export function createEntityResolverIndex(
         icon_url: tr.iconUrl,
         cost: 0,
         traits: [tr.name],
-        stats: {},
-        mechanics: { type: 'standard', name_en: tr.nameEn },
+        stats: {
+          descriptionVi: tr.descriptionVi,
+          descriptionEn: tr.descriptionEn,
+          breakpoints: tr.breakpoints,
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: tr.nameEn,
+          desc_vi: tr.descriptionVi,
+          desc_en: tr.descriptionEn,
+        },
       };
       registerTraitKeys(traits, {
         id: tr.id,
@@ -987,6 +1021,85 @@ export function createEntityResolverIndex(
         iconUrl: tr.iconUrl,
         isUnique: tr.isUnique,
         entity: seedEntity,
+      });
+    }
+
+    // 1c. Seed Set 19 Augments (Prismatic Quests, 6 Hero Augments, Key Set 19 Augments) & Set 19 Emblems
+    for (const aug of SET19_AUGMENTS) {
+      const seedAugEntity: StaticEntity = {
+        id: aug.id,
+        set_id: activeSetId,
+        entity_type: 'augment',
+        name: aug.name,
+        name_en: aug.nameEn,
+        icon_url: aug.iconUrl,
+        cost: 0,
+        traits: [],
+        stats: {
+          descriptionVi: aug.descriptionVi,
+          descriptionEn: aug.descriptionEn,
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: aug.nameEn,
+          desc_vi: aug.descriptionVi,
+          desc_en: aug.descriptionEn,
+          rarity: aug.tier,
+          stage_tags: [aug.tier],
+          ...(aug.isPrismaticQuest ? { is_prismatic_quest: true, isPrismaticQuest: true } : {}),
+          ...(aug.isHeroAugment ? { is_hero_augment: true, isHeroAugment: true } : {}),
+        },
+      };
+      registerAugmentKeys(augments, {
+        id: aug.id,
+        name: aug.name,
+        nameVi: aug.name,
+        nameEn: aug.nameEn,
+        description: aug.descriptionVi,
+        descVi: aug.descriptionVi,
+        descEn: aug.descriptionEn,
+        iconUrl: aug.iconUrl,
+        stageTags: [aug.tier],
+        entity: seedAugEntity,
+      });
+    }
+
+    for (const emb of SET19_EMBLEMS) {
+      const seedEmbEntity: StaticEntity = {
+        id: emb.id,
+        set_id: activeSetId,
+        entity_type: 'item',
+        name: emb.name,
+        name_en: emb.nameEn,
+        icon_url: emb.iconUrl,
+        cost: 0,
+        traits: [emb.traitVi],
+        stats: {
+          descriptionVi: emb.descriptionVi,
+          descriptionEn: emb.descriptionEn,
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: emb.nameEn,
+          desc_vi: emb.descriptionVi,
+          desc_en: emb.descriptionEn,
+          category: 'emblem',
+          composition: emb.composition,
+          associated_traits: [emb.traitId],
+        },
+      };
+      registerItemKeys(items, {
+        id: emb.id,
+        name: emb.name,
+        nameVi: emb.name,
+        nameEn: emb.nameEn,
+        description: emb.descriptionVi,
+        descVi: emb.descriptionVi,
+        descEn: emb.descriptionEn,
+        iconUrl: emb.iconUrl,
+        category: 'emblem',
+        composition: emb.composition,
+        entity: seedEmbEntity,
       });
     }
   }
@@ -1148,7 +1261,7 @@ export function createEntityResolverIndex(
   };
 
   if (!entities || entities.length === 0) {
-    DEFAULT_EMPTY_INDEX = built;
+    DEFAULT_EMPTY_INDEX_MAP.set(activeSetId, built);
   } else {
     let bySet = INDEX_WEAK_CACHE.get(entities);
     if (!bySet) {
@@ -1272,11 +1385,17 @@ export function resolveItem(
     (slug ? LEGACY_BASE_COMPONENT_BY_SLUG.get(slug) : undefined) ??
     (aliased ? LEGACY_BASE_COMPONENT_BY_SLUG.get(aliased) : undefined);
 
-  const legacyMeta =
+  const rawLegacyMeta =
     (lookupKey ? LEGACY_ITEM_BY_KEY.get(lookupKey) : undefined) ??
     (slug ? LEGACY_ITEM_BY_KEY.get(slug) : undefined) ??
     (normKey ? LEGACY_ITEM_BY_KEY.get(normKey) : undefined) ??
     (aliased ? LEGACY_ITEM_BY_KEY.get(aliased) : undefined);
+
+  const isSet19Index = index.activeSetId.toUpperCase().includes('19');
+  const legacyMeta =
+    isSet19Index && rawLegacyMeta && /^(?:da_18_|tft18_)/i.test(rawLegacyMeta.id)
+      ? undefined
+      : rawLegacyMeta;
 
   const canonicalUrl =
     CANONICAL_FULL_ICON_URLS[lookupKey] ||
