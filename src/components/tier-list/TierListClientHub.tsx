@@ -644,7 +644,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           aria-label={
             language === 'vi' ? 'Danh mục xếp hạng' : 'Tier list categories'
           }
-          className="grid grid-cols-2 sm:flex sm:flex-wrap md:flex-nowrap items-stretch gap-1 w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] p-1"
+          className="grid grid-cols-2 sm:flex sm:flex-wrap md:flex-nowrap items-stretch gap-1 w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[10px] p-1"
         >
           {tabItems.map((tab, idx) => {
             const isActive = activeTab === tab.key;
@@ -657,7 +657,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleTabChange(tab.key)}
-                className={`relative inline-flex items-center justify-center gap-1.5 sm:flex-auto min-w-0 px-2.5 sm:px-3 py-2 rounded-[6px] text-xs font-semibold border transition-all duration-200 active:scale-[0.985] ${
+                className={`relative inline-flex items-center justify-center gap-2 sm:flex-auto min-w-0 px-3 sm:px-4 py-2 rounded-[8px] text-xs font-semibold border transition-all duration-200 active:scale-[0.985] ${
                   idx === tabItems.length - 1 ? 'col-span-2 sm:col-span-1' : ''
                 } ${
                   isActive

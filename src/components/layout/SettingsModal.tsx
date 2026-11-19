@@ -151,7 +151,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : 'bg-canvas/50 border-border-subtle hover:border-border-default text-text-secondary'
                 }`}
               >
-                <div className="w-8 h-8 rounded bg-[#1B1E24] border border-white/[0.12] flex items-center justify-center shrink-0 text-[#2DD4BF]">
+                <div className="w-8 h-8 rounded-[8px] bg-[#1B1E24] border border-white/[0.14] flex items-center justify-center shrink-0 text-[#F5C518]">
                   <Moon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">

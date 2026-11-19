@@ -25,6 +25,7 @@ export interface PreferencesState {
   language: Language;
   leftWingOpen: boolean;
   rightWingOpen: boolean;
+  starfieldEnabled: boolean;
 }
 
 export interface PreferencesContextValue extends PreferencesState {
@@ -34,10 +35,12 @@ export interface PreferencesContextValue extends PreferencesState {
   setLanguage: (lang: Language) => void;
   setLeftWingOpen: (open: boolean) => void;
   setRightWingOpen: (open: boolean) => void;
+  setStarfieldEnabled: (enabled: boolean) => void;
   toggleTheme: () => void;
   toggleLanguage: () => void;
   toggleLeftWing: () => void;
   toggleRightWing: () => void;
+  toggleStarfield: () => void;
   resetPreferences: () => void;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
   isMounted: boolean;
@@ -52,6 +55,7 @@ const DEFAULT_PREFERENCES: PreferencesState = {
   language: 'vi',
   leftWingOpen: true,
   rightWingOpen: true,
+  starfieldEnabled: true,
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -86,6 +90,9 @@ function applyDocumentAttributes(state: PreferencesState): void {
 
   // Language
   root.setAttribute('lang', state.language);
+
+  // Starfield
+  root.setAttribute('data-starfield', state.starfieldEnabled ? 'on' : 'off');
 }
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -96,6 +103,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Rehydrate preferences from localStorage or existing DOM attributes on mount
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const defaultStarfield = !prefersReducedMotion;
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -115,14 +128,32 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
           language: parsed.language === 'en' ? 'en' : 'vi',
           leftWingOpen: typeof parsed.leftWingOpen === 'boolean' ? parsed.leftWingOpen : true,
           rightWingOpen: typeof parsed.rightWingOpen === 'boolean' ? parsed.rightWingOpen : true,
+          starfieldEnabled:
+            typeof parsed.starfieldEnabled === 'boolean'
+              ? parsed.starfieldEnabled
+              : defaultStarfield,
         };
         setPreferences(resolved);
         applyDocumentAttributes(resolved);
       } else {
-        applyDocumentAttributes(DEFAULT_PREFERENCES);
+        const initial: PreferencesState = {
+          ...DEFAULT_PREFERENCES,
+          starfieldEnabled: defaultStarfield,
+        };
+        if (!defaultStarfield) {
+          setPreferences(initial);
+        }
+        applyDocumentAttributes(initial);
       }
     } catch {
-      applyDocumentAttributes(DEFAULT_PREFERENCES);
+      const fallback: PreferencesState = {
+        ...DEFAULT_PREFERENCES,
+        starfieldEnabled: defaultStarfield,
+      };
+      if (!defaultStarfield) {
+        setPreferences(fallback);
+      }
+      applyDocumentAttributes(fallback);
     }
     setIsMounted(true);
   }, []);
@@ -167,6 +198,11 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setRightWingOpen = useCallback(
     (open: boolean) => updatePreference('rightWingOpen', open),
+    [updatePreference]
+  );
+
+  const setStarfieldEnabled = useCallback(
+    (enabled: boolean) => updatePreference('starfieldEnabled', enabled),
     [updatePreference]
   );
 
@@ -216,6 +252,18 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, []);
 
+  const toggleStarfield = useCallback(() => {
+    setPreferences((prev) => {
+      const next: PreferencesState = {
+        ...prev,
+        starfieldEnabled: !prev.starfieldEnabled,
+      };
+      persistPreferences(next);
+      applyDocumentAttributes(next);
+      return next;
+    });
+  }, []);
+
   const resetPreferences = useCallback(() => {
     setPreferences(DEFAULT_PREFERENCES);
     persistPreferences(DEFAULT_PREFERENCES);
@@ -238,10 +286,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setLanguage,
       setLeftWingOpen,
       setRightWingOpen,
+      setStarfieldEnabled,
       toggleTheme,
       toggleLanguage,
       toggleLeftWing,
       toggleRightWing,
+      toggleStarfield,
       resetPreferences,
       t,
       isMounted,
@@ -254,10 +304,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setLanguage,
       setLeftWingOpen,
       setRightWingOpen,
+      setStarfieldEnabled,
       toggleTheme,
       toggleLanguage,
       toggleLeftWing,
       toggleRightWing,
+      toggleStarfield,
       resetPreferences,
       t,
       isMounted,

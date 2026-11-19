@@ -6,6 +6,7 @@ import {
   SlidersHorizontal,
   Moon,
   Sun,
+  Sparkles,
   Lock,
   RotateCcw,
   PanelLeft,
@@ -32,8 +33,10 @@ export const FloatingSettingsOrb: React.FC = () => {
     setFontScale,
     leftWingOpen,
     rightWingOpen,
+    starfieldEnabled,
     toggleLeftWing,
     toggleRightWing,
+    toggleStarfield,
     resetPreferences,
     t,
   } = usePreferences();
@@ -135,7 +138,7 @@ export const FloatingSettingsOrb: React.FC = () => {
           <div
             role="dialog"
             aria-label={t('orb_title')}
-            className="w-[292px] bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-lg shadow-xl overflow-hidden origin-bottom-right transition-all duration-150"
+            className="w-[292px] bg-[#FAF9F6] dark:bg-[#0E1014] border border-zinc-900/[0.15] dark:border-white/[0.15] rounded-[12px] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] overflow-hidden origin-bottom-right transition-all duration-150"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
@@ -145,7 +148,7 @@ export const FloatingSettingsOrb: React.FC = () => {
               <button
                 type="button"
                 onClick={resetPreferences}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
                 title={t('btn_reset')}
               >
                 <RotateCcw className="w-3 h-3" strokeWidth={1.75} />
@@ -154,19 +157,19 @@ export const FloatingSettingsOrb: React.FC = () => {
             </div>
 
             {/* Body Controls */}
-            <div className="p-3.5 space-y-3.5 text-xs">
+            <div className="p-3.5 space-y-3 text-xs">
               {/* 1. Theme Toggle: Dark (Đá Bazan) / Light (Xám Đá Kem) */}
               <div className="space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {t('theme_title')}
                 </div>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-[10px] bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                   <button
                     type="button"
                     onClick={() => setTheme('dark')}
-                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[8px] text-[11px] font-semibold transition-colors whitespace-nowrap ${
                       theme === 'dark'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-xs'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--accent-border)] shadow-xs'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                     }`}
                   >
@@ -176,9 +179,9 @@ export const FloatingSettingsOrb: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setTheme('light')}
-                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[8px] text-[11px] font-semibold transition-colors whitespace-nowrap ${
                       theme === 'light'
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-xs'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--accent-border)] shadow-xs'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                     }`}
                   >
@@ -188,12 +191,113 @@ export const FloatingSettingsOrb: React.FC = () => {
                 </div>
               </div>
 
-              {/* 2. Language Switch: VI / EN */}
-              <div className="flex items-center justify-between gap-2">
+              {/* 2. Ambient Starfield Switch */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={starfieldEnabled}
+                onClick={toggleStarfield}
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[10px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-colors text-left"
+              >
+                <span className="flex items-center gap-2 min-w-0 text-[11px] font-semibold text-[var(--text-primary)]">
+                  <Sparkles
+                    className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+                      starfieldEnabled
+                        ? 'text-[var(--accent-primary)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                    strokeWidth={1.75}
+                  />
+                  <span className="truncate">{t('orb_starfield')}</span>
+                </span>
+                <span
+                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
+                    starfieldEnabled
+                      ? 'bg-[var(--accent-gold)] border-[var(--accent-gold)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 rounded-full transition-transform ${
+                      starfieldEnabled
+                        ? 'translate-x-3.5 bg-[var(--accent-gold-text)]'
+                        : 'translate-x-0.5 bg-[var(--text-muted)]'
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {/* 3. Quick Wing Visibility Switches */}
+              <div className="space-y-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {t('orb_wings_section')}
+                </div>
+
+                <div className="rounded-[10px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-1 space-y-0.5">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={leftWingOpen}
+                    onClick={toggleLeftWing}
+                    className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[var(--bg-elevated)] transition-colors text-left"
+                  >
+                    <span className="flex items-center gap-2 min-w-0 text-[11px] font-medium text-[var(--text-secondary)]">
+                      <PanelLeft className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
+                      <span className="truncate">{t('orb_left_wing')}</span>
+                    </span>
+                    <span
+                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
+                        leftWingOpen
+                          ? 'bg-[var(--accent-gold)] border-[var(--accent-gold)]'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3 w-3 rounded-full transition-transform ${
+                          leftWingOpen
+                            ? 'translate-x-3.5 bg-[var(--accent-gold-text)]'
+                            : 'translate-x-0.5 bg-[var(--text-muted)]'
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={rightWingOpen}
+                    onClick={toggleRightWing}
+                    className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[var(--bg-elevated)] transition-colors text-left"
+                  >
+                    <span className="flex items-center gap-2 min-w-0 text-[11px] font-medium text-[var(--text-secondary)]">
+                      <PanelRight className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
+                      <span className="truncate">{t('orb_right_wing')}</span>
+                    </span>
+                    <span
+                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
+                        rightWingOpen
+                          ? 'bg-[var(--accent-gold)] border-[var(--accent-gold)]'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3 w-3 rounded-full transition-transform ${
+                          rightWingOpen
+                            ? 'translate-x-3.5 bg-[var(--accent-gold-text)]'
+                            : 'translate-x-0.5 bg-[var(--text-muted)]'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 4. Language Switch: VI / EN */}
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
                 <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
                   {t('orb_language')}
                 </span>
-                <div className="grid grid-cols-2 gap-1 p-0.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] w-[112px]">
+                <div className="grid grid-cols-2 gap-1 p-0.5 rounded-[10px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] w-[112px]">
                   {(['vi', 'en'] as Language[]).map((lang) => {
                     const active = language === lang;
                     return (
@@ -201,9 +305,9 @@ export const FloatingSettingsOrb: React.FC = () => {
                         key={lang}
                         type="button"
                         onClick={() => setLanguage(lang)}
-                        className={`py-1 rounded text-[11px] font-bold uppercase transition-colors ${
+                        className={`py-1 rounded-[8px] text-[11px] font-bold uppercase transition-colors ${
                           active
-                            ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)]'
+                            ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
                             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                         }`}
                       >
@@ -214,12 +318,12 @@ export const FloatingSettingsOrb: React.FC = () => {
                 </div>
               </div>
 
-              {/* 3. Font Family Selector */}
+              {/* 5. Font Family Selector */}
               <div className="space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {t('orb_font_family')}
                 </div>
-                <div className="grid grid-cols-1 gap-1">
+                <div className="grid grid-cols-1 gap-1 p-1 rounded-[10px] bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                   {fontFamilies.map((font) => {
                     const active = fontFamily === font.id;
                     return (
@@ -227,10 +331,10 @@ export const FloatingSettingsOrb: React.FC = () => {
                         key={font.id}
                         type="button"
                         onClick={() => setFontFamily(font.id)}
-                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-md border text-[11px] transition-colors ${
+                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-[8px] border text-[11px] transition-colors ${
                           active
-                            ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40 text-[var(--text-primary)] font-semibold'
-                            : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                            ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--text-primary)] font-semibold'
+                            : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                         }`}
                       >
                         <span className="truncate">{font.label}</span>
@@ -243,12 +347,12 @@ export const FloatingSettingsOrb: React.FC = () => {
                 </div>
               </div>
 
-              {/* 4. Capped Font Scale Selector (sm, md, lg) */}
+              {/* 6. Capped Font Scale Selector (sm, md, lg) */}
               <div className="space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {t('orb_font_scale')}
                 </div>
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-[10px] bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                   {fontScales.map((scale) => {
                     const active = fontScale === scale.id;
                     return (
@@ -256,9 +360,9 @@ export const FloatingSettingsOrb: React.FC = () => {
                         key={scale.id}
                         type="button"
                         onClick={() => setFontScale(scale.id)}
-                        className={`py-1 px-1.5 rounded text-[11px] transition-colors tabular-nums flex items-center justify-center gap-1 ${
+                        className={`py-1 px-1.5 rounded-[8px] text-[11px] transition-colors tabular-nums flex items-center justify-center gap-1 ${
                           active
-                            ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--border-strong)] shadow-xs'
+                            ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold border border-[var(--accent-border)] shadow-xs'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                         }`}
                       >
@@ -271,65 +375,6 @@ export const FloatingSettingsOrb: React.FC = () => {
                   })}
                 </div>
               </div>
-
-              {/* 5. Quick Wing Visibility Switches */}
-              <div className="space-y-1.5 pt-1 border-t border-[var(--border-subtle)]">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  {t('orb_wings_section')}
-                </div>
-
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={leftWingOpen}
-                  onClick={toggleLeftWing}
-                  className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md hover:bg-[var(--bg-elevated)] transition-colors text-left"
-                >
-                  <span className="flex items-center gap-2 min-w-0 text-[11px] font-medium text-[var(--text-secondary)]">
-                    <PanelLeft className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
-                    <span className="truncate">{t('orb_left_wing')}</span>
-                  </span>
-                  <span
-                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
-                      leftWingOpen
-                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)]'
-                        : 'bg-[var(--bg-slot)] border-[var(--border-strong)]'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3 w-3 rounded-full bg-[var(--bg-surface)] transition-transform ${
-                        leftWingOpen ? 'translate-x-3.5' : 'translate-x-0.5'
-                      }`}
-                    />
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={rightWingOpen}
-                  onClick={toggleRightWing}
-                  className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md hover:bg-[var(--bg-elevated)] transition-colors text-left"
-                >
-                  <span className="flex items-center gap-2 min-w-0 text-[11px] font-medium text-[var(--text-secondary)]">
-                    <PanelRight className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
-                    <span className="truncate">{t('orb_right_wing')}</span>
-                  </span>
-                  <span
-                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
-                      rightWingOpen
-                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)]'
-                        : 'bg-[var(--bg-slot)] border-[var(--border-strong)]'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3 w-3 rounded-full bg-[var(--bg-surface)] transition-transform ${
-                        rightWingOpen ? 'translate-x-3.5' : 'translate-x-0.5'
-                      }`}
-                    />
-                  </span>
-                </button>
-              </div>
             </div>
 
             {/* Footer: Discreet /admin Lock Link */}
@@ -341,7 +386,7 @@ export const FloatingSettingsOrb: React.FC = () => {
                 href="/admin"
                 prefetch={true}
                 onClick={closeAll}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
                 title={t('orb_admin_link')}
               >
                 <Lock className="w-3 h-3" strokeWidth={1.75} />
@@ -359,10 +404,13 @@ export const FloatingSettingsOrb: React.FC = () => {
         aria-expanded={isOpen}
         aria-label={t('orb_title')}
         title={t('orb_title')}
-        className={`w-[42px] h-[42px] rounded-full bg-[var(--bg-elevated)] border shadow-md flex items-center justify-center transition-colors ${
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--bg-elevated) 90%, transparent)',
+        }}
+        className={`w-[42px] h-[42px] rounded-full bg-[var(--bg-elevated)]/90 backdrop-blur-md border shadow-md flex items-center justify-center transition-colors ${
           isOpen
-            ? 'border-[var(--accent-primary)] text-[var(--accent-primary)]'
-            : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
+            ? 'border-[var(--accent-gold)] text-[var(--accent-gold)]'
+            : 'border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-gold)]'
         }`}
       >
         <SlidersHorizontal className="w-[18px] h-[18px]" strokeWidth={1.75} />

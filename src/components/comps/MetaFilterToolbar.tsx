@@ -263,7 +263,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   ? 'Tìm kiếm tướng, tộc hệ, trang bị hoặc đội hình'
                   : 'Search unit, trait, item or composition'
               }
-              className="w-full h-[30px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] hover:shadow-[0_0_0_1px_rgba(45,212,191,0.14)] rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-all duration-150"
+              className="w-full h-[30px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] hover:shadow-[0_0_0_1px_var(--accent-border)] rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-all duration-150"
             />
             {filters.search && (
               <button
@@ -287,7 +287,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               value={filters.sort}
               onChange={(e) => updateFilter('sort', e.target.value as SortOption)}
               aria-label={language === 'vi' ? 'Sắp xếp đội hình' : 'Sort compositions'}
-              className="h-[30px] w-[132px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16)] focus:border-[var(--accent-primary)] rounded-[8px] pl-7 pr-6 text-[11px] font-semibold text-[var(--text-primary)] focus:outline-none transition-all duration-150 cursor-pointer whitespace-nowrap appearance-none"
+              className="h-[30px] w-[132px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:shadow-[0_0_0_1px_var(--accent-border)] focus:border-[var(--accent-primary)] rounded-[8px] pl-7 pr-6 text-[11px] font-semibold text-[var(--text-primary)] focus:outline-none transition-all duration-150 cursor-pointer whitespace-nowrap appearance-none"
             >
               {sortOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -318,8 +318,8 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               className={cn(
                 'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
                 hasActiveMode
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45 font-bold shadow-[0_0_0_1px_rgba(45,212,191,0.16)]'
-                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16)]'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold shadow-[0_0_0_1px_var(--accent-border)]'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:shadow-[0_0_0_1px_var(--accent-border)]'
               )}
             >
               {hasActiveMode && (
@@ -346,17 +346,17 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               aria-hidden={!isModeOpen}
               aria-label={language === 'vi' ? 'Chọn chế độ hoặc lối chơi' : 'Select mode or playstyle'}
               className={cn(
-                'absolute right-0 top-full mt-1.5 w-52 z-50 rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] tooltip-portal-surface p-1.5 origin-top-right transition-all duration-150 ease-out',
+                'absolute right-0 top-full mt-1.5 w-52 z-50 rounded-[10px] border border-zinc-900/[0.15] dark:border-white/[0.15] bg-[#FAF9F6] dark:bg-[#0E1014] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-right transition-all duration-150 ease-out',
                 isModeOpen
                   ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
               )}
             >
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="px-4 py-2 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {language === 'vi' ? 'Chế Độ & Lối Chơi' : 'Mode & Playstyle'}
               </div>
 
-              <div className="mt-0.5 space-y-0.5">
+              <div className="py-1">
                 {MODE_OPTIONS.map((opt) => {
                   const active = filters.mode === opt.value;
                   const label = language === 'vi' ? opt.labelVi : opt.labelEn;
@@ -366,13 +366,11 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                       ? {
                           color: 'var(--cost-7)',
                           backgroundColor: 'var(--cost-7-bg)',
-                          borderColor: 'color-mix(in srgb, var(--cost-7) 40%, transparent)',
                         }
                       : active && opt.value === 'unlock'
                       ? {
                           color: 'var(--tier-a)',
                           backgroundColor: 'var(--tier-a-bg)',
-                          borderColor: 'color-mix(in srgb, var(--tier-a) 40%, transparent)',
                         }
                       : undefined;
 
@@ -390,12 +388,12 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                         modeTriggerRef.current?.focus();
                       }}
                       className={cn(
-                        'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] border text-[11px] font-semibold transition-all duration-150 whitespace-nowrap text-left active:scale-[0.985]',
+                        'w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none focus-visible:outline-none',
                         active
                           ? opt.value === 'cost7' || opt.value === 'unlock'
                             ? 'font-bold'
-                            : 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40 font-bold'
-                          : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)]'
+                            : 'bg-amber-500/[0.10] dark:bg-white/[0.08] text-[#B45309] dark:text-[#F5C518] font-bold'
+                          : 'text-[#18181B] dark:text-[#F4F4F5] hover:bg-amber-500/[0.10] dark:hover:bg-white/[0.08] hover:text-[#B45309] dark:hover:text-[#F5C518]'
                       )}
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">

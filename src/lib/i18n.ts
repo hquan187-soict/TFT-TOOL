@@ -18,6 +18,20 @@ export const translations = {
     nav_patch: 'Mùa 19',
     nav_set_patch: 'Mùa {set} · {patch}',
     nav_settings: 'Cài Đặt',
+    nav_tools: 'Công Cụ',
+    nav_set19: 'Mùa 19',
+    nav_dd_tier_comps: 'Đội Hình Meta',
+    nav_dd_tier_units: 'Tướng (94)',
+    nav_dd_tier_items: 'Trang Bị & Ấn',
+    nav_dd_tier_traits: 'Tộc Hệ (47)',
+    nav_dd_tier_augments: 'Lõi Nâng Cấp',
+    nav_dd_tool_items: 'Xoay Bài Theo Đồ',
+    nav_dd_tool_builder: 'Xếp Đội Hình (Builder)',
+    nav_dd_tool_roll: 'Máy Tính Xác Suất Roll',
+    nav_dd_set_odds: 'Tỉ Lệ Roll & Bể Tướng',
+    nav_dd_set_matrix: 'Ma Trận Ghép Đồ 10×10',
+    nav_dd_set_unlocks: '36 Tướng Mở Khóa',
+    nav_dd_set_traits: '47 Tộc Hệ & Nhiệm Vụ KC',
 
     // Command Palette (Ctrl+K)
     search_placeholder: 'Tìm tướng, trang bị, tộc/hệ, đội hình hoặc Name#Tag...',
@@ -41,6 +55,8 @@ export const translations = {
     orb_wings_section: 'Cánh Tiện Ích',
     orb_left_wing: 'Khay Ghim & Hội VN2',
     orb_right_wing: 'Ma Trận Đồ & Roll',
+    orb_starfield: 'Nền động (Chùm sao)',
+    orb_starfield_alt: 'Nền động chùm sao',
     orb_admin_link: 'Quản Trị',
 
     // Left Wing (W1 Pinned Comps + W5 VN2 Friends)
@@ -390,6 +406,20 @@ export const translations = {
     nav_patch: 'Set 19',
     nav_set_patch: 'Set {set} · {patch}',
     nav_settings: 'Settings',
+    nav_tools: 'Tools',
+    nav_set19: 'Set 19',
+    nav_dd_tier_comps: 'Meta Comps',
+    nav_dd_tier_units: 'Units (94)',
+    nav_dd_tier_items: 'Items & Emblems',
+    nav_dd_tier_traits: 'Traits (47)',
+    nav_dd_tier_augments: 'Augments',
+    nav_dd_tool_items: 'Item Flex Pivot',
+    nav_dd_tool_builder: 'Team Builder',
+    nav_dd_tool_roll: 'Roll Odds Calculator',
+    nav_dd_set_odds: 'Roll Odds & Pools',
+    nav_dd_set_matrix: '10×10 Item Matrix',
+    nav_dd_set_unlocks: '36 Unlockables',
+    nav_dd_set_traits: '47 Traits & Quests',
 
     // Command Palette (Ctrl+K)
     search_placeholder: 'Search champions, items, traits, comps, or Name#Tag...',
@@ -413,6 +443,8 @@ export const translations = {
     orb_wings_section: 'Utility Wings',
     orb_left_wing: 'Pinned & VN2 Friends',
     orb_right_wing: 'Matrix, Augments & Odds',
+    orb_starfield: 'Animated Starfield',
+    orb_starfield_alt: 'Animated Starfield',
     orb_admin_link: 'Admin',
 
     // Left Wing (W1 Pinned Comps + W5 VN2 Friends)
