@@ -30,7 +30,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { Search, X, Hexagon, Crown, Music } from 'lucide-react';
+import { Search, X, Hexagon, Crown, Music, Lock } from 'lucide-react';
 
 interface TraitsCodexTabProps {
   traits: StaticEntity[];
@@ -236,8 +236,8 @@ function TraitUnitAvatar({
 
   return (
     <div
-      className={`relative w-8 h-8 rounded-l-md overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
-        isCost7 ? 'champion-cost-7' : ''
+      className={`relative w-8 h-8 rounded-l-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
+        isCost7 ? 'cost-7-prismatic' : ''
       }`}
       style={{ border: `2px solid ${borderColor}` }}
     >
@@ -293,17 +293,17 @@ function StarterUnitPill({
           onInspectChampion(unit.id);
         }
       }}
-      className="flex items-center gap-1.5 pr-2 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
-      title={
-        isEn
-          ? `Inspect starter ${displayName} (${unit.cost}g)`
-          : `Xem tướng thưởng ${displayName} (${unit.cost}g)`
-      }
+      className="inline-flex rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] surface-interactive cursor-pointer"
     >
-      <EntityTrigger type="unit" id={unit.id} focusable={false}>
+      <EntityTrigger
+        type="unit"
+        id={unit.id}
+        focusable={false}
+        className="flex items-center gap-1.5 pr-2"
+      >
         <div
-          className={`w-6 h-6 rounded-l overflow-hidden bg-[var(--bg-surface)] shrink-0 champion-cost-border ${
-            isCost7 ? 'champion-cost-7' : ''
+          className={`w-6 h-6 rounded-l-[6px] overflow-hidden bg-[var(--bg-surface)] shrink-0 champion-cost-border ${
+            isCost7 ? 'cost-7-prismatic' : ''
           }`}
           style={{ border: `2px solid ${borderColor}` }}
         >
@@ -326,10 +326,10 @@ function StarterUnitPill({
             </span>
           )}
         </div>
+        <span className="text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+          {displayName}
+        </span>
       </EntityTrigger>
-      <span className="text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-        {displayName}
-      </span>
     </div>
   );
 }
@@ -370,14 +370,12 @@ function TraitCard({
         };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-lg p-4 flex flex-col justify-between gap-3.5 transition-colors">
+    <div className="surface-card surface-interactive p-4 flex flex-col justify-between gap-3.5">
       <div className="space-y-3">
         {/* Header: Trait Icon + Name + Category + Breakpoints + Emblem Recipe */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-          <div className="flex items-center gap-3">
-            <EntityTrigger type="trait" id={trait.id}>
-              <TraitIconBox iconUrl={trait.icon_url} name={primaryName} />
-            </EntityTrigger>
+          <EntityTrigger type="trait" id={trait.id} className="flex items-center gap-3">
+            <TraitIconBox iconUrl={trait.icon_url} name={primaryName} />
 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -390,11 +388,11 @@ function TraitCard({
                   </span>
                 )}
                 <span
-                  className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border ${categoryBadge.cls}`}
+                  className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-[6px] border ${categoryBadge.cls}`}
                 >
                   {categoryBadge.label}
                 </span>
-                <span className="text-[11px] font-mono font-bold text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-2 py-0.5 rounded tabular-nums">
+                <span className="text-[11px] font-mono font-bold text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-2 py-0.5 rounded-[6px] tabular-nums">
                   {t('db_traits_breakpoints_prefix')} {trait.breakpoints.map(formatBp).join(' / ')}
                 </span>
               </div>
@@ -404,11 +402,11 @@ function TraitCard({
                   : `${trait.champions.length} tướng thuộc ${primaryName}`}
               </div>
             </div>
-          </div>
+          </EntityTrigger>
 
           {/* Matching Set 19 Emblem Recipe Pill */}
           {trait.emblem && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0 self-start">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0 self-start">
               <EntityTrigger
                 type="item"
                 id={getComponentEntityId(trait.emblem.recipeVi[0])}
@@ -463,7 +461,7 @@ function TraitCard({
 
         {/* Activation Breakpoints Detail Rows */}
         {trait.tierEffects.length > 0 && (
-          <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+          <div className="rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
             {trait.tierEffects.map((eff, idx) => (
               <div
                 key={`${trait.id}-${eff.minUnits}-${idx}`}
@@ -522,14 +520,14 @@ function TraitCard({
                       onInspectChampion(champ.id);
                     }
                   }}
-                  className="group flex items-center gap-1.5 pr-2 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
-                  title={
-                    isEn
-                      ? `Inspect ${champDisplay} (${champ.cost}-Cost)`
-                      : `Xem chi tiết ${champDisplay} (${champ.cost} Vàng)`
-                  }
+                  className="group inline-flex rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] surface-interactive cursor-pointer"
                 >
-                  <EntityTrigger type="unit" id={champ.id} focusable={false}>
+                  <EntityTrigger
+                    type="unit"
+                    id={champ.id}
+                    focusable={false}
+                    className="flex items-center gap-1.5 pr-2"
+                  >
                     <TraitUnitAvatar
                       iconUrl={champ.icon_url}
                       name={champDisplay}
@@ -537,18 +535,21 @@ function TraitCard({
                       isLocked={locked}
                       lockedLabel={t('db_champ_locked_badge')}
                     />
+                    <div className="text-left py-0.5">
+                      <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] leading-tight">
+                        {locked && (
+                          <Lock className="w-2.5 h-2.5 shrink-0 text-[var(--tier-a)]" strokeWidth={2.4} aria-hidden="true" />
+                        )}
+                        <span>{champDisplay}</span>
+                      </div>
+                      <div
+                        className="text-[9px] font-mono font-bold tabular-nums leading-tight"
+                        style={{ color: borderColor }}
+                      >
+                        {champ.cost}g{twoSlot ? ` · ${t('db_champ_2slots')}` : ''}
+                      </div>
+                    </div>
                   </EntityTrigger>
-                  <div className="text-left py-0.5">
-                    <div className="text-[11px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] leading-tight">
-                      {locked ? `🔒 ${champDisplay}` : champDisplay}
-                    </div>
-                    <div
-                      className="text-[9px] font-mono font-bold tabular-nums leading-tight"
-                      style={{ color: borderColor }}
-                    >
-                      {champ.cost}g{twoSlot ? ` · ${t('db_champ_2slots')}` : ''}
-                    </div>
-                  </div>
                 </div>
               );
             })}
@@ -802,7 +803,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
   return (
     <div className="space-y-5">
       {/* ── SECTION A: 5 PRISMATIC QUESTS TABLE ── */}
-      <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+      <section className="surface-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Crown className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
@@ -929,7 +930,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       </section>
 
       {/* ── SECTION B: 10 SPECIAL BAND MECHANICS & LOOT TABLES ── */}
-      <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+      <section className="surface-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Music className="w-4 h-4 shrink-0" style={{ color: 'var(--tier-b)' }} />
@@ -943,7 +944,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             </div>
           </div>
 
-          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums self-start sm:self-auto">
+          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums self-start sm:self-auto">
             {t('db_traits_bands_badge')}
           </span>
         </div>
@@ -960,17 +961,19 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             return (
               <div
                 key={band.traitId}
-                className={`p-3.5 rounded-md border transition-colors space-y-2.5 ${
+                className={`p-3.5 rounded-[8px] border surface-interactive space-y-2.5 ${
                   isExpanded
                     ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)]/45'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <EntityTrigger type="trait" id={band.traitId}>
-                      <TraitIconBox iconUrl={band.iconUrl} name={bandName} />
-                    </EntityTrigger>
+                  <EntityTrigger
+                    type="trait"
+                    id={band.traitId}
+                    className="flex items-center gap-2.5 min-w-0"
+                  >
+                    <TraitIconBox iconUrl={band.iconUrl} name={bandName} />
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -982,12 +985,12 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums">
+                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums">
                           {t('db_traits_breakpoints_prefix')} {band.breakpoints.map(formatBp).join(' / ')}
                         </span>
                       </div>
                     </div>
-                  </div>
+                  </EntityTrigger>
 
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -1071,7 +1074,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       </section>
 
       {/* ── SECTION C: FULL 47-TRAIT DIRECTORY (14 BANDS, 19 SOLO ARTISTS, 14 CLASSES) ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5 space-y-3">
+      <div className="surface-card p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -1121,7 +1124,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
       {/* ── Traits Grid ── */}
       {filteredTraits.length === 0 ? (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
+        <div className="surface-card py-16 text-center space-y-2">
           <p className="text-sm font-semibold text-[var(--text-secondary)]">
             {t('db_traits_empty')}
           </p>

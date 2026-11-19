@@ -9,6 +9,7 @@ import {
   Check,
   ClipboardText,
   Lightning,
+  Lock,
   PushPin,
   TrendUp,
   Wrench,
@@ -386,12 +387,12 @@ const UnitPortraitSlot: React.FC<UnitSlotProps> = ({
           className="block"
         >
           <div
-            className={`relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] rounded-lg overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
-              isCost7 ? 'champion-cost-7' : ''
-            } transition-transform duration-150 hover:scale-105`}
+            className={cn(
+              'relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 hover:scale-105',
+              isCost7 && 'cost-7-prismatic'
+            )}
             style={{
-              border: `2px solid ${borderColor}`,
-              boxShadow: isCost7 ? '0 0 10px rgba(45, 212, 191, 0.5)' : undefined,
+              border: isCost7 ? '2px solid var(--cost-7)' : `2px solid ${borderColor}`,
             }}
           >
             {!imgErr && iconUrl ? (
@@ -433,10 +434,17 @@ const UnitPortraitSlot: React.FC<UnitSlotProps> = ({
             {/* Lock Badge (Top Right) */}
             {isLocked && (
               <div
-                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/90 text-neutral-950 flex items-center justify-center text-[8px] shadow font-bold z-10 leading-none"
-                title="Tướng yêu cầu điều kiện mở khóa trong trận"
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-[4px] bg-amber-500/95 text-neutral-950 flex items-center justify-center shadow z-10"
+                title={
+                  language === 'en'
+                    ? 'Unlockable unit — requires in-game unlock condition'
+                    : 'Tướng yêu cầu điều kiện mở khóa trong trận'
+                }
+                aria-label={
+                  language === 'en' ? 'Unlockable unit' : 'Tướng mở khóa'
+                }
               >
-                🔒
+                <Lock className="w-2.5 h-2.5" weight="bold" aria-hidden="true" />
               </div>
             )}
 
@@ -646,17 +654,18 @@ export const CompCard: React.FC<CompCardProps> = ({
   return (
     <article
       className={cn(
-        'w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-xl transition-colors'
+        'w-full surface-card',
+        expanded ? 'border-[var(--border-strong)]' : 'surface-interactive'
       )}
     >
       {/* Inline Copy Confirmation Banner */}
       {copiedCodeToast && (
-        <div className="bg-[var(--accent-subtle)] border-b border-[var(--border-strong)] rounded-t-xl px-4 py-1.5 flex items-center justify-between text-xs text-[var(--accent-primary)]">
+        <div className="bg-[var(--accent-subtle)] border-b border-[var(--border-strong)] rounded-t-[13px] px-4 py-1.5 flex items-center justify-between text-xs text-[var(--accent-primary)]">
           <div className="flex items-center gap-2 font-medium">
             <Check className="w-3.5 h-3.5 shrink-0" weight="bold" />
             <span>{t('copied_team_planner')}</span>
           </div>
-          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] tabular-nums">
+          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] tabular-nums">
             {teamPlannerCode}
           </span>
         </div>
@@ -665,7 +674,7 @@ export const CompCard: React.FC<CompCardProps> = ({
       {/* Inline Pin Limit Feedback Banner */}
       {pinLimitToast && (
         <div
-          className="bg-[var(--tier-a-bg)] border-b border-[var(--border-subtle)] rounded-t-xl px-4 py-1.5 flex items-center justify-between text-xs"
+          className="bg-[var(--tier-a-bg)] border-b border-[var(--border-subtle)] rounded-t-[13px] px-4 py-1.5 flex items-center justify-between text-xs"
           style={{ color: 'var(--tier-a)' }}
         >
           <div className="flex items-center gap-2 font-medium">
@@ -686,20 +695,22 @@ export const CompCard: React.FC<CompCardProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* COLLAPSED GRID: lg:grid-cols-[228px_minmax(0,1fr)_288px]           */}
+      {/* COLLAPSED GRID: lg:grid-cols-[224px_minmax(0,1fr)_296px]           */}
       {/* ================================================================= */}
       <div
         onClick={() => setExpanded((prev) => !prev)}
         className={cn(
-          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[228px_minmax(0,1fr)_288px] items-center gap-3 transition-colors hover:bg-[var(--bg-elevated)]/60',
-          expanded ? 'rounded-t-xl' : 'rounded-xl'
+          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[224px_minmax(0,1fr)_296px] items-center gap-3 transition-colors',
+          expanded
+            ? 'rounded-t-[13px] bg-[var(--bg-elevated)]/30'
+            : 'rounded-[13px] hover:bg-[var(--bg-elevated)]/40'
         )}
       >
-        {/* ── COL 1: Identity (228px) ──────────────────────────────────── */}
+        {/* ── COL 1: Identity (224px) ──────────────────────────────────── */}
         <div className="flex items-start gap-2.5 min-w-0">
           {/* Pastel Tier Square (36x36px) */}
           <div
-            className="w-9 h-9 rounded-lg font-black text-base flex items-center justify-center shrink-0 border select-none tracking-tight mt-0.5"
+            className="w-9 h-9 rounded-[8px] font-black text-base flex items-center justify-center shrink-0 border select-none tracking-tight mt-0.5"
             style={getTierSquareStyle(tier)}
             aria-label={`Tier ${tier}`}
           >
@@ -717,7 +728,7 @@ export const CompCard: React.FC<CompCardProps> = ({
               {statusPill && (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold border leading-none whitespace-nowrap',
+                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold border leading-none whitespace-nowrap',
                     statusPill.className
                   )}
                 >
@@ -728,12 +739,12 @@ export const CompCard: React.FC<CompCardProps> = ({
                 </span>
               )}
 
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none whitespace-nowrap">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-medium bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none whitespace-nowrap">
                 {playstyleLabel}
               </span>
 
               <span
-                className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)] leading-none uppercase tracking-wider whitespace-nowrap"
+                className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)] leading-none uppercase tracking-wider whitespace-nowrap"
                 title={regions.map((r) => r.toUpperCase()).join(', ')}
               >
                 {regionLabel}
@@ -774,30 +785,43 @@ export const CompCard: React.FC<CompCardProps> = ({
           </div>
         </div>
 
-        {/* ── COL 3: Micro-Actions + 4 Fixed-Width Stats (288px) ──────── */}
+        {/* ── COL 3: Micro-Actions + 4 Fixed-Width Stats (296px) ──────── */}
         <div className="flex flex-col gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)] shrink-0">
           {/* Top-Right Micro-Action Bar */}
-          <div className="flex items-center justify-between lg:justify-end gap-1.5">
-            <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden">
+          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
+            <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden whitespace-nowrap">
               {comp.games_count.toLocaleString()} {t('matches')}
             </span>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {/* Pin Toggle */}
               <button
                 type="button"
                 onClick={handleTogglePin}
                 className={cn(
-                  'h-7 w-7 inline-flex items-center justify-center rounded-md border transition-colors',
+                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   isUserPinned
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50 shadow-[0_0_0_1px_rgba(45,212,191,0.18)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/55 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16),0_4px_12px_-4px_rgba(15,118,110,0.22)]'
                 )}
                 title={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
                 aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
                 aria-pressed={isUserPinned}
               >
-                <PushPin className="w-3.5 h-3.5" weight={isUserPinned ? "fill" : "duotone"} />
+                <PushPin
+                  className="w-3 h-3 shrink-0"
+                  weight={isUserPinned ? 'fill' : 'duotone'}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isUserPinned
+                    ? isEn
+                      ? 'Pinned'
+                      : 'Đã Ghim'
+                    : isEn
+                    ? 'Pin'
+                    : 'Ghim'}
+                </span>
               </button>
 
               {/* 1-Click Copy In-Game Team Planner Code */}
@@ -805,30 +829,39 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleCopyTeamPlanner}
                 className={cn(
-                  'h-7 w-7 inline-flex items-center justify-center rounded-md border transition-colors',
+                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   copiedCodeToast
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50 shadow-[0_0_0_1px_rgba(45,212,191,0.18)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/55 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16),0_4px_12px_-4px_rgba(15,118,110,0.22)]'
                 )}
                 title={t('copy_team_planner')}
                 aria-label={t('copy_team_planner')}
               >
                 {copiedCodeToast ? (
-                  <Check className="w-3.5 h-3.5" weight="bold" />
+                  <Check className="w-3 h-3 shrink-0" weight="bold" aria-hidden="true" />
                 ) : (
-                  <ClipboardText className="w-3.5 h-3.5" weight="duotone" />
+                  <ClipboardText className="w-3 h-3 shrink-0" weight="duotone" aria-hidden="true" />
                 )}
+                <span>
+                  {copiedCodeToast
+                    ? isEn
+                      ? 'Copied'
+                      : 'Đã Chép'
+                    : isEn
+                    ? 'Copy'
+                    : 'Copy Mã'}
+                </span>
               </button>
 
               {/* Open in /builder */}
               <Link
                 href={builderHref}
                 onClick={(e) => e.stopPropagation()}
-                className="h-7 px-2 inline-flex items-center gap-1 rounded-md border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)] transition-colors text-[10px] font-semibold whitespace-nowrap"
+                className="h-7 px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/55 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16),0_4px_12px_-4px_rgba(15,118,110,0.22)] transition-all duration-150 active:scale-[0.985] text-[10px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
                 title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
                 aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
               >
-                <Wrench className="w-3 h-3 shrink-0" weight="duotone" />
+                <Wrench className="w-3 h-3 shrink-0" weight="duotone" aria-hidden="true" />
                 <span>{isEn ? 'Builder' : 'Xếp Cờ'}</span>
               </Link>
 
@@ -837,6 +870,15 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleToggleExpand}
                 aria-expanded={expanded}
+                title={
+                  expanded
+                    ? isEn
+                      ? 'Collapse comp details'
+                      : 'Thu gọn chi tiết'
+                    : isEn
+                    ? 'Expand comp details'
+                    : 'Xem chi tiết đội hình'
+                }
                 aria-label={
                   expanded
                     ? isEn
@@ -846,12 +888,17 @@ export const CompCard: React.FC<CompCardProps> = ({
                     ? 'Expand comp details'
                     : 'Xem chi tiết đội hình'
                 }
-                className="h-7 w-7 inline-flex items-center justify-center rounded-md border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
+                className={cn(
+                  'h-7 w-7 inline-flex items-center justify-center rounded-[8px] border transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  expanded
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/45 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.14)]'
+                )}
               >
                 {expanded ? (
-                  <CaretUp className="w-3.5 h-3.5" weight="bold" />
+                  <CaretUp className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
                 ) : (
-                  <CaretDown className="w-3.5 h-3.5" weight="bold" />
+                  <CaretDown className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
                 )}
               </button>
             </div>

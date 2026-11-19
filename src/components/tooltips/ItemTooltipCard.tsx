@@ -261,15 +261,15 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
             fallbackName={resolved.name}
             iconUrl={resolved.iconUrl}
             size={36}
-            roundedClassName="rounded-lg"
+            roundedClassName="rounded-[8px]"
           />
         ) : (
-          <div className="w-9 h-9 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-strong)] overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-strong)] overflow-hidden flex items-center justify-center shrink-0">
             <ItemThumb
               src={resolved.iconUrl}
               alt={resolved.name}
               size={34}
-              className="rounded-md"
+              className="rounded-[6px]"
             />
           </div>
         )}
@@ -280,7 +280,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
               {resolved.name}
             </h4>
             <span
-              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${categoryMeta.className}`}
+              className={`px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold border shrink-0 ${categoryMeta.className}`}
             >
               {language === 'en' ? categoryMeta.en : categoryMeta.vi}
             </span>
@@ -290,7 +290,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
       {/* Recipe Row (Component A + Component B = Item) */}
       {recipeComponents.length === 2 && (
-        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-secondary)]">
+        <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-secondary)]">
           <div className="flex items-center gap-1 min-w-0 flex-1">
             <ItemThumb
               src={recipeComponents[0].iconUrl}
@@ -341,7 +341,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
           {statBonuses.map((stat, idx) => (
             <span
               key={`${stat}-${idx}`}
-              className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-semibold tabular-nums text-[var(--text-primary)]"
+              className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-semibold tabular-nums text-[var(--text-primary)]"
             >
               {stat}
             </span>
@@ -393,6 +393,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
                     holder?.name ||
                     (language === 'en' ? rel.name_en || rel.name : rel.name);
                   const holderIcon = holder?.iconUrl || rel.icon_url || '';
+                  const isCost7 = holder?.cost === 7;
                   const borderColor = holder
                     ? getCostBorderColor(holder.cost)
                     : 'var(--border-strong)';
@@ -401,8 +402,10 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
                     <div
                       key={rel.id}
                       title={holderName}
-                      className="w-6 h-6 rounded-md border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border"
-                      style={{ borderColor }}
+                      className={`relative w-6 h-6 rounded-[6px] border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+                        isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
+                      }`}
+                      style={isCost7 ? undefined : { borderColor }}
                     >
                       <ItemThumb
                         src={holderIcon}

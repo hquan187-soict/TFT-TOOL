@@ -30,6 +30,7 @@ import {
   X,
   Info,
   AlertTriangle,
+  Lock,
 } from 'lucide-react';
 
 interface OddsAndMechanicsTabProps {
@@ -156,7 +157,6 @@ function ExodiaUnitThumb({
   iconUrl,
   slotsRequired,
   slotLabel,
-  tooltip,
   onClick,
 }: {
   id: string;
@@ -164,29 +164,28 @@ function ExodiaUnitThumb({
   iconUrl: string;
   slotsRequired?: number;
   slotLabel: string;
-  tooltip: string;
+  tooltip?: string;
   onClick?: () => void;
 }) {
   const [err, setErr] = useState(false);
   const borderColor = getCostBorderColor(7);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick?.();
-        }
-      }}
-      className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--cost-7)] transition-colors text-left cursor-pointer"
-      title={tooltip}
-    >
-      <EntityTrigger type="unit" id={id} focusable={false}>
+    <EntityTrigger type="unit" id={id} focusable={false} className="block w-full">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick?.();
+          }
+        }}
+        className="w-full flex items-center gap-1.5 px-2 py-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--cost-7)] surface-interactive text-left cursor-pointer"
+      >
         <span
-          className="relative w-7 h-7 rounded overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border champion-cost-7 inline-flex"
+          className="relative w-7 h-7 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border cost-7-prismatic inline-flex"
           style={{ border: `2px solid ${borderColor}` }}
         >
           {!err && iconUrl ? (
@@ -208,16 +207,17 @@ function ExodiaUnitThumb({
             </span>
           )}
         </span>
-      </EntityTrigger>
-      <span className="min-w-0 leading-tight block">
-        <span className="block text-[11px] font-bold text-[var(--text-primary)] truncate">
-          🔒 {name}
+        <span className="min-w-0 leading-tight block">
+          <span className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-primary)]">
+            <Lock className="w-2.5 h-2.5 shrink-0 text-[var(--cost-7)]" strokeWidth={2.4} aria-hidden="true" />
+            <span className="truncate">{name}</span>
+          </span>
+          <span className="block text-[9px] font-mono tabular-nums text-[var(--cost-7)]">
+            7g{slotsRequired === 2 ? ` · [${slotLabel}]` : ''}
+          </span>
         </span>
-        <span className="block text-[9px] font-mono tabular-nums text-[var(--cost-7)]">
-          7g{slotsRequired === 2 ? ` · [${slotLabel}]` : ''}
-        </span>
-      </span>
-    </div>
+      </div>
+    </EntityTrigger>
   );
 }
 
@@ -404,7 +404,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
       {/* ── SECTION 1: SHOP ROLLING ODDS (LEVEL 1–11) & CHAMPION POOL SIZES (1g–7g) ── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Shop Rolling Odds Matrix (8 cols on xl) */}
-        <div className="xl:col-span-8 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+        <div className="xl:col-span-8 min-w-0 surface-card overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
               <Percent className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
@@ -423,7 +423,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setFocusedCost(0)}
-                className={`px-2 py-1 rounded text-[10px] font-bold border transition-colors ${
+                className={`px-2 py-1 rounded-[6px] text-[10px] font-bold border transition-colors ${
                   focusedCost === 0
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
                     : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -439,7 +439,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     key={cost}
                     type="button"
                     onClick={() => setFocusedCost(isSelected ? 0 : cost)}
-                    className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold border transition-colors tabular-nums ${
+                    className={`flex items-center gap-1 px-2 py-1 rounded-[6px] text-[10px] font-bold border transition-colors tabular-nums ${
                       isSelected
                         ? 'bg-[var(--accent-subtle)] text-[var(--text-primary)] border-[var(--border-strong)]'
                         : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -461,24 +461,27 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  <th className="py-2.5 px-3 whitespace-nowrap">{t('db_odds_col_level')}</th>
-                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">{t('db_odds_col_next_xp')}</th>
-                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">{t('db_odds_col_total_xp')}</th>
+                  <th className="py-2 px-1.5 whitespace-nowrap">{t('db_odds_col_level')}</th>
+                  <th className="py-2 px-1 text-right leading-tight">{t('db_odds_col_next_xp')}</th>
+                  <th className="py-2 px-1 text-right leading-tight">{t('db_odds_col_total_xp')}</th>
                   {COST_TIERS.map((cost) => {
                     const color = getCostBorderColor(cost);
                     return (
-                      <th key={cost} className="py-2.5 px-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
+                      <th key={cost} className="py-2 px-1 xl:px-1.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
                           <span
                             className="w-2 h-2 rounded-xs shrink-0"
                             style={{ backgroundColor: color }}
                           />
-                          <span style={{ color }}>{t('db_odds_col_cost', { cost })}</span>
+                          <span className="2xl:hidden" style={{ color }}>{cost}g</span>
+                          <span className="hidden 2xl:inline" style={{ color }}>
+                            {t('db_odds_col_cost', { cost })}
+                          </span>
                         </div>
                       </th>
                     );
                   })}
-                  <th className="py-2.5 px-3 whitespace-nowrap">{t('db_odds_col_notes')}</th>
+                  <th className="py-2 px-2 leading-tight">{t('db_odds_col_notes')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -501,10 +504,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           : 'hover:bg-[var(--bg-elevated)]'
                       }`}
                     >
-                      <td className="py-2 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2 px-1.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
                           <span
-                            className={`inline-flex items-center justify-center w-14 py-0.5 rounded font-mono font-bold text-[11px] tabular-nums border ${
+                            className={`inline-flex items-center justify-center w-10 py-0.5 rounded-[6px] font-mono font-bold text-[11px] tabular-nums border ${
                               isLevel11
                                 ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
                                 : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)]'
@@ -514,14 +517,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           </span>
                         </div>
                       </td>
-                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
+                      <td className="py-2 px-1 text-right font-mono tabular-nums text-[10.5px] text-[var(--text-secondary)] whitespace-nowrap">
                         {isLevel11
                           ? t('db_odds_scroll')
                           : row.xpToNext !== null
                           ? `${row.xpToNext} XP`
                           : '68 XP*'}
                       </td>
-                      <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-2 px-1 text-right font-mono tabular-nums text-[10.5px] text-[var(--text-muted)] whitespace-nowrap">
                         {row.cumulativeXp} XP
                       </td>
                       {row.rates.map((pct, idx) => {
@@ -533,15 +536,15 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         return (
                           <td
                             key={tierCost}
-                            className={`py-2 px-2.5 min-w-[72px] transition-opacity ${
+                            className={`py-2 px-1 xl:px-1.5 min-w-[34px] transition-opacity ${
                               isDimmed ? 'opacity-35' : 'opacity-100'
                             }`}
                           >
                             {pct > 0 ? (
                               <div className="space-y-1">
-                                <div className="flex items-center justify-between gap-1">
+                                <div className="flex items-center justify-between gap-0.5">
                                   <span
-                                    className="font-mono font-bold tabular-nums text-[12px]"
+                                    className="font-mono font-bold tabular-nums text-[11.5px]"
                                     style={{
                                       color:
                                         isLevel11 && tierCost === 5
@@ -572,10 +575,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           </td>
                         );
                       })}
-                      <td className="py-2 px-3 whitespace-nowrap">
+                      <td className="py-2 px-2 whitespace-normal leading-snug min-w-[96px] xl:min-w-[104px]">
                         {isLevel11 ? (
                           <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-bold border"
+                            className="inline-block px-2 py-0.5 rounded-[6px] text-[10px] font-bold leading-snug border"
                             style={{
                               backgroundColor: 'var(--accent-primary)',
                               color: 'var(--bg-page)',
@@ -587,7 +590,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         ) : (
                           rollTag && (
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                              className={`inline-block px-2 py-0.5 rounded-[6px] text-[10px] font-semibold leading-snug border ${
                                 row.highlightCost
                                   ? 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-strong)]'
                                   : 'text-[var(--text-muted)] border-transparent'
@@ -617,7 +620,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
         </div>
 
         {/* Champion Pool Sizes Telemetry Panel (4 cols on xl) */}
-        <div className="xl:col-span-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 flex flex-col justify-between space-y-3">
+        <div className="xl:col-span-4 min-w-0 surface-card p-4 flex flex-col justify-between space-y-3">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2">
@@ -661,10 +664,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 return (
                   <div
                     key={tier.cost}
-                    className={`p-2.5 rounded-md bg-[var(--bg-slot)] border transition-colors space-y-1 ${
+                    className={`p-2.5 rounded-[8px] bg-[var(--bg-slot)] border surface-interactive space-y-1 ${
                       tier.cost === 4
                         ? 'border-[var(--tier-a)]/40'
-                        : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        : 'border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -713,11 +716,11 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               })}
 
               {/* 7g Exodia Tier Card */}
-              <div className="p-2.5 rounded-md bg-[var(--cost-7-bg)] border border-[var(--cost-7)]/40 space-y-2">
+              <div className="p-2.5 rounded-[8px] bg-[var(--cost-7-bg)] border border-[var(--cost-7)]/40 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className="inline-flex items-center justify-center w-6 h-6 rounded font-mono font-black text-[11px] bg-[var(--bg-surface)] tabular-nums champion-cost-7"
+                      className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] font-mono font-black text-[11px] bg-[var(--bg-surface)] tabular-nums cost-7-prismatic"
                       style={{
                         color: 'var(--cost-7)',
                         border: '2px solid var(--cost-7)',
@@ -729,8 +732,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       <div className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
                         {t('db_pool_7g_title')}
                       </div>
-                      <div className="text-[10px] font-mono tabular-nums text-[var(--cost-7)]">
-                        🔒 {t('db_pool_7g_sub')}
+                      <div className="flex items-center gap-1 text-[10px] font-mono tabular-nums text-[var(--cost-7)]">
+                        <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                        <span>{t('db_pool_7g_sub')}</span>
                       </div>
                     </div>
                   </div>
@@ -769,7 +773,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
       {/* ── SECTION 2: ECONOMY + AUGMENT RARITY ODDS (2-1, 3-2, 4-2) + STAGE STRUCTURE ── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Economy Rules Card (5 cols on xl) */}
-        <div className="xl:col-span-5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+        <div className="xl:col-span-5 min-w-0 surface-card overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center gap-2">
             <Coins className="w-4 h-4 shrink-0" style={{ color: 'var(--tier-b)' }} />
             <div>
@@ -784,102 +788,171 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
           <div className="p-3.5 space-y-3">
             {/* Passive Gold */}
-            <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] overflow-hidden">
-              <div className="px-3 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {t('db_econ_passive')}
-              </div>
-              <div className="divide-y divide-[var(--border-subtle)]">
-                {PASSIVE_GOLD_TABLE.map((row) => (
-                  <div
-                    key={row.roundLabel}
-                    className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <span className="font-mono font-bold text-[var(--text-primary)] tabular-nums">
-                        {isEn ? row.roundLabelEn : row.roundLabel}
-                      </span>
-                      <span className="text-[11px] text-[var(--text-muted)] ml-2">
-                        {isEn ? row.notesEn : row.notesVi}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-[11px]">
-                      <span
-                        className="px-1.5 py-0.5 rounded bg-[var(--tier-b-bg)] border border-[var(--border-subtle)] font-bold"
-                        style={{ color: 'var(--tier-b)' }}
-                      >
-                        +{row.passiveGold}g
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-subtle)] text-[var(--accent-primary)] font-bold">
-                        +{row.passiveXp} XP
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Interest & Streak side-by-side */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] overflow-hidden">
-                <div
-                  className="px-2.5 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider"
-                  style={{ color: 'var(--tier-c)' }}
-                >
-                  {t('db_econ_interest')}
+            <EntityTrigger
+              type="info"
+              id="econ-passive"
+              className="block w-full"
+              infoData={{
+                id: 'econ-passive',
+                title: isEn ? 'Passive Gold & XP Tempo' : 'Vàng Thụ Động & Nhịp Kinh Tế',
+                subtitle: isEn
+                  ? 'Stage 1 – Stage 2+ base round income'
+                  : 'Thu nhập cơ bản mỗi vòng Stage 1 – Stage 2+',
+                badge: 'Stage 2-2+',
+                rows: [
+                  { label: 'Stage 1-2 → 1-4', value: '+2g → +4g' },
+                  { label: 'Stage 2-1', value: '+5g · +2 XP' },
+                  { label: 'Stage 2-2+', value: '+5g · +2 XP / round' },
+                ],
+                note: isEn
+                  ? 'From Stage 2-2 onward you receive a steady +5g passive per round. Trim unused bench pairs early to hit 10g before Krugs.'
+                  : 'Từ vòng 2-2 trở đi luôn nhận +5g thụ động mỗi round. Đừng giữ quá nhiều cặp 1g trên hàng chờ nếu chưa cần nâng 2★ để chạm mốc 10g sớm trước vòng quái.',
+              }}
+            >
+              <div className="w-full rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive overflow-hidden">
+                <div className="px-3 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {t('db_econ_passive')}
                 </div>
                 <div className="divide-y divide-[var(--border-subtle)]">
-                  {INTEREST_GOLD_TABLE.map((row) => (
+                  {PASSIVE_GOLD_TABLE.map((row) => (
                     <div
-                      key={row.bankThreshold}
-                      className="px-2.5 py-1.5 flex items-center justify-between text-[11px]"
+                      key={row.roundLabel}
+                      className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs hover:bg-[var(--bg-elevated)] transition-colors"
                     >
-                      <span className="font-mono text-[var(--text-secondary)] tabular-nums">
-                        {isEn ? row.bankThresholdEn : row.bankThreshold}
-                      </span>
-                      <span
-                        className="font-mono font-bold tabular-nums"
-                        style={{ color: 'var(--tier-c)' }}
-                      >
-                        +{row.bonusGold}g
-                      </span>
+                      <div>
+                        <span className="font-mono font-bold text-[var(--text-primary)] tabular-nums">
+                          {isEn ? row.roundLabelEn : row.roundLabel}
+                        </span>
+                        <span className="text-[11px] text-[var(--text-muted)] ml-2">
+                          {isEn ? row.notesEn : row.notesVi}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-[11px]">
+                        <span
+                          className="px-1.5 py-0.5 rounded-[6px] bg-[var(--tier-b-bg)] border border-[var(--border-subtle)] font-bold"
+                          style={{ color: 'var(--tier-b)' }}
+                        >
+                          +{row.passiveGold}g
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] border border-[var(--border-subtle)] text-[var(--accent-primary)] font-bold">
+                          +{row.passiveXp} XP
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
+            </EntityTrigger>
 
-              <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] overflow-hidden">
-                <div className="px-2.5 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                  {t('db_econ_streak')}
-                </div>
-                <div className="divide-y divide-[var(--border-subtle)]">
-                  {STREAK_GOLD_TABLE.map((row) => (
-                    <div key={row.streakLength} className="px-2.5 py-1.5 space-y-0.5">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-[var(--text-primary)] font-medium">
-                          {isEn ? row.streakLengthEn : row.streakLength}
+            {/* Interest & Streak side-by-side */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <EntityTrigger
+                type="info"
+                id="econ-interest"
+                className="block h-full w-full"
+                infoData={{
+                  id: 'econ-interest',
+                  title: isEn ? 'Interest Cap & Breakpoints' : 'Quy Tắc Lợi Tức (Tối Đa 50g)',
+                  subtitle: isEn
+                    ? '+1g per 10g saved (max +5g)'
+                    : 'Mỗi 10g dư cho +1g lãi (tối đa +5g)',
+                  badge: '50g Max',
+                  rows: [
+                    { label: '10g / 20g / 30g', value: '+1g / +2g / +3g' },
+                    { label: '40g / 50g+', value: '+4g / +5g' },
+                    {
+                      label: isEn ? 'Early Sell Rule' : 'Mẹo Bán Giữ Mốc',
+                      value: isEn ? 'Sell 1g at x9g' : 'Bán 1g khi đang x9g',
+                    },
+                  ],
+                  note: isEn
+                    ? 'Interest locks at round end. If you sit at 19g or 29g before combat resolves, sell a non-essential bench unit to secure +1g compounding interest.'
+                    : 'Lợi tức tính theo số vàng khi kết thúc giao tranh. Nếu đang dừng ở 19g hoặc 29g, ưu tiên bán tướng 1g không dùng để lấy +1g lãi kép.',
+                }}
+              >
+                <div className="h-full w-full rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive overflow-hidden">
+                  <div
+                    className="px-2.5 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider"
+                    style={{ color: 'var(--tier-c)' }}
+                  >
+                    {t('db_econ_interest')}
+                  </div>
+                  <div className="divide-y divide-[var(--border-subtle)]">
+                    {INTEREST_GOLD_TABLE.map((row) => (
+                      <div
+                        key={row.bankThreshold}
+                        className="px-2.5 py-1.5 flex items-center justify-between text-[11px] hover:bg-[var(--bg-elevated)] transition-colors"
+                      >
+                        <span className="font-mono text-[var(--text-secondary)] tabular-nums">
+                          {isEn ? row.bankThresholdEn : row.bankThreshold}
                         </span>
                         <span
                           className="font-mono font-bold tabular-nums"
-                          style={{ color: 'var(--tier-b)' }}
+                          style={{ color: 'var(--tier-c)' }}
                         >
                           +{row.bonusGold}g
                         </span>
                       </div>
-                      <div className="text-[10px] text-[var(--text-muted)]">
-                        {isEn ? row.notesEn : row.notesVi}
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </EntityTrigger>
+
+              <EntityTrigger
+                type="info"
+                id="econ-streak"
+                className="block h-full w-full"
+                infoData={{
+                  id: 'econ-streak',
+                  title: isEn ? 'Win / Loss Streak Cadence' : 'Nhịp Chuỗi Thắng & Chuỗi Thua',
+                  subtitle: isEn
+                    ? 'Payout scales up to +3g at 5+ rounds'
+                    : 'Thưởng cộng dồn tối đa +3g từ chuỗi 5+',
+                  badge: 'Max +3g',
+                  rows: [
+                    { label: isEn ? '2–3 Streak' : 'Chuỗi 2–3', value: '+1g / round' },
+                    { label: isEn ? '4 Streak' : 'Chuỗi 4', value: '+2g / round' },
+                    { label: isEn ? '5+ Streak' : 'Chuỗi 5+', value: '+3g / round' },
+                  ],
+                  note: isEn
+                    ? 'Scout the weakest lobby board during a Stage 2 loss streak to avoid accidental wins at 2-5/2-6; pre-level at 2-1 or 2-5 only when slams support a win streak.'
+                    : 'Khi đánh chuỗi thua Stage 2, soi kỹ nhà yếu nhất để không bị ngắt chuỗi tại 2-5/2-6; chỉ up cấp 2-1 hoặc 2-5 giữ chuỗi thắng khi bài & đồ đủ mạnh.',
+                }}
+              >
+                <div className="h-full w-full rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive overflow-hidden">
+                  <div className="px-2.5 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                    {t('db_econ_streak')}
+                  </div>
+                  <div className="divide-y divide-[var(--border-subtle)]">
+                    {STREAK_GOLD_TABLE.map((row) => (
+                      <div key={row.streakLength} className="px-2.5 py-1.5 space-y-0.5 hover:bg-[var(--bg-elevated)] transition-colors">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[var(--text-primary)] font-medium">
+                            {isEn ? row.streakLengthEn : row.streakLength}
+                          </span>
+                          <span
+                            className="font-mono font-bold tabular-nums"
+                            style={{ color: 'var(--tier-b)' }}
+                          >
+                            +{row.bonusGold}g
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)]">
+                          {isEn ? row.notesEn : row.notesVi}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </EntityTrigger>
             </div>
           </div>
         </div>
 
         {/* Augment Rarity Odds (2-1, 3-2, 4-2) + Stage Structure (7 cols on xl) */}
-        <div className="xl:col-span-7 space-y-4">
+        <div className="xl:col-span-7 min-w-0 space-y-4">
           {/* Dedicated Augment Rarity Odds & Set 19 Stage Schedule Card */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+          <div className="surface-card overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
@@ -900,10 +973,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 {AUGMENT_RARITY_STAGE_ODDS.map((item) => (
                   <div
                     key={item.stage}
-                    className="p-3 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2"
+                    className="p-3 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 font-mono font-bold text-xs tabular-nums">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 font-mono font-bold text-xs tabular-nums">
                         {t('db_aug_stage_prefix', { stage: item.stage })}
                       </span>
                       <span className="text-[10px] font-semibold text-[var(--text-muted)]">
@@ -938,19 +1011,19 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
                     {/* Exact Tabular Breakdown */}
                     <div className="grid grid-cols-3 gap-1 text-center font-mono tabular-nums text-[10px]">
-                      <div className="py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                      <div className="py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                         <div className="text-[var(--text-muted)]">{t('db_aug_silver')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.silverPct}%
                         </div>
                       </div>
-                      <div className="py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                      <div className="py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                         <div style={{ color: 'var(--tier-b)' }}>{t('db_aug_gold')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.goldPct}%
                         </div>
                       </div>
-                      <div className="py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                      <div className="py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                         <div className="text-[var(--accent-primary)]">{t('db_aug_prismatic_short')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.prismaticPct}%
@@ -968,7 +1041,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               {/* Set 19 Stage 2-1 Hero Augments & Prismatic Quests Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {/* 6 Hero Augments at 2-1 */}
-                <div className="p-2.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
+                <div className="p-2.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--tier-b)' }}>
                       {t('db_aug_hero_strip')}
@@ -982,7 +1055,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       const augLabel = (isEn ? aug.nameEn : aug.name).replace(/\s*\([^)]+\)$/, '');
                       return (
                         <EntityTrigger key={aug.id} type="augment" id={aug.id}>
-                          <div className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--tier-b)]/50 transition-colors cursor-default">
+                          <div className="flex items-center gap-1.5 px-1.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--tier-b)]/50 surface-interactive cursor-default">
                             <Image
                               src={aug.iconUrl}
                               alt={isEn ? aug.nameEn : aug.name}
@@ -1002,7 +1075,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 </div>
 
                 {/* 5 Prismatic Quests across 2-1 / 3-2 / 4-2 */}
-                <div className="p-2.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
+                <div className="p-2.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
                       {t('db_aug_quest_strip')}
@@ -1016,7 +1089,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       const questLabel = (isEn ? aug.nameEn : aug.name).replace(/\s*Prismatic Tour$/i, '');
                       return (
                         <EntityTrigger key={aug.id} type="augment" id={aug.id}>
-                          <div className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--accent-primary)]/30 hover:border-[var(--accent-primary)] transition-colors cursor-default">
+                          <div className="flex items-center gap-1.5 px-1.5 py-1 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--accent-primary)]/30 hover:border-[var(--accent-primary)] surface-interactive cursor-default">
                             <Image
                               src={aug.iconUrl}
                               alt={isEn ? aug.nameEn : aug.name}
@@ -1039,7 +1112,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           </div>
 
           {/* Stage Structure Table */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+          <div className="surface-card overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
               <div>
@@ -1108,7 +1181,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
       {/* ── SECTION 3: SEARCHABLE SET 19 AUGMENT CATALOG ── */}
       {cleanAugments.length > 0 && (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+        <div className="surface-card overflow-hidden">
           <div className="px-4 py-3 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
@@ -1138,7 +1211,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     key={pill.id}
                     type="button"
                     onClick={() => setAugFilter(pill.id)}
-                    className={`px-2 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                    className={`px-2 py-1 rounded-[6px] text-[11px] font-semibold border transition-colors ${
                       augFilter === pill.id
                         ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
                         : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -1157,7 +1230,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 value={augSearch}
                 onChange={(e) => setAugSearch(e.target.value)}
                 placeholder={t('db_aug_search_placeholder', { set: setNumber })}
-                className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+                className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
               />
               {augSearch && (
                 <button
@@ -1190,50 +1263,52 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     : aug.descVi;
 
                   return (
-                    <div
+                    <EntityTrigger
                       key={aug.id}
-                      className="p-3 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors space-y-1.5"
+                      type="augment"
+                      id={aug.id}
+                      className="block h-full"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <EntityTrigger type="augment" id={aug.id}>
+                      <div className="h-full p-3 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <AugmentCardIcon url={aug.iconUrl} name={primaryTitle} />
-                          </EntityTrigger>
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-[var(--text-primary)] truncate">
-                              {primaryTitle}
-                            </div>
-                            {secondaryTitle && (
-                              <div className="text-[10px] text-[var(--text-muted)] font-mono truncate">
-                                {secondaryTitle}
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                                {primaryTitle}
                               </div>
-                            )}
+                              {secondaryTitle && (
+                                <div className="text-[10px] text-[var(--text-muted)] font-mono truncate">
+                                  {secondaryTitle}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
 
-                        {aug.isPrismaticQuest ? (
-                          <span className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35">
-                            {t('db_aug_badge_quest')}
-                          </span>
-                        ) : aug.isHeroAugment ? (
-                          <span
-                            className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border"
-                            style={{
-                              color: 'var(--tier-b)',
-                              backgroundColor: 'var(--tier-b-bg)',
-                              borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
-                            }}
-                          >
-                            {t('db_aug_badge_hero')}
-                          </span>
-                        ) : null}
+                          {aug.isPrismaticQuest ? (
+                            <span className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35">
+                              {t('db_aug_badge_quest')}
+                            </span>
+                          ) : aug.isHeroAugment ? (
+                            <span
+                              className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-[6px] border"
+                              style={{
+                                color: 'var(--tier-b)',
+                                backgroundColor: 'var(--tier-b-bg)',
+                                borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
+                              }}
+                            >
+                              {t('db_aug_badge_hero')}
+                            </span>
+                          ) : null}
+                        </div>
+                        {primaryDesc && (
+                          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                            {primaryDesc}
+                          </p>
+                        )}
                       </div>
-                      {primaryDesc && (
-                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                          {primaryDesc}
-                        </p>
-                      )}
-                    </div>
+                    </EntityTrigger>
                   );
                 })}
               </div>

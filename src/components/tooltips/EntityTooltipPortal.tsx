@@ -14,15 +14,17 @@ import { UnitTooltipCard } from './UnitTooltipCard';
 import { ItemTooltipCard } from './ItemTooltipCard';
 import { TraitTooltipCard } from './TraitTooltipCard';
 import { AugmentTooltipCard } from './AugmentTooltipCard';
+import { InfoTooltipCard } from './InfoTooltipCard';
 
 const FALLBACK_CARD_DIMENSIONS: Record<
   TooltipEntityType,
   { width: number; height: number }
 > = {
-  unit: { width: 310, height: 260 },
+  unit: { width: 324, height: 320 },
   item: { width: 290, height: 220 },
   trait: { width: 300, height: 260 },
   augment: { width: 280, height: 180 },
+  info: { width: 310, height: 220 },
 };
 
 /**
@@ -150,11 +152,11 @@ export const EntityTooltipPortal: React.FC = () => {
               position.placement === 'top' ? 'bottom center' : 'top center',
           }}
           className={cn(
-            'pointer-events-none rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-xl overflow-hidden',
+            'pointer-events-none rounded-[14px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] tooltip-portal-surface overflow-hidden',
             'transition-[opacity,transform] duration-[120ms] ease-out',
             isVisible && entered
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-[0.97]'
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 translate-y-[4px]'
           )}
         >
           {activeTooltip.entityType === 'unit' && (
@@ -171,6 +173,9 @@ export const EntityTooltipPortal: React.FC = () => {
           )}
           {activeTooltip.entityType === 'augment' && (
             <AugmentTooltipCard entityId={activeTooltip.entityId} />
+          )}
+          {activeTooltip.entityType === 'info' && activeTooltip.infoData && (
+            <InfoTooltipCard infoData={activeTooltip.infoData} />
           )}
         </div>
       ) : null}

@@ -36,7 +36,20 @@ Every champion avatar or icon across all UI components must feature an exact 2px
 - **2-Cost:** `#22c55e` (Emerald / Lục Bảo)
 - **3-Cost:** `#3b82f6` (Blue / Lam Dương)
 - **4-Cost:** `#a855f7` (Purple / Tím Huyền Ảo)
-- **5-Cost+:** `#eab308` (Gold / Hoàng Kim)
+- **5-Cost:** `#eab308` (Gold / Hoàng Kim)
+- **7-Cost (Prismatic):** `--cost-7` (`#2DD4BF` Dark / `#0F766E` Light, `--cost-7-bg`, `--cost-7-glow`) using `.cost-7-prismatic` (iridescent Muted Jade → Ice Cyan → Soft Lavender shimmer for `Baron Nashor`, `Rakan`, `Smeech`, `Sona`, `prefers-reduced-motion` safe, `pointer-events: none` on pseudo-elements, never clipping child badges).
+
+## 3.5. Harmonious Nested Radius & Tactile Surface Craft
+- **Nested Radius System:**
+  - **Outer Cards / Containers / Tooltip Portals:** `14px` (`rounded-[14px]`, `.surface-card`)
+  - **Inner Controls / Stat Boxes / Champion Frames / Item Slots:** `8px` (`rounded-[8px]` / `rounded-lg`)
+  - **Micro Pills / Tier Tags / Cost Badges / Trait Chips:** `6px` (`rounded-[6px]` / `rounded-md`)
+- **Top-Edge Specular Inner-Bevel & Elevation (`.surface-card`):**
+  - **Dark (Smoked Basalt):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045)` with `1px solid var(--border-subtle)` and `transition: 200ms ease-out`.
+  - **Light (Cream Stone):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px -1px rgba(24, 24, 27, 0.04)`.
+- **Tactile Hover & Click Micro-Glow (`.surface-interactive`):**
+  - **Hover:** `transform: translateY(-1px)`, `border-color: var(--border-strong)`, soft Muted Jade ambient halo (`0 0 0 1px rgba(45, 212, 191, 0.22), 0 8px 24px -8px rgba(15, 118, 110, 0.18)` in Dark / `0 0 0 1px rgba(15, 118, 110, 0.20), 0 8px 20px -8px rgba(15, 118, 110, 0.14)` in Light).
+  - **Active (Click):** `transform: translateY(0) scale(0.985)` (`prefers-reduced-motion: reduce` disables transform/animation motion).
 
 ## 4. Desaturated Pastel Tier Tokens (S–D)
 Use 25% desaturated pastel tier badges with `14%` background tint and hairline border (never heavy neon gradients):

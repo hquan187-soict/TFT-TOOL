@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Copy, Pin } from 'lucide-react';
+import { Check, Copy, Lock, Pin } from 'lucide-react';
 import { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -50,10 +50,8 @@ const MiniUnitAvatar: React.FC<MiniUnitAvatarProps> = ({
     >
       <div
         className={cn(
-          'w-7 h-7 rounded overflow-hidden bg-[var(--bg-slot)] shrink-0 flex items-center justify-center',
-          isCost7
-            ? 'border-2 border-[var(--cost-7)] ring-1 ring-[var(--cost-7)]/40'
-            : 'border-2'
+          'w-7 h-7 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0 flex items-center justify-center',
+          isCost7 ? 'border-2 cost-7-prismatic' : 'border-2'
         )}
         style={isCost7 ? undefined : { borderColor: getCostBorderColor(cost) }}
       >
@@ -155,7 +153,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
     <article
       onClick={adminMode ? onAdminSelect : undefined}
       className={cn(
-        'w-[260px] shrink-0 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-2.5 flex flex-col gap-2 transition-colors group relative',
+        'w-full min-w-0 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2.5 flex flex-col gap-2 group relative surface-interactive',
         adminMode && 'cursor-pointer',
         adminMode &&
           isSelectedForAdmin &&
@@ -189,16 +187,21 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
 
         <div className="flex items-center gap-1 shrink-0">
           {comp.isSpicy && (
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide leading-none bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
+            <span className="px-1.5 py-0.5 rounded-[6px] text-[9px] font-bold uppercase tracking-wide leading-none bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
               {isEn ? 'SPICY' : 'DỊ'}
             </span>
           )}
           {comp.unlockCount > 0 && (
             <span
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-semibold tabular-nums leading-none bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9px] font-semibold tabular-nums leading-none bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
               title={unlockChainTag ?? undefined}
             >
-              🔒 {comp.unlockCount}
+              <Lock
+                className="w-2.5 h-2.5 shrink-0 text-[var(--tier-a)]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span>{comp.unlockCount}</span>
             </span>
           )}
         </div>
@@ -268,7 +271,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
                 : 'Ghim bài'
             }
             className={cn(
-              'h-6 px-1.5 rounded border text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors',
+              'h-6 px-1.5 rounded-[6px] border text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-all duration-150 active:scale-[0.97]',
               limitReached
                 ? 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/40'
                 : pinned
@@ -302,7 +305,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
                 : 'Sao chép mã Team Planner'
             }
             className={cn(
-              'h-6 px-1.5 rounded border text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
+              'h-6 px-1.5 rounded-[6px] border text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-all duration-150 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed',
               copied
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'

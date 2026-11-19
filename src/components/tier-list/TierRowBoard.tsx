@@ -16,6 +16,7 @@ export interface TierRowBoardProps<T> {
   emptyMessageVi?: string;
   emptyMessageEn?: string;
   hideEmptyTiers?: boolean;
+  trackClassName?: string;
   className?: string;
 }
 
@@ -36,6 +37,7 @@ export function TierRowBoard<T>({
   emptyMessageVi = 'Chưa có mục nào ở hạng này.',
   emptyMessageEn = 'No items in this tier.',
   hideEmptyTiers = false,
+  trackClassName,
   className,
 }: TierRowBoardProps<T>) {
   const isEn = language === 'en';
@@ -50,7 +52,7 @@ export function TierRowBoard<T>({
     return (
       <div
         className={cn(
-          'bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-10 text-center text-xs text-[var(--text-muted)]',
+          'surface-card px-4 py-10 text-center text-xs text-[var(--text-muted)]',
           className
         )}
       >
@@ -73,7 +75,7 @@ export function TierRowBoard<T>({
           <section
             key={tier}
             aria-label={isEn ? `Tier ${tier}` : `Hạng ${tier}`}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden flex items-stretch min-h-[68px]"
+            className="surface-card overflow-hidden flex items-stretch min-h-[68px]"
           >
             {/* Left Pastel Tier Rail */}
             <div
@@ -91,8 +93,15 @@ export function TierRowBoard<T>({
               </span>
             </div>
 
-            {/* Right Dense Flex-Wrap Track */}
-            <div className="flex-1 min-w-0 p-2.5 sm:p-3 flex flex-wrap gap-2 items-start content-start">
+            {/* Right Dense Track */}
+            <div
+              className={cn(
+                'flex-1 min-w-0 p-2.5 sm:p-3',
+                items.length === 0
+                  ? 'flex items-center'
+                  : trackClassName || 'flex flex-wrap gap-2 items-start content-start'
+              )}
+            >
               {items.length === 0 ? (
                 <div className="w-full min-h-[44px] flex items-center text-xs text-[var(--text-muted)] px-1">
                   {emptyText}

@@ -81,7 +81,7 @@ function AugmentThumb({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <div
-        className={`w-9 h-9 rounded-lg bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
+        className={`w-9 h-9 rounded-[8px] bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
       >
         <Hexagon
           className="w-4 h-4 text-[var(--text-muted)]"
@@ -93,7 +93,7 @@ function AugmentThumb({
 
   return (
     <div
-      className={`w-9 h-9 rounded-lg bg-[var(--bg-slot)] border overflow-hidden flex items-center justify-center shrink-0 ${borderClass}`}
+      className={`w-9 h-9 rounded-[8px] bg-[var(--bg-slot)] border overflow-hidden flex items-center justify-center shrink-0 ${borderClass}`}
     >
       <Image
         src={src}
@@ -246,7 +246,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
             </h4>
             {tier && (
               <span
-                className="px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 tabular-nums"
+                className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border shrink-0 tabular-nums"
                 style={getTierBadgeStyle(tier)}
               >
                 {tier}
@@ -256,19 +256,19 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
 
           <div className="flex flex-wrap items-center gap-1 mt-1">
             <span
-              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${rarityStyle.badgeClass}`}
+              className={`px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold border ${rarityStyle.badgeClass}`}
             >
               {language === 'en' ? rarityStyle.labelEn : rarityStyle.labelVi}
             </span>
 
             {isPrismaticQuest && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
+              <span className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
                 {language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
               </span>
             )}
 
             {isHeroAugment && (
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
+              <span className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
                 {language === 'en' ? 'Hero Augment' : 'Lõi Anh Hùng'}
               </span>
             )}
@@ -276,7 +276,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
             {stagePills.map((stage) => (
               <span
                 key={stage}
-                className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium tabular-nums text-[var(--text-muted)]"
+                className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium tabular-nums text-[var(--text-muted)]"
               >
                 {stage}
               </span>

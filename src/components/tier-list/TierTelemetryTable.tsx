@@ -496,9 +496,9 @@ const ChampionCostAvatar: React.FC<ChampionCostAvatarProps> = ({
     <div className={cn('relative shrink-0', sizeClass)}>
       <div
         className={cn(
-          'w-full h-full rounded-[5px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border',
+          'w-full h-full rounded-[6px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border',
           isCost7 &&
-            'border-2 border-[var(--cost-7)] ring-1 ring-[var(--cost-7)]/45 champion-cost-7'
+            'border-2 border-[var(--cost-7)] cost-7-prismatic'
         )}
         style={isCost7 ? undefined : { border: `2px solid ${borderColor}` }}
       >
@@ -838,7 +838,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
   );
 
   return (
-    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+    <div className="surface-card overflow-hidden">
       <div className="overflow-x-auto overflow-y-auto max-h-[75vh]">
         <table className="w-full border-collapse text-left">
           <thead className="sticky top-0 z-10 bg-[var(--bg-elevated)] border-b border-[var(--border-strong)]">

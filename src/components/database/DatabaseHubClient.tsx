@@ -4,7 +4,6 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { SetMechanicTable } from '@/lib/data/set-tables';
-import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { OddsAndMechanicsTab } from './OddsAndMechanicsTab';
@@ -139,11 +138,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
     [handleTabChange]
   );
 
-  const traitBadgeCount = useMemo(
-    () => Math.max(traits.length, SET19_TRAITS.length),
-    [traits.length]
-  );
-
   const TABS: Array<{
     id: DatabaseTabKey;
     label: string;
@@ -169,7 +163,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
     {
       id: 'traits',
       label: t('db_tab_traits_set19'),
-      badgeCount: traitBadgeCount,
       icon: <Hexagon className="w-3.5 h-3.5" />,
     },
   ];
@@ -177,13 +170,13 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   return (
     <div className="space-y-4">
       {/* ── Single-Row Header & Telemetry Status Strip (py-3) ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="surface-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">
               {t('db_title')}
             </h1>
-            <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
+            <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
               {t('db_set_badge', { set: setNumber })}
             </span>
           </div>
@@ -193,7 +186,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
             <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
               {isLiveDb
@@ -204,11 +197,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         </div>
       </div>
 
-      {/* ── 4 Set 19 Visual Tabs Navigation Bar ── */}
+      {/* ── 4 Set 19 Visual Tabs Navigation Bar (1 clean row on md+/desktop, 2x2 on narrow mobile) ── */}
       <div
         role="tablist"
         aria-label={t('db_tablist_aria', { set: setNumber })}
-        className="flex items-center gap-1.5 overflow-x-auto pb-1.5 border-b border-[var(--border-subtle)]"
+        className="grid grid-cols-2 md:flex md:items-stretch gap-1.5 pb-1.5 border-b border-[var(--border-subtle)]"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -219,25 +212,25 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               aria-selected={isActive}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap border transition-colors ${
+              className={`flex items-center justify-center md:justify-start gap-1 md:gap-1.5 lg:gap-2 px-2 lg:px-3 py-1.5 rounded-[8px] text-[11px] lg:text-xs font-semibold leading-tight md:whitespace-nowrap min-w-0 border transition-all duration-200 ${
                 isActive
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45 shadow-[0_0_0_1px_rgba(45,212,191,0.16)]'
                   : 'bg-transparent text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)]'
               }`}
             >
               <span
                 className={
                   isActive
-                    ? 'text-[var(--accent-primary)]'
-                    : 'text-[var(--text-muted)]'
+                    ? 'text-[var(--accent-primary)] shrink-0'
+                    : 'text-[var(--text-muted)] shrink-0'
                 }
               >
                 {tab.icon}
               </span>
-              <span>{tab.label}</span>
+              <span className="text-center md:text-left">{tab.label}</span>
               {tab.badgeCount !== undefined && (
                 <span
-                  className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                  className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[6px] tabular-nums shrink-0 ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'

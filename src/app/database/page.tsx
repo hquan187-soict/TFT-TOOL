@@ -66,7 +66,7 @@ function buildSet19ChampionFallbacks(): StaticEntity[] {
     icon_url: c.icon,
     cost: c.cost,
     traits: c.traits,
-    stats: {},
+    stats: c.range !== undefined ? { range: c.range } : {},
     mechanics: c.isLocked
       ? {
           type: 'unlockable',

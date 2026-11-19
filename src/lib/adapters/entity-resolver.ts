@@ -954,7 +954,7 @@ export function createEntityResolverIndex(
         icon_url: u.icon,
         cost: u.cost,
         traits: u.traits,
-        stats: {},
+        stats: u.range !== undefined ? { range: u.range } : {},
         mechanics: u.isLocked
           ? {
               type: 'unlockable',

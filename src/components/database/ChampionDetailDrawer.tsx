@@ -32,6 +32,7 @@ import {
   Crosshair,
   Zap,
   Layers,
+  Lock,
 } from 'lucide-react';
 
 interface ChampionDetailDrawerProps {
@@ -92,7 +93,7 @@ function DamageTypeBadge({
 
 function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
   return (
-    <div className="p-3 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors space-y-2">
+    <div className="p-3 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive space-y-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)] shrink-0">
@@ -291,15 +292,17 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             {/* Avatar with Mandatory 2px Cost Border & EntityTrigger */}
             <EntityTrigger type="unit" id={champion.id}>
               <div
-                className={`w-14 h-14 rounded-md overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
-                  isCost7 ? 'champion-cost-7' : ''
+                className={`w-14 h-14 rounded-[8px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
+                  isCost7 ? 'cost-7-prismatic' : ''
                 }`}
-                style={{
-                  border: `2px solid ${borderColor}`,
-                  boxShadow: isCost7
-                    ? '0 0 12px rgba(45, 212, 191, 0.4)'
-                    : `0 0 10px ${borderColor}30`,
-                }}
+                style={
+                  isCost7
+                    ? { border: `2px solid ${borderColor}` }
+                    : {
+                        border: `2px solid ${borderColor}`,
+                        boxShadow: `0 0 10px ${borderColor}30`,
+                      }
+                }
               >
                 {!avatarErr && champion.icon_url ? (
                   <Image
@@ -324,8 +327,11 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-black text-[var(--text-primary)] tracking-tight truncate">
-                  {unlockable ? `🔒 ${displayName}` : displayName}
+                <h2 className="text-base sm:text-lg font-black text-[var(--text-primary)] tracking-tight inline-flex items-center gap-1.5 min-w-0 truncate">
+                  {unlockable && (
+                    <Lock className="w-3.5 h-3.5 shrink-0 text-[var(--tier-a)]" strokeWidth={2.2} aria-hidden="true" />
+                  )}
+                  <span className="truncate">{displayName}</span>
                 </h2>
                 {!isEn && nameEn && nameEn !== champion.name && (
                   <span className="text-xs font-mono text-[var(--text-muted)]">
@@ -375,12 +381,12 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       key={`${rawTrait}-${tIdx}`}
                       type="button"
                       onClick={() => onSelectTrait?.(rawTrait)}
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
-                      title={
+                      aria-label={
                         isEn
                           ? `View ${tLabel} trait breakpoints`
                           : `Xem chi tiết mốc kích hoạt ${tLabel}`
                       }
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
                     >
                       <EntityTrigger type="trait" id={rawTrait} focusable={false}>
                         <span>{tLabel}</span>
@@ -432,10 +438,11 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             <div className="p-3 rounded-md bg-[var(--tier-a-bg)] border border-[var(--border-strong)] space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <div
-                  className="text-[10px] font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider"
                   style={{ color: 'var(--tier-a)' }}
                 >
-                  🔒 {t('db_drawer_unlock_title', { set: '19' })}
+                  <Lock className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                  <span>{t('db_drawer_unlock_title', { set: '19' })}</span>
                 </div>
                 <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${unlockCatBadge.badgeClass}`}>
                   {unlockCatBadge.label}

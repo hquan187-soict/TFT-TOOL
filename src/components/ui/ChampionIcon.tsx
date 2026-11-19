@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { Lock } from 'lucide-react';
 import { ChampionCost, ChampionMechanic } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
 import { parseMechanicBadge } from '@/lib/adapters/set-mechanic';
@@ -97,14 +98,12 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-md overflow-hidden bg-[var(--bg-slot)] shadow-sm transition-transform duration-200 group-hover:scale-105 champion-cost-border ${
-          isCost7 ? 'champion-cost-7' : ''
+        className={`relative rounded-[8px] overflow-hidden bg-[var(--bg-slot)] shadow-sm transition-transform duration-200 group-hover:scale-105 champion-cost-border ${
+          isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
         } ${sizeClasses[size]}`}
         style={{
-          border: `2px solid ${borderColor}`,
-          boxShadow: isCost7
-            ? '0 0 12px rgba(45, 212, 191, 0.5)'
-            : `0 0 8px ${borderColor}25`,
+          border: isCost7 ? '2px solid var(--cost-7)' : `2px solid ${borderColor}`,
+          boxShadow: isCost7 ? undefined : `0 0 8px ${borderColor}25`,
         }}
         title={`${name} (${cost} Vàng)${isActuallyLocked ? ' · [Mở Khóa]' : ''}${unitSlots === 2 ? ' · [2 Ô]' : ''}`}
       >
@@ -151,10 +150,10 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         {/* Lock Badge (Top Right) */}
         {isActuallyLocked && (
           <div
-            className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/90 text-neutral-950 flex items-center justify-center text-[8px] shadow font-bold z-10 leading-none"
+            className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/90 text-neutral-950 flex items-center justify-center shadow z-10"
             title="Tướng yêu cầu điều kiện mở khóa trong trận"
           >
-            🔒
+            <Lock className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
           </div>
         )}
 

@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import {
   EntityTelemetry,
+  MetaComp,
   StaticEntity,
   TelemetryEntityType,
 } from '@/types/tft';
@@ -36,12 +37,22 @@ export const TOOLTIP_CLOSE_DELAY_MS = 100;
 export const TOOLTIP_DEFAULT_GAP = 8;
 export const TOOLTIP_DEFAULT_EDGE_PADDING = 12;
 
-export type TooltipEntityType = 'unit' | 'item' | 'trait' | 'augment';
+export type TooltipEntityType = 'unit' | 'item' | 'trait' | 'augment' | 'info';
+
+export interface CustomTooltipInfoPayload {
+  id: string;
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  rows: Array<{ label: string; value: string }>;
+  note?: string;
+}
 
 export interface ActiveTooltipPayload {
   entityType: TooltipEntityType;
   entityId: string;
   activeCount?: number;
+  infoData?: CustomTooltipInfoPayload;
   anchorRect: DOMRect;
 }
 
@@ -66,19 +77,26 @@ export interface EntityTooltipContextValue {
   isVisible: boolean;
   resolverIndex: EntityResolverIndex;
   telemetryMap: Map<string, EntityTelemetry>;
+  metaComps: MetaComp[];
+  staticItems: StaticEntity[];
   getTelemetry: (type: TooltipEntityType, id: string) => EntityTelemetry | null;
   getUnitsByTrait: (traitIdOrName: string) => ResolvedUnit[];
   resolveItemByIconUrl: (iconUrl: string) => ResolvedItem | null;
   openTooltip: (payload: ActiveTooltipPayload) => void;
   closeTooltip: () => void;
   closeImmediately: () => void;
-  syncStaticData: (entities?: StaticEntity[], telemetry?: EntityTelemetry[]) => void;
+  syncStaticData: (
+    entities?: StaticEntity[],
+    telemetry?: EntityTelemetry[],
+    nextMetaComps?: MetaComp[]
+  ) => void;
 }
 
 export interface EntityTooltipProviderProps {
   children: React.ReactNode;
   staticEntities?: StaticEntity[];
   entityTelemetry?: EntityTelemetry[];
+  metaComps?: MetaComp[];
   activeSetId?: string;
 }
 
@@ -195,7 +213,7 @@ export function lookupTelemetry(
   id: string,
   resolverIndex?: EntityResolverIndex
 ): EntityTelemetry | null {
-  if (!id) return null;
+  if (type === 'info' || !id) return null;
   const trimmed = id.trim();
   if (!trimmed) return null;
 
@@ -446,10 +464,24 @@ function isSameEntityDataset<T extends { id: string; updated_at?: string }>(
   );
 }
 
+function isSameCompDataset(prev: MetaComp[], next: MetaComp[]): boolean {
+  if (prev === next) return true;
+  if (prev.length !== next.length) return false;
+  if (prev.length === 0) return true;
+  const lastIdx = prev.length - 1;
+  return (
+    prev[0]?.comp_signature === next[0]?.comp_signature &&
+    prev[lastIdx]?.comp_signature === next[lastIdx]?.comp_signature &&
+    prev[0]?.updated_at === next[0]?.updated_at &&
+    prev[lastIdx]?.updated_at === next[lastIdx]?.updated_at
+  );
+}
+
 export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
   children,
   staticEntities,
   entityTelemetry,
+  metaComps,
   activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
 }) => {
   const [entitiesState, setEntitiesState] = useState<StaticEntity[]>(
@@ -457,6 +489,9 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
   );
   const [telemetryState, setTelemetryState] = useState<EntityTelemetry[]>(
     () => entityTelemetry ?? []
+  );
+  const [metaCompsState, setMetaCompsState] = useState<MetaComp[]>(
+    () => metaComps ?? []
   );
 
   const [activeTooltip, setActiveTooltip] = useState<ActiveTooltipPayload | null>(null);
@@ -483,8 +518,20 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
     }
   }, [entityTelemetry]);
 
+  useEffect(() => {
+    if (metaComps && metaComps.length > 0) {
+      setMetaCompsState((prev) =>
+        isSameCompDataset(prev, metaComps) ? prev : metaComps
+      );
+    }
+  }, [metaComps]);
+
   const syncStaticData = useCallback(
-    (nextEntities?: StaticEntity[], nextTelemetry?: EntityTelemetry[]) => {
+    (
+      nextEntities?: StaticEntity[],
+      nextTelemetry?: EntityTelemetry[],
+      nextMetaComps?: MetaComp[]
+    ) => {
       if (nextEntities && nextEntities.length > 0) {
         setEntitiesState((prev) =>
           isSameEntityDataset(prev, nextEntities) ? prev : nextEntities
@@ -493,6 +540,11 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
       if (nextTelemetry && nextTelemetry.length > 0) {
         setTelemetryState((prev) =>
           isSameEntityDataset(prev, nextTelemetry) ? prev : nextTelemetry
+        );
+      }
+      if (nextMetaComps && nextMetaComps.length > 0) {
+        setMetaCompsState((prev) =>
+          isSameCompDataset(prev, nextMetaComps) ? prev : nextMetaComps
         );
       }
     },
@@ -617,6 +669,11 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
     [telemetryState]
   );
 
+  const staticItems = useMemo(
+    () => entitiesState.filter((e) => e.entity_type === 'item'),
+    [entitiesState]
+  );
+
   const getTelemetry = useCallback(
     (type: TooltipEntityType, id: string): EntityTelemetry | null =>
       lookupTelemetry(telemetryMap, type, id, resolverIndex),
@@ -641,6 +698,8 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
       isVisible,
       resolverIndex,
       telemetryMap,
+      metaComps: metaCompsState,
+      staticItems,
       getTelemetry,
       getUnitsByTrait,
       resolveItemByIconUrl,
@@ -654,6 +713,8 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
       isVisible,
       resolverIndex,
       telemetryMap,
+      metaCompsState,
+      staticItems,
       getTelemetry,
       getUnitsByTrait,
       resolveItemByIconUrl,
