@@ -4,12 +4,15 @@ import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
+import { isNonPlayableUnit } from '@/lib/adapters/entity-resolver';
 import type {
   MetaComp,
   StaticEntity,
   TierRating,
   HexPosition,
   CompGuideNotes,
+  Set19UnlockableMechanic,
 } from '@/types/tft';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -129,14 +132,109 @@ export async function fetchCompsForAdmin(): Promise<{
   }
 }
 
+function isValidPngUrl(url?: string | null): boolean {
+  if (!url) return false;
+  if (
+    url.includes('placeholder') ||
+    url.endsWith('/none') ||
+    /\.(tex|dds)$/i.test(url) ||
+    url.includes('{')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function mergeAdminChampions(
+  liveChampions: StaticEntity[],
+  activeSetId: string
+): StaticEntity[] {
+  const isSet19 = activeSetId.toUpperCase().includes('19');
+  const validLive = liveChampions.filter(
+    (c) =>
+      c &&
+      c.id &&
+      !isNonPlayableUnit(c.id) &&
+      c.cost >= 1 &&
+      c.cost <= 7
+  );
+
+  if (!isSet19) {
+    return validLive;
+  }
+
+  const liveByKey = new Map<string, StaticEntity>();
+  for (const row of validLive) {
+    liveByKey.set(row.id.toLowerCase(), row);
+    if (row.name) liveByKey.set(row.name.trim().toLowerCase(), row);
+    const nameEn = row.name_en || row.mechanics?.name_en;
+    if (nameEn) liveByKey.set(nameEn.trim().toLowerCase(), row);
+  }
+
+  return SET19_CHAMPIONS.map((gt) => {
+    const live =
+      liveByKey.get(gt.id.toLowerCase()) ??
+      liveByKey.get(gt.name.toLowerCase()) ??
+      liveByKey.get(gt.nameEn.toLowerCase());
+
+    const liveMech = live?.mechanics as Set19UnlockableMechanic | undefined;
+    const isLocked =
+      gt.isLocked ||
+      liveMech?.type === 'unlockable' ||
+      Boolean(liveMech?.isLocked);
+
+    const mechanics: StaticEntity['mechanics'] = isLocked
+      ? {
+          ...(liveMech || {}),
+          type: 'unlockable',
+          name_en: liveMech?.name_en || gt.nameEn,
+          traits_en: liveMech?.traits_en || gt.traitsEn,
+          isLocked: true,
+          unlockCategory:
+            liveMech?.unlockCategory || gt.unlockCategory || 'flexible',
+          unlockCondition_vi:
+            liveMech?.unlockCondition_vi ||
+            liveMech?.unlockConditionVi ||
+            gt.unlockCondition_vi,
+          unlockCondition_en:
+            liveMech?.unlockCondition_en ||
+            liveMech?.unlockCondition ||
+            gt.unlockCondition_en,
+          slotsRequired: liveMech?.slotsRequired ?? gt.slotsRequired,
+        }
+      : {
+          ...(live?.mechanics || {}),
+          type: 'standard',
+          name_en: live?.mechanics?.name_en || gt.nameEn,
+          traits_en: live?.mechanics?.traits_en || gt.traitsEn,
+        };
+
+    return {
+      id: live?.id || gt.id,
+      set_id: live?.set_id || activeSetId,
+      entity_type: 'champion',
+      name: live?.name || gt.name,
+      name_en: live?.name_en || live?.mechanics?.name_en || gt.nameEn,
+      icon_url: isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon,
+      cost:
+        live?.cost && live.cost >= 1 && live.cost <= 7 ? live.cost : gt.cost,
+      traits:
+        live?.traits && live.traits.length > 0 ? live.traits : gt.traits,
+      stats: live?.stats ?? {},
+      mechanics,
+    };
+  });
+}
+
 /**
  * Server Action: Fetch all champion static entities for the active set.
- * Used by the board editor to populate the champion picker.
+ * Supports 1g–7g units and merges Set 19 ground-truth Unlockable metadata.
  */
 export async function fetchChampionsForAdmin(): Promise<{
   champions: StaticEntity[];
   error?: string;
 }> {
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   try {
     const isAuthed = await checkAdminSession();
     if (!isAuthed) {
@@ -144,7 +242,6 @@ export async function fetchChampionsForAdmin(): Promise<{
     }
 
     const supabase = getSupabaseAdmin();
-    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
     const { data, error } = await supabase
       .from('static_entities')
@@ -154,11 +251,19 @@ export async function fetchChampionsForAdmin(): Promise<{
       .order('cost', { ascending: true });
 
     if (error) {
+      if (activeSetId.toUpperCase().includes('19')) {
+        return { champions: mergeAdminChampions([], activeSetId) };
+      }
       return { champions: [], error: `Lỗi truy vấn: ${error.message}` };
     }
 
-    return { champions: (data as StaticEntity[]) ?? [] };
+    return {
+      champions: mergeAdminChampions((data as StaticEntity[]) ?? [], activeSetId),
+    };
   } catch (err) {
+    if (activeSetId.toUpperCase().includes('19')) {
+      return { champions: mergeAdminChampions([], activeSetId) };
+    }
     const message = err instanceof Error ? err.message : 'Unknown error';
     return { champions: [], error: message };
   }

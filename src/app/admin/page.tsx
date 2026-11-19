@@ -20,7 +20,7 @@ export default async function AdminPage() {
             Chỉnh sửa tên Việt hóa, xếp hạng tier, ghi chú hướng dẫn và bảng vị trí tướng.
           </p>
         </div>
-        <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] shrink-0 self-start sm:self-auto">
+        <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] shrink-0 self-start sm:self-auto tabular-nums">
           Mùa {setNumber} · Editor
         </span>
       </div>

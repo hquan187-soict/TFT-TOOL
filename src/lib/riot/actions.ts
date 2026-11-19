@@ -1,11 +1,10 @@
 'use server';
 
-import { revalidateTag } from 'next/cache';
 import { RegionCode } from '@/types/tft';
 import {
   getCachedPlayerProfile,
-  fetchRawPlayerProfile,
   parseRiotIdInput,
+  RiotApiError,
 } from './client';
 import { PlayerLookupResult, PlayerProfileData } from './types';
 
@@ -21,6 +20,8 @@ export async function searchPlayerAction(
     if (!rawQuery || !rawQuery.trim()) {
       return {
         success: false,
+        status: 400,
+        code: 'BAD_REQUEST',
         error: 'Vui lòng nhập tên người chơi (ví dụ: Tên#VN2)',
       };
     }
@@ -29,6 +30,8 @@ export async function searchPlayerAction(
     if (!gameName) {
       return {
         success: false,
+        status: 400,
+        code: 'BAD_REQUEST',
         error: 'Tên người chơi không hợp lệ.',
       };
     }
@@ -44,9 +47,21 @@ export async function searchPlayerAction(
       data,
     };
   } catch (err: unknown) {
+    if (err instanceof RiotApiError) {
+      return {
+        success: false,
+        status: err.status,
+        code: err.code,
+        retryAfterSeconds: err.retryAfterSeconds,
+        error: err.message,
+      };
+    }
+
     const msg = (err as Error).message || 'Có lỗi xảy ra khi tra cứu.';
     return {
       success: false,
+      status: 500,
+      code: 'UPSTREAM_ERROR',
       error: msg,
     };
   }
@@ -57,7 +72,7 @@ export async function refreshPlayerAction(
   gameName: string,
   tagLine: string
 ): Promise<PlayerLookupResult> {
-  const cacheKey = `${region}:${gameName.toLowerCase()}:${tagLine.toLowerCase()}`;
+  const cacheKey = `${region}:${gameName.trim().toLowerCase()}:${tagLine.trim().toLowerCase()}`;
   const now = Date.now();
   const lastRefresh = lastRefreshTimes.get(cacheKey) || 0;
   const elapsed = now - lastRefresh;
@@ -66,20 +81,19 @@ export async function refreshPlayerAction(
     const remainingSeconds = Math.ceil((REFRESH_COOLDOWN_MS - elapsed) / 1000);
     return {
       success: false,
+      status: 429,
+      code: 'COOLDOWN_ACTIVE',
       isCooldown: true,
       remainingCooldownSeconds: remainingSeconds,
+      retryAfterSeconds: remainingSeconds,
       error: `Dữ liệu đang được bảo vệ chống spam (5 phút). Vui lòng đợi ${remainingSeconds} giây nữa để làm mới.`,
     };
   }
 
   try {
-    try {
-      revalidateTag('player-profile');
-    } catch {
-      // Silently ignore if called outside Next.js request context (e.g. unit tests / scripts)
-    }
-
-    const freshData = await fetchRawPlayerProfile(region, gameName, tagLine);
+    const freshData = await getCachedPlayerProfile(region, gameName, tagLine, {
+      bypassCache: true,
+    });
     lastRefreshTimes.set(cacheKey, now);
 
     return {
@@ -87,9 +101,21 @@ export async function refreshPlayerAction(
       data: freshData,
     };
   } catch (err: unknown) {
+    if (err instanceof RiotApiError) {
+      return {
+        success: false,
+        status: err.status,
+        code: err.code,
+        retryAfterSeconds: err.retryAfterSeconds,
+        error: err.message,
+      };
+    }
+
     const msg = (err as Error).message || 'Không thể làm mới dữ liệu từ Riot API.';
     return {
       success: false,
+      status: 500,
+      code: 'UPSTREAM_ERROR',
       error: msg,
     };
   }

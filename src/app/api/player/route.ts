@@ -3,8 +3,11 @@ import { RegionCode } from '@/types/tft';
 import {
   getCachedPlayerProfile,
   parseRiotIdInput,
+  RiotApiError,
 } from '@/lib/riot/client';
 import { refreshPlayerAction } from '@/lib/riot/actions';
+
+export const dynamic = 'force-dynamic';
 
 const VALID_REGIONS = new Set<RegionCode>(['vn2', 'kr', 'na1', 'euw1']);
 
@@ -18,7 +21,7 @@ function resolveRegion(raw?: string | null): RegionCode {
  *
  * Query Parameters:
  * - `region`: `vn2` (default) | `kr` | `na1` | `euw1`
- * - `q`: Riot ID string (e.g. `Y TASK D2JP#1129`)
+ * - `q`: Riot ID string (e.g. `VíDụ#VN2`)
  *   OR `gameName` + `tagLine` (also accepts `name` + `tag`)
  * - `refresh`: optional `1` / `true` to trigger cooldown-protected manual refresh
  */
@@ -42,7 +45,7 @@ export async function GET(request: NextRequest) {
   if (rawGameName) {
     if (rawTagLine) {
       gameName = rawGameName;
-      tagLine = rawTagLine.replace(/^#/, '');
+      tagLine = rawTagLine.replace(/^#/, '').trim();
     } else {
       const parsed = parseRiotIdInput(rawGameName, region);
       gameName = parsed.gameName;
@@ -58,6 +61,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
+        code: 'BAD_REQUEST',
         error:
           'Thiếu tham số truy vấn người chơi. Truyền `q=Tên#Tag` hoặc `gameName=Tên&tagLine=Tag`.',
       },
@@ -73,12 +77,17 @@ export async function GET(request: NextRequest) {
     const refreshResult = await refreshPlayerAction(region, gameName, tagLine);
     const status = refreshResult.success
       ? 200
-      : refreshResult.isCooldown
-      ? 429
-      : refreshResult.error?.includes('Không tìm thấy')
-      ? 404
-      : 500;
-    return NextResponse.json(refreshResult, { status });
+      : refreshResult.status ??
+        (refreshResult.isCooldown ? 429 : 500);
+
+    const headers: HeadersInit = {};
+    if (status === 429 && (refreshResult.retryAfterSeconds || refreshResult.remainingCooldownSeconds)) {
+      headers['Retry-After'] = String(
+        refreshResult.retryAfterSeconds ?? refreshResult.remainingCooldownSeconds
+      );
+    }
+
+    return NextResponse.json(refreshResult, { status, headers });
   }
 
   try {
@@ -96,20 +105,33 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (err: unknown) {
+    if (err instanceof RiotApiError) {
+      const headers: HeadersInit = {};
+      if (err.status === 429 && err.retryAfterSeconds) {
+        headers['Retry-After'] = String(err.retryAfterSeconds);
+      }
+
+      return NextResponse.json(
+        {
+          success: false,
+          code: err.code,
+          retryAfterSeconds: err.retryAfterSeconds,
+          error: err.message,
+        },
+        { status: err.status, headers }
+      );
+    }
+
     const message =
       (err as Error).message || 'Không thể truy vấn hồ sơ người chơi từ Riot API.';
-    const status = message.includes('Không tìm thấy') || message.includes('404')
-      ? 404
-      : message.includes('429')
-      ? 429
-      : 500;
 
     return NextResponse.json(
       {
         success: false,
+        code: 'UPSTREAM_ERROR',
         error: message,
       },
-      { status }
+      { status: 500 }
     );
   }
 }

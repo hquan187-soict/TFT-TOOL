@@ -361,6 +361,9 @@ export interface RiotParticipantDto {
   gold_left: number;
   last_round: number;
   time_eliminated: number;
+  players_eliminated?: number;
+  total_damage_to_players?: number;
+  augments?: string[];
   traits: Array<{
     name: string;
     num_units: number;
