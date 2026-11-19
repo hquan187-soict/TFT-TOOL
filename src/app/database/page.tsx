@@ -1,25 +1,29 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Metadata } from 'next';
-import { StaticEntity, MetaComp, ChampionAbility, RawCDragonAbility } from '@/types/tft';
+import { StaticEntity, MetaComp } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
-import { TFT18_CODEX_CHAMPIONS } from '@/lib/data/tft18-codex';
-import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
+import {
+  SET19_CHAMPIONS,
+  SET19_TRAITS,
+  SET19_AUGMENTS,
+} from '@/lib/adapters/set19-ground-truth';
 import { getSetMechanicTables } from '@/lib/data/set-tables';
 import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
+import DatabaseLoading from './loading';
 
 export const metadata: Metadata = {
   title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 19 | TFT.VN',
   description:
-    'Tra cứu tỉ lệ roll cửa hàng cấp 1-11, kích thước bể tướng, kinh tế vòng đấu, cơ chế mở khóa Mùa 19, kỹ năng tướng tiếng Việt, mốc tộc/hệ và kho trang bị Đấu Trường Chân Lý.',
+    'Tra cứu tỉ lệ roll cửa hàng cấp 1-11, bể tướng Mùa 19 (94 tướng 1g-7g), ma trận ghép đồ & ấn 10×10, cẩm nang 36 tướng mở khóa, 47 tộc hệ và 5 nhiệm vụ kim cương.',
 };
 
 export const revalidate = 300; // ISR: 5-minute edge cache
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 
-const NON_PLAYABLE_OR_DUPLICATE_IDS = new Set<string>([
+const NON_PLAYABLE_UNIT_IDS = new Set<string>([
   'tft_bluegolem',
   'tft9_slime_crab',
   'tft_trainingdummy',
@@ -37,42 +41,16 @@ const NON_PLAYABLE_OR_DUPLICATE_IDS = new Set<string>([
   'tft_armorykeyornn',
   'tft_armorykeysupport',
   'tft6_mercenarychest',
-  // Lux Avatar element shop transforms (deduplicate onto DA_Lux18_Base)
-  'da_lux18_blackthorn',
-  'da_lux18_blossom',
-  'da_18_lux_coven',
-  'da_18_lux_elderwood',
-  'da_18_lux_fae',
-  'da_18_lux_inferno',
-  'da_18_lux_moonbeam',
-  'da_18_lux_primal',
-  'da_18_lux_sunbeam',
 ]);
-
-function normalizeChampionMergeKey(str: string): string {
-  return str
-    .toLowerCase()
-    .replace(/^da_18_|^da_|^tft18_|^tft_/, '')
-    .replace(/_ad$|_ap$|_base$|small$|18$/i, '')
-    .replace(/[^a-z0-9]/g, '');
-}
-
-function hasCleanAbility(ability?: ChampionAbility | RawCDragonAbility): boolean {
-  if (!ability) return false;
-  const text =
-    'description' in ability && typeof ability.description === 'string'
-      ? ability.description
-      : 'desc' in ability && typeof ability.desc === 'string'
-      ? ability.desc
-      : '';
-  if (!text.trim()) return false;
-  if (/[@{}<>]|%i:/i.test(text)) return false;
-  return true;
-}
 
 function isValidPngUrl(url?: string): boolean {
   if (!url) return false;
-  if (url.includes('placeholder') || url.endsWith('/none') || /\.(tex|dds)$/i.test(url) || url.includes('{')) {
+  if (
+    url.includes('placeholder') ||
+    url.endsWith('/none') ||
+    /\.(tex|dds)$/i.test(url) ||
+    url.includes('{')
+  ) {
     return false;
   }
   return true;
@@ -108,108 +86,223 @@ function buildSet19ChampionFallbacks(): StaticEntity[] {
   }));
 }
 
-/**
- * Merges live Supabase `static_entities` champions with verified CDragon fallback codex,
- * filtering out PvE dummies & duplicate Avatar variants while guaranteeing 1g–7g coverage.
- */
-function mergeChampionsWithCodex(
-  liveChampions: StaticEntity[],
-  activeSetId: string = ACTIVE_SET_ID
-): StaticEntity[] {
-  const isSet19 = activeSetId.toUpperCase().includes('19');
+function buildSet19TraitFallbacks(): StaticEntity[] {
+  return SET19_TRAITS.map((tr) => ({
+    id: tr.id,
+    set_id: 'TFT19',
+    entity_type: 'trait',
+    name: tr.name,
+    name_en: tr.nameEn,
+    icon_url: tr.iconUrl,
+    cost: 0,
+    traits: [tr.name],
+    stats: {
+      breakpoints: tr.breakpoints,
+      descriptionVi: tr.descriptionVi,
+      descriptionEn: tr.descriptionEn,
+    },
+    mechanics: {
+      type: 'standard',
+      name_en: tr.nameEn,
+      desc_vi: tr.descriptionVi,
+      desc_en: tr.descriptionEn,
+    },
+  }));
+}
+
+function buildSet19AugmentFallbacks(): StaticEntity[] {
+  return SET19_AUGMENTS.map((aug) => ({
+    id: aug.id,
+    set_id: 'TFT19',
+    entity_type: 'augment',
+    name: aug.name,
+    name_en: aug.nameEn,
+    icon_url: aug.iconUrl,
+    cost: 0,
+    traits: [],
+    stats: {
+      descriptionVi: aug.descriptionVi,
+      descriptionEn: aug.descriptionEn,
+    },
+    mechanics: {
+      type: 'standard',
+      name_en: aug.nameEn,
+      desc_vi: aug.descriptionVi,
+      desc_en: aug.descriptionEn,
+      rarity: aug.tier,
+      stage_tags: [aug.tier],
+      ...(aug.isPrismaticQuest
+        ? { is_prismatic_quest: true, isPrismaticQuest: true }
+        : {}),
+      ...(aug.isHeroAugment ? { is_hero_augment: true, isHeroAugment: true } : {}),
+    },
+  }));
+}
+
+function mergeSet19Champions(liveChampions: StaticEntity[]): StaticEntity[] {
+  const fallbacks = buildSet19ChampionFallbacks();
   if (!liveChampions || liveChampions.length === 0) {
-    return isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS;
+    return fallbacks;
   }
 
-  const seenIds = new Set<string>();
-  const validLive = liveChampions.filter((c) => {
-    const idLower = (c.id || '').toLowerCase();
-    if (!idLower || seenIds.has(idLower) || NON_PLAYABLE_OR_DUPLICATE_IDS.has(idLower)) {
-      return false;
-    }
+  const fallbackById = new Map<string, StaticEntity>();
+  const fallbackByNameEn = new Map<string, StaticEntity>();
+  for (const fb of fallbacks) {
+    fallbackById.set(fb.id.toLowerCase(), fb);
+    if (fb.name_en) fallbackByNameEn.set(fb.name_en.toLowerCase(), fb);
+  }
+
+  const mergedById = new Map<string, StaticEntity>();
+  for (const live of liveChampions) {
+    const idLower = (live.id || '').toLowerCase();
+    if (!idLower || NON_PLAYABLE_UNIT_IDS.has(idLower)) continue;
     if (
-      c.cost < 1 ||
-      c.cost > 7 ||
-      !c.name ||
-      c.name.toLowerCase().startsWith('tft_') ||
-      !Array.isArray(c.traits) ||
-      c.traits.length === 0
+      live.cost < 1 ||
+      live.cost > 7 ||
+      !live.name ||
+      live.name.toLowerCase().startsWith('tft_') ||
+      !Array.isArray(live.traits) ||
+      live.traits.length === 0
     ) {
-      return false;
+      continue;
     }
-    seenIds.add(idLower);
-    return true;
-  });
 
-  if (validLive.length === 0) {
-    return isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS;
-  }
+    const fb =
+      fallbackById.get(idLower) ??
+      (live.name_en ? fallbackByNameEn.get(live.name_en.toLowerCase()) : undefined) ??
+      fallbackByNameEn.get(live.name.toLowerCase());
 
-  if (isSet19) {
-    return validLive.map((live) => {
-      const cleanMechanics: StaticEntity['mechanics'] =
-        live.mechanics && (live.mechanics.type === 'unlockable' || Boolean((live.mechanics as { isLocked?: boolean }).isLocked))
-          ? live.mechanics
-          : {
-              type: 'standard',
-              name_en: live.mechanics?.name_en,
-              desc_vi: live.mechanics?.desc_vi,
-              desc_en: live.mechanics?.desc_en,
-              ability_name_en: live.mechanics?.ability_name_en,
-              traits_en: live.mechanics?.traits_en,
-            };
-      return {
-        ...live,
-        mechanics: cleanMechanics,
-      };
-    });
-  }
+    const isLiveUnlock =
+      live.mechanics?.type === 'unlockable' ||
+      Boolean((live.mechanics as { isLocked?: boolean } | undefined)?.isLocked);
+    const isFbUnlock = fb?.mechanics?.type === 'unlockable';
 
-  const codexMap = new Map<string, StaticEntity>();
-  for (const seed of TFT18_CODEX_CHAMPIONS) {
-    codexMap.set(seed.id.toLowerCase(), seed);
-    codexMap.set(normalizeChampionMergeKey(seed.id), seed);
-    codexMap.set(normalizeChampionMergeKey(seed.name), seed);
-  }
-
-  return validLive.map((live) => {
-    const seed =
-      codexMap.get(live.id.toLowerCase()) ||
-      codexMap.get(normalizeChampionMergeKey(live.id)) ||
-      codexMap.get(normalizeChampionMergeKey(live.name));
-
-    const cleanMechanics: StaticEntity['mechanics'] =
-      live.mechanics && live.mechanics.type === 'unlockable'
-        ? live.mechanics
+    const mergedMechanics: StaticEntity['mechanics'] =
+      isLiveUnlock || isFbUnlock
+        ? {
+            ...(fb?.mechanics?.type === 'unlockable' ? fb.mechanics : {}),
+            ...(live.mechanics?.type === 'unlockable' ? live.mechanics : {}),
+            type: 'unlockable',
+            isLocked: true,
+            name_en:
+              live.name_en ||
+              live.mechanics?.name_en ||
+              fb?.mechanics?.name_en ||
+              fb?.name_en,
+            traits_en: live.mechanics?.traits_en || fb?.mechanics?.traits_en,
+          }
         : {
             type: 'standard',
-            name_en: live.mechanics?.name_en,
+            name_en: live.name_en || live.mechanics?.name_en || fb?.name_en,
             desc_vi: live.mechanics?.desc_vi,
             desc_en: live.mechanics?.desc_en,
             ability_name_en: live.mechanics?.ability_name_en,
-            traits_en: live.mechanics?.traits_en,
+            traits_en: live.mechanics?.traits_en || fb?.mechanics?.traits_en,
           };
 
-    if (!seed) {
-      return {
-        ...live,
-        mechanics: cleanMechanics,
-      };
-    }
-
-    const useLiveAbility = hasCleanAbility(live.stats?.ability);
-
-    return {
+    const resolvedId = fb?.id || live.id;
+    mergedById.set(resolvedId.toLowerCase(), {
       ...live,
-      icon_url: isValidPngUrl(live.icon_url) ? live.icon_url : seed.icon_url,
-      stats: {
-        ...seed.stats,
-        ...live.stats,
-        ability: useLiveAbility ? live.stats?.ability : seed.stats?.ability,
-      },
-      mechanics: cleanMechanics,
-    };
-  });
+      id: resolvedId,
+      name_en: live.name_en || live.mechanics?.name_en || fb?.name_en,
+      icon_url: isValidPngUrl(live.icon_url)
+        ? live.icon_url
+        : fb?.icon_url || live.icon_url,
+      traits: fb?.traits && fb.traits.length > 0 ? fb.traits : live.traits,
+      mechanics: mergedMechanics,
+    });
+  }
+
+  for (const fb of fallbacks) {
+    if (!mergedById.has(fb.id.toLowerCase())) {
+      mergedById.set(fb.id.toLowerCase(), fb);
+    }
+  }
+
+  return Array.from(mergedById.values());
+}
+
+function mergeSet19Traits(liveTraits: StaticEntity[]): StaticEntity[] {
+  const fallbacks = buildSet19TraitFallbacks();
+  if (!liveTraits || liveTraits.length === 0) {
+    return fallbacks;
+  }
+
+  const liveById = new Map<string, StaticEntity>();
+  const liveByName = new Map<string, StaticEntity>();
+  for (const tr of liveTraits) {
+    if (!tr.id || !tr.name || tr.name.toLowerCase().startsWith('tft_')) continue;
+    liveById.set(tr.id.toLowerCase(), tr);
+    liveByName.set(tr.name.toLowerCase(), tr);
+  }
+
+  const result: StaticEntity[] = [];
+  const seen = new Set<string>();
+
+  for (const fb of fallbacks) {
+    const live =
+      liveById.get(fb.id.toLowerCase()) ??
+      liveByName.get(fb.name.toLowerCase()) ??
+      (fb.name_en ? liveByName.get(fb.name_en.toLowerCase()) : undefined);
+
+    seen.add(fb.id.toLowerCase());
+    if (live) {
+      result.push({
+        ...fb,
+        ...live,
+        id: fb.id,
+        name: fb.name,
+        name_en: live.name_en || live.mechanics?.name_en || fb.name_en,
+        icon_url: isValidPngUrl(live.icon_url) ? live.icon_url : fb.icon_url,
+        stats: {
+          ...fb.stats,
+          ...live.stats,
+          breakpoints:
+            live.stats?.breakpoints && live.stats.breakpoints.length > 0
+              ? live.stats.breakpoints
+              : fb.stats.breakpoints,
+          descriptionVi: live.stats?.descriptionVi || fb.stats.descriptionVi,
+          descriptionEn: live.stats?.descriptionEn || fb.stats.descriptionEn,
+        },
+      });
+    } else {
+      result.push(fb);
+    }
+  }
+
+  return result;
+}
+
+function mergeSet19Augments(liveAugments: StaticEntity[]): StaticEntity[] {
+  const fallbacks = buildSet19AugmentFallbacks();
+  const byId = new Map<string, StaticEntity>();
+
+  for (const aug of liveAugments) {
+    const idLower = (aug.id || '').toLowerCase();
+    if (!idLower || /_item$/i.test(idLower) || /^(?:da_|tft18_)/i.test(idLower)) {
+      continue;
+    }
+    byId.set(idLower, aug);
+  }
+
+  for (const fb of fallbacks) {
+    const existing = byId.get(fb.id.toLowerCase());
+    if (!existing) {
+      byId.set(fb.id.toLowerCase(), fb);
+    } else {
+      byId.set(fb.id.toLowerCase(), {
+        ...existing,
+        name_en: existing.name_en || existing.mechanics?.name_en || fb.name_en,
+        icon_url: isValidPngUrl(existing.icon_url) ? existing.icon_url : fb.icon_url,
+        mechanics: {
+          ...fb.mechanics,
+          ...existing.mechanics,
+        },
+      });
+    }
+  }
+
+  return Array.from(byId.values());
 }
 
 async function fetchDatabasePayload(): Promise<{
@@ -220,16 +313,16 @@ async function fetchDatabasePayload(): Promise<{
   metaComps: MetaComp[];
   isLiveDb: boolean;
 }> {
+  const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
+
   try {
-    const isSet19 = ACTIVE_SET_ID.toUpperCase().includes('19');
-    const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
-        champions: isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS,
-        traits: [],
+        champions: buildSet19ChampionFallbacks(),
+        traits: buildSet19TraitFallbacks(),
         items: [],
-        augments: [],
+        augments: buildSet19AugmentFallbacks(),
         metaComps: fallbackComps,
         isLiveDb: false,
       };
@@ -269,9 +362,12 @@ async function fetchDatabasePayload(): Promise<{
     ]);
 
     const rawChamps = (champRes.data as StaticEntity[]) ?? [];
-    const mergedChamps = mergeChampionsWithCodex(rawChamps, ACTIVE_SET_ID);
+    const mergedChamps = mergeSet19Champions(rawChamps);
     const liveTraits = (traitRes.data as StaticEntity[]) ?? [];
-    const traitMap = buildTraitEntityMap(liveTraits, ACTIVE_SET_ID);
+    const mergedTraits = mergeSet19Traits(liveTraits);
+    const mergedAugments = mergeSet19Augments((augmentRes.data as StaticEntity[]) ?? []);
+    const traitMap = buildTraitEntityMap(mergedTraits, ACTIVE_SET_ID);
+
     const liveComps = (
       compRes.data && compRes.data.length > 0
         ? (compRes.data as MetaComp[])
@@ -283,20 +379,18 @@ async function fetchDatabasePayload(): Promise<{
 
     return {
       champions: mergedChamps,
-      traits: liveTraits,
+      traits: mergedTraits,
       items: (itemRes.data as StaticEntity[]) ?? [],
-      augments: (augmentRes.data as StaticEntity[]) ?? [],
+      augments: mergedAugments,
       metaComps: liveComps,
       isLiveDb: rawChamps.length > 0,
     };
   } catch {
-    const isSet19 = ACTIVE_SET_ID.toUpperCase().includes('19');
-    const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
     return {
-      champions: isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS,
-      traits: [],
+      champions: buildSet19ChampionFallbacks(),
+      traits: buildSet19TraitFallbacks(),
       items: [],
-      augments: [],
+      augments: buildSet19AugmentFallbacks(),
       metaComps: fallbackComps,
       isLiveDb: false,
     };
@@ -310,15 +404,17 @@ export default async function DatabasePage() {
   const mechanicTables = getSetMechanicTables(ACTIVE_SET_ID);
 
   return (
-    <DatabaseHubClient
-      champions={champions}
-      traits={traits}
-      items={items}
-      augments={augments}
-      metaComps={metaComps}
-      mechanicTables={mechanicTables}
-      activeSetId={ACTIVE_SET_ID}
-      isLiveDb={isLiveDb}
-    />
+    <Suspense fallback={<DatabaseLoading />}>
+      <DatabaseHubClient
+        champions={champions}
+        traits={traits}
+        items={items}
+        augments={augments}
+        metaComps={metaComps}
+        mechanicTables={mechanicTables}
+        activeSetId={ACTIVE_SET_ID}
+        isLiveDb={isLiveDb}
+      />
+    </Suspense>
   );
 }

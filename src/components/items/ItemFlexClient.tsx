@@ -1,26 +1,52 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { BookOpen, Package } from 'lucide-react';
 import { StaticEntity, MetaComp } from '@/types/tft';
-import { BenchSelector } from './BenchSelector';
-import { CraftableItems } from './CraftableItems';
-import { CompMatcher } from './CompMatcher';
-import { ChampionEncyclopedia } from './ChampionEncyclopedia';
 import {
-  TFT_STANDARD_ITEMS,
-  TFT_EMBLEM_ITEMS,
-  TFT_BASE_COMPONENTS,
-  COMPONENT_NAME_TO_ID,
   BaseComponent,
+  COMPONENT_NAME_TO_ID,
   ItemMeta,
+  TFT_BASE_COMPONENTS,
+  TFT_EMBLEM_ITEMS,
+  TFT_STANDARD_ITEMS,
   resolveItem,
 } from '@/lib/items';
 import { buildDynamicItemRecipes, normalizeItemKey } from '@/lib/adapters/item-resolver';
-import { Package, BookOpen } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
+import { BenchSelector } from './BenchSelector';
+import { CraftableItems } from './CraftableItems';
+import { CarouselPriority, CompMatchScore, CompMatcher } from './CompMatcher';
+import { ChampionEncyclopedia } from './ChampionEncyclopedia';
+import {
+  ItemTelemetryEntry,
+  MAX_BENCH_SLOTS,
+  TIER_ORDER,
+  getReworkedItemDef,
+  lookupItemTelemetry,
+} from './item-flex-utils';
 
-export type { BaseComponent };
+export type { BaseComponent, CarouselPriority, CompMatchScore, ItemTelemetryEntry };
 export const BASE_COMPONENTS: BaseComponent[] = TFT_BASE_COMPONENTS;
+
+const SET18_EXCLUDED_EMBLEM_NAMES = new Set([
+  'ấn hỏa ngục',
+  'ấn hoa linh',
+  'ấn gai đen',
+  'ấn tiên linh',
+  'ấn thần rừng',
+  'ấn tàn phá',
+  'ấn liên kích',
+  'ấn vệ quân',
+  'ấn thuật sư',
+  'ấn thuật sĩ',
+  'ấn thợ săn',
+  'ấn đấu sĩ',
+  'ấn đao phủ',
+  'ấn mặt trăng',
+  'ấn mặt trời',
+]);
 
 /**
  * Given a bench (list of component IDs with duplicates), compute all craftable
@@ -29,8 +55,10 @@ export const BASE_COMPONENTS: BaseComponent[] = TFT_BASE_COMPONENTS;
  */
 export function computeCraftableItems(
   benchIds: string[],
-  extraItems: StaticEntity[] = []
+  extraItems: StaticEntity[] = [],
+  activeSetId: string = 'TFT19'
 ): ItemMeta[] {
+  const isSet19 = activeSetId.toUpperCase().includes('19');
   const freqMap: Record<string, number> = {};
   for (const id of benchIds) {
     freqMap[id] = (freqMap[id] ?? 0) + 1;
@@ -45,11 +73,14 @@ export function computeCraftableItems(
   );
 
   if (extraItems.length > 0) {
-    const matrix = buildDynamicItemRecipes(extraItems);
+    const matrix = buildDynamicItemRecipes(extraItems, { setId: activeSetId });
     const dynamicMatches = matrix.findCraftableFromBench(benchIds);
     for (const entry of dynamicMatches) {
       const idLower = entry.id.toLowerCase();
       const nameLower = entry.nameVi.toLowerCase();
+      if (isSet19 && (/^(?:da_18_|da_|tft18_)/i.test(idLower) || SET18_EXCLUDED_EMBLEM_NAMES.has(nameLower))) {
+        continue;
+      }
       if (seenIds.has(idLower) || seenNames.has(nameLower)) continue;
       seenIds.add(idLower);
       seenNames.add(nameLower);
@@ -57,10 +88,11 @@ export function computeCraftableItems(
       const slugB = entry.componentSlugs?.[1] || normalizeItemKey(entry.components[1]);
       const compAName = compNameById.get(slugA) || entry.components[0];
       const compBName = compNameById.get(slugB) || entry.components[1];
+      const reworked = getReworkedItemDef(entry.id) ?? getReworkedItemDef(entry.nameVi);
       craftable.push({
         id: entry.id,
         name: entry.nameVi,
-        description: entry.descriptionVi,
+        description: reworked ? reworked.descriptionVi : entry.descriptionVi,
         icon_url: entry.iconUrl,
         category: entry.category === 'emblem' ? 'emblem' : 'standard',
         recipe: [compAName, compBName],
@@ -101,22 +133,20 @@ export function computeCraftableItems(
   return craftable;
 }
 
-// ── Carousel Priority & Comp Matcher Interface ──────────────────────────────
-
-export interface CarouselPriority {
-  componentId: string;
-  componentName: string;
-  iconUrl: string;
-  targetItemName: string;
-  targetItemIconUrl?: string;
-}
-
-export interface CompMatchScore {
-  comp: MetaComp;
-  score: number;
-  matchedItems: string[];
-  slamItem: string | null;
-  carouselPriority: CarouselPriority | null;
+function compareTelemetryStrength(
+  aIdOrName: string,
+  bIdOrName: string,
+  itemTelemetryMap?: Record<string, ItemTelemetryEntry>
+): number {
+  if (!itemTelemetryMap) return 0;
+  const telA = lookupItemTelemetry(itemTelemetryMap, aIdOrName);
+  const telB = lookupItemTelemetry(itemTelemetryMap, bIdOrName);
+  const tierA = telA ? TIER_ORDER[telA.tier] : 9;
+  const tierB = telB ? TIER_ORDER[telB.tier] : 9;
+  if (tierA !== tierB) return tierA - tierB;
+  const deltaA = telA ? telA.delta : 99;
+  const deltaB = telB ? telB.delta : 99;
+  return deltaA - deltaB;
 }
 
 /**
@@ -127,7 +157,8 @@ export interface CompMatchScore {
 export function scoreCompMatch(
   comp: MetaComp,
   craftableItems: ItemMeta[],
-  benchIds: string[] = []
+  benchIds: string[] = [],
+  itemTelemetryMap?: Record<string, ItemTelemetryEntry>
 ): CompMatchScore {
   if (benchIds.length === 0) {
     return { comp, score: 0, matchedItems: [], slamItem: null, carouselPriority: null };
@@ -168,6 +199,7 @@ export function scoreCompMatch(
   }
 
   const matched: string[] = [];
+  const matchedResolvedIds: Array<{ name: string; id: string }> = [];
   const incompleteItems: Array<{ item: ItemMeta; missingCompId: string; missingCompName: string }> = [];
 
   for (const raw of rawBisItems) {
@@ -179,6 +211,7 @@ export function scoreCompMatch(
     if (isCraftable) {
       if (!matched.includes(resolved.name)) {
         matched.push(resolved.name);
+        matchedResolvedIds.push({ name: resolved.name, id: resolved.id });
       }
     } else if (resolved.recipe) {
       // Check if player has 1 of the 2 recipe pieces
@@ -207,13 +240,26 @@ export function scoreCompMatch(
     }
   }
 
-  // Slam item: first craftable item that matches a BiS item
-  const slamItem = matched.length > 0 ? matched[0] : null;
+  // Slam item: highest telemetry-ranked craftable BiS item (preserving first-match order on ties)
+  let slamItem: string | null = null;
+  if (matchedResolvedIds.length > 0) {
+    const sortedSlams = itemTelemetryMap
+      ? [...matchedResolvedIds].sort((a, b) =>
+          compareTelemetryStrength(a.id, b.id, itemTelemetryMap)
+        )
+      : matchedResolvedIds;
+    slamItem = sortedSlams[0].name;
+  }
 
-  // Carousel priority: the missing piece for the first incomplete item
+  // Carousel priority: missing piece for highest telemetry-ranked incomplete BiS item
   let carouselPriority: CarouselPriority | null = null;
   if (incompleteItems.length > 0) {
-    const candidate = incompleteItems[0];
+    const sortedIncomplete = itemTelemetryMap
+      ? [...incompleteItems].sort((a, b) =>
+          compareTelemetryStrength(a.item.id, b.item.id, itemTelemetryMap)
+        )
+      : incompleteItems;
+    const candidate = sortedIncomplete[0];
     const compMeta = TFT_BASE_COMPONENTS.find((c) => c.id === candidate.missingCompId);
     if (compMeta) {
       carouselPriority = {
@@ -242,6 +288,7 @@ export interface ItemFlexClientProps {
   traits: StaticEntity[];
   metaComps: MetaComp[];
   activeSetId: string;
+  itemTelemetryMap?: Record<string, ItemTelemetryEntry>;
 }
 
 // ── Main Client Component ─────────────────────────────────────────────────────
@@ -252,13 +299,31 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   traits,
   metaComps,
   activeSetId,
+  itemTelemetryMap,
 }) => {
-  // Bench: array of component IDs (supports up to 10 pieces with duplicates)
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { language } = usePreferences();
+  const isEn = language === 'en';
+
+  const activeTab: 'flex' | 'encyclopedia' =
+    searchParams.get('tab') === 'encyclopedia' ? 'encyclopedia' : 'flex';
+
+  const handleTabChange = useCallback(
+    (tab: 'flex' | 'encyclopedia') => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('tab', tab);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  // Bench: array of component IDs (supports up to 8 pieces with duplicates)
   const [bench, setBench] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'flex' | 'encyclopedia'>('flex');
 
   const addToBench = useCallback((componentId: string) => {
-    setBench((prev) => (prev.length < 10 ? [...prev, componentId] : prev));
+    setBench((prev) => (prev.length < MAX_BENCH_SLOTS ? [...prev, componentId] : prev));
   }, []);
 
   const removeFromBench = useCallback((index: number) => {
@@ -267,23 +332,39 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
 
   const clearBench = useCallback(() => setBench([]), []);
 
-  // Compute craftable items & emblems from current bench
-  const craftableItems = useMemo(
-    () => computeCraftableItems(bench, items),
-    [bench, items]
-  );
+  // Compute craftable items & emblems from current bench, ranked by telemetry Tier & delta
+  const craftableItems = useMemo(() => {
+    const raw = computeCraftableItems(bench, items, activeSetId);
+    if (!itemTelemetryMap) return raw;
+    return [...raw].sort((a, b) => {
+      const cmp = compareTelemetryStrength(a.id, b.id, itemTelemetryMap);
+      if (cmp !== 0) return cmp;
+      return a.name.localeCompare(b.name, 'vi');
+    });
+  }, [bench, items, activeSetId, itemTelemetryMap]);
 
-  // Score and sort top 5 comps
+  // Score and sort top 5 comps by match score, telemetry & avg_placement
   const topComps = useMemo((): CompMatchScore[] => {
     if (bench.length === 0) return [];
     return metaComps
-      .map((comp) => scoreCompMatch(comp, craftableItems, bench))
+      .map((comp) => scoreCompMatch(comp, craftableItems, bench, itemTelemetryMap))
       .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        if (a.slamItem && b.slamItem) {
+          const telCmp = compareTelemetryStrength(a.slamItem, b.slamItem, itemTelemetryMap);
+          if (telCmp !== 0) return telCmp;
+        } else if (a.slamItem && !b.slamItem) {
+          return -1;
+        } else if (!a.slamItem && b.slamItem) {
+          return 1;
+        }
+        const avgDiff = (a.comp.avg_placement || 4.5) - (b.comp.avg_placement || 4.5);
+        if (Math.abs(avgDiff) > 0.001) return avgDiff;
+        return (b.comp.games_count || 0) - (a.comp.games_count || 0);
+      })
       .slice(0, 5);
-  }, [metaComps, craftableItems, bench]);
-
-  const { t, language } = usePreferences();
+  }, [metaComps, craftableItems, bench, itemTelemetryMap]);
 
   return (
     <div className="space-y-4">
@@ -291,47 +372,49 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
-            {language === 'vi' ? 'Xoay Bài Theo Mảnh Đồ' : 'Smart Item Flex & Crafting'}
+            {isEn ? 'Smart Item Flex & Set 19 Lookup' : 'Xoay Bài Theo Mảnh Đồ'}
           </h1>
           <p className="text-xs text-[var(--text-secondary)] truncate">
-            {language === 'vi'
-              ? '10 mảnh cơ bản, công thức ghép Ấn Tộc/Hệ, tự động tìm đội hình và mảnh đi chợ tối ưu'
-              : '10 base components, Emblem crafting matrix, top matched comps & carousel priority'}
+            {isEn
+              ? '8-slot bench, 16 Set 19 Emblems, telemetry slam ranking & 94-champion BiS finder'
+              : 'Băng ghế 8 mảnh, 16 Ấn Mùa 19, xếp hạng Slam theo telemetry & tra cứu 94 tướng'}
           </p>
         </div>
 
-        {/* Tab switcher */}
+        {/* Sub-tab switcher (?tab=flex|encyclopedia) */}
         <div className="flex items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md p-1 shrink-0 self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => setActiveTab('flex')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors ${
+            onClick={() => handleTabChange('flex')}
+            aria-pressed={activeTab === 'flex'}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'flex'
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
             <Package size={12} />
-            {t('tab_item_flex')}
+            {isEn ? 'Item Flex' : 'Xoay Bài Theo Đồ'}
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('encyclopedia')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors ${
+            onClick={() => handleTabChange('encyclopedia')}
+            aria-pressed={activeTab === 'encyclopedia'}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'encyclopedia'
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
             <BookOpen size={12} />
-            {t('tab_encyclopedia')}
+            {isEn ? 'Champions & Items' : 'Tra Cứu Tướng & Đồ'}
           </button>
         </div>
       </div>
 
       {activeTab === 'flex' && (
         <div className="space-y-4">
-          {/* ── Bench Component Selector (10 Components) ───────────────────── */}
+          {/* ── Bench Component Selector (10 Components, 8-Slot Bench) ────────── */}
           <BenchSelector
             bench={bench}
             onAdd={addToBench}
@@ -339,10 +422,19 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
             onClear={clearBench}
           />
 
-          {/* ── Craftable Items + Comp Matcher ───────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <CraftableItems items={craftableItems} benchLength={bench.length} />
-            <CompMatcher topComps={topComps} benchLength={bench.length} />
+          {/* ── Craftable Items + Comp Matcher ───────────────────────────────── */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <CraftableItems
+              items={craftableItems}
+              benchLength={bench.length}
+              itemTelemetryMap={itemTelemetryMap}
+            />
+            <CompMatcher
+              topComps={topComps}
+              benchLength={bench.length}
+              activeSetId={activeSetId}
+              itemTelemetryMap={itemTelemetryMap}
+            />
           </div>
         </div>
       )}
@@ -350,6 +442,7 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
       {activeTab === 'encyclopedia' && (
         <ChampionEncyclopedia
           champions={champions}
+          items={items}
           traits={traits}
           metaComps={metaComps}
           activeSetId={activeSetId}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import {
@@ -12,8 +12,14 @@ import {
   TFT_SPECIAL_ITEMS,
   resolveItem,
 } from '@/lib/items';
+import {
+  buildDynamicItemRecipes,
+  normalizeItemKey,
+} from '@/lib/adapters/item-resolver';
+import { isUnlockableChampion } from '@/lib/adapters/set-mechanic';
 import { getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import {
   Search,
   X,
@@ -23,12 +29,15 @@ import {
   Wrench,
   Sparkles,
   Layers,
+  Grid3X3,
 } from 'lucide-react';
 
 interface ItemCodexTabProps {
   staticItems: StaticEntity[];
   champions: StaticEntity[];
   metaComps: MetaComp[];
+  activeSetId?: string;
+  initialSearch?: string;
   onInspectChampion: (championId: string) => void;
 }
 
@@ -52,10 +61,19 @@ export interface UnifiedCodexItem {
   effectVi: string;
 }
 
-const PURGED_SPECIAL_ITEM_IDS = new Set<string>([
-  'tft18_item_darkfairyfruit',
-  'tft18_item_faeriequeenscrown',
-  'tft18_item_queenguardsarmor',
+interface MatrixCellResult {
+  id: string;
+  normKey: string;
+  nameVi: string;
+  iconUrl: string;
+  isEmblemOrTactician: boolean;
+  isReworkedM19: boolean;
+}
+
+const REWORKED_M19_KEYS = new Set<string>([
+  'crownguard',
+  'rabadonsdeathcap',
+  'bluebuff',
 ]);
 
 const COMPONENT_BONUS_BY_NAME: Record<string, string> = {
@@ -105,6 +123,11 @@ function getComponentIconUrl(compName: string): string {
     (c) => c.id === id || c.name === compName
   );
   return comp?.iconUrl || compName;
+}
+
+function getComponentEntityId(compName: string): string {
+  const id = COMPONENT_NAME_TO_ID[compName] || compName;
+  return id.startsWith('TFT_Item_') ? id : `TFT_Item_${id}`;
 }
 
 function getGroupBadgeStyle(group: Exclude<CodexItemGroup, 'all'>, subLabel: string): string {
@@ -158,9 +181,8 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
     });
   }
 
-  // 3. Craftable Emblems & Tactician Items
+  // 3. Craftable Set 19 Emblems & Tactician Items
   for (const [, item] of Object.entries(TFT_EMBLEM_ITEMS)) {
-
     const isTactician =
       item.recipe &&
       (item.recipe[0] === 'Xẻng Vàng' || item.recipe[0] === 'Chảo Vàng') &&
@@ -208,10 +230,9 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
     });
   }
 
-  // 5. Radiant & Support Items (strictly excluding purged fabricated Set 18 items)
+  // 5. Radiant & Support Items
   for (const item of Object.values(TFT_SPECIAL_ITEMS)) {
-    if (PURGED_SPECIAL_ITEM_IDS.has(item.id.toLowerCase())) continue;
-    if (item.id.startsWith('TFT18_')) continue;
+    if (/^(?:da_|tft18_)/i.test(item.id)) continue;
 
     const isRadiant = item.name.includes('Ánh Sáng');
     const subLabelVi = isRadiant ? 'Trang Bị Ánh Sáng' : 'Trang Bị Hỗ Trợ';
@@ -237,11 +258,11 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
       !nameClean ||
       nameClean.toLowerCase() === 'null' ||
       nameClean.toLowerCase().startsWith('tft_') ||
-      PURGED_SPECIAL_ITEM_IDS.has(idLower) ||
+      /^(?:da_|tft18_)/i.test(idLower) ||
       seenNames.has(nameClean.toLowerCase()) ||
       !dbItem.icon_url ||
       dbItem.icon_url.includes('placeholder') ||
-      dbItem.icon_url.includes('set18_mechanicicon') ||
+      dbItem.icon_url.includes('mechanicicon') ||
       /\.(tex|dds)$/i.test(dbItem.icon_url)
     ) {
       continue;
@@ -257,16 +278,18 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
     if (/[@{}<>]|%i:|TFTUnitProperty/i.test(rawDesc)) continue;
 
     const category = typeof mech?.category === 'string' ? mech.category : '';
-    const isArtifact = category === 'artifact' || idLower.includes('artifact') || idLower.includes('ornn');
-    const isRadiant = category === 'radiant' || idLower.includes('radiant') || nameClean.includes('Ánh Sáng');
+    const isArtifact =
+      category === 'artifact' || idLower.includes('artifact') || idLower.includes('ornn');
+    const isRadiant =
+      category === 'radiant' || idLower.includes('radiant') || nameClean.includes('Ánh Sáng');
     const isSupport = category === 'support' || idLower.includes('support');
 
     if (!isArtifact && !isRadiant && !isSupport) continue;
 
     seenNames.add(nameClean.toLowerCase());
     const nameEn =
-      typeof (dbItem as StaticEntity & { name_en?: string }).name_en === 'string'
-        ? (dbItem as StaticEntity & { name_en?: string }).name_en
+      typeof dbItem.name_en === 'string'
+        ? dbItem.name_en
         : typeof mech?.name_en === 'string'
         ? mech.name_en
         : undefined;
@@ -299,33 +322,46 @@ function HolderMiniAvatar({
 }) {
   const [err, setErr] = useState(false);
   const borderColor = getCostBorderColor(champ.cost);
+  const isCost7 = champ.cost === 7;
+  const locked = isUnlockableChampion(champ.mechanics);
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-6 h-6 rounded overflow-hidden bg-[var(--bg-slot)] shrink-0 hover:scale-110 transition-transform champion-cost-border"
-      style={{ border: `2px solid ${borderColor}` }}
+      className="shrink-0 hover:scale-110 transition-transform"
       title={`Tướng dùng tốt: ${champ.name} (${champ.cost}g) — Nhấp xem chi tiết`}
     >
-      {!err && champ.icon_url ? (
-        <Image
-          src={champ.icon_url}
-          alt={champ.name}
-          width={24}
-          height={24}
-          className="w-full h-full object-cover"
-          unoptimized
-          onError={() => setErr(true)}
-        />
-      ) : (
-        <span
-          className="w-full h-full flex items-center justify-center text-[8px] font-bold bg-[var(--bg-slot)]"
-          style={{ color: borderColor }}
+      <EntityTrigger type="unit" id={champ.id} focusable={false}>
+        <div
+          className={`relative w-6 h-6 rounded overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+            isCost7 ? 'champion-cost-7' : ''
+          }`}
+          style={{ border: `2px solid ${borderColor}` }}
         >
-          {champ.name.slice(0, 2)}
-        </span>
-      )}
+          {!err && champ.icon_url ? (
+            <Image
+              src={champ.icon_url}
+              alt={champ.name}
+              width={24}
+              height={24}
+              className="w-full h-full object-cover"
+              unoptimized
+              onError={() => setErr(true)}
+            />
+          ) : (
+            <span
+              className="w-full h-full flex items-center justify-center text-[8px] font-bold bg-[var(--bg-slot)]"
+              style={{ color: borderColor }}
+            >
+              {champ.name.slice(0, 2)}
+            </span>
+          )}
+          {locked && (
+            <span className="sr-only">Mở khóa</span>
+          )}
+        </div>
+      </EntityTrigger>
     </button>
   );
 }
@@ -334,16 +370,127 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
   staticItems,
   champions,
   metaComps,
+  activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
+  initialSearch = '',
   onInspectChampion,
 }) => {
   const [groupFilter, setGroupFilter] = useState<CodexItemGroup>('all');
   const [selectedComponentId, setSelectedComponentId] = useState<string>('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const [hoveredCell, setHoveredCell] = useState<{ r: number; c: number } | null>(null);
+  const [focusedCodexKey, setFocusedCodexKey] = useState<string>('');
+
+  useEffect(() => {
+    if (initialSearch) {
+      setSearch(initialSearch);
+    }
+  }, [initialSearch]);
 
   const allCodexItems = useMemo(
     () => buildUnifiedCodexItems(staticItems),
     [staticItems]
   );
+
+  // Build Symmetrical 10x10 Recipe Grid via buildDynamicItemRecipes + Set 19 canonical catalog
+  const matrixGrid = useMemo(() => {
+    const dynamicMatrix = buildDynamicItemRecipes(staticItems, {
+      setId: activeSetId,
+    });
+
+    const canonicalPairMap = new Map<string, MatrixCellResult>();
+    const registerCanonical = (
+      id: string,
+      name: string,
+      iconUrl: string,
+      recipe: [string, string] | undefined,
+      isEmblem: boolean
+    ) => {
+      if (!recipe) return;
+      const slugA = normalizeItemKey(COMPONENT_NAME_TO_ID[recipe[0]] || recipe[0]);
+      const slugB = normalizeItemKey(COMPONENT_NAME_TO_ID[recipe[1]] || recipe[1]);
+      if (!slugA || !slugB) return;
+      const pairKey = [slugA, slugB].sort().join('::');
+      const normKey = normalizeItemKey(id);
+      if (!canonicalPairMap.has(pairKey)) {
+        canonicalPairMap.set(pairKey, {
+          id,
+          normKey,
+          nameVi: name,
+          iconUrl,
+          isEmblemOrTactician: isEmblem,
+          isReworkedM19: REWORKED_M19_KEYS.has(normKey),
+        });
+      }
+    };
+
+    for (const item of Object.values(TFT_STANDARD_ITEMS)) {
+      registerCanonical(item.id, item.name, item.icon_url, item.recipe, false);
+    }
+    for (const item of Object.values(TFT_EMBLEM_ITEMS)) {
+      registerCanonical(item.id, item.name, item.icon_url, item.recipe, true);
+    }
+
+    const compSlugs = TFT_BASE_COMPONENTS.map((c) => normalizeItemKey(c.id));
+
+    return TFT_BASE_COMPONENTS.map((_, rIdx) => {
+      const slugR = compSlugs[rIdx];
+      return TFT_BASE_COMPONENTS.map((__, cIdx) => {
+        const slugC = compSlugs[cIdx];
+        const dyn = dynamicMatrix.findByPair(slugR, slugC);
+        const pairKey = [slugR, slugC].sort().join('::');
+        const canon = canonicalPairMap.get(pairKey);
+
+        if (dyn) {
+          const normKey = normalizeItemKey(dyn.id);
+          return {
+            id: dyn.id,
+            normKey,
+            nameVi: canon?.nameVi || dyn.nameVi,
+            iconUrl: dyn.iconUrl || canon?.iconUrl || '',
+            isEmblemOrTactician:
+              dyn.category === 'emblem' ||
+              dyn.isTactician ||
+              slugR === 'spatula' ||
+              slugR === 'fryingpan' ||
+              slugC === 'spatula' ||
+              slugC === 'fryingpan',
+            isReworkedM19: REWORKED_M19_KEYS.has(normKey),
+          };
+        }
+
+        if (canon) return canon;
+
+        return {
+          id: `${slugR}_${slugC}`,
+          normKey: `${slugR}${slugC}`,
+          nameVi: 'Trang Bị',
+          iconUrl: '',
+          isEmblemOrTactician:
+            slugR === 'spatula' ||
+            slugR === 'fryingpan' ||
+            slugC === 'spatula' ||
+            slugC === 'fryingpan',
+          isReworkedM19: false,
+        };
+      });
+    });
+  }, [staticItems, activeSetId]);
+
+  const handleMatrixCellClick = useCallback((cell: MatrixCellResult) => {
+    setGroupFilter('all');
+    setSelectedComponentId('');
+    setSearch('');
+    setFocusedCodexKey(cell.normKey);
+
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        const target = document.querySelector<HTMLElement>(
+          `[data-codex-item-key="${cell.normKey}"]`
+        );
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 40);
+    }
+  }, []);
 
   // Build item ID -> Top Meta Champion Holders map
   const itemHoldersMap = useMemo(() => {
@@ -437,6 +584,15 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
     });
   }, [allCodexItems, groupFilter, selectedComponentId, search, itemHoldersMap]);
 
+  const hoveredPreview = useMemo(() => {
+    if (!hoveredCell) return null;
+    const compR = TFT_BASE_COMPONENTS[hoveredCell.r];
+    const compC = TFT_BASE_COMPONENTS[hoveredCell.c];
+    const result = matrixGrid[hoveredCell.r]?.[hoveredCell.c];
+    if (!compR || !compC || !result) return null;
+    return { compR, compC, result };
+  }, [hoveredCell, matrixGrid]);
+
   const GROUP_TABS: Array<{
     id: CodexItemGroup;
     labelVi: string;
@@ -447,13 +603,13 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
       id: 'all',
       labelVi: 'Tất Cả',
       count: counts.all,
-      icon: <Layers className="w-3.5 h-3.5 text-slate-300" />,
+      icon: <Layers className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
     },
     {
       id: 'component',
       labelVi: 'Mảnh Cơ Bản',
       count: counts.component,
-      icon: <Puzzle className="w-3.5 h-3.5 text-slate-300" />,
+      icon: <Puzzle className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
     },
     {
       id: 'combined',
@@ -483,6 +639,211 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* ── SYMMETRICAL 10×10 INTERACTIVE RECIPE MATRIX (SET 19) ── */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <Grid3X3 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+            <div>
+              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                Ma Trận Ghép Đồ &amp; Ấn 10×10 (Mùa 19)
+              </h2>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Rê chuột để soi công thức hàng/cột · Nhấp vào ô bất kỳ để nhảy tới thẻ chi tiết bên dưới
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Live Equation Readout (Fixed height to prevent layout jump) */}
+            <div className="h-7 px-2.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center gap-1.5 text-[11px] font-mono tabular-nums min-w-[230px]">
+              {hoveredPreview ? (
+                <>
+                  <span className="text-[var(--text-secondary)] truncate max-w-[90px]">
+                    {hoveredPreview.compR.name.replace(' Nữ Thần', '')}
+                  </span>
+                  <span className="text-[var(--text-muted)]">+</span>
+                  <span className="text-[var(--text-secondary)] truncate max-w-[90px]">
+                    {hoveredPreview.compC.name.replace(' Nữ Thần', '')}
+                  </span>
+                  <span className="text-[var(--text-muted)]">=</span>
+                  <span className="font-bold text-[var(--accent-primary)] truncate">
+                    {hoveredPreview.result.nameVi}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[var(--text-muted)]">
+                  36 Đồ Ghép · 16 Ấn Mùa 19 · 3 Chiến Thuật
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 text-[10px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35">
+                M19: Làm lại (3)
+              </span>
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded border"
+                style={{
+                  backgroundColor: 'var(--tier-a-bg)',
+                  color: 'var(--tier-a)',
+                  borderColor: 'color-mix(in srgb, var(--tier-a) 35%, transparent)',
+                }}
+              >
+                Ấn &amp; Chiến Thuật (19)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 10x10 Grid Wrapper */}
+        <div className="p-3 overflow-x-auto">
+          <div
+            className="inline-grid gap-1 min-w-[540px]"
+            style={{ gridTemplateColumns: '42px repeat(10, minmax(38px, 1fr))' }}
+            onMouseLeave={() => setHoveredCell(null)}
+          >
+            {/* Top-left Corner */}
+            <div className="w-10 h-10 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[10px] font-mono font-bold text-[var(--text-muted)]">
+              10×10
+            </div>
+
+            {/* Column Headers (10 Base Components) */}
+            {TFT_BASE_COMPONENTS.map((comp, cIdx) => {
+              const isColHighlighted = hoveredCell?.c === cIdx;
+              const isSelectedComp = selectedComponentId === comp.id;
+              return (
+                <button
+                  key={`col-hdr-${comp.id}`}
+                  type="button"
+                  onClick={() =>
+                    setSelectedComponentId((prev) =>
+                      prev === comp.id ? '' : comp.id
+                    )
+                  }
+                  className={`h-10 rounded flex items-center justify-center border transition-colors ${
+                    isColHighlighted || isSelectedComp
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                  }`}
+                  title={comp.name}
+                >
+                  <EntityTrigger
+                    type="item"
+                    id={getComponentEntityId(comp.id)}
+                    focusable={false}
+                  >
+                    <ItemIcon
+                      item={comp.iconUrl}
+                      name={comp.name}
+                      size={26}
+                      showTooltip={false}
+                    />
+                  </EntityTrigger>
+                </button>
+              );
+            })}
+
+            {/* 10 Matrix Rows */}
+            {TFT_BASE_COMPONENTS.map((rowComp, rIdx) => {
+              const isRowHighlighted = hoveredCell?.r === rIdx;
+              const isSelectedComp = selectedComponentId === rowComp.id;
+
+              return (
+                <React.Fragment key={`row-${rowComp.id}`}>
+                  {/* Row Header */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedComponentId((prev) =>
+                        prev === rowComp.id ? '' : rowComp.id
+                      )
+                    }
+                    className={`w-10 h-10 rounded flex items-center justify-center border transition-colors ${
+                      isRowHighlighted || isSelectedComp
+                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
+                        : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                    }`}
+                    title={rowComp.name}
+                  >
+                    <EntityTrigger
+                      type="item"
+                      id={getComponentEntityId(rowComp.id)}
+                      focusable={false}
+                    >
+                      <ItemIcon
+                        item={rowComp.iconUrl}
+                        name={rowComp.name}
+                        size={26}
+                        showTooltip={false}
+                      />
+                    </EntityTrigger>
+                  </button>
+
+                  {/* 10 Result Cells */}
+                  {matrixGrid[rIdx].map((cell, cIdx) => {
+                    const isActive =
+                      hoveredCell?.r === rIdx && hoveredCell?.c === cIdx;
+                    const isCrosshair =
+                      hoveredCell !== null &&
+                      (hoveredCell.r === rIdx || hoveredCell.c === cIdx);
+                    const isFocused = focusedCodexKey === cell.normKey;
+
+                    const cellClasses = isActive
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40'
+                      : isCrosshair
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
+                      : isFocused
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/60'
+                      : cell.isEmblemOrTactician
+                      ? 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]';
+
+                    return (
+                      <button
+                        key={`cell-${rIdx}-${cIdx}`}
+                        type="button"
+                        onMouseEnter={() => setHoveredCell({ r: rIdx, c: cIdx })}
+                        onFocus={() => setHoveredCell({ r: rIdx, c: cIdx })}
+                        onClick={() => handleMatrixCellClick(cell)}
+                        className={`relative h-10 rounded flex items-center justify-center border transition-colors ${cellClasses}`}
+                        title={`${rowComp.name} + ${TFT_BASE_COMPONENTS[cIdx].name} = ${cell.nameVi}`}
+                      >
+                        <EntityTrigger
+                          type="item"
+                          id={cell.id}
+                          focusable={false}
+                        >
+                          <ItemIcon
+                            item={cell.iconUrl || cell.id}
+                            name={cell.nameVi}
+                            size={28}
+                            showTooltip={false}
+                          />
+                        </EntityTrigger>
+
+                        {cell.isReworkedM19 && (
+                          <span
+                            className="absolute -top-1 -right-1 px-1 py-0 rounded text-[7px] font-mono font-black leading-tight border shadow-xs pointer-events-none"
+                            style={{
+                              backgroundColor: 'var(--bg-surface)',
+                              color: 'var(--accent-primary)',
+                              borderColor: 'var(--accent-primary)',
+                            }}
+                          >
+                            M19
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* ── Filter & Component Recipe Bar ── */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5 space-y-3">
         {/* Search + Counter */}
@@ -492,7 +853,10 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setFocusedCodexKey('');
+              }}
               placeholder="Tìm tên đồ, mảnh ghép (Xẻng Vàng, Chảo Vàng...), chỉ số (+SMCK, Vết Thương Sâu) hoặc tướng..."
               className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
@@ -540,13 +904,16 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
             <span className="font-bold uppercase tracking-wider">
               Lọc Nhanh Công Thức Theo Mảnh Cơ Bản (Nhấp Xẻng / Chảo / Mảnh Đồ)
             </span>
-            {selectedComponentId && (
+            {(selectedComponentId || focusedCodexKey) && (
               <button
                 type="button"
-                onClick={() => setSelectedComponentId('')}
+                onClick={() => {
+                  setSelectedComponentId('');
+                  setFocusedCodexKey('');
+                }}
                 className="text-rose-700 dark:text-rose-400 hover:underline font-semibold"
               >
-                Bỏ chọn mảnh ghép
+                Bỏ chọn lọc mảnh
               </button>
             )}
           </div>
@@ -570,12 +937,18 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                   }`}
                   title={`Xem toàn bộ đồ ghép từ ${comp.name}`}
                 >
-                  <ItemIcon
-                    item={comp.iconUrl}
-                    name={comp.name}
-                    size={22}
-                    showTooltip={false}
-                  />
+                  <EntityTrigger
+                    type="item"
+                    id={getComponentEntityId(comp.id)}
+                    focusable={false}
+                  >
+                    <ItemIcon
+                      item={comp.iconUrl}
+                      name={comp.name}
+                      size={22}
+                      showTooltip={false}
+                    />
+                  </EntityTrigger>
                   <span className="text-[9px] font-semibold truncate max-w-full">
                     {comp.name.replace(' Nữ Thần', '')}
                   </span>
@@ -598,6 +971,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               setGroupFilter('all');
               setSelectedComponentId('');
               setSearch('');
+              setFocusedCodexKey('');
             }}
             className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
           >
@@ -608,29 +982,45 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
           {filteredItems.map((item) => {
             const holders = itemHoldersMap.get(item.id) || [];
+            const itemNormKey = normalizeItemKey(item.id);
+            const isReworked = REWORKED_M19_KEYS.has(itemNormKey);
+            const isHighlighted = focusedCodexKey === itemNormKey;
+
             return (
               <div
                 key={item.id}
-                className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-lg p-3.5 flex flex-col justify-between gap-2.5 transition-colors"
+                data-codex-item-key={itemNormKey}
+                className={`bg-[var(--bg-surface)] border rounded-lg p-3.5 flex flex-col justify-between gap-2.5 transition-colors ${
+                  isHighlighted
+                    ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40 bg-[var(--accent-subtle)]/25'
+                    : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                }`}
               >
                 <div className="space-y-2.5">
                   {/* Card Top: Icon + Name + Category + Recipe */}
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ItemIcon
-                        item={item.iconUrl}
-                        name={item.name}
-                        size={36}
-                        showTooltip={false}
-                      />
+                      <EntityTrigger type="item" id={item.id}>
+                        <ItemIcon
+                          item={item.iconUrl || item.id}
+                          name={item.name}
+                          size={36}
+                          showTooltip={false}
+                        />
+                      </EntityTrigger>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <h3 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                             {item.name}
                           </h3>
                           {item.nameEn && item.nameEn !== item.name && (
                             <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                               ({item.nameEn})
+                            </span>
+                          )}
+                          {isReworked && (
+                            <span className="text-[9px] font-mono font-black px-1.5 py-0.2 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40">
+                              M19
                             </span>
                           )}
                         </div>
@@ -648,26 +1038,39 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     {/* Exact Spatula / Pan / Component Recipe Equation */}
                     {item.recipe && (
                       <div className="flex items-center gap-1 px-2 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] shrink-0">
-                        <ItemIcon
-                          item={getComponentIconUrl(item.recipe[0])}
-                          name={item.recipe[0]}
-                          size={18}
-                          showTooltip
-                        />
+                        <EntityTrigger
+                          type="item"
+                          id={getComponentEntityId(item.recipe[0])}
+                        >
+                          <ItemIcon
+                            item={getComponentIconUrl(item.recipe[0])}
+                            name={item.recipe[0]}
+                            size={18}
+                            showTooltip={false}
+                          />
+                        </EntityTrigger>
                         <span className="text-[10px] font-mono text-[var(--text-muted)]">+</span>
-                        <ItemIcon
-                          item={getComponentIconUrl(item.recipe[1])}
-                          name={item.recipe[1]}
-                          size={18}
-                          showTooltip
-                        />
+                        <EntityTrigger
+                          type="item"
+                          id={getComponentEntityId(item.recipe[1])}
+                        >
+                          <ItemIcon
+                            item={getComponentIconUrl(item.recipe[1])}
+                            name={item.recipe[1]}
+                            size={18}
+                            showTooltip={false}
+                          />
+                        </EntityTrigger>
                       </div>
                     )}
                   </div>
 
-                  {/* Recipe Text Label (for crystal-clear scanning) */}
+                  {/* Recipe Text Label */}
                   {item.recipe && (
-                    <div className="text-[10px] font-medium bg-[var(--tier-a-bg)] border border-[var(--border-subtle)] rounded px-2 py-0.5 inline-block" style={{ color: 'var(--tier-a)' }}>
+                    <div
+                      className="text-[10px] font-medium bg-[var(--tier-a-bg)] border border-[var(--border-subtle)] rounded px-2 py-0.5 inline-block"
+                      style={{ color: 'var(--tier-a)' }}
+                    >
                       Công thức: {item.recipe[0]} + {item.recipe[1]}
                     </div>
                   )}
