@@ -2,8 +2,9 @@ import React from 'react';
 import { Metadata } from 'next';
 import { StaticEntity, MetaComp, ChampionAbility, RawCDragonAbility } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getBaselineComps, TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT18_CODEX_CHAMPIONS } from '@/lib/data/tft18-codex';
+import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
 import { getSetMechanicTables } from '@/lib/data/set-tables';
 import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
@@ -77,20 +78,47 @@ function isValidPngUrl(url?: string): boolean {
   return true;
 }
 
-/**
- * Merges live Supabase `static_entities` champions with verified CDragon `TFT18_CODEX_CHAMPIONS`,
- * filtering out PvE dummies & duplicate Avatar variants while guaranteeing zero raw token leaks.
- */
-function mergeChampionsWithCodex(liveChampions: StaticEntity[]): StaticEntity[] {
-  if (!liveChampions || liveChampions.length === 0) {
-    return TFT18_CODEX_CHAMPIONS;
-  }
+function buildSet19ChampionFallbacks(): StaticEntity[] {
+  return SET19_CHAMPIONS.map((c) => ({
+    id: c.id,
+    set_id: 'TFT19',
+    entity_type: 'champion',
+    name: c.name,
+    name_en: c.nameEn,
+    icon_url: c.icon,
+    cost: c.cost,
+    traits: c.traits,
+    stats: {},
+    mechanics: c.isLocked
+      ? {
+          type: 'unlockable',
+          name_en: c.nameEn,
+          traits_en: c.traitsEn,
+          isLocked: true,
+          unlockCategory: c.unlockCategory || 'flexible',
+          unlockCondition_vi: c.unlockCondition_vi,
+          unlockCondition_en: c.unlockCondition_en,
+          slotsRequired: c.slotsRequired,
+        }
+      : {
+          type: 'standard',
+          name_en: c.nameEn,
+          traits_en: c.traitsEn,
+        },
+  }));
+}
 
-  const codexMap = new Map<string, StaticEntity>();
-  for (const seed of TFT18_CODEX_CHAMPIONS) {
-    codexMap.set(seed.id.toLowerCase(), seed);
-    codexMap.set(normalizeChampionMergeKey(seed.id), seed);
-    codexMap.set(normalizeChampionMergeKey(seed.name), seed);
+/**
+ * Merges live Supabase `static_entities` champions with verified CDragon fallback codex,
+ * filtering out PvE dummies & duplicate Avatar variants while guaranteeing 1g–7g coverage.
+ */
+function mergeChampionsWithCodex(
+  liveChampions: StaticEntity[],
+  activeSetId: string = ACTIVE_SET_ID
+): StaticEntity[] {
+  const isSet19 = activeSetId.toUpperCase().includes('19');
+  if (!liveChampions || liveChampions.length === 0) {
+    return isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS;
   }
 
   const seenIds = new Set<string>();
@@ -101,7 +129,7 @@ function mergeChampionsWithCodex(liveChampions: StaticEntity[]): StaticEntity[] 
     }
     if (
       c.cost < 1 ||
-      c.cost > 5 ||
+      c.cost > 7 ||
       !c.name ||
       c.name.toLowerCase().startsWith('tft_') ||
       !Array.isArray(c.traits) ||
@@ -114,7 +142,34 @@ function mergeChampionsWithCodex(liveChampions: StaticEntity[]): StaticEntity[] 
   });
 
   if (validLive.length === 0) {
-    return TFT18_CODEX_CHAMPIONS;
+    return isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS;
+  }
+
+  if (isSet19) {
+    return validLive.map((live) => {
+      const cleanMechanics: StaticEntity['mechanics'] =
+        live.mechanics && (live.mechanics.type === 'unlockable' || Boolean((live.mechanics as { isLocked?: boolean }).isLocked))
+          ? live.mechanics
+          : {
+              type: 'standard',
+              name_en: live.mechanics?.name_en,
+              desc_vi: live.mechanics?.desc_vi,
+              desc_en: live.mechanics?.desc_en,
+              ability_name_en: live.mechanics?.ability_name_en,
+              traits_en: live.mechanics?.traits_en,
+            };
+      return {
+        ...live,
+        mechanics: cleanMechanics,
+      };
+    });
+  }
+
+  const codexMap = new Map<string, StaticEntity>();
+  for (const seed of TFT18_CODEX_CHAMPIONS) {
+    codexMap.set(seed.id.toLowerCase(), seed);
+    codexMap.set(normalizeChampionMergeKey(seed.id), seed);
+    codexMap.set(normalizeChampionMergeKey(seed.name), seed);
   }
 
   return validLive.map((live) => {
@@ -166,11 +221,12 @@ async function fetchDatabasePayload(): Promise<{
   isLiveDb: boolean;
 }> {
   try {
+    const isSet19 = ACTIVE_SET_ID.toUpperCase().includes('19');
     const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
-        champions: TFT18_CODEX_CHAMPIONS,
+        champions: isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS,
         traits: [],
         items: [],
         augments: [],
@@ -213,7 +269,7 @@ async function fetchDatabasePayload(): Promise<{
     ]);
 
     const rawChamps = (champRes.data as StaticEntity[]) ?? [];
-    const mergedChamps = mergeChampionsWithCodex(rawChamps);
+    const mergedChamps = mergeChampionsWithCodex(rawChamps, ACTIVE_SET_ID);
     const liveTraits = (traitRes.data as StaticEntity[]) ?? [];
     const traitMap = buildTraitEntityMap(liveTraits, ACTIVE_SET_ID);
     const liveComps = (
@@ -234,9 +290,10 @@ async function fetchDatabasePayload(): Promise<{
       isLiveDb: rawChamps.length > 0,
     };
   } catch {
+    const isSet19 = ACTIVE_SET_ID.toUpperCase().includes('19');
     const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
     return {
-      champions: TFT18_CODEX_CHAMPIONS,
+      champions: isSet19 ? buildSet19ChampionFallbacks() : TFT18_CODEX_CHAMPIONS,
       traits: [],
       items: [],
       augments: [],

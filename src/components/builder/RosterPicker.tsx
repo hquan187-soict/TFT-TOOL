@@ -11,7 +11,7 @@ interface RosterPickerProps {
   onSelectChampion: (champion: StaticEntity) => void;
 }
 
-const COSTS: (ChampionCost | 0)[] = [0, 1, 2, 3, 4, 5];
+const COSTS: (ChampionCost | 0)[] = [0, 1, 2, 3, 4, 5, 7];
 
 export const RosterPicker: React.FC<RosterPickerProps> = ({
   champions,
@@ -21,10 +21,10 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
   const [selectedCost, setSelectedCost] = useState<number>(0); // 0 = All
   const [selectedTrait, setSelectedTrait] = useState<string>('all');
 
-  // Filter playable champions
+  // Filter playable champions (1g–7g)
   const playableChampions = useMemo(() => {
     return champions.filter(
-      (c) => c.cost >= 1 && c.cost <= 5 && c.traits && c.traits.length > 0
+      (c) => c.cost >= 1 && c.cost <= 7 && c.traits && c.traits.length > 0
     );
   }, [champions]);
 
@@ -85,7 +85,7 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
           >
             Tất Cả
           </button>
-          {[1, 2, 3, 4, 5].map((cost) => (
+          {COSTS.filter((c): c is ChampionCost => c > 0).map((cost) => (
             <button
               key={cost}
               type="button"

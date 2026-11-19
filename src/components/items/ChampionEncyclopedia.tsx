@@ -462,6 +462,8 @@ function getCostPillClass(cost: ChampionCost): string {
       return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30';
     case 5:
       return 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30';
+    case 7:
+      return 'bg-teal-500/15 text-teal-800 dark:text-teal-300 border-teal-500/35';
     default:
       return 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/40';
   }

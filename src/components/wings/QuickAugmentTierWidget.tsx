@@ -10,12 +10,12 @@ import {
   normalizeEntitySlug,
   resolveAugment,
 } from '@/lib/adapters/entity-resolver';
-import { TFT18_VERIFIED_WISPS } from '@/lib/data/tft18-codex';
+import { SET19_AUGMENTS, SET19_HERO_AUGMENT_IDS } from '@/lib/adapters/set19-ground-truth';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { loadClientStaticEntities } from './HoverItemMatrixWidget';
-import { Hexagon, Search, Sparkles, X } from 'lucide-react';
+import { Hexagon, Search, X } from 'lucide-react';
 
 export interface QuickAugmentTierWidgetProps {
   staticEntities?: StaticEntity[];
@@ -25,10 +25,10 @@ export interface QuickAugmentTierWidgetProps {
 
 type RarityFilter = 'all' | '1' | '2' | '3';
 type TierFilter = 'all' | 'S' | 'A';
+type SpecialFilter = 'all' | 'quest' | 'hero';
 
-interface AugmentOrWispEntry {
+interface AugmentCatalogEntry {
   id: string;
-  kind: 'augment' | 'wisp';
   nameVi: string;
   nameEn: string;
   searchFolded: string;
@@ -38,6 +38,8 @@ interface AugmentOrWispEntry {
   rarity: '1' | '2' | '3' | null;
   stageTags: string[];
   tier: TelemetryTier | null;
+  isPrismaticQuest: boolean;
+  isHeroAugment: boolean;
 }
 
 const VALID_TIERS = new Set<string>(['S', 'A', 'B', 'C', 'D']);
@@ -82,6 +84,27 @@ function decodeRarityFromStageTags(tags?: string[]): '1' | '2' | '3' | null {
   return null;
 }
 
+function inferRarityFallback(
+  stageTags: string[],
+  mechRarity?: string,
+  gtTier?: 'silver' | 'gold' | 'prismatic',
+  isPrismaticQuest?: boolean,
+  iconUrl?: string
+): '1' | '2' | '3' | null {
+  const fromTags = decodeRarityFromStageTags(stageTags);
+  if (fromTags) return fromTags;
+  if (isPrismaticQuest || mechRarity === 'prismatic' || gtTier === 'prismatic') return '3';
+  if (mechRarity === 'gold' || gtTier === 'gold') return '2';
+  if (mechRarity === 'silver' || gtTier === 'silver') return '1';
+  if (iconUrl) {
+    const lower = iconUrl.toLowerCase();
+    if (/[-_]iii\./.test(lower)) return '3';
+    if (/[-_]ii\./.test(lower)) return '2';
+    if (/[-_]i\./.test(lower)) return '1';
+  }
+  return null;
+}
+
 function extractMechanicsTier(entity: StaticEntity): TelemetryTier | null {
   const mech = entity.mechanics as unknown as Record<string, unknown> | undefined;
   if (!mech || typeof mech.tier !== 'string') return null;
@@ -92,11 +115,13 @@ function extractMechanicsTier(entity: StaticEntity): TelemetryTier | null {
 function EntryThumb({
   src,
   alt,
-  kind,
+  isPrismaticQuest,
+  isHeroAugment,
 }: {
   src: string;
   alt: string;
-  kind: 'augment' | 'wisp';
+  isPrismaticQuest: boolean;
+  isHeroAugment: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -104,20 +129,35 @@ function EntryThumb({
     setFailed(false);
   }, [src]);
 
+  const borderCls = isPrismaticQuest
+    ? 'border-[var(--accent-primary)]/60'
+    : isHeroAugment
+    ? 'border-amber-500/60'
+    : 'border-[var(--border-subtle)]';
+
   if (!src || failed || src.includes('placeholder') || /\.(tex|dds)$/i.test(src)) {
     return (
-      <div className="w-6 h-6 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-        {kind === 'wisp' ? (
-          <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.75} />
-        ) : (
-          <Hexagon className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
-        )}
+      <div
+        className={`w-6 h-6 rounded bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderCls}`}
+      >
+        <Hexagon
+          className={`w-3.5 h-3.5 ${
+            isPrismaticQuest
+              ? 'text-[var(--accent-primary)]'
+              : isHeroAugment
+              ? 'text-amber-500'
+              : 'text-[var(--text-muted)]'
+          }`}
+          strokeWidth={1.75}
+        />
       </div>
     );
   }
 
   return (
-    <div className="w-6 h-6 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 overflow-hidden">
+    <div
+      className={`w-6 h-6 rounded bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 overflow-hidden ${borderCls}`}
+    >
       <Image
         src={src}
         alt={alt}
@@ -144,6 +184,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
   const [query, setQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
+  const [specialFilter, setSpecialFilter] = useState<SpecialFilter>('all');
 
   const hasPropEntities = Boolean(staticEntities && staticEntities.length > 0);
 
@@ -189,10 +230,14 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
     return map;
   }, [entityTelemetry]);
 
-  // Unified list of Augments (`static_entities`) + Set 18 Wisps (`TFT18_VERIFIED_WISPS` + `set18_mechanicicon`)
-  const catalog = useMemo<AugmentOrWispEntry[]>(() => {
-    const entries: AugmentOrWispEntry[] = [];
+  // Unified Set 19 Augment Catalog (`static_entities` + `SET19_AUGMENTS` Quests/Hero Augments; 0 Set 18 Wisps)
+  const catalog = useMemo<AugmentCatalogEntry[]>(() => {
+    const entries: AugmentCatalogEntry[] = [];
     const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+
+    const gtById = new Map(SET19_AUGMENTS.map((a) => [a.id.toLowerCase(), a]));
+    const gtByName = new Map(SET19_AUGMENTS.map((a) => [a.name.toLowerCase(), a]));
 
     const lookupTelemetryTier = (id: string, fallbackTier: TelemetryTier | null): TelemetryTier | null => {
       const slug = normalizeEntitySlug(id, 'augment');
@@ -206,9 +251,22 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       return fallbackTier;
     };
 
-    // 1. Augments from static_entities
+    // 1. Synced Set 19 & Evergreen Augments from static_entities (exclude all Set 18 leftovers)
     for (const ent of entities) {
       if (ent.entity_type !== 'augment') continue;
+      if (
+        /^(?:da_18_|da_|tft18_)/i.test(ent.id) ||
+        /_item$/i.test(ent.id) ||
+        ent.icon_url?.includes('set18_mechanicicon') ||
+        ent.icon_url?.includes('zaps/wands') ||
+        (!ent.mechanics?.rarity &&
+          !ent.mechanics?.stage_tags?.length &&
+          !ent.mechanics?.desc_vi &&
+          !gtById.has(ent.id.toLowerCase()))
+      ) {
+        continue;
+      }
+
       const resolved = resolveAugment(ent.id, {
         index: resolverIndex,
         lang: language,
@@ -219,6 +277,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       const idLower = ent.id.toLowerCase();
       if (seenIds.has(idLower)) continue;
       seenIds.add(idLower);
+      seenNames.add(nameVi.toLowerCase());
 
       const nameEn = (resolved?.nameEn || getLocalizedEntityName(ent, 'en') || nameVi).trim();
       const descVi = sanitizeCleanDescription(
@@ -228,92 +287,72 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
         sanitizeCleanDescription(
           resolved?.descEn || getLocalizedEntityDescription(ent, 'en')
         ) || descVi;
-      const stageTags = resolved?.stageTags || ent.mechanics?.stage_tags || [];
-      const rarity = decodeRarityFromStageTags(stageTags);
+
+      const mech = ent.mechanics;
+      const gtMatch = gtById.get(idLower) ?? gtByName.get(nameVi.toLowerCase());
+      const isPrismaticQuest = Boolean(
+        mech?.is_prismatic_quest ||
+          mech?.isPrismaticQuest ||
+          gtMatch?.isPrismaticQuest ||
+          /PrismaticTour/i.test(ent.id)
+      );
+      const isHeroAugment = Boolean(
+        mech?.is_hero_augment ||
+          mech?.isHeroAugment ||
+          gtMatch?.isHeroAugment ||
+          SET19_HERO_AUGMENT_IDS.has(idLower)
+      );
+
+      const stageTags = resolved?.stageTags || mech?.stage_tags || [];
+      const iconUrl = resolved?.iconUrl || ent.icon_url;
+      const rarity = inferRarityFallback(
+        stageTags,
+        mech?.rarity,
+        gtMatch?.tier,
+        isPrismaticQuest,
+        iconUrl
+      );
       const tier = lookupTelemetryTier(ent.id, extractMechanicsTier(ent));
 
       entries.push({
         id: ent.id,
-        kind: 'augment',
         nameVi,
         nameEn,
         searchFolded: foldSearchText(`${nameVi} ${nameEn}`),
         descVi,
         descEn,
-        iconUrl: resolved?.iconUrl || ent.icon_url,
+        iconUrl,
         rarity,
         stageTags,
         tier,
+        isPrismaticQuest,
+        isHeroAugment,
       });
     }
 
-    // 2. Set 18 Wisps (`TFT18_VERIFIED_WISPS` merged with any `set18_mechanicicon` entities)
-    const wispMap = new Map<
-      string,
-      {
-        id: string;
-        nameVi: string;
-        nameEn: string;
-        tier: 'standard' | 'prismatic';
-        iconUrl: string;
-        descVi: string;
-        descEn: string;
-        telemetryTier: TelemetryTier | null;
-      }
-    >();
+    // 2. Append any Set 19 Quests / 6 Hero Augments / Key Set 19 Augments not already in DB entities
+    for (const aug of SET19_AUGMENTS) {
+      const idLower = aug.id.toLowerCase();
+      if (seenIds.has(idLower) || seenNames.has(aug.name.toLowerCase())) continue;
+      seenIds.add(idLower);
+      seenNames.add(aug.name.toLowerCase());
 
-    for (const w of TFT18_VERIFIED_WISPS) {
-      wispMap.set(w.id.toLowerCase(), {
-        id: w.id,
-        nameVi: w.nameVi,
-        nameEn: w.nameEn,
-        tier: w.tier,
-        iconUrl: w.icon_url,
-        descVi: sanitizeCleanDescription(w.descriptionVi),
-        descEn: sanitizeCleanDescription(w.descriptionVi),
-        telemetryTier: lookupTelemetryTier(w.id, null),
-      });
-    }
+      const rarity: '1' | '2' | '3' =
+        aug.tier === 'prismatic' ? '3' : aug.tier === 'gold' ? '2' : '1';
 
-    for (const ent of entities) {
-      if (!ent.icon_url?.includes('set18_mechanicicon')) continue;
-      if (/upgrade/i.test(ent.id)) continue;
-      const descVi = sanitizeCleanDescription(getLocalizedEntityDescription(ent, 'vi'));
-      const descEn =
-        sanitizeCleanDescription(getLocalizedEntityDescription(ent, 'en')) || descVi;
-      const nameVi = getLocalizedEntityName(ent, 'vi').trim();
-      const nameEn = getLocalizedEntityName(ent, 'en').trim();
-      if (!nameVi) continue;
-
-      const key = ent.id.toLowerCase();
-      const existing = wispMap.get(key);
-      wispMap.set(key, {
-        id: ent.id,
-        nameVi,
-        nameEn: nameEn || existing?.nameEn || nameVi,
-        tier: /prismatic/i.test(ent.id) ? 'prismatic' : existing?.tier || 'standard',
-        iconUrl: ent.icon_url || existing?.iconUrl || '',
-        descVi: descVi || existing?.descVi || '',
-        descEn: descEn || existing?.descEn || descVi || '',
-        telemetryTier: lookupTelemetryTier(ent.id, extractMechanicsTier(ent)),
-      });
-    }
-
-    for (const w of wispMap.values()) {
-      if (seenIds.has(w.id.toLowerCase())) continue;
-      seenIds.add(w.id.toLowerCase());
       entries.push({
-        id: w.id,
-        kind: 'wisp',
-        nameVi: w.nameVi,
-        nameEn: w.nameEn,
-        searchFolded: foldSearchText(`${w.nameVi} ${w.nameEn}`),
-        descVi: w.descVi,
-        descEn: w.descEn,
-        iconUrl: w.iconUrl,
-        rarity: w.tier === 'prismatic' ? '3' : '1',
-        stageTags: [],
-        tier: w.telemetryTier,
+        id: aug.id,
+        nameVi: aug.name,
+        nameEn: aug.nameEn,
+        searchFolded: foldSearchText(`${aug.name} ${aug.nameEn}`),
+        descVi: sanitizeCleanDescription(aug.descriptionVi),
+        descEn: sanitizeCleanDescription(aug.descriptionEn),
+        iconUrl: aug.iconUrl,
+        rarity,
+        stageTags: [aug.tier],
+        tier: lookupTelemetryTier(aug.id, null),
+        isPrismaticQuest: Boolean(aug.isPrismaticQuest),
+        isHeroAugment: Boolean(aug.isHeroAugment),
       });
     }
 
@@ -322,7 +361,10 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
 
   const trimmedQuery = query.trim();
   const hasActiveFilter =
-    trimmedQuery.length >= 2 || tierFilter !== 'all' || rarityFilter !== 'all';
+    trimmedQuery.length >= 2 ||
+    tierFilter !== 'all' ||
+    rarityFilter !== 'all' ||
+    specialFilter !== 'all';
 
   const filteredEntries = useMemo(() => {
     if (!hasActiveFilter) return [];
@@ -331,55 +373,53 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
     const matched = catalog.filter((entry) => {
       if (tierFilter !== 'all' && entry.tier !== tierFilter) return false;
       if (rarityFilter !== 'all' && entry.rarity !== rarityFilter) return false;
+      if (specialFilter === 'quest' && !entry.isPrismaticQuest) return false;
+      if (specialFilter === 'hero' && !entry.isHeroAugment) return false;
       if (qFolded.length >= 2 && !entry.searchFolded.includes(qFolded)) {
         return false;
       }
       return true;
     });
 
-    // Sort: S/A telemetry tiers first, then current language name
+    // Sort: S/A telemetry tiers first, then Prismatic Quests & Hero Augments, then alphabetical
     const tierRank: Record<string, number> = { S: 0, A: 1, B: 2, C: 3, D: 4 };
     matched.sort((a, b) => {
       const rA = a.tier ? tierRank[a.tier] ?? 5 : 5;
       const rB = b.tier ? tierRank[b.tier] ?? 5 : 5;
       if (rA !== rB) return rA - rB;
+      const specA = a.isPrismaticQuest ? 0 : a.isHeroAugment ? 1 : 2;
+      const specB = b.isPrismaticQuest ? 0 : b.isHeroAugment ? 1 : 2;
+      if (specA !== specB) return specA - specB;
       const nameA = language === 'en' ? a.nameEn : a.nameVi;
       const nameB = language === 'en' ? b.nameEn : b.nameVi;
       return nameA.localeCompare(nameB, language === 'vi' ? 'vi' : 'en');
     });
 
     return matched;
-  }, [catalog, hasActiveFilter, trimmedQuery, tierFilter, rarityFilter, language]);
+  }, [catalog, hasActiveFilter, trimmedQuery, tierFilter, rarityFilter, specialFilter, language]);
 
   const visibleEntries = useMemo(
     () => filteredEntries.slice(0, 40),
     [filteredEntries]
   );
 
-  const getRarityBadge = (entry: AugmentOrWispEntry) => {
-    if (entry.kind === 'wisp' && entry.rarity === '1') {
-      return {
-        label: language === 'vi' ? 'Tinh Linh' : 'Wisp',
-        className:
-          'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
-      };
-    }
+  const getRarityBadge = (entry: AugmentCatalogEntry) => {
     switch (entry.rarity) {
       case '1':
         return {
-          label: `1 · ${t('wing_augment_tier_1')}`,
+          label: '1',
           className:
             'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-strong)]',
         };
       case '2':
         return {
-          label: `2 · ${t('wing_augment_tier_2')}`,
+          label: '2',
           className:
             'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/35',
         };
       case '3':
         return {
-          label: `3 · ${t('wing_augment_tier_3')}`,
+          label: '3',
           className:
             'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
         };
@@ -434,21 +474,50 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
         )}
       </div>
 
-      {/* Filter Pills: All, S, A, 1/2/3 */}
+      {/* Filter Pills: All, NV KC, Anh Hùng, S, A, 1/2/3 */}
       <div className="flex items-center gap-1 flex-wrap mb-2">
         <button
           type="button"
           onClick={() => {
             setTierFilter('all');
             setRarityFilter('all');
+            setSpecialFilter('all');
           }}
           className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
-            tierFilter === 'all' && rarityFilter === 'all'
+            tierFilter === 'all' && rarityFilter === 'all' && specialFilter === 'all'
               ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
               : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
           }`}
         >
           {t('wing_augment_all')}
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setSpecialFilter((prev) => (prev === 'quest' ? 'all' : 'quest'))
+          }
+          className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+            specialFilter === 'quest'
+              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
+              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+          }`}
+        >
+          {t('wing_augment_quest')}
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setSpecialFilter((prev) => (prev === 'hero' ? 'all' : 'hero'))
+          }
+          className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+            specialFilter === 'hero'
+              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/50'
+              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+          }`}
+        >
+          {t('wing_augment_hero')}
         </button>
 
         {(['S', 'A'] as const).map((tierVal) => {
@@ -520,6 +589,12 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
             const displayName = language === 'en' ? entry.nameEn : entry.nameVi;
             const badge = getRarityBadge(entry);
 
+            const rowHighlightClass = entry.isPrismaticQuest
+              ? 'bg-[var(--accent-subtle)]/40 border-[var(--accent-primary)]/50 hover:border-[var(--accent-primary)]'
+              : entry.isHeroAugment
+              ? 'bg-amber-500/10 border-amber-500/45 hover:border-amber-500/70'
+              : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]';
+
             return (
               <EntityTrigger
                 key={entry.id}
@@ -531,9 +606,14 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
               >
                 <button
                   type="button"
-                  className="w-full flex items-center gap-2 px-1.5 py-1 rounded-md border text-left transition-colors bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]"
+                  className={`w-full flex items-center gap-2 px-1.5 py-1 rounded-md border text-left transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] ${rowHighlightClass}`}
                 >
-                  <EntryThumb src={entry.iconUrl} alt={displayName} kind={entry.kind} />
+                  <EntryThumb
+                    src={entry.iconUrl}
+                    alt={displayName}
+                    isPrismaticQuest={entry.isPrismaticQuest}
+                    isHeroAugment={entry.isHeroAugment}
+                  />
 
                   <div className="min-w-0 flex-1">
                     <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
@@ -542,13 +622,21 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {badge && (
+                    {entry.isPrismaticQuest && (
+                      <span className="px-1 py-0.5 rounded text-[9px] font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
+                        {t('wing_augment_quest')}
+                      </span>
+                    )}
+                    {entry.isHeroAugment && (
+                      <span className="px-1 py-0.5 rounded text-[9px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
+                        {t('wing_augment_hero')}
+                      </span>
+                    )}
+                    {badge && !entry.isPrismaticQuest && (
                       <span
                         className={`px-1 py-0.5 rounded text-[9px] font-semibold border tabular-nums ${badge.className}`}
                       >
-                        {entry.kind === 'wisp' && entry.rarity === '1'
-                          ? badge.label
-                          : entry.rarity}
+                        {badge.label}
                       </span>
                     )}
                     {entry.tier && (

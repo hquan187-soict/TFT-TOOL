@@ -65,25 +65,25 @@ function runAssertions() {
   const emblemKeys = Object.keys(TFT_EMBLEM_ITEMS);
   assert(emblemKeys.length >= 19, `TFT_EMBLEM_ITEMS has at least 19 emblems & tactician items (got ${emblemKeys.length})`);
 
-  // Spatula Recipes
-  const faerie = TFT_EMBLEM_ITEMS['faerie_emblem'];
-  assert(faerie && faerie.name === 'Ấn Tiên Linh' && faerie.recipe?.[0] === 'Xẻng Vàng' && faerie.recipe?.[1] === 'Kiếm B.F', 'Spatula + BF = Ấn Tiên Linh');
+  // Spatula Recipes (Set 19)
+  const pentakill = TFT_EMBLEM_ITEMS['pentakill_emblem'];
+  assert(pentakill && pentakill.name === 'Ấn Pentakill' && pentakill.recipe?.[0] === 'Xẻng Vàng' && pentakill.recipe?.[1] === 'Kiếm B.F', 'Spatula + BF = Ấn Pentakill');
 
-  const pyro = TFT_EMBLEM_ITEMS['pyro_emblem'];
-  assert(pyro && pyro.name === 'Ấn Hỏa Ngục' && pyro.recipe?.[0] === 'Xẻng Vàng' && pyro.recipe?.[1] === 'Cung Gỗ', 'Spatula + Bow = Ấn Hỏa Ngục');
+  const rock = TFT_EMBLEM_ITEMS['rock_emblem'];
+  assert(rock && rock.name === 'Ấn Rock' && rock.recipe?.[0] === 'Xẻng Vàng' && rock.recipe?.[1] === 'Cung Gỗ', 'Spatula + Bow = Ấn Rock');
 
-  const blackthorn = TFT_EMBLEM_ITEMS['blackthorn_emblem'];
-  assert(blackthorn && blackthorn.name === 'Ấn Gai Đen' && blackthorn.recipe?.[0] === 'Xẻng Vàng' && blackthorn.recipe?.[1] === 'Đai Khổng Lồ', 'Spatula + Belt = Ấn Gai Đen');
+  const guFeng = TFT_EMBLEM_ITEMS['gu_feng_emblem'];
+  assert(guFeng && guFeng.name === 'Ấn Cổ Phong' && guFeng.recipe?.[0] === 'Xẻng Vàng' && guFeng.recipe?.[1] === 'Đai Khổng Lồ', 'Spatula + Belt = Ấn Cổ Phong');
 
-  // Frying Pan Recipes
-  const hunter = TFT_EMBLEM_ITEMS['hunter_emblem'];
-  assert(hunter && hunter.name === 'Ấn Thợ Săn' && hunter.recipe?.[0] === 'Chảo Vàng' && hunter.recipe?.[1] === 'Kiếm B.F', 'Pan + BF = Ấn Thợ Săn');
+  // Frying Pan Recipes (Set 19)
+  const slayer = TFT_EMBLEM_ITEMS['slayer_emblem'];
+  assert(slayer && slayer.name === 'Ấn Đồ Tể' && slayer.recipe?.[0] === 'Chảo Vàng' && slayer.recipe?.[1] === 'Kiếm B.F', 'Pan + BF = Ấn Đồ Tể');
 
-  const multistriker = TFT_EMBLEM_ITEMS['multistriker_emblem'];
-  assert(multistriker && multistriker.name === 'Ấn Liên Kích' && multistriker.recipe?.[0] === 'Chảo Vàng' && multistriker.recipe?.[1] === 'Cung Gỗ', 'Pan + Bow = Ấn Liên Kích');
+  const swiftstriker = TFT_EMBLEM_ITEMS['swiftstriker_emblem'];
+  assert(swiftstriker && swiftstriker.name === 'Ấn Tốc Kích' && swiftstriker.recipe?.[0] === 'Chảo Vàng' && swiftstriker.recipe?.[1] === 'Cung Gỗ', 'Pan + Bow = Ấn Tốc Kích');
 
-  const executioner = TFT_EMBLEM_ITEMS['executioner_emblem'];
-  assert(executioner && executioner.name === 'Ấn Đao Phủ' && executioner.recipe?.[0] === 'Chảo Vàng' && executioner.recipe?.[1] === 'Găng Đấu Tập', 'Pan + Gloves = Ấn Đao Phủ');
+  const renegade = TFT_EMBLEM_ITEMS['renegade_emblem'];
+  assert(renegade && renegade.name === 'Ấn Ngoại Đạo' && renegade.recipe?.[0] === 'Chảo Vàng' && renegade.recipe?.[1] === 'Găng Đấu Tập', 'Pan + Gloves = Ấn Ngoại Đạo');
 
   // Tactician Items
   const crown = TFT_EMBLEM_ITEMS['tacticians_crown'];
@@ -98,11 +98,11 @@ function runAssertions() {
   // 4. Verify computeCraftableItems
   // Scenario A: Spatula + BF Sword
   const craftA = computeCraftableItems(['Spatula', 'BFSword']);
-  assert(craftA.some((i) => i.name === 'Ấn Tiên Linh'), 'Crafts Ấn Tiên Linh from [Spatula, BFSword]');
+  assert(craftA.some((i) => i.name === 'Ấn Pentakill'), 'Crafts Ấn Pentakill from [Spatula, BFSword]');
 
   // Scenario B: Frying Pan + Recurve Bow
   const craftB = computeCraftableItems(['FryingPan', 'RecurveBow']);
-  assert(craftB.some((i) => i.name === 'Ấn Liên Kích'), 'Crafts Ấn Liên Kích from [FryingPan, RecurveBow]');
+  assert(craftB.some((i) => i.name === 'Ấn Tốc Kích'), 'Crafts Ấn Tốc Kích from [FryingPan, RecurveBow]');
 
   // Scenario C: Spatula + Frying Pan
   const craftC = computeCraftableItems(['Spatula', 'FryingPan']);
@@ -113,21 +113,61 @@ function runAssertions() {
   assert(craftD.some((i) => i.name === 'Kiếm Tử Thần'), 'Crafts Kiếm Tử Thần from 2 BF Swords');
   assert(craftD.some((i) => i.name === 'Ngọn Giáo Shojin'), 'Crafts Ngọn Giáo Shojin from BF + Tear');
 
+  // Scenario E: Dynamic DB recipe localization (zero raw TFT_Item_* strings in recipe[])
+  const dynamicCraft = computeCraftableItems(['Spatula', 'BFSword'], [
+    {
+      id: 'TFT19_Item_PentakillEmblemItem',
+      set_id: 'TFT19',
+      entity_type: 'item',
+      name: 'Ấn Pentakill',
+      icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/spatula/set18/tft18_emblem_blackthorn.png',
+      cost: 0,
+      traits: [],
+      stats: {},
+      mechanics: {
+        type: 'standard',
+        category: 'emblem',
+        composition: ['TFT_Item_Spatula', 'TFT_Item_BFSword'],
+      },
+    },
+  ]);
+  const pentakillDyn = dynamicCraft.find((i) => i.id === 'TFT19_Item_PentakillEmblemItem');
+  assert(
+    Boolean(pentakillDyn && pentakillDyn.recipe?.[0] === 'Xẻng Vàng' && pentakillDyn.recipe?.[1] === 'Kiếm B.F'),
+    `Dynamic DB recipe resolves Vietnamese component names (got ${pentakillDyn?.recipe?.join(' + ')})`
+  );
+
   // 5. Verify resolveItem
   const resolvedIE = resolveItem('TFT_Item_InfinityEdge');
   assert(resolvedIE.name === 'Vô Cực Kiếm', `Resolves TFT_Item_InfinityEdge to Vô Cực Kiếm (got ${resolvedIE.name})`);
 
-  const resolvedFaerie = resolveItem('TFT18_Item_FaerieEmblemItem');
-  assert(resolvedFaerie.name === 'Ấn Tiên Linh', `Resolves TFT18_Item_FaerieEmblemItem to Ấn Tiên Linh (got ${resolvedFaerie.name})`);
+  const resolvedPentakill = resolveItem('TFT19_Item_PentakillEmblemItem');
+  assert(resolvedPentakill.name === 'Ấn Pentakill', `Resolves TFT19_Item_PentakillEmblemItem to Ấn Pentakill (got ${resolvedPentakill.name})`);
 
   const resolvedMura = resolveItem('TFT4_Item_OrnnMuramana');
-  assert(resolvedMura.name === 'Muramana', `Resolves TFT4_Item_OrnnMuramana to Muramana (got ${resolvedMura.name})`);
+  assert(resolvedMura.name === 'Thánh Kiếm Manazane', `Resolves TFT4_Item_OrnnMuramana to Thánh Kiếm Manazane (got ${resolvedMura.name})`);
+
+  const resolvedSunfire = resolveItem('TFT_Item_RedBuff');
+  assert(
+    resolvedSunfire.name === 'Áo Choàng Lửa' &&
+      resolvedSunfire.recipe?.[0] === 'Giáp Lưới' &&
+      resolvedSunfire.recipe?.[1] === 'Đai Khổng Lồ',
+    `Resolves TFT_Item_RedBuff to Áo Choàng Lửa (ChainVest + GiantsBelt) (got ${resolvedSunfire.name}: ${resolvedSunfire.recipe?.join('+')})`
+  );
+
+  const resolvedRedBuff = resolveItem('TFT_Item_RapidFireCannon');
+  assert(
+    resolvedRedBuff.name === 'Bùa Đỏ' &&
+      resolvedRedBuff.recipe?.[0] === 'Cung Gỗ' &&
+      resolvedRedBuff.recipe?.[1] === 'Cung Gỗ',
+    `Resolves TFT_Item_RapidFireCannon to Bùa Đỏ (Bow + Bow) (got ${resolvedRedBuff.name}: ${resolvedRedBuff.recipe?.join('+')})`
+  );
 
   // 6. Verify Smart Comp Matcher & Carousel Priority
   const dummyComp: MetaComp = {
     comp_signature: 'test_comp_1',
-    set_id: 'TFT18',
-    patch: '14.23',
+    set_id: 'TFT19',
+    patch: '19.1',
     games_count: 100,
     avg_placement: 3.8,
     top4_rate: 65.0,
@@ -136,16 +176,25 @@ function runAssertions() {
     custom_name: 'Test Ezreal Carry',
     tier_override: 'S',
     board_positioning: [],
-    core_traits: [{ trait_id: 'Faerie', name: 'Tiên Linh', count: 6, style: 'gold' }],
+    core_traits: [{ trait_id: 'TFT19_KDA', name: 'K/DA', count: 5, style: 'gold' }],
     core_units: [
       {
-        champion_id: 'DA_18_Ezreal',
+        champion_id: 'TFT19_Ezreal',
         name: 'Ezreal',
         cost: 3,
         icon_url: '',
         star_level: 3,
         is_carry: true,
         bis_items: ['Vô Cực Kiếm', 'Cung Xanh', 'Ngọn Giáo Shojin'],
+      },
+      {
+        champion_id: 'TFT19_Neeko',
+        name: 'Neeko',
+        cost: 3,
+        icon_url: '',
+        star_level: 2,
+        is_main_tank: true,
+        bis_items: ['TFT_Item_RedBuff'],
       },
     ],
     guide_notes: {
@@ -175,6 +224,14 @@ function runAssertions() {
   assert(matchResult2.matchedItems.includes('Vô Cực Kiếm'), 'Matched items includes Vô Cực Kiếm');
   assert(matchResult2.slamItem === 'Vô Cực Kiếm', `Slam item is Vô Cực Kiếm (got ${matchResult2.slamItem})`);
 
+  // When user has ChainVest + GiantsBelt -> matches TFT_Item_RedBuff as Áo Choàng Lửa
+  const craftableSunfire = computeCraftableItems(['ChainVest', 'GiantsBelt']);
+  const matchSunfire = scoreCompMatch(dummyComp, craftableSunfire, ['ChainVest', 'GiantsBelt']);
+  assert(
+    matchSunfire.matchedItems.includes('Áo Choàng Lửa'),
+    `scoreCompMatch resolves TFT_Item_RedBuff to Áo Choàng Lửa (got ${matchSunfire.matchedItems.join(', ')})`
+  );
+
   // 7. Verify Item Armory Categories
   const artifactKeys = Object.keys(TFT_ARTIFACT_ITEMS);
   assert(artifactKeys.length >= 8, `TFT_ARTIFACT_ITEMS has at least 8 artifacts (got ${artifactKeys.length})`);
@@ -188,12 +245,12 @@ function runAssertions() {
 
   // 8. Verify Team Builder In-Game Team Planner Code Export
   const builderUnits = [
-    { champion_id: 'DA_18_Ezreal', name: 'Ezreal' },
-    { champion_id: 'DA_18_Hecarim', name: 'Hecarim' },
+    { champion_id: 'TFT19_Ezreal', name: 'Ezreal' },
+    { champion_id: 'TFT19_Ahri', name: 'Ahri' },
   ];
-  const exportedCode = encodeTeamPlannerCode(builderUnits, 'TFTSet18');
+  const exportedCode = encodeTeamPlannerCode(builderUnits, 'TFTSet19');
   assert(exportedCode.startsWith('02'), 'Builder code starts with 02');
-  assert(exportedCode.endsWith('TFTSet18'), 'Builder code ends with TFTSet18');
+  assert(exportedCode.endsWith('TFTSet19'), 'Builder code ends with TFTSet19');
   assert(exportedCode.length === 40, `Builder code has valid length 40 (got ${exportedCode.length})`);
 
   console.log(`\n========================================`);

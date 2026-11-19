@@ -2,11 +2,25 @@
  * TFT Tool — Trait Breakpoint Definitions & Dynamic Synergy Engine
  */
 
+import { SET19_TRAITS } from './adapters/set19-ground-truth';
+
 export type TraitStyle = 'bronze' | 'silver' | 'gold' | 'prismatic';
 
 export interface TraitBreakpoint {
   tiers: number[]; // e.g. [2, 4, 6, 8]
 }
+
+export const SET19_TRAIT_BREAKPOINTS: Record<string, number[]> = (() => {
+  const map: Record<string, number[]> = {};
+  for (const tr of SET19_TRAITS) {
+    if (tr.name) map[tr.name] = tr.breakpoints;
+    if (tr.nameEn) map[tr.nameEn] = tr.breakpoints;
+    if (tr.id) map[tr.id] = tr.breakpoints;
+    map[tr.name.toLowerCase()] = tr.breakpoints;
+    map[tr.nameEn.toLowerCase()] = tr.breakpoints;
+  }
+  return map;
+})();
 
 export const TFT18_TRAIT_BREAKPOINTS: Record<string, number[]> = {
   // Origins & Classes
@@ -67,11 +81,13 @@ export interface CalculatedTraitSynergy {
  */
 export function calculateBoardTraits(
   champions: Array<{ champion_id: string; name: string; traits?: string[] }>,
-  traitIconMap?: Map<string, string>
+  traitIconMap?: Map<string, string>,
+  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
 ): {
   activeTraits: CalculatedTraitSynergy[];
   inactiveTraits: CalculatedTraitSynergy[];
 } {
+  const isSet19 = activeSetId.toUpperCase().includes('19');
   // 1. Deduplicate by unique champion identifier
   const uniqueChampions = new Map<string, { champion_id: string; name: string; traits: string[] }>();
   for (const c of champions) {
@@ -100,7 +116,12 @@ export function calculateBoardTraits(
   const synergies: CalculatedTraitSynergy[] = [];
 
   for (const [traitName, count] of traitCounts.entries()) {
-    const tiers = TFT18_TRAIT_BREAKPOINTS[traitName] || [2, 4, 6];
+    const tiers = isSet19
+      ? SET19_TRAIT_BREAKPOINTS[traitName] ||
+        SET19_TRAIT_BREAKPOINTS[traitName.toLowerCase()] ||
+        TFT18_TRAIT_BREAKPOINTS[traitName] ||
+        [2, 4, 6]
+      : TFT18_TRAIT_BREAKPOINTS[traitName] || [2, 4, 6];
     const maxTierCount = tiers[tiers.length - 1];
 
     let activeTierIndex = -1;

@@ -58,56 +58,6 @@ const PURGED_SPECIAL_ITEM_IDS = new Set<string>([
   'tft18_item_queenguardsarmor',
 ]);
 
-const NON_SET18_EMBLEM_KEYS = new Set<string>([
-  'divine_emblem',
-  'duelist_emblem',
-  'sorcerer_emblem',
-  'mythic_emblem',
-  'sentinel_emblem',
-  'sniper_emblem',
-]);
-
-const VERIFIED_SET18_UNCRAFTABLE_EMBLEMS: Array<{
-  id: string;
-  name: string;
-  nameEn: string;
-  iconUrl: string;
-  effectVi: string;
-}> = [
-  {
-    id: 'DA_18_EmblemCoven',
-    name: 'Ấn Tiên Hắc Ám',
-    nameEn: 'Coven Emblem',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
-    effectVi: 'Chủ sở hữu nhận thêm tộc Tiên Hắc Ám (Không ghép được từ Xẻng/Chảo).',
-  },
-  {
-    id: 'DA_18_EmblemDefender',
-    name: 'Ấn Vệ Quân',
-    nameEn: 'Defender Emblem',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
-    effectVi: 'Chủ sở hữu nhận thêm hệ Vệ Quân (Không ghép được từ Xẻng/Chảo).',
-  },
-  {
-    id: 'DA_18_EmblemFloraFatalis',
-    name: 'Ấn Thực Vật',
-    nameEn: 'Flora Fatalis Emblem',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_florafatalis.png',
-    effectVi: 'Chủ sở hữu nhận thêm tộc Thực Vật (Không ghép được từ Xẻng/Chảo).',
-  },
-  {
-    id: 'DA_18_EmblemJuggernaut',
-    name: 'Ấn Dũng Sĩ',
-    nameEn: 'Juggernaut Emblem',
-    iconUrl:
-      'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_juggernaut.png',
-    effectVi: 'Chủ sở hữu nhận thêm hệ Dũng Sĩ (Không ghép được từ Xẻng/Chảo).',
-  },
-];
-
 const COMPONENT_BONUS_BY_NAME: Record<string, string> = {
   'Kiếm B.F': '+10% SMCK',
   'Cung Gỗ': '+10% Tốc Đánh',
@@ -208,9 +158,8 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
     });
   }
 
-  // 3. Craftable Set 18 Emblems & Tactician Items
-  for (const [key, item] of Object.entries(TFT_EMBLEM_ITEMS)) {
-    if (NON_SET18_EMBLEM_KEYS.has(key) || key === 'coven_emblem') continue;
+  // 3. Craftable Emblems & Tactician Items
+  for (const [, item] of Object.entries(TFT_EMBLEM_ITEMS)) {
 
     const isTactician =
       item.recipe &&
@@ -241,22 +190,6 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
       recipe: item.recipe,
       statPills: mergedPills,
       effectVi,
-    });
-  }
-
-  // Verified Set 18 Uncraftable Emblems from CDragon
-  for (const emb of VERIFIED_SET18_UNCRAFTABLE_EMBLEMS) {
-    if (seenNames.has(emb.name.toLowerCase())) continue;
-    seenNames.add(emb.name.toLowerCase());
-    list.push({
-      id: emb.id,
-      name: emb.name,
-      nameEn: emb.nameEn,
-      iconUrl: emb.iconUrl,
-      group: 'emblem',
-      subLabelVi: 'Ấn Không Ghép Được',
-      statPills: [],
-      effectVi: emb.effectVi,
     });
   }
 

@@ -8,6 +8,7 @@
  */
 
 import { StaticEntity } from '@/types/tft';
+import { SET19_EMBLEMS } from './set19-ground-truth';
 
 // ─── Known Item Canonical Icons & Aliases ───────────────────────────────────
 
@@ -48,11 +49,14 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   handofjustice: 'tft_item_unstableconcoction.png',
   titansresolve: 'tft_item_titansresolve.png',
   rapidfirecannon: 'tft_item_rapidfirecannon.png',
-  redbuff: 'tft_item_rapidfirecannon.png',
+  redbuff: 'tft_item_redbuff.png',
+  redemption: 'tft_item_spiritvisagerr.png',
+  spiritvisage: 'tft_item_spiritvisagerr.png',
+  spiritvisagerr: 'tft_item_spiritvisagerr.png',
   powergauntlet: 'tft_item_powergauntlet.png',
   strikersflail: 'tft_item_powergauntlet.png',
   guardbreaker: 'tft_item_powergauntlet.png',
-  statikkshiv: 'tft_item_artifact_stattikshiv.png',
+  statikkshiv: 'tft_item_voidstaff.png',
   artifactstattikshiv: 'tft_item_artifact_stattikshiv.png',
   artifactstatikkshiv: 'tft_item_artifact_stattikshiv.png',
 
@@ -77,7 +81,9 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   thiefsgloves: 'tft_item_thiefsgloves.png',
   forceofnature: 'tft_item_forceofnature.png',
   tacticianscrown: 'tft_item_forceofnature.png',
+  tacticiansring: 'tft_item_tacticiansring.png',
   tacticianscape: 'tft_item_tacticiansring.png',
+  tacticiansscepter: 'tft_item_tacticiansscepter.png',
   tacticiansshield: 'tft_item_tacticiansscepter.png',
   spatula: 'tft_item_spatula.png',
   fryingpan: 'tft_item_fryingpan.png',
@@ -90,11 +96,10 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   giantsbelt: 'tft_item_giantsbelt.png',
   sparringgloves: 'tft_item_sparringgloves.png',
 
-  // Emblems — keys here are intentionally omitted; resolved via CANONICAL_FULL_ICON_URLS below
-
   // Ornn Artifacts
   ornnmuramana: 'tft4_item_ornnmuramana.png',
   muramana: 'tft4_item_ornnmuramana.png',
+  manazane: 'tft4_item_ornnmuramana.png',
   ornninfinityforce: 'tft4_item_ornninfinityforce.png',
   infinityforce: 'tft4_item_ornninfinityforce.png',
   ornnzhonyasparadox: 'tft4_item_ornnzhonyasparadox.png',
@@ -106,12 +111,36 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   ornnhullbreaker: 'tft9_ornnitem_hullbreaker.png',
   ornnitemhullbreaker: 'tft9_ornnitem_hullbreaker.png',
   hullbreaker: 'tft9_ornnitem_hullbreaker.png',
+  hullcrusher: 'tft9_ornnitem_hullbreaker.png',
   artifactwitheringrelic: 'tft_item_artifact_witheringrelic.png',
   witheringrelic: 'tft_item_artifact_witheringrelic.png',
   artifacttheindomitable: 'tft_item_artifact_theindomitable.png',
   theindomitable: 'tft_item_artifact_theindomitable.png',
   artifactinnervatinglocket: 'tft_item_artifact_innervatinglocket.png',
   innervatinglocket: 'tft_item_artifact_innervatinglocket.png',
+  artifactaegisofdawn: 'tft_item_artifact_aegisofdawn.png',
+  artifactaegisofdusk: 'tft_item_artifact_aegisofdusk.png',
+  artifactblightingjewel: 'tft_item_artifact_blightingjewel.png',
+  artifactdawncore: 'tft_item_artifact_dawncore.png',
+  artifacteternalpact: 'tft16_artifact_eternalpact.png',
+  artifactfishbones: 'tft_item_artifact_fishbones.png',
+  artifactforbiddenidol: 'tft_item_artifact_forbiddenidol.png',
+  artifacthellfirehatchet: 'tft_item_artifact_hellfirehatchet.png',
+  artifacthorizonfocus: 'tft_item_artifact_horizonfocus.png',
+  artifactlightshieldcrest: 'tft_item_artifact_lightshieldcrest.png',
+  artifactludenstempest: 'tft_item_artifact_ludenstempest.png',
+  artifactmittens: 'tft_item_artifact_mittens.png',
+  artifactnavoriflickerblades: 'tft_item_artifact_navoriflickerplade.png',
+  artifactrapidfirecannon: 'tft_item_artifact_rapidfirecannon.png',
+  artifactseekersarmguard: 'tft_item_artifact_seekersarmguard.png',
+  artifactsilvermeredawn: 'tft_item_artifact_silvermeredawn.png',
+  artifacttitanichydra: 'tft_item_artifact_titanichydra.png',
+  artifactvoidgauntlet: 'tft16_artifact_voidgauntlet.png',
+  artifactwitsend: 'tft_item_artifact_witsend.png',
+  artifacttalismanofascension: 'tft_item_artifact_talismanofascension.png',
+  ornnthecollector: 'tft4_item_ornnthecollector.png',
+  shimmerscalegamblersbladerevival: 'tft7_item_shimmerscalegamblersblade.png',
+  shimmerscalemogulsmailrevival: 'tft7_item_shimmerscalemogulsmail.png',
 
   // Support Items
   supportlocket: 'tft_item_crownguard.png',
@@ -129,129 +158,36 @@ export const CANONICAL_HEXCORE_ICONS: Record<string, string> = {
   bloodthirsterradiant: 'tft_item_bloodthirster.png',
   spearofshojinradiant: 'tft_item_spearofshojin.png',
   guinsoosragebladeradiant: 'tft_item_guinsoosrageblade.png',
-
-  // Set 18 Exclusive Items
-  faeriequeenscrown: 'tft_item_crownguard.png',
-  queenguardsarmor: 'tft_item_warmogsarmor.png',
-  darkfairyfruit: 'tft_item_nightharvester.png',
 };
+
+const SET19_EMBLEM_ICON_MAP: Record<string, string> = (() => {
+  const m: Record<string, string> = {};
+  for (const emb of SET19_EMBLEMS) {
+    const clean = emb.key.replace(/[^a-z0-9]/g, '');
+    m[clean] = emb.iconUrl;
+    const alt = emb.id
+      .toLowerCase()
+      .replace(/^tft\d+_item_/, '')
+      .replace(/emblemitem$/i, 'emblem')
+      .replace(/[^a-z0-9]/g, '');
+    m[alt] = emb.iconUrl;
+  }
+  return m;
+})();
 
 /**
  * Verified CommunityDragon icon URLs stored outside the standard `/items/hexcore/` directory
  */
 export const CANONICAL_FULL_ICON_URLS: Record<string, string> = {
-  redemption:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/standard/redemption.png',
-  // Emblems — verified HTTP 200 spatula/set18 paths
-  faerieemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
-  pyroemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
-  spiritemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
-  lunariemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
-  elderwoodemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
-  pranksteremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
-  blackthornemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
-  primalemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_primal.png',
-  hunteremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
-  multistrikeremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-  mageemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
-  scholaremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_invoker.png',
-  vanguardemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
-  blasteremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
-  bruiseremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
-  executioneremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
-  covenemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
-  defenderemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
-  florafatalisemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_florafatalis.png',
-  juggernautemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_juggernaut.png',
-  divineemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
-  duelistemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-  sorcereremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
-  mythicemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
-  sentinelemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
-  sniperemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
-  // Set 19 Emblems (Proxy verified HTTP 200 paths until Set 19 assets arrive)
-  kdaemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
-  truedamageemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
-  heartsteelemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_inferno.png',
-  pentakillemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
-  ionicsparkemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-  beachpopemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_sprykin.png',
-  classicalemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
-  rockemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blackthorn.png',
-  hyperpopemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
-  gufengemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
-  cophongemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_elderwood.png',
-  illbeatsemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
-  jazzemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_lunar.png',
-  rnbemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_blossom.png',
-  edmemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-  collabemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_coven.png',
-  manageremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_vanguard.png',
-  choreographeremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_fae.png',
-  encoremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-  frontmanemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_brawler.png',
-  hitmakeremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
-  prodigyemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
-  renegadeemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_ravager.png',
-  slayeremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_executioner.png',
-  swiftstrikeremblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_rapidfire.png',
-  trickshotemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_hunter.png',
-  arcanistemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_spellweaver.png',
-  bodyguardemblem:
-    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/traits/spatula/set18/tft18_emblem_defender.png',
+  artifactlichbane:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft_item_artifact_lichbane.png',
+  ornnhullbreaker:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_ornnitem_hullbreaker.png',
+  hullbreaker:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_ornnitem_hullbreaker.png',
+  hullcrusher:
+    'https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_ornnitem_hullbreaker.png',
+  ...SET19_EMBLEM_ICON_MAP,
 };
 
 /**
@@ -267,33 +203,14 @@ export const ITEM_ALIASES: Record<string, string> = {
   giantslayer: 'madredsbloodrazor',
   protectorsvow: 'frozenheart',
   edgeofnight: 'guardianangel',
-  sunfirecape: 'sunfire',
-  redbuff: 'rapidfirecannon',
-  runaanshurricane: 'krakensfury',
-  krakenslayer: 'krakensfury',
-  emblemfaerie: 'faerieemblem',
-  emblempyro: 'pyroemblem',
-  emblemspirit: 'spiritemblem',
-  emblemlunari: 'lunariemblem',
-  emblemelderwood: 'elderwoodemblem',
-  emblemprankster: 'pranksteremblem',
-  emblemblackthorn: 'blackthornemblem',
-  emblemprimal: 'primalemblem',
-  emblemhunter: 'hunteremblem',
-  emblemmultistriker: 'multistrikeremblem',
-  emblemmage: 'mageemblem',
-  emblemscholar: 'scholaremblem',
-  emblemvanguard: 'vanguardemblem',
-  emblemblaster: 'blasteremblem',
-  emblembruiser: 'bruiseremblem',
-  emblemexecutioner: 'executioneremblem',
-  emblemcoven: 'covenemblem',
-  emblemdivine: 'divineemblem',
-  emblemduelist: 'duelistemblem',
-  emblemsorcerer: 'sorcereremblem',
-  emblemmythic: 'mythicemblem',
-  emblemsentinel: 'sentinelemblem',
-  emblemsniper: 'sniperemblem',
+  sunfirecape: 'redbuff',
+  voidstaff: 'statikkshiv',
+  spiritvisage: 'redemption',
+  spiritvisagerr: 'redemption',
+  krakenslayer: 'runaanshurricane',
+  krakensfury: 'runaanshurricane',
+  tacticiansring: 'tacticianscape',
+  tacticiansscepter: 'tacticiansshield',
   // Set 19 Emblem aliases
   emblemkda: 'kdaemblem',
   emblemtruedamage: 'truedamageemblem',
@@ -306,6 +223,7 @@ export const ITEM_ALIASES: Record<string, string> = {
   emblemhyperpop: 'hyperpopemblem',
   emblemgufeng: 'gufengemblem',
   emblemcophong: 'gufengemblem',
+  cophongemblem: 'gufengemblem',
   emblemillbeats: 'illbeatsemblem',
   emblemjazz: 'jazzemblem',
   emblemrnb: 'rnbemblem',
@@ -330,6 +248,7 @@ export const ITEM_ALIASES: Record<string, string> = {
   emblemdote: 'slayeremblem',
   emblemswiftstriker: 'swiftstrikeremblem',
   emblemtockick: 'swiftstrikeremblem',
+  emblemtockich: 'swiftstrikeremblem',
   emblemtrickshot: 'trickshotemblem',
   emblemxathuatsu: 'trickshotemblem',
   emblemarcanist: 'arcanistemblem',
@@ -369,7 +288,7 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   handofjustice: 'Bàn Tay Công Lý',
   titansresolve: 'Quyền Năng Khổng Lồ',
   rapidfirecannon: 'Bùa Đỏ',
-  redbuff: 'Bùa Đỏ',
+  redbuff: 'Áo Choàng Lửa',
   powergauntlet: 'Chùy Đoản Côn',
   strikersflail: 'Chùy Đoản Côn',
   guardbreaker: 'Chùy Đoản Côn',
@@ -382,7 +301,9 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   frozenheart: 'Lời Thề Hộ Vệ',
   protectorsvow: 'Lời Thề Hộ Vệ',
   crownguard: 'Vương Miện Hoàng Gia',
-  redemption: 'Dây Chuyền Chuộc Tội',
+  redemption: 'Giáp Tâm Linh',
+  spiritvisage: 'Giáp Tâm Linh',
+  spiritvisagerr: 'Giáp Tâm Linh',
   ionicspark: 'Nỏ Sét',
   quicksilver: 'Áo Choàng Thủy Ngân',
   sunfirecape: 'Áo Choàng Lửa',
@@ -390,15 +311,17 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   evenshroud: 'Giáp Vai Nguyệt Thần',
   adaptivehelm: 'Mũ Thích Nghi',
   thiefsgloves: 'Găng Đạo Tặc',
-  runaanshurricane: 'Cuồng Cung Runaan',
-  krakenslayer: 'Cuồng Cung Runaan',
+  runaanshurricane: 'Thịnh Nộ Thủy Quái',
+  krakenslayer: 'Thịnh Nộ Thủy Quái',
   krakensfury: 'Thịnh Nộ Thủy Quái',
-  statikkshiv: 'Dao Điện Statikk',
-  artifactstattikshiv: 'Dao Điện Cổ Ngữ',
-  artifactstatikkshiv: 'Dao Điện Cổ Ngữ',
+  statikkshiv: 'Trượng Hư Vô',
+  artifactstattikshiv: 'Dao Điện Statikk',
+  artifactstatikkshiv: 'Dao Điện Statikk',
   forceofnature: 'Vương Miện Chiến Thuật',
   tacticianscrown: 'Vương Miện Chiến Thuật',
+  tacticiansring: 'Áo Choàng Chiến Thuật',
   tacticianscape: 'Áo Choàng Chiến Thuật',
+  tacticiansscepter: 'Lá Chắn Chiến Thuật',
   tacticiansshield: 'Lá Chắn Chiến Thuật',
   spatula: 'Xẻng Vàng',
   fryingpan: 'Chảo Vàng',
@@ -410,31 +333,6 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   negatroncloak: 'Áo Choàng Bạc',
   giantsbelt: 'Đai Khổng Lồ',
   sparringgloves: 'Găng Đấu Tập',
-  faerieemblem: 'Ấn Tiên Linh',
-  pyroemblem: 'Ấn Hỏa Ngục',
-  spiritemblem: 'Ấn Hoa Linh',
-  lunariemblem: 'Ấn Mặt Trăng',
-  elderwoodemblem: 'Ấn Thần Rừng',
-  pranksteremblem: 'Ấn Tinh Nghịch',
-  blackthornemblem: 'Ấn Gai Đen',
-  emblemblackthorn: 'Ấn Gai Đen',
-  primalemblem: 'Ấn Nguyên Sinh',
-  hunteremblem: 'Ấn Thợ Săn',
-  multistrikeremblem: 'Ấn Liên Kích',
-  mageemblem: 'Ấn Thuật Sư',
-  scholaremblem: 'Ấn Thuật Sĩ',
-  vanguardemblem: 'Ấn Tiên Phong',
-  blasteremblem: 'Ấn Tàn Phá',
-  bruiseremblem: 'Ấn Đấu Sĩ',
-  executioneremblem: 'Ấn Đao Phủ',
-  emblemexecutioner: 'Ấn Đao Phủ',
-  covenemblem: 'Ấn Tiên Hắc Ám',
-  divineemblem: 'Ấn Thần Thánh',
-  duelistemblem: 'Ấn Song Đấu',
-  sorcereremblem: 'Ấn Ma Pháp',
-  mythicemblem: 'Ấn Thần Thoại',
-  sentinelemblem: 'Ấn Hộ Vệ',
-  sniperemblem: 'Ấn Xạ Thủ',
   // Set 19 Emblems VI
   kdaemblem: 'Ấn K/DA',
   truedamageemblem: 'Ấn True Damage',
@@ -465,30 +363,59 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   arcanistemblem: 'Ấn Pháp Sư',
   bodyguardemblem: 'Ấn Vệ Sĩ',
   juggernautemblem: 'Ấn Dũng Sĩ',
-  ornnmuramana: 'Muramana',
-  muramana: 'Muramana',
-  ornninfinityforce: 'Tam Hợp Kiếm',
-  infinityforce: 'Tam Hợp Kiếm',
-  ornnzhonyasparadox: 'Đồng Hồ Cát Zhonya',
-  zhonyasparadox: 'Đồng Hồ Cát Zhonya',
-  ornntrickstersglass: 'Gương Lam Lừa Gạt',
-  trickstersglass: 'Gương Lam Lừa Gạt',
-  ornneternalwinter: 'Mảnh Băng Vĩnh Cửu',
-  eternalwinter: 'Mảnh Băng Vĩnh Cửu',
-  ornnhullbreaker: 'Tàu Sân Bay Vàng',
-  hullbreaker: 'Tàu Sân Bay Vàng',
-  artifactwitheringrelic: 'Di Vật Tàn Tạ',
-  witheringrelic: 'Di Vật Tàn Tạ',
-  artifacttheindomitable: 'Khiên Kiên Cường',
-  theindomitable: 'Khiên Kiên Cường',
-  artifactinnervatinglocket: 'Dây Chuyền Năng Lượng',
-  innervatinglocket: 'Dây Chuyền Năng Lượng',
+  // Set 19 Ornn Artifacts VI
+  ornnmuramana: 'Thánh Kiếm Manazane',
+  muramana: 'Thánh Kiếm Manazane',
+  manazane: 'Thánh Kiếm Manazane',
+  ornninfinityforce: 'Tam Luyện Kiếm',
+  infinityforce: 'Tam Luyện Kiếm',
+  ornnzhonyasparadox: 'Lưỡng Cực Zhonya',
+  zhonyasparadox: 'Lưỡng Cực Zhonya',
+  ornntrickstersglass: 'Gương Lừa Gạt',
+  trickstersglass: 'Gương Lừa Gạt',
+  ornneternalwinter: 'Mùa Đông Vĩnh Cửu',
+  eternalwinter: 'Mùa Đông Vĩnh Cửu',
+  ornnhullbreaker: 'Thần Búa Tiến Công',
+  hullbreaker: 'Thần Búa Tiến Công',
+  hullcrusher: 'Thần Búa Tiến Công',
+  artifactwitheringrelic: 'Di Vật Tàn Úa',
+  witheringrelic: 'Di Vật Tàn Úa',
+  artifacttheindomitable: 'Bất Khuất',
+  theindomitable: 'Bất Khuất',
+  artifactinnervatinglocket: 'Dây Chuyền Tự Lực',
+  innervatinglocket: 'Dây Chuyền Tự Lực',
+  artifactaegisofdawn: 'Khiên Hừng Đông',
+  artifactaegisofdusk: 'Khiên Hoàng Hôn',
+  artifactblightingjewel: 'Đá Hắc Hóa',
+  artifactdawncore: 'Lõi Bình Minh',
+  artifacteternalpact: 'Khế Ước Vĩnh Hằng',
+  artifactfishbones: 'Pháo Xương Cá',
+  artifactforbiddenidol: 'Dị Vật Tai Ương',
+  artifacthellfirehatchet: 'Rìu Hỏa Ngục',
+  artifacthorizonfocus: 'Kính Nhắm Ma Pháp',
+  artifactlichbane: 'Kiếm Tai Ương',
+  artifactlightshieldcrest: 'Huy Hiệu Thánh Khiên',
+  artifactludenstempest: 'Bão Tố Luden',
+  artifactmittens: 'Găng Đấu Sĩ',
+  artifactnavoriflickerblades: 'Đao Chớp',
+  artifactrapidfirecannon: 'Đại Bác Liên Thanh',
+  artifactseekersarmguard: 'Giáp Tay Seeker',
+  artifactsilvermeredawn: 'Chùy Bạch Ngân',
+  artifacttitanichydra: 'Rìu Đại Mãng Xà',
+  artifactvoidgauntlet: 'Găng Hư Không',
+  artifactwitsend: 'Đao Tím',
+  artifacttalismanofascension: 'Bùa Thăng Hoa',
+  ornnthecollector: 'Đại Bác Hải Tặc',
+  shimmerscalegamblersbladerevival: 'Kiếm Của Tay Bạc',
+  shimmerscalemogulsmailrevival: 'Giáp Đại Hãn',
+  // Support Items VI
   supportlocket: 'Dây Chuyền Solari',
   supportzzrotportal: "Thông Đạo Zz'Rot",
   supportchalice: 'Chén Sức Mạnh',
   supportzephyr: 'Phong Kiếm',
   supportzekesherald: 'Cờ Lệnh Zeke',
   supportaegisofthelegion: 'Lá Chắn Quân Đoàn',
+  // Radiant Items VI
   infinityedgeradiant: 'Vô Cực Kiếm Ánh Sáng',
   rabadonsdeathcapradiant: 'Mũ Phù Thủy Ánh Sáng',
   warmogsarmorradiant: 'Giáp Máu Ánh Sáng',
@@ -496,9 +423,6 @@ export const ITEM_NAMES_VI: Record<string, string> = {
   bloodthirsterradiant: 'Huyết Kiếm Ánh Sáng',
   spearofshojinradiant: 'Ngọn Giáo Hirana (Ánh Sáng)',
   guinsoosragebladeradiant: 'Cuồng Đao Ánh Sáng',
-  faeriequeenscrown: 'Vương Miện Nữ Hoàng Tiên Linh',
-  queenguardsarmor: 'Giáp Hộ Vệ Nữ Hoàng',
-  darkfairyfruit: 'Trái Cây Hắc Ám Cổ Đại',
 };
 
 // ─── Key Normalization Helper ───────────────────────────────────────────────
@@ -558,7 +482,8 @@ function toFriendlyTitle(key: string): string {
 export function buildItemEntityMap(entities: StaticEntity[]): Map<string, StaticEntity> {
   const map = new Map<string, StaticEntity>();
 
-  // Pass 1: Primary IDs and localized names
+  // Pass 1A: Register primary IDs first so localized names (e.g. RapidFireCannon's
+  // `name_en: "Red Buff"`) never hijack another item's canonical ID (`TFT_Item_RedBuff`).
   for (const item of entities) {
     if (!item.id) continue;
 
@@ -569,13 +494,30 @@ export function buildItemEntityMap(entities: StaticEntity[]): Map<string, Static
     if (cleanId && !map.has(cleanId)) {
       map.set(cleanId, item);
     }
+  }
+
+  // Pass 1B: Register localized VI/EN names only if key is not already claimed
+  for (const item of entities) {
+    if (!item.id) continue;
 
     if (item.name) {
-      map.set(item.name, item);
-      map.set(item.name.toLowerCase(), item);
+      if (!map.has(item.name)) map.set(item.name, item);
+      const nameLower = item.name.toLowerCase();
+      if (!map.has(nameLower)) map.set(nameLower, item);
       const cleanName = normalizeItemKey(item.name);
       if (cleanName && !map.has(cleanName)) {
         map.set(cleanName, item);
+      }
+    }
+
+    const nameEn = item.name_en || item.mechanics?.name_en;
+    if (nameEn) {
+      if (!map.has(nameEn)) map.set(nameEn, item);
+      const enLower = nameEn.toLowerCase();
+      if (!map.has(enLower)) map.set(enLower, item);
+      const cleanEn = normalizeItemKey(nameEn);
+      if (cleanEn && !map.has(cleanEn)) {
+        map.set(cleanEn, item);
       }
     }
   }
@@ -602,11 +544,14 @@ export function buildItemEntityMap(entities: StaticEntity[]): Map<string, Static
 
 // ─── Resilient Item Resolver ────────────────────────────────────────────────
 
+const DEFAULT_ITEM_SET_ID =
+  (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_ACTIVE_SET_ID) || 'TFT19';
+
 /**
  * Resolves any raw item input (Riot API itemName, static entity ID, URL, or Vietnamese name)
  * into a complete, valid StaticEntity contract with guaranteed CDragon PNG URL.
  *
- * @param rawItemId The raw item identifier (e.g., `DA_GargoyleStoneplate`, `TFT_Item_InfinityEdge`)
+ * @param rawItemId The raw item identifier (e.g., `TFT_Item_InfinityEdge`, `TFT19_Item_KDAEmblemItem`)
  * @param itemMap Optional lookup map populated from Supabase `static_entities`
  */
 export function resolveItemEntity(
@@ -616,10 +561,10 @@ export function resolveItemEntity(
   if (!rawItemId || typeof rawItemId !== 'string') {
     return {
       id: 'unknown',
-      set_id: 'TFT18',
+      set_id: DEFAULT_ITEM_SET_ID,
       entity_type: 'item',
       name: 'Trang Bị',
-      icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_unknown.png',
+      icon_url: '',
       cost: 0,
       traits: [],
       stats: {},
@@ -640,6 +585,8 @@ export function resolveItemEntity(
     itemMap.get(clean) ??
     (alias ? itemMap.get(alias) : undefined) ??
     (isUrlOrFilename ? itemMap.get(`__icon__:${clean}`) : undefined) ??
+    itemMap.get(`tft19_item_${clean}`) ??
+    itemMap.get(`tft19_${clean}`) ??
     itemMap.get(`tft_item_${clean}`) ??
     itemMap.get(`da_${clean}`) ??
     itemMap.get(`tft18_item_${clean}`);
@@ -653,7 +600,7 @@ export function resolveItemEntity(
     // Verify canonical URL or hexcore filename if available
     const canonicalUrl = CANONICAL_FULL_ICON_URLS[clean] || (alias ? CANONICAL_FULL_ICON_URLS[alias] : undefined);
     const canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
-    if (iconUrl.includes('placeholder') || iconUrl.includes('assets/items/tft/')) {
+    if (!iconUrl || iconUrl.includes('placeholder') || iconUrl.includes('assets/items/tft/')) {
       if (canonicalUrl) {
         iconUrl = canonicalUrl;
       } else if (canonicalFile) {
@@ -661,9 +608,12 @@ export function resolveItemEntity(
       }
     }
 
+    const prefersDbName = Boolean(matched.name && matched.mechanics?.desc_vi);
     return {
       ...matched,
-      name: ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined) || matched.name,
+      name: prefersDbName
+        ? matched.name
+        : ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined) || matched.name,
       icon_url: iconUrl,
     };
   }
@@ -673,8 +623,8 @@ export function resolveItemEntity(
     const cleanIsRadiant = clean.endsWith('radiant');
     const cleanIsArtifact = clean.startsWith('artifact') || clean.startsWith('ornn');
     const cleanIsSupport = clean.startsWith('support');
-    const cleanIsSet18Exclusive =
-      /^tft18_item_/i.test(rawTrimmed) && !clean.endsWith('emblem');
+    const cleanIsSetExclusive =
+      /^tft\d+_item_/i.test(rawTrimmed) && !clean.endsWith('emblem');
     for (const [k, v] of itemMap.entries()) {
       if (
         k.includes('/') ||
@@ -701,14 +651,14 @@ export function resolveItemEntity(
         normKey.startsWith('support') ||
         normEntityId.startsWith('support') ||
         entityCategory === 'support';
-      const vIsSet18Exclusive =
-        /^tft18_item_/i.test(v.id) && !normEntityId.endsWith('emblem');
+      const vIsSetExclusive =
+        /^tft\d+_item_/i.test(v.id) && !normEntityId.endsWith('emblem');
 
       if (
         cleanIsRadiant !== kIsRadiant ||
         cleanIsArtifact !== kIsArtifact ||
         cleanIsSupport !== kIsSupport ||
-        (vIsSet18Exclusive && !cleanIsSet18Exclusive)
+        (vIsSetExclusive && !cleanIsSetExclusive)
       ) {
         continue;
       }
@@ -734,7 +684,7 @@ export function resolveItemEntity(
   let canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
   let localizedName = ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined);
 
-  // Generic Radiant fallback (e.g. DA_ArchangelsStaffRadiant)
+  // Generic Radiant fallback (e.g. TFT5_Item_ArchangelsStaffRadiant)
   if (!canonicalUrl && !canonicalFile && clean.endsWith('radiant')) {
     const baseClean = clean.slice(0, -'radiant'.length);
     const baseAlias = ITEM_ALIASES[baseClean];
@@ -758,7 +708,7 @@ export function resolveItemEntity(
   if (resolvedCanonicalUrl) {
     return {
       id: rawTrimmed,
-      set_id: 'TFT18',
+      set_id: DEFAULT_ITEM_SET_ID,
       entity_type: 'item',
       name: localizedName || toFriendlyTitle(clean),
       icon_url: resolvedCanonicalUrl,
@@ -777,7 +727,7 @@ export function resolveItemEntity(
     }
     return {
       id: clean || rawTrimmed,
-      set_id: 'TFT18',
+      set_id: DEFAULT_ITEM_SET_ID,
       entity_type: 'item',
       name: localizedName || (clean ? toFriendlyTitle(clean) : 'Trang Bị'),
       icon_url: cleanUrl,
@@ -788,16 +738,164 @@ export function resolveItemEntity(
     };
   }
 
-  // 5. Default Safe Fallback: Construct hexcore URL from clean token
+  // 5. Default Safe Fallback: Avoid emitting guaranteed-404 URLs for unmapped emblems/unknown tokens
+  const isLikelyEmblemOrUnknown = clean.endsWith('emblem') || !clean || clean === 'unknown';
   return {
     id: rawTrimmed,
-    set_id: 'TFT18',
+    set_id: DEFAULT_ITEM_SET_ID,
     entity_type: 'item',
     name: localizedName || toFriendlyTitle(clean || rawTrimmed),
-    icon_url: `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_${clean}.png`,
+    icon_url: isLikelyEmblemOrUnknown
+      ? ''
+      : `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_${clean}.png`,
     cost: 0,
     traits: [],
     stats: {},
     mechanics: { type: 'standard' },
+  };
+}
+
+// ─── Dynamic 2-Piece Recipe Engine (Set-Agnostic) ───────────────────────────
+
+export interface DynamicRecipeEntry {
+  id: string;
+  slug: string;
+  nameVi: string;
+  nameEn: string;
+  iconUrl: string;
+  category: 'craftable' | 'emblem';
+  isTactician: boolean;
+  components: [string, string];
+  componentSlugs: [string, string];
+  descriptionVi: string;
+  descriptionEn: string;
+}
+
+export interface DynamicRecipeMatrix {
+  components: StaticEntity[];
+  recipes: DynamicRecipeEntry[];
+  byComponentSlug: Map<string, DynamicRecipeEntry[]>;
+  findByPair: (slugA: string, slugB: string) => DynamicRecipeEntry | null;
+  findCraftableFromBench: (benchIds: string[]) => DynamicRecipeEntry[];
+}
+
+const TACTICIAN_SLUGS = new Set<string>([
+  'forceofnature',
+  'tacticianscrown',
+  'tacticiansring',
+  'tacticianscape',
+  'tacticiansscepter',
+  'tacticiansshield',
+]);
+
+/**
+ * Computes 100% of 2-piece recipes (standard completed items, Spatula & Frying Pan Emblems,
+ * and Tactician items) dynamically from `static_entities` (`mechanics.composition`),
+ * excluding Set 18 leftovers when targeting Set 19+.
+ */
+export function buildDynamicItemRecipes(
+  entities: StaticEntity[],
+  options?: { setId?: string }
+): DynamicRecipeMatrix {
+  const activeSetId = options?.setId || DEFAULT_ITEM_SET_ID;
+  const excludeSet18 = activeSetId.toUpperCase().includes('19');
+
+  const components: StaticEntity[] = [];
+  const seenCompSlugs = new Set<string>();
+  const recipes: DynamicRecipeEntry[] = [];
+  const seenRecipeIds = new Set<string>();
+  const pairLookup = new Map<string, DynamicRecipeEntry>();
+  const byComponentSlug = new Map<string, DynamicRecipeEntry[]>();
+
+  for (const ent of entities) {
+    if (!ent || ent.entity_type !== 'item') continue;
+    if (options?.setId && ent.set_id && ent.set_id !== options.setId) continue;
+    if (excludeSet18 && /^(?:da_18_|da_|tft18_)/i.test(ent.id)) continue;
+
+    if (ent.mechanics?.category === 'component') {
+      const compSlug = normalizeItemKey(ent.id);
+      if (compSlug && !seenCompSlugs.has(compSlug)) {
+        seenCompSlugs.add(compSlug);
+        components.push(ent);
+      }
+      continue;
+    }
+
+    const cat = ent.mechanics?.category;
+    if (cat !== 'craftable' && cat !== 'emblem') continue;
+    const comp = ent.mechanics?.composition;
+    if (!Array.isArray(comp) || comp.length !== 2) continue;
+
+    const slugA = normalizeItemKey(comp[0]);
+    const slugB = normalizeItemKey(comp[1]);
+    if (!slugA || !slugB) continue;
+    if (seenRecipeIds.has(ent.id)) continue;
+    seenRecipeIds.add(ent.id);
+
+    const itemSlug = normalizeItemKey(ent.id);
+    const isTactician =
+      TACTICIAN_SLUGS.has(itemSlug) ||
+      ((slugA === 'spatula' || slugA === 'fryingpan') &&
+        (slugB === 'spatula' || slugB === 'fryingpan'));
+
+    const nameVi = ent.name?.trim() || ent.id;
+    const nameEn = ent.name_en?.trim() || ent.mechanics?.name_en?.trim() || nameVi;
+    const descriptionVi = ent.mechanics?.desc_vi || ent.stats?.descriptionVi || '';
+    const descriptionEn = ent.mechanics?.desc_en || ent.stats?.descriptionEn || descriptionVi;
+
+    const entry: DynamicRecipeEntry = {
+      id: ent.id,
+      slug: itemSlug,
+      nameVi,
+      nameEn,
+      iconUrl: ent.icon_url,
+      category: cat,
+      isTactician,
+      components: [comp[0], comp[1]],
+      componentSlugs: [slugA, slugB],
+      descriptionVi,
+      descriptionEn,
+    };
+
+    recipes.push(entry);
+
+    const sortedPair = [slugA, slugB].sort().join('::');
+    if (!pairLookup.has(sortedPair)) {
+      pairLookup.set(sortedPair, entry);
+    }
+
+    const listA = byComponentSlug.get(slugA) || [];
+    listA.push(entry);
+    byComponentSlug.set(slugA, listA);
+
+    if (slugB !== slugA) {
+      const listB = byComponentSlug.get(slugB) || [];
+      listB.push(entry);
+      byComponentSlug.set(slugB, listB);
+    }
+  }
+
+  return {
+    components,
+    recipes,
+    byComponentSlug,
+    findByPair: (rawA: string, rawB: string): DynamicRecipeEntry | null => {
+      const a = normalizeItemKey(rawA);
+      const b = normalizeItemKey(rawB);
+      if (!a || !b) return null;
+      return pairLookup.get([a, b].sort().join('::')) ?? null;
+    },
+    findCraftableFromBench: (benchIds: string[]): DynamicRecipeEntry[] => {
+      const freq = new Map<string, number>();
+      for (const raw of benchIds) {
+        const s = normalizeItemKey(raw);
+        if (s) freq.set(s, (freq.get(s) ?? 0) + 1);
+      }
+      return recipes.filter((r) => {
+        const [a, b] = r.componentSlugs;
+        if (a === b) return (freq.get(a) ?? 0) >= 2;
+        return (freq.get(a) ?? 0) >= 1 && (freq.get(b) ?? 0) >= 1;
+      });
+    },
   };
 }

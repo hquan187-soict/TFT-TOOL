@@ -19,7 +19,7 @@ import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getCostBorderColor } from '@/lib/utils';
-import { TFT18_BASELINE_COMPS } from '@/lib/data/baseline-comps';
+import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
 import {
   createEntityResolverIndex,
@@ -74,12 +74,13 @@ async function loadPaletteFallbackData(
     return pendingLazyLoad;
   }
 
+  const fallbackComps = getBaselineComps(activeSetId);
   pendingLazyLoad = (async () => {
     const supabase = getSupabaseClient();
     if (!supabase) {
       cachedSupabaseEntities = [];
-      cachedSupabaseComps = TFT18_BASELINE_COMPS;
-      return { entities: [], comps: TFT18_BASELINE_COMPS };
+      cachedSupabaseComps = fallbackComps;
+      return { entities: [], comps: fallbackComps };
     }
 
     try {
@@ -105,7 +106,7 @@ async function loadPaletteFallbackData(
       const comps =
         !compRes.error && Array.isArray(compRes.data) && compRes.data.length > 0
           ? (compRes.data as MetaComp[])
-          : TFT18_BASELINE_COMPS;
+          : fallbackComps;
 
       cachedSupabaseEntities = entities;
       cachedSupabaseComps = comps;
@@ -113,7 +114,7 @@ async function loadPaletteFallbackData(
     } catch {
       return {
         entities: cachedSupabaseEntities ?? [],
-        comps: cachedSupabaseComps ?? TFT18_BASELINE_COMPS,
+        comps: cachedSupabaseComps ?? fallbackComps,
       };
     } finally {
       pendingLazyLoad = null;
@@ -195,7 +196,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 }) => {
   const router = useRouter();
   const { language, t } = usePreferences();
-  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -203,7 +204,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     () => cachedSupabaseEntities ?? []
   );
   const [lazyComps, setLazyComps] = useState<MetaComp[]>(
-    () => cachedSupabaseComps ?? TFT18_BASELINE_COMPS
+    () => cachedSupabaseComps ?? getBaselineComps(activeSetId)
   );
 
   const inputRef = useRef<HTMLInputElement>(null);

@@ -10,6 +10,7 @@ import {
   resolveItem,
   ResolvedItem,
 } from '@/lib/adapters/entity-resolver';
+import { buildDynamicItemRecipes } from '@/lib/adapters/item-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -43,17 +44,19 @@ interface MatrixRecipeEntry {
   isUncategorizedEmblem: boolean;
 }
 
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
+
 const CANONICAL_COMPONENT_ORDER: Array<{ slug: string; fallbackId: string }> = [
-  { slug: 'bfsword', fallbackId: 'DA_Component_BFSword' },
-  { slug: 'recurvebow', fallbackId: 'DA_Component_RecurveBow' },
-  { slug: 'needlesslylargerod', fallbackId: 'DA_Component_NeedlesslyLargeRod' },
-  { slug: 'tearofthegoddess', fallbackId: 'DA_Component_TearOfTheGoddess' },
-  { slug: 'chainvest', fallbackId: 'DA_Component_ChainVest' },
-  { slug: 'negatroncloak', fallbackId: 'DA_Component_NegatronCloak' },
-  { slug: 'giantsbelt', fallbackId: 'DA_Component_GiantsBelt' },
-  { slug: 'sparringgloves', fallbackId: 'DA_Component_SparringGloves' },
-  { slug: 'spatula', fallbackId: 'DA_Component_Spatula' },
-  { slug: 'fryingpan', fallbackId: 'DA_Component_FryingPan' },
+  { slug: 'bfsword', fallbackId: 'TFT_Item_BFSword' },
+  { slug: 'recurvebow', fallbackId: 'TFT_Item_RecurveBow' },
+  { slug: 'needlesslylargerod', fallbackId: 'TFT_Item_NeedlesslyLargeRod' },
+  { slug: 'tearofthegoddess', fallbackId: 'TFT_Item_TearOfTheGoddess' },
+  { slug: 'chainvest', fallbackId: 'TFT_Item_ChainVest' },
+  { slug: 'negatroncloak', fallbackId: 'TFT_Item_NegatronCloak' },
+  { slug: 'giantsbelt', fallbackId: 'TFT_Item_GiantsBelt' },
+  { slug: 'sparringgloves', fallbackId: 'TFT_Item_SparringGloves' },
+  { slug: 'spatula', fallbackId: 'TFT_Item_Spatula' },
+  { slug: 'fryingpan', fallbackId: 'TFT_Item_FryingPan' },
 ];
 
 const SPATULA_OR_PAN = new Set<string>(['spatula', 'fryingpan']);
@@ -64,7 +67,7 @@ let cachedClientSetId: string | null = null;
 let inflightClientFetch: Promise<StaticEntity[]> | null = null;
 
 export async function loadClientStaticEntities(
-  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18'
+  activeSetId: string = ACTIVE_SET_ID
 ): Promise<StaticEntity[]> {
   if (cachedClientStaticEntities && cachedClientSetId === activeSetId) {
     return cachedClientStaticEntities;
@@ -79,18 +82,27 @@ export async function loadClientStaticEntities(
   cachedClientSetId = activeSetId;
   inflightClientFetch = (async () => {
     try {
-      const { data, error } = await supabase
-        .from('static_entities')
-        .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
-        .eq('set_id', activeSetId)
-        .in('entity_type', ['item', 'augment'])
-        .limit(1000);
+      const allRows: StaticEntity[] = [];
+      const pageSize = 1000;
+      let offset = 0;
 
-      if (error || !Array.isArray(data)) {
-        return [];
+      while (true) {
+        const { data, error } = await supabase
+          .from('static_entities')
+          .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
+          .eq('set_id', activeSetId)
+          .in('entity_type', ['item', 'augment'])
+          .order('id', { ascending: true })
+          .range(offset, offset + pageSize - 1);
+
+        if (error || !Array.isArray(data) || data.length === 0) break;
+        allRows.push(...(data as StaticEntity[]));
+        if (data.length < pageSize) break;
+        offset += pageSize;
       }
-      cachedClientStaticEntities = data as StaticEntity[];
-      return cachedClientStaticEntities;
+
+      cachedClientStaticEntities = allRows;
+      return allRows;
     } catch {
       return [];
     } finally {
@@ -234,41 +246,38 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     return map;
   }, [baseComponents]);
 
-  // Strictly resolve craftable items & emblems from `static_entities` via `entity-resolver`
+  // Strictly compute craftable items & Set 19 emblems dynamically from `static_entities`
   const recipesByComponent = useMemo(() => {
     const grouped = new Map<string, MatrixRecipeEntry[]>();
     for (const comp of CANONICAL_COMPONENT_ORDER) {
       grouped.set(comp.slug, []);
     }
 
+    const dynamicMatrix = buildDynamicItemRecipes(entities, { setId: ACTIVE_SET_ID });
     const seenPairKeys = new Set<string>();
 
-    for (const ent of entities) {
-      if (ent.entity_type !== 'item') continue;
-      const category = ent.mechanics?.category;
-      if (category !== 'craftable' && category !== 'emblem') continue;
-      const composition = ent.mechanics?.composition;
-      if (!Array.isArray(composition) || composition.length !== 2) continue;
-
-      const slugA = normalizeEntitySlug(composition[0], 'item');
-      const slugB = normalizeEntitySlug(composition[1], 'item');
-      if (!slugA || !slugB) continue;
-
-      const resolvedItem = resolveItem(ent.id, {
+    for (const recipe of dynamicMatrix.recipes) {
+      const [slugA, slugB] = recipe.componentSlugs;
+      const resolvedItem = resolveItem(recipe.id, {
         index: resolverIndex,
         lang: language,
       });
-      if (!resolvedItem) continue;
 
+      const displayName =
+        resolvedItem?.name || (language === 'en' ? recipe.nameEn : recipe.nameVi);
+      const displayNameVi = resolvedItem?.nameVi || recipe.nameVi;
+      const displayNameEn = resolvedItem?.nameEn || recipe.nameEn;
+      const displayIcon = resolvedItem?.iconUrl || recipe.iconUrl;
       const isEmblemOrTactician =
-        resolvedItem.category === 'emblem' ||
+        recipe.category === 'emblem' ||
+        recipe.isTactician ||
         SPATULA_OR_PAN.has(slugA) ||
         SPATULA_OR_PAN.has(slugB);
 
       const addForComponent = (ownerSlug: string, partnerSlug: string) => {
         const list = grouped.get(ownerSlug);
         if (!list) return;
-        const dedupeKey = `${ownerSlug}::${resolvedItem.id}`;
+        const dedupeKey = `${ownerSlug}::${recipe.id}`;
         if (seenPairKeys.has(dedupeKey)) return;
         seenPairKeys.add(dedupeKey);
 
@@ -278,11 +287,11 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
           resolveItem(partnerSlug, { index: resolverIndex, lang: language });
 
         list.push({
-          id: resolvedItem.id,
-          name: resolvedItem.name,
-          nameVi: resolvedItem.nameVi,
-          nameEn: resolvedItem.nameEn,
-          iconUrl: resolvedItem.iconUrl,
+          id: recipe.id,
+          name: displayName,
+          nameVi: displayNameVi,
+          nameEn: displayNameEn,
+          iconUrl: displayIcon,
           partnerId:
             partnerComp?.fallbackId ||
             (partnerResolved && 'id' in partnerResolved
@@ -300,7 +309,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
               ? partnerResolved.name
               : partnerSlug),
           isEmblemOrTactician,
-          isUncategorizedEmblem: resolvedItem.category === 'emblem',
+          isUncategorizedEmblem: recipe.category === 'emblem',
         });
       };
 

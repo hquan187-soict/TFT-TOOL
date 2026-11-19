@@ -26,6 +26,8 @@
  *   npx tsx --env-file=.env scripts/sync-cdragon.ts
  */
 
+import fs from 'fs';
+import path from 'path';
 import {
   ChampionAbility,
   ChampionAbilityScaling,
@@ -37,6 +39,44 @@ import {
   TraitEffectTier,
 } from '../src/types/tft';
 import { getSupabaseAdmin } from '../src/lib/supabase/admin';
+import {
+  SET19_AUGMENTS,
+  SET19_CHAMPIONS,
+  SET19_EMBLEMS,
+  SET19_HERO_AUGMENT_IDS,
+  SET19_REWORKED_ITEMS,
+  SET19_TRAITS,
+  type Set19ChampionDef,
+} from '../src/lib/adapters/set19-ground-truth';
+
+// Auto-load `.env` so `npx tsx scripts/sync-cdragon.ts` works with or without `--env-file=.env`
+function loadDotEnvIfNeeded(): void {
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return;
+  }
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (!fs.existsSync(envPath)) return;
+  const raw = fs.readFileSync(envPath, 'utf-8');
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadDotEnvIfNeeded();
 
 // ============================================================================
 // 1. COMMUNITYDRAGON PAYLOAD INTERFACES (STRICT NO-ANY)
@@ -136,9 +176,13 @@ interface CDragonRoot {
 // 2. CONSTANTS & HASHING / INTERPOLATION PRIMITIVES
 // ============================================================================
 
-const CDRAGON_VI_VN_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json';
-const CDRAGON_EN_US_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/en_us.json';
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
+const SET_NUM = ACTIVE_SET_ID.replace(/\D/g, '') || '19';
+const CDRAGON_BRANCH = process.env.CDRAGON_BRANCH || (SET_NUM === '19' ? 'pbe' : 'latest');
+const CDRAGON_VI_VN_URL = `https://raw.communitydragon.org/${CDRAGON_BRANCH}/cdragon/tft/vi_vn.json`;
+const CDRAGON_EN_US_URL = `https://raw.communitydragon.org/${CDRAGON_BRANCH}/cdragon/tft/en_us.json`;
+const CDRAGON_FALLBACK_VI_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json';
+const CDRAGON_FALLBACK_EN_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/en_us.json';
 const BATCH_SIZE = 250;
 const DELETE_CHUNK_SIZE = 200;
 const MAX_RETRIES = 3;
@@ -247,10 +291,14 @@ function formatNumber(n: number): string {
 
 /**
  * Normalizes raw asset paths into valid lowercase CommunityDragon `.png` URLs.
+ * Prefers `pbe/game/` when syncing PBE Set 19 (verified later with `latest/game/` 404 fallback).
  */
-export function sanitizeIconUrl(rawPath?: string): string {
+export function sanitizeIconUrl(
+  rawPath?: string,
+  branch: 'pbe' | 'latest' = CDRAGON_BRANCH === 'pbe' ? 'pbe' : 'latest'
+): string {
   if (!rawPath || typeof rawPath !== 'string' || rawPath === 'None' || rawPath.startsWith('{')) {
-    return 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_unknown.png';
+    return 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bfsword.png';
   }
 
   if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) {
@@ -262,23 +310,52 @@ export function sanitizeIconUrl(rawPath?: string): string {
   cleanPath = cleanPath.replace(/^\/?lol-game-data\/assets\//i, '');
   cleanPath = cleanPath.replace(/^\//, '');
 
-  return `https://raw.communitydragon.org/latest/game/${cleanPath}`;
+  return `https://raw.communitydragon.org/${branch}/game/${cleanPath}`;
 }
 
 /**
  * Resolves set mechanics for a champion (Set-Agnostic JSONB).
- * Uses `standard` by default unless verified unlockable metadata exists.
+ * Uses `standard` by default unless verified unlockable metadata (`isLocked === true`) exists.
  */
-export function resolveChampionMechanic(champ: CDragonChampion, setId: string): ChampionMechanic {
-  if (setId.includes('19') || champ.unlockCondition || champ.isQuestReward) {
+export function resolveChampionMechanic(
+  champ: CDragonChampion,
+  _setId: string,
+  gtChamp?: Set19ChampionDef
+): ChampionMechanic {
+  if (gtChamp) {
+    if (gtChamp.isLocked) {
+      return {
+        type: 'unlockable',
+        isLocked: true,
+        unlockCategory: gtChamp.unlockCategory || 'flexible',
+        unlockCondition: gtChamp.unlockCondition_en || 'Unlockable via special quest',
+        unlockConditionVi: gtChamp.unlockCondition_vi || 'Mở khóa qua nhiệm vụ đặc biệt',
+        unlockCondition_vi: gtChamp.unlockCondition_vi,
+        unlockCondition_en: gtChamp.unlockCondition_en,
+        isQuestReward: true,
+        secretTier: gtChamp.unlockCategory === 'chase' ? 'legendary' : 'exclusive',
+        ...(gtChamp.slotsRequired ? { slotsRequired: gtChamp.slotsRequired } : {}),
+      };
+    }
+    return {
+      type: 'standard',
+      ...(gtChamp.slotsRequired ? { slotsRequired: gtChamp.slotsRequired } : {}),
+    };
+  }
+
+  if (champ.unlockCondition || champ.isQuestReward) {
     return {
       type: 'unlockable',
+      isLocked: true,
       unlockCondition: champ.unlockCondition || 'Unlockable via special trait or quest',
       unlockConditionVi: champ.unlockConditionVi || 'Mở khóa qua nhiệm vụ đặc biệt hoặc mốc Tộc/Hệ',
+      unlockCondition_en: champ.unlockCondition,
+      unlockCondition_vi: champ.unlockConditionVi,
       isQuestReward: Boolean(champ.isQuestReward),
       secretTier: 'exclusive',
     };
   }
+
   return { type: 'standard' };
 }
 
@@ -744,6 +821,229 @@ async function runDiagnosticProbe(): Promise<boolean> {
 // 4. MAIN SYNCHRONIZATION PIPELINE
 // ============================================================================
 
+const SET19_CANONICAL_COMPONENTS = new Set<string>([
+  'TFT_Item_BFSword',
+  'TFT_Item_RecurveBow',
+  'TFT_Item_NeedlesslyLargeRod',
+  'TFT_Item_TearOfTheGoddess',
+  'TFT_Item_ChainVest',
+  'TFT_Item_NegatronCloak',
+  'TFT_Item_GiantsBelt',
+  'TFT_Item_SparringGloves',
+  'TFT_Item_Spatula',
+  'TFT_Item_FryingPan',
+]);
+
+const SET19_CANONICAL_CRAFTABLE_AND_TACTICIAN = new Set<string>([
+  'TFT_Item_AdaptiveHelm',
+  'TFT_Item_ArchangelsStaff',
+  'TFT_Item_Bloodthirster',
+  'TFT_Item_BlueBuff',
+  'TFT_Item_BrambleVest',
+  'TFT_Item_Crownguard',
+  'TFT_Item_Deathblade',
+  'TFT_Item_DragonsClaw',
+  'TFT_Item_GuardianAngel',
+  'TFT_Item_SpectralGauntlet',
+  'TFT_Item_GargoyleStoneplate',
+  'TFT_Item_MadredsBloodrazor',
+  'TFT_Item_GuinsoosRageblade',
+  'TFT_Item_UnstableConcoction',
+  'TFT_Item_HextechGunblade',
+  'TFT_Item_InfinityEdge',
+  'TFT_Item_IonicSpark',
+  'TFT_Item_JeweledGauntlet',
+  'TFT_Item_RunaansHurricane',
+  'TFT_Item_LastWhisper',
+  'TFT_Item_Morellonomicon',
+  'TFT_Item_Leviathan',
+  'TFT_Item_FrozenHeart',
+  'TFT_Item_Quicksilver',
+  'TFT_Item_RabadonsDeathcap',
+  'TFT_Item_RapidFireCannon',
+  'TFT_Item_Redemption',
+  'TFT_Item_SpearOfShojin',
+  'TFT_Item_NightHarvester',
+  'TFT_Item_SteraksGage',
+  'TFT_Item_PowerGauntlet',
+  'TFT_Item_RedBuff',
+  'TFT_Item_ThiefsGloves',
+  'TFT_Item_TitansResolve',
+  'TFT_Item_StatikkShiv',
+  'TFT_Item_WarmogsArmor',
+  // Tactician items
+  'TFT_Item_ForceOfNature',
+  'TFT_Item_TacticiansRing',
+  'TFT_Item_TacticiansScepter',
+]);
+
+const SET19_CANONICAL_ARTIFACTS = new Set<string>([
+  'TFT_Item_Artifact_AegisOfDawn',
+  'TFT_Item_Artifact_AegisOfDusk',
+  'TFT_Item_Artifact_BlightingJewel',
+  'TFT_Item_Artifact_Dawncore',
+  'TFT_Item_Artifact_EternalPact',
+  'TFT_Item_Artifact_Fishbones',
+  'TFT_Item_Artifact_ForbiddenIdol',
+  'TFT7_Item_ShimmerscaleGamblersBlade_Revival',
+  'TFT4_Item_OrnnTheCollector',
+  'TFT_Item_Artifact_HellfireHatchet',
+  'TFT_Item_Artifact_HorizonFocus',
+  'TFT9_Item_OrnnHullbreaker',
+  'TFT4_Item_OrnnInfinityForce',
+  'TFT_Item_Artifact_LichBane',
+  'TFT_Item_Artifact_LightshieldCrest',
+  'TFT_Item_Artifact_LudensTempest',
+  'TFT4_Item_OrnnMuramana',
+  'TFT_Item_Artifact_Mittens',
+  'TFT7_Item_ShimmerscaleMogulsMail_Revival',
+  'TFT_Item_Artifact_NavoriFlickerblades',
+  'TFT_Item_Artifact_RapidFirecannon',
+  'TFT_Item_Artifact_SeekersArmguard',
+  'TFT_Item_Artifact_SilvermereDawn',
+  'TFT_Item_Artifact_StatikkShiv',
+  'TFT_Item_Artifact_TheIndomitable',
+  'TFT_Item_Artifact_TitanicHydra',
+  'TFT_Item_Artifact_VoidGauntlet',
+  'TFT_Item_Artifact_WitsEnd',
+  'TFT4_Item_OrnnZhonyasParadox',
+  'TFT_Item_Artifact_TalismanOfAscension',
+]);
+
+const SET19_CANONICAL_SUPPORT_ITEMS = new Set<string>([
+  'TFT11_Item_ThiefsGlovesSupport',
+  'TFT4_Item_OrnnObsidianCleaver',
+  'TFT4_Item_OrnnRanduinsSanctum',
+  'TFT5_Item_ZzRotPortalRadiant',
+  'TFT_Item_AegisOfTheLegion',
+  'TFT_Item_BansheesVeil',
+  'TFT_Item_Chalice',
+  'TFT_Item_EternalFlame',
+  'TFT_Item_Moonstone',
+  'TFT_Item_RadiantVirtue',
+  'TFT_Item_Shroud',
+  'TFT_Item_SupportKnightsVow',
+  'TFT_Item_UnstableTreasureChest',
+  'TFT_Item_ZekesHerald',
+  'TFT_Item_Zephyr',
+  'TFT7_Item_ShimmerscaleHeartOfGold',
+]);
+
+async function fetchJsonWithRetry(
+  primaryUrl: string,
+  fallbackUrl: string,
+  label: string,
+  attempts = 2,
+  timeoutMs = 35000
+): Promise<CDragonRoot> {
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      console.log(`[CDragon Fetch] Downloading ${label} (${primaryUrl}) [attempt ${i}/${attempts}]...`);
+      const res = await fetch(primaryUrl, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+      return (await res.json()) as CDragonRoot;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[CDragon Fetch] ${label} attempt ${i}/${attempts} (${primaryUrl}) failed: ${msg}`);
+      if (i < attempts) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  }
+
+  for (let j = 1; j <= 2; j++) {
+    try {
+      console.warn(`[CDragon Fetch] Falling back to ${fallbackUrl} for ${label} [attempt ${j}/2]...`);
+      const fbRes = await fetch(fallbackUrl, { signal: AbortSignal.timeout(60000) });
+      if (!fbRes.ok) {
+        throw new Error(`HTTP ${fbRes.status} ${fbRes.statusText}`);
+      }
+      return (await fbRes.json()) as CDragonRoot;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (j === 2) {
+        throw new Error(`Failed both primary and fallback CDragon fetch for ${label}: ${msg}`);
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+  throw new Error(`Unreachable fallback failure for ${label}`);
+}
+
+async function verifyPbeIconsWithLatestFallback(entities: StaticEntity[]): Promise<void> {
+  const uniqueUrls = Array.from(
+    new Set(
+      entities
+        .map((e) => e.icon_url)
+        .filter((u) => typeof u === 'string' && u.includes('/pbe/game/'))
+    )
+  );
+  if (uniqueUrls.length === 0) return;
+
+  console.log(`[Asset Verify] Probing ${uniqueUrls.length} PBE asset URLs (4s timeout, concurrency 6, 45s cap)...`);
+  const replacementMap = new Map<string, string>();
+  const brokenUrls: string[] = [];
+  let cursor = 0;
+  let completed = 0;
+  let timedOut = 0;
+  const concurrency = 6;
+  const deadlineMs = Date.now() + 45000;
+
+  const worker = async () => {
+    while (cursor < uniqueUrls.length && Date.now() < deadlineMs) {
+      const url = uniqueUrls[cursor++];
+      let status = 0;
+      try {
+        const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(4000) });
+        status = res.status;
+      } catch {
+        status = 0;
+      }
+
+      if (status === 404) {
+        const latestUrl = url.replace('/pbe/game/', '/latest/game/');
+        let fbStatus = 0;
+        try {
+          const fbRes = await fetch(latestUrl, { method: 'HEAD', signal: AbortSignal.timeout(4000) });
+          fbStatus = fbRes.status;
+        } catch {
+          fbStatus = 0;
+        }
+        if (fbStatus === 200) {
+          replacementMap.set(url, latestUrl);
+        } else if (fbStatus === 404) {
+          brokenUrls.push(url);
+        }
+      } else if (status === 0) {
+        timedOut++;
+      }
+
+      completed++;
+      if (completed % 100 === 0) {
+        console.log(`[Asset Verify] Progress: ${completed}/${uniqueUrls.length} checked...`);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  if (cursor < uniqueUrls.length) {
+    console.warn(`[Asset Verify] Reached 45s verification cap after ${completed}/${uniqueUrls.length} URLs (timeouts: ${timedOut}).`);
+  }
+
+  if (replacementMap.size > 0) {
+    for (const ent of entities) {
+      const rep = replacementMap.get(ent.icon_url);
+      if (rep) ent.icon_url = rep;
+    }
+    console.log(`[Asset Verify] Fell back to latest/game/ for ${replacementMap.size} asset(s) missing on PBE.`);
+  }
+  if (brokenUrls.length > 0) {
+    console.warn(`[Asset Verify] ${brokenUrls.length} URL(s) returned 404 on both PBE and latest:`, brokenUrls.slice(0, 10));
+  }
+}
+
 function isPlayableSetChampion(champ: CDragonChampion, setNum: string): boolean {
   const api = (champ.apiName || '').trim();
   if (!api || !champ.name) return false;
@@ -762,9 +1062,9 @@ function isPlayableSetChampion(champ: CDragonChampion, setNum: string): boolean 
     return false;
   }
 
-  // Playable shop/recruitable units must have valid shop cost (1..5) and >= 1 active trait
+  // Playable shop/recruitable units must have valid shop cost (1..7, supporting Set 19 7-cost units) and >= 1 active trait
   if (!Array.isArray(champ.traits) || champ.traits.length === 0) return false;
-  if (typeof champ.cost !== 'number' || champ.cost < 1 || champ.cost > 5) return false;
+  if (typeof champ.cost !== 'number' || champ.cost < 1 || champ.cost > 7) return false;
 
   // Set 18 (`DA_*`) specific filters: exclude non-DA PvE monsters & elemental Lux clones
   if (setNum === '18') {
@@ -798,10 +1098,10 @@ function extractStatBonusesVi(effects?: Record<string, number | null>): string[]
 }
 
 async function main(): Promise<void> {
-  const setNum = ACTIVE_SET_ID.replace(/\D/g, '') || '18';
+  const setNum = SET_NUM;
 
   console.log(`[CDragon Sync] ====================================================`);
-  console.log(`[CDragon Sync] Active Set: ${ACTIVE_SET_ID} (Set Number: ${setNum})`);
+  console.log(`[CDragon Sync] Active Set: ${ACTIVE_SET_ID} (Set Number: ${setNum}, Branch: ${CDRAGON_BRANCH})`);
   console.log(`[CDragon Sync] VI Source : ${CDRAGON_VI_VN_URL}`);
   console.log(`[CDragon Sync] EN Source : ${CDRAGON_EN_US_URL}`);
   console.log(`[CDragon Sync] ====================================================`);
@@ -818,27 +1118,13 @@ async function main(): Promise<void> {
     console.log('[CDragon Sync] No Supabase credentials found — running dry-run verification.');
   }
 
-  // 1. Fetch both Vietnamese & English CDragon payloads in parallel
-  const [viRes, enRes] = await Promise.all([
-    fetch(CDRAGON_VI_VN_URL),
-    fetch(CDRAGON_EN_US_URL),
-  ]);
-
-  if (!viRes.ok) {
-    throw new Error(`Failed to fetch CDragon vi_vn.json: HTTP ${viRes.status} ${viRes.statusText}`);
-  }
-  if (!enRes.ok) {
-    throw new Error(`Failed to fetch CDragon en_us.json: HTTP ${enRes.status} ${enRes.statusText}`);
-  }
-
-  const [viRoot, enRoot] = (await Promise.all([
-    viRes.json(),
-    enRes.json(),
-  ])) as [CDragonRoot, CDragonRoot];
+  // 1. Fetch both Vietnamese & English CDragon payloads sequentially to avoid bandwidth contention
+  const viRoot = await fetchJsonWithRetry(CDRAGON_VI_VN_URL, CDRAGON_FALLBACK_VI_URL, 'vi_vn.json');
+  const enRoot = await fetchJsonWithRetry(CDRAGON_EN_US_URL, CDRAGON_FALLBACK_EN_URL, 'en_us.json');
 
   console.log('[CDragon Sync] Downloaded both vi_vn.json and en_us.json payloads.');
 
-  // 2. Locate exact canonical SetData (`TFTSet18`) and `sets["18"]`
+  // 2. Locate exact canonical SetData (`TFTSet19` / `TFTSet18`) and `sets[setNum]`
   const targetMutator = `tftset${setNum}`;
   const viSetData =
     viRoot.setData?.find((s) => s.mutator?.toLowerCase() === targetMutator) ||
@@ -852,8 +1138,27 @@ async function main(): Promise<void> {
   const viTraits = viRoot.sets?.[setNum]?.traits || viSetData?.traits || [];
   const enTraits = enRoot.sets?.[setNum]?.traits || enSetData?.traits || [];
 
-  if (viChampions.length === 0 || viTraits.length === 0) {
+  const isSet19 = setNum === '19';
+  const hasLiveSetData = viChampions.length > 0 && viTraits.length > 0;
+
+  if (!hasLiveSetData && !isSet19) {
     throw new Error(`[CDragon Sync] Empty champions/traits for set ${ACTIVE_SET_ID}`);
+  }
+
+  if (isSet19) {
+    console.log(
+      `[CDragon Inspect] Live CDragon ${CDRAGON_BRANCH} sets["19"]/TFTSet19 counts: ` +
+        `champions=${viChampions.length} (groundTruth=${SET19_CHAMPIONS.length}), ` +
+        `traits=${viTraits.length} (groundTruth=${SET19_TRAITS.length}), ` +
+        `setItems=${viSetData?.items?.length ?? 0}, setAugments=${viSetData?.augments?.length ?? 0}`
+    );
+    if (!hasLiveSetData) {
+      console.warn(
+        `[CDragon Inspect] Live CDragon ${CDRAGON_BRANCH} JSON does not yet publish sets["19"] / TFTSet19. ` +
+          `Merging verified set19-ground-truth.ts (94 champions, 47 traits, 16 Set 19 emblems, 18 Set 19 augments, 3 reworked items) ` +
+          `with live CDragon evergreen items & augments.`
+      );
+    }
   }
 
   const enChampMap = new Map<string, CDragonChampion>();
@@ -896,21 +1201,26 @@ async function main(): Promise<void> {
 
   // ── A. Process Traits (`entity_type: 'trait'`) ─────────────────────────────
   const traitByNormSuffix = new Map<string, { vi: string; en: string }>();
+  const gtTraitById = new Map(SET19_TRAITS.map((tr) => [tr.id.toLowerCase(), tr]));
 
   for (const trait of viTraits) {
     const id = trait.apiName?.trim();
     if (!id || !trait.name) continue;
     const enTrait = enTraitMap.get(id);
+    const gtTrait = isSet19 ? gtTraitById.get(id.toLowerCase()) : undefined;
     const nameVi = trait.name.trim();
-    const nameEn = enTrait?.name?.trim() || nameVi;
+    const nameEn = enTrait?.name?.trim() || gtTrait?.nameEn || nameVi;
 
     const suffix = id
       .toLowerCase()
-      .replace(/^da_18_|^da_|18$/g, '')
+      .replace(/^da_18_|^da_|^tft\d+_|18$/g, '')
       .replace(/[^a-z0-9]/g, '');
     if (suffix) traitByNormSuffix.set(suffix, { vi: nameVi, en: nameEn });
 
     const { descVi, descEn, breakpoints, traitEffects } = interpolateTraitPayload(trait, enTrait);
+    const finalDescVi = descVi || gtTrait?.descriptionVi || '';
+    const finalDescEn = descEn || gtTrait?.descriptionEn || finalDescVi;
+    const finalBreakpoints = breakpoints.length > 0 ? breakpoints : gtTrait?.breakpoints || [];
 
     const entity: StaticEntity = {
       id,
@@ -922,16 +1232,16 @@ async function main(): Promise<void> {
       cost: 0,
       traits: [nameVi],
       stats: {
-        descriptionVi: descVi,
-        descriptionEn: descEn,
-        breakpoints: breakpoints.length > 0 ? breakpoints : undefined,
+        descriptionVi: finalDescVi,
+        descriptionEn: finalDescEn,
+        breakpoints: finalBreakpoints.length > 0 ? finalBreakpoints : undefined,
         traitEffects: traitEffects.length > 0 ? traitEffects : undefined,
       },
       mechanics: {
         type: 'standard',
         name_en: nameEn,
-        desc_vi: descVi,
-        desc_en: descEn,
+        desc_vi: finalDescVi,
+        desc_en: finalDescEn,
       },
       updated_at: new Date().toISOString(),
     };
@@ -939,7 +1249,50 @@ async function main(): Promise<void> {
     entityMap.set(id, entity);
   }
 
+  if (isSet19) {
+    let retainedTraits = 0;
+    for (const tr of SET19_TRAITS) {
+      if (entityMap.has(tr.id)) continue;
+      retainedTraits++;
+      const suffix = tr.id.toLowerCase().replace(/^tft19_/, '').replace(/[^a-z0-9]/g, '');
+      if (suffix) traitByNormSuffix.set(suffix, { vi: tr.name, en: tr.nameEn });
+
+      entityMap.set(tr.id, {
+        id: tr.id,
+        set_id: ACTIVE_SET_ID,
+        entity_type: 'trait',
+        name: tr.name,
+        ...(hasNameEnColumn ? { name_en: tr.nameEn } : {}),
+        icon_url: tr.iconUrl,
+        cost: 0,
+        traits: [tr.name],
+        stats: {
+          descriptionVi: tr.descriptionVi,
+          descriptionEn: tr.descriptionEn,
+          breakpoints: tr.breakpoints,
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: tr.nameEn,
+          desc_vi: tr.descriptionVi,
+          desc_en: tr.descriptionEn,
+        },
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (retainedTraits > 0 && viTraits.length > 0) {
+      console.log(`[CDragon Sync] Retained ${retainedTraits} missing Set 19 traits from set19-ground-truth.ts.`);
+    }
+  }
+
   // ── B. Process Playable Champions (`entity_type: 'champion'`) ──────────────
+  const gtChampById = new Map<string, Set19ChampionDef>();
+  const gtChampByName = new Map<string, Set19ChampionDef>();
+  for (const c of SET19_CHAMPIONS) {
+    gtChampById.set(c.id.toLowerCase(), c);
+    gtChampByName.set(c.nameEn.toLowerCase(), c);
+  }
+
   for (const champ of viChampions) {
     if (!isPlayableSetChampion(champ, setNum)) continue;
 
@@ -947,20 +1300,24 @@ async function main(): Promise<void> {
     if (entityMap.has(id)) continue;
 
     const enChamp = enChampMap.get(id);
-    const nameVi = champ.name.trim();
-    const nameEn = enChamp?.name?.trim() || nameVi;
+    const gtChamp = isSet19
+      ? gtChampById.get(id.toLowerCase()) || gtChampByName.get((enChamp?.name || champ.name).trim().toLowerCase())
+      : undefined;
 
-    // Prefer `squareIcon` or `tileIcon` because some Riftbeast units have raw `{hash}` in `champ.icon`
+    const nameVi = champ.name.trim();
+    const nameEn = enChamp?.name?.trim() || gtChamp?.nameEn || nameVi;
+
+    // Prefer `tileIcon` or `squareIcon` for authentic Set 19 portraits, falling back to `icon`
     const rawIcon =
-      (champ.squareIcon && !champ.squareIcon.startsWith('{') ? champ.squareIcon : undefined) ||
       (champ.tileIcon && !champ.tileIcon.startsWith('{') ? champ.tileIcon : undefined) ||
+      (champ.squareIcon && !champ.squareIcon.startsWith('{') ? champ.squareIcon : undefined) ||
       champ.icon;
     const iconUrl = sanitizeIconUrl(rawIcon);
 
     const baseHp = champ.stats?.hp ?? 650;
     const baseAd = champ.stats?.attackDamage ?? 50;
     const ability = buildStructuredAbility(champ, enChamp, iconUrl);
-    const baseMechanic = resolveChampionMechanic(champ, ACTIVE_SET_ID);
+    const baseMechanic = resolveChampionMechanic(champ, ACTIVE_SET_ID, gtChamp);
 
     const entity: StaticEntity = {
       id,
@@ -1000,7 +1357,7 @@ async function main(): Promise<void> {
         desc_vi: ability?.description,
         desc_en: ability?.description_en,
         ability_name_en: ability?.name_en,
-        traits_en: enChamp?.traits?.map((t) => t.trim()) || champ.traits.map((t) => t.trim()),
+        traits_en: enChamp?.traits?.map((t) => t.trim()) || gtChamp?.traitsEn || champ.traits.map((t) => t.trim()),
       },
       updated_at: new Date().toISOString(),
     };
@@ -1008,8 +1365,78 @@ async function main(): Promise<void> {
     entityMap.set(id, entity);
   }
 
+  if (isSet19) {
+    let retainedChamps = 0;
+    for (const u of SET19_CHAMPIONS) {
+      if (entityMap.has(u.id)) continue;
+      retainedChamps++;
+      const syntheticChamp: CDragonChampion = {
+        apiName: u.id,
+        name: u.name,
+        cost: u.cost,
+        traits: u.traits,
+      };
+      const baseMechanic = resolveChampionMechanic(syntheticChamp, ACTIVE_SET_ID, u);
+      const baseHp = u.cost >= 5 ? 1100 : u.cost === 4 ? 900 : u.cost === 3 ? 750 : 600;
+      const baseAd = u.cost >= 5 ? 70 : u.cost === 4 ? 60 : u.cost === 3 ? 52 : 45;
+
+      entityMap.set(u.id, {
+        id: u.id,
+        set_id: ACTIVE_SET_ID,
+        entity_type: 'champion',
+        name: u.name,
+        ...(hasNameEnColumn ? { name_en: u.nameEn } : {}),
+        icon_url: u.icon,
+        cost: u.cost,
+        traits: u.traits,
+        stats: {
+          hp: baseHp,
+          armor: 35,
+          magicResist: 35,
+          attackDamage: baseAd,
+          attackSpeed: 0.75,
+          range: 1,
+          initialMana: 20,
+          maxMana: 80,
+          hpByStar: [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)],
+          adByStar: [baseAd, Math.round(baseAd * 1.5), Math.round(baseAd * 2.25)],
+        },
+        mechanics: {
+          ...baseMechanic,
+          name_en: u.nameEn,
+          traits_en: u.traitsEn,
+        },
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (retainedChamps > 0 && viChampions.length > 0) {
+      console.log(`[CDragon Sync] Retained ${retainedChamps} missing Set 19 champions from set19-ground-truth.ts.`);
+    }
+  }
+
   // ── C. Process Active Set Items (`entity_type: 'item'`) ────────────────────
-  const activeSetItemIds = viSetData?.items || [];
+  const activeSetItemIds =
+    viSetData?.items && viSetData.items.length > 0
+      ? viSetData.items
+      : isSet19
+      ? Array.from(
+          new Set<string>([
+            ...SET19_CANONICAL_COMPONENTS,
+            ...SET19_CANONICAL_CRAFTABLE_AND_TACTICIAN,
+            ...SET19_CANONICAL_ARTIFACTS,
+            ...SET19_CANONICAL_SUPPORT_ITEMS,
+            ...(viRoot.items || [])
+              .filter(
+                (it) =>
+                  it.apiName &&
+                  (/^TFT5_Item_.*Radiant$/i.test(it.apiName) ||
+                    /^TFT19_Item_/i.test(it.apiName))
+              )
+              .map((it) => it.apiName),
+          ])
+        )
+      : [];
+
   const categorizedItems: CategorizedItemCandidate[] = [];
 
   for (const rawId of activeSetItemIds) {
@@ -1041,7 +1468,8 @@ async function main(): Promise<void> {
       id.endsWith('_HR') ||
       id === 'DA_18_EmblemFloraFatalisAugment' ||
       viItem.isAugment ||
-      id.includes('_Augment_')
+      id.includes('_Augment_') ||
+      (isSet19 && (/^DA_/i.test(id) || /^TFT18_/i.test(id) || /Storyweaver/i.test(id)))
     ) {
       continue;
     }
@@ -1049,8 +1477,6 @@ async function main(): Promise<void> {
     let category: ItemCategory | null = null;
 
     if (setNum === '18') {
-      // Canonical Set 18 items use `DA_*` IDs (avoid duplicating `TFT_Item_*`, `TFT4_Item_*`, `TFT5_Item_*` twins),
-      // while Support items use their canonical `TFT*_Item_*` IDs (`tag {27557a09}` + `TFT11_Item_ThiefsGlovesSupport`).
       if (id.startsWith('DA_Component_')) {
         category = 'component';
       } else if (id.startsWith('DA_') && id.includes('Emblem')) {
@@ -1064,8 +1490,35 @@ async function main(): Promise<void> {
       } else if (tags.includes('{27557a09}') || id === 'TFT11_Item_ThiefsGlovesSupport') {
         category = 'support';
       }
+    } else if (isSet19) {
+      if (SET19_CANONICAL_COMPONENTS.has(id) || tags.includes('component')) {
+        category = 'component';
+      } else if (tags.includes('{ebcd1bac}') || (id.startsWith('TFT19_') && id.includes('Emblem'))) {
+        category = 'emblem';
+      } else if (
+        SET19_CANONICAL_ARTIFACTS.has(id) ||
+        tags.includes('{44ace175}') ||
+        id.startsWith('TFT19_Item_Artifact_')
+      ) {
+        category = 'artifact';
+      } else if (
+        /^TFT5_Item_.*Radiant$/i.test(id) ||
+        tags.includes('{6ef5c598}')
+      ) {
+        if (/Potion|Radiantize|Chest/i.test(id)) continue;
+        category = 'radiant';
+      } else if (
+        SET19_CANONICAL_SUPPORT_ITEMS.has(id) ||
+        tags.includes('{27557a09}')
+      ) {
+        category = 'support';
+      } else if (
+        SET19_CANONICAL_CRAFTABLE_AND_TACTICIAN.has(id) ||
+        comp.length === 2
+      ) {
+        category = 'craftable';
+      }
     } else {
-      // Generic future set item categorization
       if (tags.includes('component')) category = 'component';
       else if (tags.includes('{ebcd1bac}') || id.includes('Emblem')) category = 'emblem';
       else if (tags.includes('{44ace175}')) category = 'artifact';
@@ -1115,11 +1568,10 @@ async function main(): Promise<void> {
       'en'
     );
 
-    // Synthesize verified trait-grant description for Set 18 Emblems where CDragon leaves `desc: null`
     if (category === 'emblem' && !descVi) {
       const embTraitSlug = id
         .toLowerCase()
-        .replace(/^da_18_emblem|^tft\d+_item_|emblem$/g, '')
+        .replace(/^da_18_emblem|^tft\d+_item_|emblemitem$|emblem$/g, '')
         .replace(/[^a-z0-9]/g, '');
       const matchedTrait = traitByNormSuffix.get(embTraitSlug);
       const trVi = matchedTrait?.vi || nameVi.replace(/^Ấn\s+/i, '').trim();
@@ -1128,14 +1580,24 @@ async function main(): Promise<void> {
       descEn = `The holder gains the ${trEn} trait.`;
     }
 
-    const statBonuses = extractStatBonusesVi(sourceEffects);
+    let statBonuses = extractStatBonusesVi(sourceEffects);
+
+    // Patch Set 19 reworked core items (`Crownguard`, `RabadonsDeathcap`, `BlueBuff`)
+    const reworked = isSet19 ? SET19_REWORKED_ITEMS[id] : undefined;
+    if (reworked) {
+      descVi = reworked.descriptionVi;
+      descEn = reworked.descriptionEn;
+      if (reworked.statBonusesVi.length > 0) {
+        statBonuses = reworked.statBonusesVi;
+      }
+    }
 
     const entity: StaticEntity = {
       id,
       set_id: ACTIVE_SET_ID,
       entity_type: 'item',
-      name: nameVi,
-      ...(hasNameEnColumn ? { name_en: nameEn } : {}),
+      name: reworked ? reworked.nameVi : nameVi,
+      ...(hasNameEnColumn ? { name_en: reworked ? reworked.nameEn : nameEn } : {}),
       icon_url: sanitizeIconUrl(viItem.icon),
       cost: 0,
       traits: (viItem.associatedTraits || []).filter((t) => !t.startsWith('{')),
@@ -1146,7 +1608,7 @@ async function main(): Promise<void> {
       },
       mechanics: {
         type: 'standard',
-        name_en: nameEn,
+        name_en: reworked ? reworked.nameEn : nameEn,
         desc_vi: descVi,
         desc_en: descEn,
         category,
@@ -1159,31 +1621,90 @@ async function main(): Promise<void> {
     entityMap.set(id, entity);
   }
 
-  // ── D. Process Active Set Augments (`entity_type: 'augment'`) ──────────────
-  const activeAugmentIds = viSetData?.augments || [];
-
-  // Collect Set 18 native `DA_*` augment Vietnamese names so legacy `TFT*_Augment_*` duplicates
-  // (such as broken `TFT_Augment_DeadlierCaps` vs active `DA_DeadlierCaps`) are cleanly skipped.
-  const daAugmentViNames = new Set<string>();
-  for (const rawId of activeAugmentIds) {
-    if (!rawId.startsWith('DA_')) continue;
-    const it = viItemMap.get(rawId);
-    if (it?.name && it.name !== 'null') {
-      const cleanDaName = interpolateCDragonText(it.name, it.effects, 'vi').toLowerCase();
-      if (cleanDaName) daAugmentViNames.add(cleanDaName);
+  // Ensure Set 19 Emblems (`SET19_EMBLEMS`) are populated when live PBE lacks `TFT19_Item_*EmblemItem`
+  if (isSet19) {
+    const hasPbeEmblems = Array.from(entityMap.values()).some(
+      (e) => e.entity_type === 'item' && e.mechanics.category === 'emblem'
+    );
+    if (!hasPbeEmblems) {
+      for (const emb of SET19_EMBLEMS) {
+        if (entityMap.has(emb.id)) continue;
+        entityMap.set(emb.id, {
+          id: emb.id,
+          set_id: ACTIVE_SET_ID,
+          entity_type: 'item',
+          name: emb.name,
+          ...(hasNameEnColumn ? { name_en: emb.nameEn } : {}),
+          icon_url: emb.iconUrl,
+          cost: 0,
+          traits: [emb.traitVi],
+          stats: {
+            descriptionVi: emb.descriptionVi,
+            descriptionEn: emb.descriptionEn,
+          },
+          mechanics: {
+            type: 'standard',
+            name_en: emb.nameEn,
+            desc_vi: emb.descriptionVi,
+            desc_en: emb.descriptionEn,
+            category: 'emblem',
+            composition: emb.composition,
+            associated_traits: [emb.traitId],
+          },
+          updated_at: new Date().toISOString(),
+        });
+      }
+      console.log(`[CDragon Sync] Seeded ${SET19_EMBLEMS.length} Set 19 craftable Emblems from set19-ground-truth.ts.`);
     }
   }
+
+  // ── D. Process Active Set Augments (`entity_type: 'augment'`) ──────────────
+  const activeAugmentIds: string[] =
+    viSetData?.augments && viSetData.augments.length > 0
+      ? viSetData.augments
+      : isSet19
+      ? (viRoot.items || [])
+          .filter(
+            (it) =>
+              it.apiName &&
+              /^TFT(?:10|19)?_Augment_/i.test(it.apiName) &&
+              !it.apiName.endsWith('HR') &&
+              !it.apiName.endsWith('_HR') &&
+              !/Consumable|SkipOption|GlamourItemTier|Dummy|Debug|_Item$/i.test(it.apiName) &&
+              !(it.icon || '').toLowerCase().includes('missing') &&
+              !(it.icon || '').toLowerCase().includes('unusableslot') &&
+              !(it.icon || '').toLowerCase().includes('set18_mechanicicon')
+          )
+          .map((it) => it.apiName)
+      : [];
+
+  // Collect Set 18 native `DA_*` augment Vietnamese names (Set 18 only)
+  const daAugmentViNames = new Set<string>();
+  if (!isSet19) {
+    for (const rawId of activeAugmentIds) {
+      if (!rawId.startsWith('DA_')) continue;
+      const it = viItemMap.get(rawId);
+      if (it?.name && it.name !== 'null') {
+        const cleanDaName = interpolateCDragonText(it.name, it.effects, 'vi').toLowerCase();
+        if (cleanDaName) daAugmentViNames.add(cleanDaName);
+      }
+    }
+  }
+
+  const gtAugByName = new Map(SET19_AUGMENTS.map((a) => [a.name.toLowerCase(), a]));
+  const seenEvergreenNames = new Set<string>();
 
   for (const rawId of activeAugmentIds) {
     const id = rawId.trim();
     if (id.endsWith('HR') || id.endsWith('_HR')) continue;
+    if (isSet19 && (/^DA_/i.test(id) || /^TFT18_/i.test(id))) continue;
 
     const viAug = viItemMap.get(id);
     if (!viAug || !viAug.name || viAug.name === 'null') continue;
 
     const nameVi = interpolateCDragonText(viAug.name, viAug.effects, 'vi');
-    if (!nameVi) continue;
-    if (!id.startsWith('DA_') && daAugmentViNames.has(nameVi.toLowerCase())) {
+    if (!nameVi || nameVi.toLowerCase().startsWith('tft_')) continue;
+    if (!isSet19 && !id.startsWith('DA_') && daAugmentViNames.has(nameVi.toLowerCase())) {
       continue;
     }
 
@@ -1193,6 +1714,13 @@ async function main(): Promise<void> {
     const descVi = interpolateCDragonText(viAug.desc, viAug.effects, 'vi');
     const descEn = interpolateCDragonText(enAug?.desc ?? viAug.desc, viAug.effects, 'en');
 
+    // Deduplicate identical evergreen augment variants when harvesting Set 19 pool
+    if (isSet19) {
+      const dedupKey = `${nameVi.toLowerCase()}::${descVi.slice(0, 32).toLowerCase()}`;
+      if (seenEvergreenNames.has(dedupKey)) continue;
+      seenEvergreenNames.add(dedupKey);
+    }
+
     const stageTags: string[] = [];
     for (const tg of viAug.tags || []) {
       const decoded = AUGMENT_TAG_DECODE[tg.toLowerCase()];
@@ -1201,6 +1729,22 @@ async function main(): Promise<void> {
       }
     }
 
+    const rarity: 'silver' | 'gold' | 'prismatic' | undefined = stageTags.includes('prismatic')
+      ? 'prismatic'
+      : stageTags.includes('gold')
+      ? 'gold'
+      : stageTags.includes('silver')
+      ? 'silver'
+      : undefined;
+
+    const gtMatch = isSet19 ? gtAugByName.get(nameVi.toLowerCase()) : undefined;
+    if (isSet19 && !gtMatch && !rarity && !descVi) continue;
+    const isPrismaticQuest = Boolean(
+      gtMatch?.isPrismaticQuest || /^TFT19_Augment_.*PrismaticTour$/i.test(id)
+    );
+    const isHeroAugment = Boolean(
+      gtMatch?.isHeroAugment || SET19_HERO_AUGMENT_IDS.has(id.toLowerCase())
+    );
     const assocTraits = (viAug.associatedTraits || []).filter((t) => !t.startsWith('{'));
 
     const entity: StaticEntity = {
@@ -1221,6 +1765,9 @@ async function main(): Promise<void> {
         name_en: nameEn,
         desc_vi: descVi,
         desc_en: descEn,
+        ...(rarity ? { rarity } : {}),
+        ...(isPrismaticQuest ? { is_prismatic_quest: true, isPrismaticQuest: true } : {}),
+        ...(isHeroAugment ? { is_hero_augment: true, isHeroAugment: true } : {}),
         stage_tags: stageTags.length > 0 ? stageTags : undefined,
         associated_traits: assocTraits.length > 0 ? assocTraits : undefined,
       },
@@ -1230,8 +1777,44 @@ async function main(): Promise<void> {
     entityMap.set(id, entity);
   }
 
-  // ── E. Zero-Leak Pre-Flight Verification ───────────────────────────────────
+  // Merge verified Set 19 Prismatic Quests, 6 Hero Augments & key Set 19 Augments
+  if (isSet19) {
+    for (const aug of SET19_AUGMENTS) {
+      if (entityMap.has(aug.id)) continue;
+      entityMap.set(aug.id, {
+        id: aug.id,
+        set_id: ACTIVE_SET_ID,
+        entity_type: 'augment',
+        name: aug.name,
+        ...(hasNameEnColumn ? { name_en: aug.nameEn } : {}),
+        icon_url: aug.iconUrl,
+        cost: 0,
+        traits: [],
+        stats: {
+          descriptionVi: aug.descriptionVi,
+          descriptionEn: aug.descriptionEn,
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: aug.nameEn,
+          desc_vi: aug.descriptionVi,
+          desc_en: aug.descriptionEn,
+          rarity: aug.tier,
+          stage_tags: [aug.tier],
+          ...(aug.isPrismaticQuest ? { is_prismatic_quest: true, isPrismaticQuest: true } : {}),
+          ...(aug.isHeroAugment ? { is_hero_augment: true, isHeroAugment: true } : {}),
+        },
+        updated_at: new Date().toISOString(),
+      });
+    }
+  }
+
+  // ── E. Asset 404 Verification & Zero-Leak Pre-Flight Check ─────────────────
   const deduplicatedEntities = Array.from(entityMap.values());
+  if (isSet19) {
+    await verifyPbeIconsWithLatestFallback(deduplicatedEntities);
+  }
+
   const leakDiagnostics: string[] = [];
 
   for (const ent of deduplicatedEntities) {
@@ -1317,17 +1900,18 @@ async function main(): Promise<void> {
     console.log(`[CDragon Sync] Batch ${i + 1}/${batches.length} upserted (${upsertedCount}/${deduplicatedEntities.length}).`);
   }
 
-  // Paginate through all existing rows for ACTIVE_SET_ID and purge stale garbage IDs
+  // Paginate through all existing rows for ACTIVE_SET_ID and purge stale garbage + Set 18 leftovers
   const cleanIdSet = new Set<string>(deduplicatedEntities.map((e) => e.id));
-  const existingIds: string[] = [];
+  const existingRows: Array<{ id: string; name?: string; icon_url?: string }> = [];
   const pageSize = 1000;
   let offset = 0;
 
   while (true) {
     const { data, error } = await admin
       .from('static_entities')
-      .select('id')
+      .select('id, name, icon_url')
       .eq('set_id', ACTIVE_SET_ID)
+      .order('id', { ascending: true })
       .range(offset, offset + pageSize - 1);
 
     if (error) {
@@ -1335,17 +1919,50 @@ async function main(): Promise<void> {
     }
     if (!data || data.length === 0) break;
 
-    for (const row of data as Array<{ id: string }>) {
-      if (row.id) existingIds.push(row.id);
+    for (const row of data as Array<{ id: string; name?: string; icon_url?: string }>) {
+      if (row.id) existingRows.push(row);
     }
 
     if (data.length < pageSize) break;
     offset += pageSize;
   }
 
-  const staleIds = existingIds.filter((id) => !cleanIdSet.has(id));
+  const SET18_LEFTOVER_NAMES = new Set([
+    'ấn tiên linh',
+    'ấn hỏa ngục',
+    'ấn hoa linh',
+    'ấn mặt trăng',
+    'ấn thần rừng',
+    'ấn gai đen',
+  ]);
+
+  const isSet18Leftover = (row: { id: string; name?: string; icon_url?: string }): boolean => {
+    if (!isSet19) return false;
+    const idLower = row.id.toLowerCase();
+    const nameLower = (row.name || '').trim().toLowerCase();
+    const iconLower = (row.icon_url || '').toLowerCase();
+    return (
+      idLower.startsWith('tft18_') ||
+      idLower.startsWith('da_') ||
+      iconLower.includes('set18_mechanicicon') ||
+      iconLower.includes('zaps/wands') ||
+      nameLower.includes('tinh linh') ||
+      SET18_LEFTOVER_NAMES.has(nameLower)
+    );
+  };
+
+  const set18PurgeIds = existingRows.filter(isSet18Leftover).map((r) => r.id);
+  const staleIds = Array.from(
+    new Set([
+      ...existingRows.filter((r) => !cleanIdSet.has(r.id)).map((r) => r.id),
+      ...set18PurgeIds,
+    ])
+  );
+
   if (staleIds.length > 0) {
-    console.log(`[CDragon Sync] Purging ${staleIds.length} stale/garbage static_entities rows for ${ACTIVE_SET_ID}...`);
+    console.log(
+      `[CDragon Sync] Purging ${staleIds.length} stale/Set 18 leftover static_entities rows for ${ACTIVE_SET_ID} (Set 18 flagged: ${set18PurgeIds.length})...`
+    );
     const delChunks = chunkArray(staleIds, DELETE_CHUNK_SIZE);
     for (const chunk of delChunks) {
       const { error: delErr } = await admin
@@ -1358,9 +1975,9 @@ async function main(): Promise<void> {
         throw new Error(`Failed deleting stale static_entities chunk: ${delErr.message}`);
       }
     }
-    console.log(`[CDragon Sync] Purged ${staleIds.length} stale rows cleanly.`);
+    console.log(`[CDragon Sync] Purged ${staleIds.length} stale/Set 18 rows cleanly.`);
   } else {
-    console.log('[CDragon Sync] 0 stale rows found in static_entities.');
+    console.log('[CDragon Sync] 0 stale or Set 18 leftover rows found in static_entities.');
   }
 
   const { count: finalCount } = await admin

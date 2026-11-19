@@ -5,6 +5,8 @@ export const dynamic = 'force-dynamic'; // No caching for admin page
 
 export default async function AdminPage() {
   const isAuthed = await checkAdminSession();
+  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
+  const setNumber = activeSetId.replace(/\D/g, '') || '19';
 
   return (
     <div className="space-y-4">
@@ -19,7 +21,7 @@ export default async function AdminPage() {
           </p>
         </div>
         <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] shrink-0 self-start sm:self-auto">
-          Mùa 18 · Editor
+          Mùa {setNumber} · Editor
         </span>
       </div>
 

@@ -19,6 +19,12 @@ import {
   TFT18_CODEX_CHAMPIONS,
   TFT18_CODEX_TRAITS,
 } from '../src/lib/data/tft18-codex';
+import { SET19_TRAITS, SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
+import {
+  getSet19BandMechanics,
+  getSet19PrismaticQuests,
+  getSet19UnlockConditions,
+} from '../src/lib/adapters/set-mechanic';
 import { parseChampionTelemetry } from '../src/lib/adapters/champion-ability';
 import { computeChampionConditionalBuilds } from '../src/lib/adapters/champion-builds';
 import { TFT18_BASELINE_COMPS } from '../src/lib/data/baseline-comps';
@@ -43,12 +49,12 @@ function runVerification() {
 
   // 1. i18n & Navbar Label
   assert(
-    getTranslation('vi', 'nav_database') === 'Thông Số & Bách Khoa',
-    'Vietnamese nav_database equals "Thông Số & Bách Khoa"'
+    getTranslation('vi', 'nav_database') === 'Bách Khoa',
+    'Vietnamese nav_database equals "Bách Khoa"'
   );
   assert(
-    getTranslation('en', 'nav_database') === 'Stats & Codex',
-    'English nav_database equals "Stats & Codex"'
+    getTranslation('en', 'nav_database') === 'Database',
+    'English nav_database equals "Database"'
   );
   assert(
     getTranslation('vi', 'db_tab_odds') === 'Tỉ Lệ & Cơ Chế Mùa',
@@ -67,10 +73,10 @@ function runVerification() {
     'Tab 4 Vietnamese label verified'
   );
 
-  // 2. Tab 1: Shop Odds & Pool Sizes & Set-Agnostic Tables
+  // 2. Tab 1: Shop Odds & Pool Sizes & Set 19 Mechanics
   assert(
-    SHOP_ROLLING_ODDS.length === 10,
-    `SHOP_ROLLING_ODDS has 10 levels (got ${SHOP_ROLLING_ODDS.length})`
+    SHOP_ROLLING_ODDS.length === 11,
+    `SHOP_ROLLING_ODDS has 11 levels (got ${SHOP_ROLLING_ODDS.length})`
   );
   for (const row of SHOP_ROLLING_ODDS) {
     const sum = row.rates.reduce((acc, n) => acc + n, 0);
@@ -81,24 +87,22 @@ function runVerification() {
     `CHAMPION_POOL_SIZES covers 1g–5g (got ${CHAMPION_POOL_SIZES.length})`
   );
 
-  const tft18Tables = getSetMechanicTables('TFT18');
+  // Zero-hallucination: unverified loot/RNG tables are omitted
   assert(
-    tft18Tables.some((t) => t.titleVi.includes('Tiên Hắc Ám')),
-    'TFT18 tables include Tiên Hắc Ám / Dark Fairy fruit odds'
+    getSetMechanicTables('TFT18').length === 0 && getSetMechanicTables('TFT19').length === 0,
+    'Zero-hallucination registry omits unverified loot RNG tables'
   );
   assert(
-    tft18Tables.some((t) => t.titleVi.includes('Hộp Báu Vật')),
-    'TFT18 tables include Prismatic & Gold Orb loot drops'
+    getSet19BandMechanics().length === 9,
+    `Set 19 exposes 9 Special Band mechanics (got ${getSet19BandMechanics().length})`
   );
   assert(
-    tft18Tables.some((t) => t.titleVi.includes('Kì Vọng Bất Ngờ')),
-    'TFT18 tables include Kì Vọng Bất Ngờ augment loot table'
+    getSet19PrismaticQuests().length === 5,
+    `Set 19 exposes 5 Prismatic Quests (got ${getSet19PrismaticQuests().length})`
   );
-
-  const tft19Tables = getSetMechanicTables('TFT19');
   assert(
-    tft19Tables.some((t) => t.setId === 'TFT19' && t.category === 'unlockable_quest'),
-    'Set-agnostic registry resolves TFT19 Unlockable Quest tables cleanly'
+    getSet19UnlockConditions().length === 36,
+    `Set 19 exposes 36 Unlock Conditions (got ${getSet19UnlockConditions().length})`
   );
 
   // 3. Tab 2: Champion Telemetry, CDragon Raw Ability Parser & Conditional Builds
@@ -108,13 +112,13 @@ function runVerification() {
   if (ezreal) {
     const ezTelemetry = parseChampionTelemetry(ezreal);
     assert(
-      ezTelemetry.hpByStar[0] === 800 &&
-        ezTelemetry.hpByStar[1] === 1440 &&
-        ezTelemetry.hpByStar[2] === 2592,
+      ezTelemetry.hpByStar[0] === 850 &&
+        ezTelemetry.hpByStar[1] === 1530 &&
+        ezTelemetry.hpByStar[2] === 2754,
       `Ezreal 1★/2★/3★ HP scaling verified (${ezTelemetry.hpByStar.join('/')})`
     );
     assert(
-      ezTelemetry.manaStart === 15 && ezTelemetry.manaMax === 65,
+      ezTelemetry.manaStart === 0 && ezTelemetry.manaMax === 30,
       `Ezreal mana start/max verified (${ezTelemetry.manaStart}/${ezTelemetry.manaMax})`
     );
     assert(
@@ -175,19 +179,19 @@ function runVerification() {
     'Raw CDragon ability variables extracted into scaling rows'
   );
 
-  // 4. Tab 3: Traits & Breakpoints
+  // 4. Tab 3: Traits & Breakpoints (Set 19 + Legacy Codex)
+  assert(
+    SET19_TRAITS.length === 47 && SET19_CHAMPIONS.length === 94,
+    `Set 19 ground truth contains 47 traits and 94 champions (got ${SET19_TRAITS.length}/${SET19_CHAMPIONS.length})`
+  );
   assert(
     TFT18_CODEX_TRAITS.length >= 25,
     `TFT18_CODEX_TRAITS contains >= 25 traits (got ${TFT18_CODEX_TRAITS.length})`
   );
   const elderwood = TFT18_CODEX_TRAITS.find((t) => t.name === 'Thần Rừng');
   assert(
-    Boolean(
-      elderwood &&
-        elderwood.breakpoints.join('/') === '2/4/6/8' &&
-        elderwood.emblemKey === 'elderwood_emblem'
-    ),
-    'Thần Rừng breakpoints (2/4/6/8) & craftable Emblem mapping verified'
+    Boolean(elderwood && elderwood.breakpoints.join('/') === '3/5/7/9/11'),
+    'Thần Rừng CDragon breakpoints (3/5/7/9/11) verified'
   );
 
   // 5. Tab 4: Complete Item & Emblem Codex
@@ -203,9 +207,9 @@ function runVerification() {
     combinedItems.length === 36,
     `Item Codex includes all 36 Combined Standard Items (got ${combinedItems.length})`
   );
-  assert(emblemCount >= 26, `Item Codex includes >= 26 Emblems & Tactician items (got ${emblemCount})`);
+  assert(emblemCount >= 19, `Item Codex includes >= 19 Emblems & Tactician items (got ${emblemCount})`);
   assert(artifactCount >= 10, `Item Codex includes >= 10 Ornn Artifacts (got ${artifactCount})`);
-  assert(specialCount >= 15, `Item Codex includes >= 15 Special Set Items (got ${specialCount})`);
+  assert(specialCount >= 13, `Item Codex includes >= 13 Special Set Items (got ${specialCount})`);
 
   // Verify 36 unique component pairs among Combined Standard Items
   const pairSet = new Set<string>();

@@ -109,7 +109,7 @@ export async function fetchCompsForAdmin(): Promise<{
     }
 
     const supabase = getSupabaseAdmin();
-    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
     const { data, error } = await supabase
       .from('meta_comps')
@@ -144,7 +144,7 @@ export async function fetchChampionsForAdmin(): Promise<{
     }
 
     const supabase = getSupabaseAdmin();
-    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
     const { data, error } = await supabase
       .from('static_entities')
@@ -179,7 +179,7 @@ export async function fetchItemsForAdmin(): Promise<{
     }
 
     const supabase = getSupabaseAdmin();
-    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
     const { data, error } = await supabase
       .from('static_entities')
@@ -234,7 +234,7 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
     }
 
     const supabase = getSupabaseAdmin();
-    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18';
+    const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
     // Build update payload — only include fields that are explicitly provided
     const updateData: Record<string, unknown> = {

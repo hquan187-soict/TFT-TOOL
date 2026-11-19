@@ -9,8 +9,8 @@ import {
   normalizeEntitySlug,
   resolveAugment,
 } from '@/lib/adapters/entity-resolver';
-import { TFT18_VERIFIED_WISPS } from '@/lib/data/tft18-codex';
-import { Hexagon, Sparkles } from 'lucide-react';
+import { SET19_AUGMENTS, SET19_HERO_AUGMENT_IDS } from '@/lib/adapters/set19-ground-truth';
+import { Hexagon } from 'lucide-react';
 import { sanitizeTooltipText } from './EntityTooltipPortal';
 
 export interface AugmentTooltipCardProps {
@@ -51,13 +51,13 @@ function getTierBadgeStyle(tier: TelemetryTier): React.CSSProperties {
 function detectRarity(
   stageTags: string[],
   id: string,
-  wispTier?: 'standard' | 'prismatic'
+  gtTier?: 'silver' | 'gold' | 'prismatic'
 ): AugmentRarity {
   const lowerTags = stageTags.map((t) => t.toLowerCase());
-  if (lowerTags.includes('prismatic') || wispTier === 'prismatic' || /prismatic/i.test(id)) {
+  if (lowerTags.includes('prismatic') || gtTier === 'prismatic' || /prismatic/i.test(id)) {
     return 'prismatic';
   }
-  if (lowerTags.includes('gold')) {
+  if (lowerTags.includes('gold') || gtTier === 'gold') {
     return 'gold';
   }
   return 'silver';
@@ -66,12 +66,10 @@ function detectRarity(
 function AugmentThumb({
   src,
   alt,
-  isWisp,
   borderClass,
 }: {
   src?: string;
   alt: string;
-  isWisp: boolean;
   borderClass: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -85,17 +83,10 @@ function AugmentThumb({
       <div
         className={`w-9 h-9 rounded-lg bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
       >
-        {isWisp ? (
-          <Sparkles
-            className="w-4 h-4 text-[var(--accent-primary)]"
-            strokeWidth={1.75}
-          />
-        ) : (
-          <Hexagon
-            className="w-4 h-4 text-[var(--text-muted)]"
-            strokeWidth={1.75}
-          />
-        )}
+        <Hexagon
+          className="w-4 h-4 text-[var(--text-muted)]"
+          strokeWidth={1.75}
+        />
       </div>
     );
   }
@@ -129,17 +120,16 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
   });
 
   const normalizedTarget = normalizeEntitySlug(entityId, 'augment');
-  const wispFallback = !resolvedAugment
-    ? TFT18_VERIFIED_WISPS.find(
-        (w) =>
-          w.id.toLowerCase() === entityId.trim().toLowerCase() ||
-          normalizeEntitySlug(w.id, 'augment') === normalizedTarget ||
-          w.nameVi.toLowerCase() === entityId.trim().toLowerCase() ||
-          w.nameEn.toLowerCase() === entityId.trim().toLowerCase()
-      ) ?? null
-    : null;
+  const gtFallback =
+    SET19_AUGMENTS.find(
+      (a) =>
+        a.id.toLowerCase() === entityId.trim().toLowerCase() ||
+        normalizeEntitySlug(a.id, 'augment') === normalizedTarget ||
+        a.name.toLowerCase() === entityId.trim().toLowerCase() ||
+        a.nameEn.toLowerCase() === entityId.trim().toLowerCase()
+    ) ?? null;
 
-  if (!resolvedAugment && !wispFallback) {
+  if (!resolvedAugment && !gtFallback) {
     return (
       <div className="w-[280px] p-3 text-xs text-[var(--text-secondary)]">
         <div className="font-semibold text-[var(--text-primary)] truncate">
@@ -154,20 +144,31 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
     );
   }
 
-  const isWisp = Boolean(
-    wispFallback ||
-      resolvedAugment?.iconUrl?.includes('set18_mechanicicon')
+  const mech = resolvedAugment?.entity.mechanics;
+  const isPrismaticQuest = Boolean(
+    mech?.is_prismatic_quest ||
+      mech?.isPrismaticQuest ||
+      gtFallback?.isPrismaticQuest ||
+      /PrismaticTour/i.test(resolvedAugment?.id || entityId)
+  );
+  const isHeroAugment = Boolean(
+    mech?.is_hero_augment ||
+      mech?.isHeroAugment ||
+      gtFallback?.isHeroAugment ||
+      SET19_HERO_AUGMENT_IDS.has((resolvedAugment?.id || entityId).trim().toLowerCase())
   );
 
   const displayName = resolvedAugment
     ? resolvedAugment.name
     : language === 'en'
-    ? wispFallback?.nameEn || wispFallback?.nameVi || entityId
-    : wispFallback?.nameVi || entityId;
+    ? gtFallback?.nameEn || gtFallback?.name || entityId
+    : gtFallback?.name || entityId;
 
   const rawDesc = resolvedAugment
     ? resolvedAugment.description || resolvedAugment.descVi
-    : wispFallback?.descriptionVi || '';
+    : language === 'en'
+    ? gtFallback?.descriptionEn || gtFallback?.descriptionVi || ''
+    : gtFallback?.descriptionVi || '';
 
   const cleanDesc = sanitizeTooltipText(rawDesc);
 
@@ -178,8 +179,8 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
 
   const rarity = detectRarity(
     allStageTags,
-    resolvedAugment?.id || wispFallback?.id || entityId,
-    wispFallback?.tier
+    resolvedAugment?.id || gtFallback?.id || entityId,
+    mech?.rarity || gtFallback?.tier
   );
 
   const stagePills = allStageTags.filter(
@@ -203,8 +204,8 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
       iconBorder: 'border-[var(--border-strong)]',
       badgeClass:
         'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-strong)]',
-      labelVi: isWisp ? 'Tinh Linh' : 'Bạc',
-      labelEn: isWisp ? 'Wisp' : 'Silver',
+      labelVi: 'Bạc',
+      labelEn: 'Silver',
     },
     gold: {
       topAccent: 'border-t-2 border-t-[var(--tier-b)]',
@@ -233,9 +234,8 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
       {/* Header: Icon + Name + Tier Pill */}
       <div className="flex items-start gap-2.5">
         <AugmentThumb
-          src={resolvedAugment?.iconUrl || wispFallback?.icon_url}
+          src={resolvedAugment?.iconUrl || gtFallback?.iconUrl}
           alt={displayName}
-          isWisp={isWisp}
           borderClass={rarityStyle.iconBorder}
         />
 
@@ -260,6 +260,18 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
             >
               {language === 'en' ? rarityStyle.labelEn : rarityStyle.labelVi}
             </span>
+
+            {isPrismaticQuest && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
+                {language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
+              </span>
+            )}
+
+            {isHeroAugment && (
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
+                {language === 'en' ? 'Hero Augment' : 'Lõi Anh Hùng'}
+              </span>
+            )}
 
             {stagePills.map((stage) => (
               <span

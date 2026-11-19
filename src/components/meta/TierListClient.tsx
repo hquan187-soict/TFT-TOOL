@@ -343,7 +343,7 @@ function ChampionsTab({ telemetryUnits, entities, language }: ChampionsTabProps)
     return telemetryUnits.filter((u) => {
       const entity = getEntity(u.id);
       const nameVi = entity?.name ?? u.id;
-      const nameEn = entity?.name_en ?? u.id;
+      const nameEn = entity?.name_en ?? entity?.mechanics?.name_en ?? entity?.name ?? u.id;
       return (
         nameVi.toLowerCase().includes(q) ||
         nameEn.toLowerCase().includes(q) ||
@@ -422,7 +422,7 @@ function ChampionsTab({ telemetryUnits, entities, language }: ChampionsTabProps)
               {bucketUnits.map((unit) => {
                 const entity = getEntity(unit.id);
                 const nameVi = entity?.name ?? unit.id;
-                const nameEn = entity?.name_en ?? unit.id;
+                const nameEn = entity?.name_en ?? entity?.mechanics?.name_en ?? entity?.name ?? unit.id;
                 const displayName = language === 'en' ? nameEn : nameVi;
                 const cost = entity?.cost ?? 1;
                 const iconUrl = entity?.icon_url;
@@ -622,7 +622,7 @@ function AugmentsTab({ telemetryAugments, entities, language }: AugmentsTabProps
     return effectiveAugments.filter((a) => {
       const entity = getEntity(a.id);
       const nameVi = entity?.name ?? a.id;
-      const nameEn = entity?.name_en ?? a.id;
+      const nameEn = entity?.name_en ?? entity?.mechanics?.name_en ?? entity?.name ?? a.id;
       return (
         nameVi.toLowerCase().includes(q) ||
         nameEn.toLowerCase().includes(q) ||
@@ -700,7 +700,7 @@ function AugmentsTab({ telemetryAugments, entities, language }: AugmentsTabProps
               {bucketAugs.map((aug) => {
                 const entity = getEntity(aug.id);
                 const nameVi = entity?.name ?? aug.id;
-                const nameEn = entity?.name_en ?? aug.id;
+                const nameEn = entity?.name_en ?? entity?.mechanics?.name_en ?? entity?.name ?? aug.id;
                 const displayName = language === 'en' ? nameEn : nameVi;
                 const iconUrl = entity?.icon_url;
                 const borderClass = getAugmentBorderClass(displayName);
