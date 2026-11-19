@@ -71,6 +71,11 @@
   --border-interactive: var(--border-strong);
   --header-bg: rgba(250, 249, 246, 0.94);
   --popover-bg: var(--bg-elevated);
+
+  /* Accessible 7-Gold Prismatic Tokens on Cream Stone */
+  --cost-7: #0F766E;
+  --cost-7-bg: rgba(15, 118, 110, 0.14);
+  --cost-7-glow: rgba(15, 118, 110, 0.26);
 }
 
 /* Font Scales */
@@ -220,8 +225,150 @@ body {
   box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.10), 0 1px 2px rgba(24, 24, 27, 0.08);
 }
 
-/* 7-Gold Prismatic Border Style */
+/* ==========================================================================
+   Tactile Surface Craft & Harmonious Nested Radii
+   ========================================================================== */
+
+.surface-card {
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out;
+}
+
+[data-theme="light"] .surface-card,
+.light .surface-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px -1px rgba(24, 24, 27, 0.04);
+}
+
+.surface-interactive {
+  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out;
+}
+
+.surface-interactive:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(45, 212, 191, 0.22), 0 8px 24px -8px rgba(15, 118, 110, 0.18);
+}
+
+[data-theme="light"] .surface-interactive:hover,
+.light .surface-interactive:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 1px rgba(15, 118, 110, 0.20), 0 8px 20px -8px rgba(15, 118, 110, 0.14);
+}
+
+.surface-interactive:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Tooltip Portal elevated surface specular highlight */
+.tooltip-portal-surface {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] .tooltip-portal-surface,
+.light .tooltip-portal-surface {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 12px 28px -8px rgba(24, 24, 27, 0.14), 0 2px 6px -1px rgba(24, 24, 27, 0.08);
+}
+
+/* 7-Gold Prismatic Border & Iridescent Shimmer */
+@keyframes cost7PrismaticBorderDark {
+  0%, 100% {
+    border-color: #2DD4BF;
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.28), 0 0 12px rgba(45, 212, 191, 0.26);
+  }
+  33% {
+    border-color: #38BDF8;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28), 0 0 12px rgba(56, 189, 248, 0.24);
+  }
+  66% {
+    border-color: #A78BFA;
+    box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.26), 0 0 12px rgba(167, 139, 250, 0.22);
+  }
+}
+
+@keyframes cost7PrismaticBorderLight {
+  0%, 100% {
+    border-color: #0F766E;
+    box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.26), 0 2px 8px rgba(15, 118, 110, 0.22);
+  }
+  33% {
+    border-color: #0284C7;
+    box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.24), 0 2px 8px rgba(2, 132, 199, 0.18);
+  }
+  66% {
+    border-color: #6D28D9;
+    box-shadow: 0 0 0 1px rgba(109, 40, 217, 0.24), 0 2px 8px rgba(109, 40, 217, 0.18);
+  }
+}
+
+@keyframes cost7PrismaticSheen {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+.cost-7-prismatic,
 .champion-cost-7 {
-  border-color: #2DD4BF !important;
-  box-shadow: 0 0 10px rgba(45, 212, 191, 0.35), inset 0 0 4px rgba(45, 212, 191, 0.15) !important;
+  position: relative;
+  border-color: var(--cost-7) !important;
+  animation: cost7PrismaticBorderDark 4.8s ease-in-out infinite;
+}
+
+[data-theme="light"] .cost-7-prismatic,
+[data-theme="light"] .champion-cost-7,
+.light .cost-7-prismatic,
+.light .champion-cost-7 {
+  animation-name: cost7PrismaticBorderLight;
+}
+
+.cost-7-prismatic::after,
+.champion-cost-7::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    125deg,
+    transparent 24%,
+    rgba(45, 212, 191, 0.18) 44%,
+    rgba(56, 189, 248, 0.14) 50%,
+    rgba(167, 139, 250, 0.16) 56%,
+    transparent 76%
+  );
+  background-size: 220% 220%;
+  animation: cost7PrismaticSheen 4.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-card,
+  .surface-interactive {
+    transition: none;
+  }
+
+  .surface-interactive:hover,
+  .surface-interactive:active {
+    transform: none;
+  }
+
+  .cost-7-prismatic,
+  .champion-cost-7 {
+    animation: none;
+    box-shadow: 0 0 0 1px var(--cost-7-glow), 0 0 10px var(--cost-7-bg);
+  }
+
+  .cost-7-prismatic::after,
+  .champion-cost-7::after {
+    animation: none;
+    opacity: 0.45;
+  }
 }

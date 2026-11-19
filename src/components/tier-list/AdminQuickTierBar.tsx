@@ -290,7 +290,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
 
   return (
     <div
-      className="w-full rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] px-3 py-2 transition-colors"
+      className="w-full surface-card border-[var(--border-strong)] px-3 py-2"
       role="region"
       aria-label={
         language === 'vi' ? 'Thanh quản trị xếp hạng nhanh' : 'Admin quick tier bar'

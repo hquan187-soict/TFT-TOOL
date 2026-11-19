@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import {
   CompTraitInfo,
   CompUnit,
@@ -298,7 +298,12 @@ const BoardHexCell: React.FC<BoardHexCellProps> = ({
   }, [unit, index, lang]);
 
   const cost = resolvedUnit?.cost ?? unit?.cost ?? 1;
-  const borderColor = unit ? getCostBorderColor(cost) : 'var(--border-strong)';
+  const isCost7 = cost === 7;
+  const borderColor = unit
+    ? isCost7
+      ? 'var(--cost-7)'
+      : getCostBorderColor(cost)
+    : 'var(--border-strong)';
   const displayName =
     resolvedUnit?.name ||
     (unit
@@ -354,7 +359,11 @@ const BoardHexCell: React.FC<BoardHexCellProps> = ({
   return (
     <div
       className="relative select-none shrink-0"
-      style={{ width: '46px', height: '52px' }}
+      style={{
+        width: '46px',
+        height: '52px',
+        filter: isCost7 ? 'drop-shadow(0 0 6px var(--cost-7-glow))' : undefined,
+      }}
     >
       {/* Unit Trigger (Sibling to equipped item triggers for 0ms instant swap) */}
       <EntityTrigger
@@ -364,7 +373,10 @@ const BoardHexCell: React.FC<BoardHexCellProps> = ({
         className="block w-full h-full"
       >
         <div
-          className="w-[46px] h-[52px] flex items-center justify-center transition-transform duration-150 hover:scale-105 champion-cost-border"
+          className={cn(
+            'w-[46px] h-[52px] flex items-center justify-center transition-transform duration-150 hover:scale-105 champion-cost-border',
+            isCost7 && 'cost-7-prismatic'
+          )}
           style={{
             clipPath: HEX_CLIP_PATH,
             backgroundColor: borderColor,
@@ -622,7 +634,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
   }, [comp.guide_notes?.recommended_augments, resolverIndex, language]);
 
   return (
-    <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] rounded-b-xl p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
+    <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] rounded-b-[13px] p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
       {/* Full Active Traits Row */}
       {visibleTraits.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[var(--border-subtle)]">
@@ -718,21 +730,31 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                 </div>
 
                 {/* Cost Legend */}
-                <div className="w-full flex items-center justify-center gap-4 text-[10px] text-[var(--text-muted)] font-medium mt-2.5 pt-2 border-t border-[var(--border-subtle)] tabular-nums">
+                <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 text-[10px] text-[var(--text-muted)] font-medium mt-2.5 pt-2 border-t border-[var(--border-subtle)] tabular-nums">
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#64748b]" /> 1g
+                    <span className="w-2 h-2 rounded-[2px] bg-[#64748b]" /> 1g
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#22c55e]" /> 2g
+                    <span className="w-2 h-2 rounded-[2px] bg-[#22c55e]" /> 2g
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#3b82f6]" /> 3g
+                    <span className="w-2 h-2 rounded-[2px] bg-[#3b82f6]" /> 3g
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#a855f7]" /> 4g
+                    <span className="w-2 h-2 rounded-[2px] bg-[#a855f7]" /> 4g
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-xs bg-[#eab308]" /> 5g
+                    <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> 5g
+                  </span>
+                  <span
+                    className="flex items-center gap-1 font-semibold"
+                    style={{ color: 'var(--cost-7)' }}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-[3px] border cost-7-prismatic"
+                      style={{ backgroundColor: 'var(--cost-7-bg)' }}
+                    />
+                    7g
                   </span>
                 </div>
               </div>
@@ -847,33 +869,41 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                   </span>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {flexUnits.map((unit, idx) => (
-                      <EntityTrigger
-                        key={`${unit.id}-${idx}`}
-                        type="unit"
-                        id={unit.id}
-                        ariaLabel={unit.name}
-                      >
-                        <div className="flex items-center gap-1.5 pr-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
-                          <span
-                            className="w-7 h-7 rounded-l-md overflow-hidden shrink-0 champion-cost-border"
-                            style={{
-                              border: `2px solid ${getCostBorderColor(unit.cost)}`,
-                            }}
-                          >
-                            <MiniThumb
-                              src={unit.iconUrl}
-                              alt={unit.name}
-                              size={28}
-                              fallbackText={unit.name.slice(0, 2)}
-                            />
-                          </span>
-                          <span className="text-[11px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                            {unit.name}
-                          </span>
-                        </div>
-                      </EntityTrigger>
-                    ))}
+                    {flexUnits.map((unit, idx) => {
+                      const isCost7 = unit.cost === 7;
+                      return (
+                        <EntityTrigger
+                          key={`${unit.id}-${idx}`}
+                          type="unit"
+                          id={unit.id}
+                          ariaLabel={unit.name}
+                        >
+                          <div className="flex items-center gap-1.5 pr-2 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+                            <span
+                              className={cn(
+                                'w-7 h-7 rounded-l-[6px] overflow-hidden shrink-0 champion-cost-border',
+                                isCost7 && 'cost-7-prismatic'
+                              )}
+                              style={{
+                                border: isCost7
+                                  ? '2px solid var(--cost-7)'
+                                  : `2px solid ${getCostBorderColor(unit.cost)}`,
+                              }}
+                            >
+                              <MiniThumb
+                                src={unit.iconUrl}
+                                alt={unit.name}
+                                size={28}
+                                fallbackText={unit.name.slice(0, 2)}
+                              />
+                            </span>
+                            <span className="text-[11px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                              {unit.name}
+                            </span>
+                          </div>
+                        </EntityTrigger>
+                      );
+                    })}
 
                     {emblemOptions.map((emblem) => (
                       <EntityTrigger
@@ -988,10 +1018,13 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
 
               {/* Set 19 Step-by-Step Champion Unlock Progression Chain */}
               {comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0 && (
-                <div className="bg-[var(--bg-slot)] p-2.5 rounded border border-amber-500/30">
+                <div className="bg-[var(--bg-slot)] p-2.5 rounded-[8px] border border-amber-500/30">
                   <div className="flex items-center gap-1.5 mb-2">
-                    <span className="text-amber-400 text-xs font-bold leading-none">🔒</span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 dark:text-amber-300">
+                    <Lock
+                      className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                       {language === 'vi'
                         ? 'Lộ Trình Mở Khóa Tướng (Set 19 Unlock Chain)'
                         : 'Set 19 Champion Unlock Chain'}

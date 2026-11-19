@@ -13,6 +13,7 @@ import {
 import { TFT18_TRAIT_BREAKPOINTS } from '@/lib/traits';
 import { TFT18_CODEX_TRAITS } from '@/lib/data/tft18-codex';
 import { getCostBorderColor } from '@/lib/utils';
+import { ScrollText } from 'lucide-react';
 import {
   getAvgPlaceColorClass,
   sanitizeTooltipText,
@@ -181,7 +182,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       {/* Header: Icon + Name + Active Count + Optional Avg Place */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
             <TraitThumb
               src={resolved.iconUrl || codexTrait?.icon_url}
               alt={resolved.name}
@@ -195,7 +196,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 {resolved.name}
               </h4>
               {typeof activeCount === 'number' && (
-                <span className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-[10px] font-bold tabular-nums shrink-0">
+                <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-[10px] font-bold tabular-nums shrink-0">
                   {activeCount}
                 </span>
               )}
@@ -252,7 +253,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       {isGuFeng && (
         <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/30 text-[11px] space-y-0.5">
           <div className="font-bold text-emerald-600 dark:text-emerald-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
-            <span>📜</span>
+            <ScrollText className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>
               {language === 'vi'
                 ? 'Cuộn Chú Đột Phá Cấp 11'
@@ -290,7 +291,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
             return (
               <div
                 key={tier.minUnits}
-                className={`flex items-start gap-2 px-2 py-1 rounded-md text-[11px] leading-snug transition-colors ${
+                className={`flex items-start gap-2 px-2 py-1 rounded-[8px] text-[11px] leading-snug transition-colors ${
                   isTierActive
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 font-semibold'
                     : hasActiveContext
@@ -299,7 +300,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded text-[10px] font-bold tabular-nums shrink-0 ${
+                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-[6px] text-[10px] font-bold tabular-nums shrink-0 ${
                     isTierActive
                       ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'
@@ -325,13 +326,16 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             {traitUnits.map((unit) => {
               const unitName = language === 'en' ? unit.nameEn : unit.nameVi;
+              const isCost7 = unit.cost === 7;
               const borderColor = getCostBorderColor(unit.cost);
               return (
                 <div
                   key={unit.id}
                   title={`${unitName} (${unit.cost}g)`}
-                  className="w-7 h-7 rounded-md border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border"
-                  style={{ borderColor }}
+                  className={`relative w-7 h-7 rounded-[6px] border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+                    isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
+                  }`}
+                  style={isCost7 ? undefined : { borderColor }}
                 >
                   <TraitThumb
                     src={unit.iconUrl}

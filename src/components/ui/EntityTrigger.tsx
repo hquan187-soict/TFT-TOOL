@@ -2,6 +2,7 @@
 
 import React, { useCallback } from 'react';
 import {
+  CustomTooltipInfoPayload,
   TooltipEntityType,
   useOptionalEntityTooltip,
 } from '@/contexts/EntityTooltipContext';
@@ -11,6 +12,7 @@ export interface EntityTriggerProps {
   type: TooltipEntityType;
   id: string;
   activeCount?: number;
+  infoData?: CustomTooltipInfoPayload;
   className?: string;
   children: React.ReactNode;
   focusable?: boolean;
@@ -25,6 +27,7 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
   type,
   id,
   activeCount,
+  infoData,
   className,
   children,
   focusable = true,
@@ -40,10 +43,11 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
         entityType: type,
         entityId: id,
         activeCount,
+        infoData,
         anchorRect,
       });
     },
-    [tooltipCtx, type, id, activeCount]
+    [tooltipCtx, type, id, activeCount, infoData]
   );
 
   const handleMouseEnter = useCallback(

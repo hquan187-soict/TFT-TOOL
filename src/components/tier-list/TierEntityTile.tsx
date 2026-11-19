@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { Hexagon } from 'lucide-react';
+import { Hexagon, Lock } from 'lucide-react';
 import { SupportedLanguage } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
@@ -127,15 +127,12 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       ? getSet19EmblemVisual(props.item.id, displayName)
       : null;
 
-  let frameClassName = 'w-full h-full rounded-md overflow-hidden bg-[var(--bg-slot)] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]';
+  let frameClassName = 'w-full h-full rounded-[8px] overflow-hidden bg-[var(--bg-slot)] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]';
   let frameStyle: React.CSSProperties | undefined;
 
   if (props.entityType === 'unit') {
     if (isCost7) {
-      frameClassName = cn(
-        frameClassName,
-        'border-2 border-[var(--cost-7)] ring-1 ring-[var(--cost-7)]/45 ring-offset-1 ring-offset-[var(--bg-surface)]'
-      );
+      frameClassName = cn(frameClassName, 'border-2 cost-7-prismatic');
     } else {
       frameClassName = cn(frameClassName, 'border-2');
       frameStyle = { borderColor: getCostBorderColor(props.item.cost) };
@@ -177,7 +174,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
             fallbackName={displayName}
             iconUrl={item.iconUrl}
             size={48}
-            roundedClassName="rounded-md"
+            roundedClassName="rounded-[8px]"
             className="transition-transform duration-150 group-hover:scale-[1.03]"
           />
         ) : (
@@ -217,17 +214,21 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
         {/* Unlockable Champion Lock Badge */}
         {isLockedUnit && (
           <span
-            className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[9px] leading-none shadow-sm"
+            className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-[6px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center shadow-sm pointer-events-none"
             aria-label={isEn ? 'Unlockable champion' : 'Tướng mở khóa'}
           >
-            🔒
+            <Lock
+              className="w-2.5 h-2.5 text-[var(--tier-a)]"
+              strokeWidth={2.25}
+              aria-hidden="true"
+            />
           </span>
         )}
 
         {/* 7-Cost Prismatic Diamond Pip */}
         {isCost7 && (
           <span
-            className="absolute -top-1 -right-1 z-10 inline-flex items-center gap-0.5 px-1 py-[1px] rounded bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-[8px] font-black leading-none text-[var(--cost-7)] tabular-nums shadow-sm"
+            className="absolute -top-1 -right-1 z-10 inline-flex items-center gap-0.5 px-1 py-[1px] rounded-[6px] bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-[8px] font-black leading-none text-[var(--cost-7)] tabular-nums shadow-sm pointer-events-none"
             aria-label="7g"
           >
             <span
@@ -242,7 +243,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
         {props.entityType === 'augment' &&
           (props.item.category === 'prismatic_quest' || props.item.isPrismaticQuest) && (
             <span
-              className="absolute -top-1 -right-1 z-10 px-1 py-[1px] rounded bg-[var(--bg-elevated)] border border-[var(--accent-primary)] text-[8px] font-black leading-none text-[var(--accent-primary)] shadow-sm"
+              className="absolute -top-1 -right-1 z-10 px-1 py-[1px] rounded-[6px] bg-[var(--bg-elevated)] border border-[var(--accent-primary)] text-[8px] font-black leading-none text-[var(--accent-primary)] shadow-sm pointer-events-none"
               aria-label={isEn ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
             >
               Q
@@ -252,7 +253,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           !(props.item.category === 'prismatic_quest' || props.item.isPrismaticQuest) &&
           (props.item.category === 'hero_augment' || props.item.isHeroAugment) && (
             <span
-              className="absolute -top-1 -right-1 z-10 px-1 py-[1px] rounded bg-[var(--bg-elevated)] border border-[var(--tier-a)] text-[8px] font-black leading-none text-[var(--tier-a)] shadow-sm"
+              className="absolute -top-1 -right-1 z-10 px-1 py-[1px] rounded-[6px] bg-[var(--bg-elevated)] border border-[var(--tier-a)] text-[8px] font-black leading-none text-[var(--tier-a)] shadow-sm pointer-events-none"
               aria-label={isEn ? 'Hero Augment' : 'Lõi Anh Hùng'}
             >
               H
@@ -261,7 +262,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
 
         {/* Unit #1 BiS Mini-Icon */}
         {isUnit && unitTopBis && (
-          <div className="absolute -bottom-1 -right-1 z-10 w-[18px] h-[18px] rounded-[4px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shadow-sm flex items-center justify-center">
+          <div className="absolute -bottom-1 -right-1 z-10 w-[18px] h-[18px] rounded-[6px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shadow-sm flex items-center justify-center pointer-events-none">
             {!bisImgError && unitTopBis.iconUrl ? (
               <Image
                 src={unitTopBis.iconUrl}
@@ -283,7 +284,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
         {/* Placement Delta Dot (NEVER shown on Augments) */}
         {showDeltaDot && (
           <span
-            className="absolute -bottom-0.5 -right-0.5 z-10 w-2.5 h-2.5 rounded-full ring-1 ring-[var(--bg-surface)]"
+            className="absolute -bottom-0.5 -right-0.5 z-10 w-2.5 h-2.5 rounded-full ring-1 ring-[var(--bg-surface)] pointer-events-none"
             style={{ backgroundColor: getDeltaDotColor(deltaValue) }}
             aria-hidden="true"
           />
@@ -291,7 +292,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       </div>
 
       {/* Single-Line Truncated Localized Name */}
-      <span className="w-full text-[11px] leading-tight truncate text-center text-[var(--text-primary)] font-medium">
+      <span className="w-full text-[11px] leading-tight truncate text-center text-[var(--text-primary)] font-medium transition-colors duration-150 group-hover:text-[var(--accent-primary)]">
         {displayName}
       </span>
     </>
@@ -303,7 +304,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       id={item.id}
       focusable={!adminMode}
       ariaLabel={displayName}
-      className={cn('w-[64px] shrink-0', className)}
+      className={cn('w-[68px] shrink-0', className)}
     >
       {adminMode ? (
         <button
@@ -311,15 +312,15 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           onClick={onAdminSelect}
           aria-pressed={isSelectedForAdmin}
           className={cn(
-            'w-[64px] shrink-0 flex flex-col items-center gap-1 group rounded-md p-0.5 -m-0.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
+            'w-full flex flex-col items-center gap-1 group rounded-[8px] border border-transparent p-1 cursor-pointer surface-interactive hover:bg-[var(--bg-elevated)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
             isSelectedForAdmin &&
-              'ring-2 ring-[var(--accent-primary)] bg-[var(--accent-subtle)]'
+              'ring-2 ring-[var(--accent-primary)] bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
           )}
         >
           {tileBody}
         </button>
       ) : (
-        <div className="w-[64px] shrink-0 flex flex-col items-center gap-1 group">
+        <div className="w-full flex flex-col items-center gap-1 group rounded-[8px] border border-transparent p-1 hover:bg-[var(--bg-elevated)]/75 surface-interactive">
           {tileBody}
         </div>
       )}

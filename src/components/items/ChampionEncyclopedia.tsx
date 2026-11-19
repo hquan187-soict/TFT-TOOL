@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, Search, ShieldAlert, X } from 'lucide-react';
+import { ChevronDown, Lock, Search, ShieldAlert, X } from 'lucide-react';
 import { ChampionCost, MetaComp, StaticEntity } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
 import {
@@ -109,16 +109,14 @@ function ChampionCard({
           className="shrink-0"
         >
           <div
-            className={`relative rounded-md overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
-              isCost7 ? 'champion-cost-7' : ''
+            className={`relative rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+              isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
             }`}
             style={{
               width: 42,
               height: 42,
-              border: `2px solid ${borderColor}`,
-              boxShadow: isCost7
-                ? '0 0 10px rgba(45, 212, 191, 0.4)'
-                : `0 0 6px ${borderColor}20`,
+              border: isCost7 ? '2px solid var(--cost-7)' : `2px solid ${borderColor}`,
+              boxShadow: isCost7 ? undefined : `0 0 6px ${borderColor}20`,
             }}
           >
             {!imgErr && champion.icon_url ? (
@@ -143,9 +141,9 @@ function ChampionCard({
             {isUnlockable && (
               <span
                 aria-hidden="true"
-                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/95 text-neutral-950 flex items-center justify-center text-[8px] leading-none shadow"
+                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-amber-500/95 text-neutral-950 flex items-center justify-center shadow"
               >
-                🔒
+                <Lock className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
               </span>
             )}
           </div>
@@ -184,9 +182,10 @@ function ChampionCard({
 
             {unlockBadge && (
               <span
-                className={`text-[9px] font-bold px-1.5 py-0.5 rounded border leading-none ${unlockBadge.badgeClass}`}
+                className={`inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border leading-none ${unlockBadge.badgeClass}`}
               >
-                🔒 {unlockBadge.label}
+                <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                <span>{unlockBadge.label}</span>
               </span>
             )}
           </div>
@@ -215,8 +214,9 @@ function ChampionCard({
 
           {/* Compact Unlock Condition Preview */}
           {unlockCondition && (
-            <p className="text-[10px] text-[var(--text-muted)] truncate mt-1">
-              🔒 {unlockCondition}
+            <p className="text-[10px] text-[var(--text-muted)] mt-1 flex items-center gap-1 min-w-0">
+              <Lock className="w-2.5 h-2.5 shrink-0 text-amber-500" strokeWidth={2.2} aria-hidden="true" />
+              <span className="truncate">{unlockCondition}</span>
             </p>
           )}
         </div>
@@ -286,7 +286,7 @@ function ChampionCard({
                   style={{ color: 'var(--tier-a)' }}
                 >
                   <ShieldAlert size={11} />
-                  {isEn ? '🔒 Set 19 Unlock Condition' : '🔒 Điều Kiện Mở Khóa Mùa 19'}
+                  {isEn ? 'Set 19 Unlock Condition' : 'Điều Kiện Mở Khóa Mùa 19'}
                 </span>
                 {unlockBadge && (
                   <span
@@ -628,11 +628,11 @@ export function ChampionEncyclopedia({
     for (const champ of effectiveChampions) {
       map.set(
         champ.id,
-        computeChampionConditionalBuilds(champ, metaComps, items)
+        computeChampionConditionalBuilds(champ, metaComps, items, language)
       );
     }
     return map;
-  }, [effectiveChampions, metaComps, items]);
+  }, [effectiveChampions, metaComps, items, language]);
 
   const unlockCount = useMemo(
     () =>
@@ -779,7 +779,7 @@ export function ChampionEncyclopedia({
             type="button"
             onClick={() => setUnlockableOnly((v) => !v)}
             aria-pressed={unlockableOnly}
-            className="text-[11px] font-semibold px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer tabular-nums"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer tabular-nums"
             style={
               unlockableOnly
                 ? {
@@ -795,7 +795,8 @@ export function ChampionEncyclopedia({
                   }
             }
           >
-            🔒 {isEn ? `Unlockable (${unlockCount})` : `Mở Khóa (${unlockCount})`}
+            <Lock className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span>{isEn ? `Unlockable (${unlockCount})` : `Mở Khóa (${unlockCount})`}</span>
           </button>
 
           {/* Result count */}

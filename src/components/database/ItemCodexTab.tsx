@@ -954,13 +954,12 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
 function HolderMiniAvatar({
   champ,
   displayName,
-  tooltip,
   lockedLabel,
   onClick,
 }: {
   champ: StaticEntity;
   displayName: string;
-  tooltip: string;
+  tooltip?: string;
   lockedLabel: string;
   onClick: () => void;
 }) {
@@ -970,23 +969,22 @@ function HolderMiniAvatar({
   const locked = isUnlockableChampion(champ.mechanics);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      className="shrink-0 hover:scale-110 transition-transform cursor-pointer"
-      title={tooltip}
-    >
-      <EntityTrigger type="unit" id={champ.id} focusable={false}>
+    <EntityTrigger type="unit" id={champ.id} focusable={false} className="inline-flex">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        }}
+        className="shrink-0 surface-interactive cursor-pointer rounded-[6px]"
+      >
         <span
-          className={`relative w-6 h-6 rounded overflow-hidden bg-[var(--bg-slot)] champion-cost-border inline-flex ${
-            isCost7 ? 'champion-cost-7' : ''
+          className={`relative w-6 h-6 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border inline-flex ${
+            isCost7 ? 'cost-7-prismatic' : ''
           }`}
           style={{ border: `2px solid ${borderColor}` }}
         >
@@ -1012,8 +1010,8 @@ function HolderMiniAvatar({
             <span className="sr-only">{lockedLabel}</span>
           )}
         </span>
-      </EntityTrigger>
-    </div>
+      </div>
+    </EntityTrigger>
   );
 }
 
@@ -1319,7 +1317,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
   return (
     <div className="space-y-4">
       {/* ── SYMMETRICAL 10×10 INTERACTIVE RECIPE MATRIX (SET 19) ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+      <div className="surface-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <Grid3X3 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
@@ -1407,17 +1405,17 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       toggleComp();
                     }
                   }}
-                  className={`h-10 rounded flex items-center justify-center border transition-colors cursor-pointer ${
+                  className={`h-10 rounded-[8px] flex items-center justify-center border surface-interactive cursor-pointer ${
                     isColHighlighted || isSelectedComp
                       ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
-                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
                   }`}
-                  title={compLabel}
                 >
                   <EntityTrigger
                     type="item"
                     id={getComponentEntityId(comp.id)}
                     focusable={false}
+                    className="w-full h-full flex items-center justify-center"
                   >
                     <ItemIcon
                       item={comp.iconUrl}
@@ -1453,17 +1451,17 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                         toggleRowComp();
                       }
                     }}
-                    className={`w-10 h-10 rounded flex items-center justify-center border transition-colors cursor-pointer ${
+                    className={`w-10 h-10 rounded-[8px] flex items-center justify-center border surface-interactive cursor-pointer ${
                       isRowHighlighted || isSelectedComp
                         ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
-                        : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
                     }`}
-                    title={rowCompLabel}
                   >
                     <EntityTrigger
                       type="item"
                       id={getComponentEntityId(rowComp.id)}
                       focusable={false}
+                      className="w-full h-full flex items-center justify-center"
                     >
                       <ItemIcon
                         item={rowComp.iconUrl}
@@ -1482,7 +1480,6 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       hoveredCell !== null &&
                       (hoveredCell.r === rIdx || hoveredCell.c === cIdx);
                     const isFocused = focusedCodexKey === cell.normKey;
-                    const colCompLabel = getComponentLabel(TFT_BASE_COMPONENTS[cIdx]);
                     const cellName = isEn ? cell.nameEn : cell.nameVi;
 
                     const cellClasses = isActive
@@ -1493,7 +1490,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/60'
                       : cell.isEmblemOrTactician
                       ? 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60'
-                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]';
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]';
 
                     return (
                       <div
@@ -1509,13 +1506,13 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                             handleMatrixCellClick(cell);
                           }
                         }}
-                        className={`relative h-10 rounded flex items-center justify-center border transition-colors cursor-pointer ${cellClasses}`}
-                        title={`${rowCompLabel} + ${colCompLabel} = ${cellName}`}
+                        className={`relative h-10 rounded-[8px] flex items-center justify-center border surface-interactive cursor-pointer ${cellClasses}`}
                       >
                         <EntityTrigger
                           type="item"
                           id={cell.id}
                           focusable={false}
+                          className="w-full h-full flex items-center justify-center"
                         >
                           <ItemIcon
                             item={cell.iconUrl || cell.id}
@@ -1548,7 +1545,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
       </div>
 
       {/* ── Filter & Component Recipe Bar ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5 space-y-3">
+      <div className="surface-card p-3.5 space-y-3">
         {/* Search + Counter */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
@@ -1643,17 +1640,17 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       toggleComp();
                     }
                   }}
-                  className={`flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors cursor-pointer ${
+                  className={`p-1.5 rounded-[8px] border surface-interactive cursor-pointer ${
                     active
                       ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
                   }`}
-                  title={t('db_item_comp_filter_tooltip', { name: compName })}
                 >
                   <EntityTrigger
                     type="item"
                     id={getComponentEntityId(comp.id)}
                     focusable={false}
+                    className="w-full flex flex-col items-center gap-1"
                   >
                     <ItemIcon
                       item={comp.iconUrl}
@@ -1661,10 +1658,10 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       size={22}
                       showTooltip={false}
                     />
+                    <span className="text-[9px] font-semibold truncate max-w-full">
+                      {compShort}
+                    </span>
                   </EntityTrigger>
-                  <span className="text-[9px] font-semibold truncate max-w-full">
-                    {compShort}
-                  </span>
                 </div>
               );
             })}
@@ -1674,7 +1671,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
       {/* ── Item Codex Cards Grid ── */}
       {filteredItems.length === 0 ? (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
+        <div className="surface-card py-16 text-center space-y-2">
           <p className="text-sm font-semibold text-[var(--text-secondary)]">
             {t('db_item_empty')}
           </p>
@@ -1686,7 +1683,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               setSearch('');
               setFocusedCodexKey('');
             }}
-            className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-[8px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
           >
             {t('db_item_reset')}
           </button>
@@ -1715,10 +1712,10 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               <div
                 key={item.id}
                 data-codex-item-key={itemNormKey}
-                className={`bg-[var(--bg-surface)] border rounded-lg p-3.5 flex flex-col justify-between gap-2.5 transition-colors ${
+                className={`surface-card surface-interactive p-3.5 flex flex-col justify-between gap-2.5 ${
                   isHighlighted
                     ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40 bg-[var(--accent-subtle)]/25'
-                    : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                    : ''
                 }`}
               >
                 <div className="space-y-2.5">

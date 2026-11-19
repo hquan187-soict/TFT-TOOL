@@ -6,7 +6,7 @@ import {
   MetaComp,
   StaticEntity,
 } from '@/types/tft';
-import { CompCard } from './CompCard';
+import { CompCard, deriveCompTier } from './CompCard';
 import { MetaFilterState, MetaFilterToolbar } from './MetaFilterToolbar';
 import { ChevronDown, ChevronUp, Layers, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -57,25 +57,7 @@ export function computeIsSpicy(comp: MetaComp): boolean {
   );
 }
 
-export function deriveCompTier(comp: MetaComp): 'S' | 'A' | 'B' | 'C' | 'D' {
-  const override = comp.tier_override;
-  if (
-    override === 'S' ||
-    override === 'A' ||
-    override === 'B' ||
-    override === 'C' ||
-    override === 'D'
-  ) {
-    return override;
-  }
-
-  const avg = Number(comp.avg_placement);
-  if (avg <= 3.85) return 'S';
-  if (avg <= 4.2) return 'A';
-  if (avg <= 4.5) return 'B';
-  if (avg <= 4.8) return 'C';
-  return 'D';
-}
+export { deriveCompTier };
 
 export function computeHotMetaSignatures(comps: MetaComp[]): Set<string> {
   const top3 = [...comps]
@@ -189,8 +171,9 @@ export function filterAndSortComps(params: {
   filters: MetaFilterState;
   haystackMap: Map<string, CompSearchHaystack>;
   isPinnedFn: (signature: string) => boolean;
+  resolverIndex?: EntityResolverIndex;
 }): MetaComp[] {
-  const { comps, filters, haystackMap, isPinnedFn } = params;
+  const { comps, filters, haystackMap, isPinnedFn, resolverIndex } = params;
 
   const filtered = comps.filter((comp) => {
     if (filters.tier !== 'all' && deriveCompTier(comp) !== filters.tier) {
@@ -215,22 +198,42 @@ export function filterAndSortComps(params: {
 
     if (filters.mode === 'fast8') {
       const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
-      if (!ps.includes('fast 8') && !ps.includes('lên 9') && !ps.includes('level 9') && !ps.includes('standard')) {
+      if (
+        !ps.includes('fast 8') &&
+        !ps.includes('lên 9') &&
+        !ps.includes('level 9') &&
+        !ps.includes('standard')
+      ) {
         return false;
       }
     }
 
     if (filters.mode === 'slowroll') {
       const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
-      if (!ps.includes('slow roll') && !ps.includes('reroll')) {
+      if (
+        !ps.includes('slow roll') &&
+        !ps.includes('reroll') &&
+        !ps.includes('hyper roll')
+      ) {
         return false;
       }
     }
 
     if (filters.mode === 'cost7') {
       const hasCost7 =
-        comp.core_units?.some((u) => u.cost === 7) ||
-        comp.board_positioning?.some((p) => p.cost === 7);
+        comp.core_units?.some((u) => {
+          if (u.cost === 7) return true;
+          if (!resolverIndex) return false;
+          const resolved =
+            resolveUnit(u.champion_id, { index: resolverIndex }) ??
+            (u.name ? resolveUnit(u.name, { index: resolverIndex }) : null);
+          return resolved?.cost === 7;
+        }) ||
+        comp.board_positioning?.some((p) => {
+          if (p.cost === 7) return true;
+          if (!resolverIndex) return false;
+          return resolveUnit(p.champion_id, { index: resolverIndex })?.cost === 7;
+        });
       if (!hasCost7) return false;
     }
 
@@ -238,11 +241,20 @@ export function filterAndSortComps(params: {
       const hasUnlock =
         Boolean(comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0) ||
         Boolean(
-          comp.core_units?.some(
-            (u) =>
-              u.is_locked ||
-              (u.mechanic_badge && u.mechanic_badge.includes('Khóa'))
-          )
+          comp.core_units?.some((u) => {
+            if (u.is_locked || (u.mechanic_badge && u.mechanic_badge.includes('Khóa'))) {
+              return true;
+            }
+            if (!resolverIndex) return false;
+            const resolved =
+              resolveUnit(u.champion_id, { index: resolverIndex }) ??
+              (u.name ? resolveUnit(u.name, { index: resolverIndex }) : null);
+            return Boolean(
+              resolved?.entity?.mechanics &&
+                'isLocked' in resolved.entity.mechanics &&
+                resolved.entity.mechanics.isLocked
+            );
+          })
         );
       if (!hasUnlock) return false;
     }
@@ -394,8 +406,9 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         filters,
         haystackMap,
         isPinnedFn: isPinned,
+        resolverIndex,
       }),
-    [comps, filters, haystackMap, isPinned]
+    [comps, filters, haystackMap, isPinned, resolverIndex]
   );
 
   const displayedComps = useMemo(
@@ -419,7 +432,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   return (
     <div className="space-y-3">
       {/* ── Single-Line Telemetry Title Bar ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors">
+      <div className="surface-card px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
           {language === 'vi' ? 'Đội Hình Meta' : 'Meta Compositions'}
         </h1>
@@ -465,7 +478,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
 
       {/* ── Comp Cards Stream ── */}
       {filteredAndSorted.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-14 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-6 transition-colors">
+        <div className="surface-card flex flex-col items-center justify-center py-14 text-center p-6">
           <div className="w-10 h-10 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] mb-3">
             <SearchX className="w-5 h-5" />
           </div>
@@ -534,7 +547,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                     Math.min(prev + PAGE_SIZE, filteredAndSorted.length)
                   )
                 }
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)]/45 text-xs font-bold text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
               >
                 <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                 <span>
@@ -550,7 +563,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredAndSorted.length)}
-                className="px-3 py-2 rounded-lg bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="px-3 py-2 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
                 title={
                   language === 'vi' ? 'Hiển thị toàn bộ đội hình' : 'Show all comps'
                 }
@@ -566,7 +579,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                   setVisibleCount(PAGE_SIZE);
                   window.scrollTo({ top: 120, behavior: 'smooth' });
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
               >
                 <ChevronUp className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <span>{t('pagination_collapse', { count: PAGE_SIZE })}</span>

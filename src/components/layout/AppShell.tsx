@@ -78,6 +78,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     <EntityTooltipProvider
       staticEntities={staticEntities}
       entityTelemetry={entityTelemetry}
+      metaComps={metaComps}
       activeSetId={activeSetId}
     >
       <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
@@ -130,34 +131,36 @@ export const AppShell: React.FC<AppShellProps> = ({
         )}
       </div>
 
-      {/* Left-Edge Floating Triggers */}
-      {!isFullWidthRoute && !leftWingOpen && (
+      {/* Left-Edge Floating Triggers (offset cleanly & yield when drawer is open) */}
+      {!activeDrawer && !isFullWidthRoute && !leftWingOpen && (
         <button
           type="button"
           onClick={toggleLeftWing}
           title={t('wing_expand')}
           aria-label={t('wing_left_trigger')}
-          className="hidden min-[1600px]:inline-flex fixed left-4 bottom-5 z-40 px-3.5 py-2 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap select-none"
+          className="hidden min-[1600px]:inline-flex fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-[8px] bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none"
         >
           <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
           <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={() => setActiveDrawer('left')}
-        aria-label={t('wing_left_trigger')}
-        className={`${
-          isFullWidthRoute ? 'inline-flex' : 'inline-flex min-[1600px]:hidden'
-        } fixed left-4 bottom-5 z-40 px-3.5 py-2 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap select-none`}
-      >
-        <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-        <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
-      </button>
+      {!activeDrawer && (
+        <button
+          type="button"
+          onClick={() => setActiveDrawer('left')}
+          aria-label={t('wing_left_trigger')}
+          className={`${
+            isFullWidthRoute ? 'inline-flex' : 'inline-flex min-[1600px]:hidden'
+          } fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-[8px] bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none`}
+        >
+          <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
+          <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
+        </button>
+      )}
 
-      {/* Right-Edge Floating Triggers (spaced cleanly to the left of the 42px Settings Orb at right-5) */}
-      {!isFullWidthRoute && !rightWingOpen && (
+      {/* Right-Edge Floating Triggers (spaced cleanly to the left of the 42px Settings Orb at right-5 & yield when drawer is open) */}
+      {!activeDrawer && !isFullWidthRoute && !rightWingOpen && (
         <button
           type="button"
           onClick={toggleRightWing}
@@ -170,17 +173,19 @@ export const AppShell: React.FC<AppShellProps> = ({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={() => setActiveDrawer('right')}
-        aria-label={t('wing_right_trigger')}
-        className={`${
-          isFullWidthRoute ? 'inline-flex' : 'inline-flex xl:hidden'
-        } fixed right-[74px] bottom-5 z-30 h-9 px-3 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors`}
-      >
-        <Wrench className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-        <span className="hidden sm:inline whitespace-nowrap">{t('wing_right_trigger')}</span>
-      </button>
+      {!activeDrawer && (
+        <button
+          type="button"
+          onClick={() => setActiveDrawer('right')}
+          aria-label={t('wing_right_trigger')}
+          className={`${
+            isFullWidthRoute ? 'inline-flex' : 'inline-flex xl:hidden'
+          } fixed right-[74px] bottom-5 z-30 h-9 px-3 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors`}
+        >
+          <Wrench className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
+          <span className="hidden sm:inline whitespace-nowrap">{t('wing_right_trigger')}</span>
+        </button>
+      )}
 
       {/* Slide-Over Wing Drawers (Backdrop click + Escape close) */}
       {activeDrawer && (
