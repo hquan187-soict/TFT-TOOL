@@ -2,15 +2,28 @@ name: TFT Meta Crawler Worker
 
 on:
   schedule:
-    # Run every 30 minutes
+    # Run every 30 minutes (Round-Robin across vn2 -> kr -> na1 -> euw1)
     - cron: '*/30 * * * *'
   workflow_dispatch: # Allow manual trigger from GitHub UI
+    inputs:
+      region:
+        description: 'Target region (auto = Round-Robin 4 regions, all = crawl all 4 regions)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - vn2
+          - kr
+          - na1
+          - euw1
+          - all
 
 jobs:
   crawl-and-cluster:
     name: Crawl Riot High-ELO Matches & Cluster Meta Comps
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
 
     steps:
       - name: Checkout Codebase
@@ -19,11 +32,25 @@ jobs:
       - name: Setup Node.js Runtime
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '20'
           cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Resolve Round-Robin Target Region
+        id: region
+        run: |
+          INPUT_REGION="${{ github.event.inputs.region || 'auto' }}"
+          if [ "$INPUT_REGION" = "auto" ] || [ -z "$INPUT_REGION" ]; then
+            REGIONS=("vn2" "kr" "na1" "euw1")
+            IDX=$(( ${{ github.run_number }} % 4 ))
+            TARGET="${REGIONS[$IDX]}"
+          else
+            TARGET="$INPUT_REGION"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Selected crawler target region: $TARGET (run_number=${{ github.run_number }})"
 
       - name: Run Meta Crawler & Clustering Worker
         env:
@@ -31,6 +58,17 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # ── Active Set Configuration ─────────────────────────────────────────
+          # Keep current Live Riot set active (TFT18).
+          # When Set 19 hits Live servers, enable with a 1-line flip below
+          # (or set repository Secret/Variable NEXT_PUBLIC_ACTIVE_SET_ID=TFT19):
           NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18' }}
+          # NEXT_PUBLIC_ACTIVE_SET_ID: 'TFT19'
           CURRENT_PATCH: ${{ secrets.CURRENT_PATCH || '18.1' }}
-        run: npx tsx scripts/crawl-meta.ts
+          # CURRENT_PATCH: '19.1'
+        run: |
+          if [ "${{ steps.region.outputs.target }}" = "all" ]; then
+            npx tsx scripts/crawl-meta.ts
+          else
+            npx tsx scripts/crawl-meta.ts --region="${{ steps.region.outputs.target }}"
+          fi

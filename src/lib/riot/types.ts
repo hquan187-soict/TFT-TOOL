@@ -1,8 +1,9 @@
 /**
- * TFT Tool — Riot API Player Lookup & Ranked Telemetry Types
+ * TFT Tool — Riot API Player Lookup, Playstyle & Challenger Leaderboard Types
  */
 
 import { RegionCode } from '@/types/tft';
+import type { PlaystyleAnalysis } from '@/lib/player/playstyle-analyzer';
 
 export interface RiotAccountDto {
   puuid: string;
@@ -32,6 +33,27 @@ export interface RiotLeagueEntryDto {
   veteran?: boolean;
   freshBlood?: boolean;
   inactive?: boolean;
+}
+
+export interface RiotChallengerLeagueItemDto {
+  puuid?: string;
+  summonerId?: string;
+  leaguePoints: number;
+  rank: string;
+  wins: number;
+  losses: number;
+  veteran: boolean;
+  inactive: boolean;
+  freshBlood: boolean;
+  hotStreak: boolean;
+}
+
+export interface RiotChallengerLeagueListDto {
+  tier: string;
+  leagueId: string;
+  queue: string;
+  name: string;
+  entries: RiotChallengerLeagueItemDto[];
 }
 
 export interface PlayerRankedInfo {
@@ -112,15 +134,57 @@ export interface PlayerProfileData {
     winRate: number;
     recentPlacements: number[];
   };
+  playstyle: PlaystyleAnalysis;
   matches: PlayerMatchDetail[];
   cachedAt: number; // epoch ms
   expiresAt: number; // epoch ms (cachedAt + 5 mins)
+  cacheSource?: 'supabase' | 'memory' | 'live';
 }
 
 export interface PlayerLookupResult {
   success: boolean;
   data?: PlayerProfileData;
   error?: string;
+  status?: number;
+  code?: string;
+  retryAfterSeconds?: number;
   isCooldown?: boolean;
   remainingCooldownSeconds?: number;
+}
+
+export interface ChallengerLeaderboardEntry {
+  rank: number;               // 1..25
+  puuid: string;
+  gameName: string;
+  tagLine: string;
+  riotId: string;             // `${gameName}#${tagLine}`
+  tier: string;               // 'CHALLENGER'
+  leaguePoints: number;
+  wins: number;
+  losses: number;
+  totalGames: number;
+  winRate: number;            // Top 4 rate %: wins / (wins + losses) * 100
+  hotStreak: boolean;
+  veteran: boolean;
+  freshBlood: boolean;
+}
+
+export interface ChallengerLeaderboardData {
+  region: RegionCode;
+  tier: string;               // 'CHALLENGER'
+  leagueName: string;
+  totalChallengers: number;
+  entries: ChallengerLeaderboardEntry[];
+  cachedAt: number;
+  expiresAt: number;
+  cacheSource?: 'supabase' | 'memory' | 'live';
+}
+
+export interface ChallengerLeaderboardResult {
+  success: boolean;
+  data?: ChallengerLeaderboardData;
+  error?: string;
+  status?: number;
+  code?: string;
+  retryAfterSeconds?: number;
 }

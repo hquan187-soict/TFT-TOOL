@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { saveComp } from '@/app/admin/actions';
 import type {
@@ -12,6 +12,13 @@ import type {
   PlaystyleTag,
 } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
+import {
+  getChampionUnlockInfo,
+  getUnlockCondition,
+  isTwoSlotUnit,
+  isUnlockableChampion,
+} from '@/lib/adapters/set-mechanic';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { BoardEditor } from './BoardEditor';
 import {
   Edit3,
@@ -25,6 +32,7 @@ import {
   Trophy,
   TrendingUp,
   Sparkles,
+  Lock,
 } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -41,15 +49,17 @@ interface CompEditorProps {
 
 type TierOption = TierRating | 'Auto';
 
-const TIER_OPTIONS: TierOption[] = ['Auto', 'S', 'A', 'B', 'C'];
+const TIER_OPTIONS: TierOption[] = ['Auto', 'S', 'A', 'B', 'C', 'D', 'Spicy'];
 
 const PLAYSTYLE_OPTIONS: PlaystyleTag[] = [
   'Fast 8',
   'Slow Roll Lvl 5',
   'Slow Roll Lvl 6',
   'Slow Roll Lvl 7',
+  'Reroll Lvl 6',
   'Hyper Roll',
   'Lên 9 Exodia',
+  'Fast 9 / Lên 11',
   'Standard 4 Tiền',
 ];
 
@@ -59,7 +69,45 @@ const TIER_COLORS: Record<string, string> = {
   A: 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border border-[var(--tier-a)]/35',
   B: 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/35',
   C: 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border border-[var(--tier-c)]/35',
+  D: 'bg-[var(--tier-d-bg)] text-[var(--tier-d)] border border-[var(--tier-d)]/35',
+  Spicy: 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40',
 };
+
+type UnlockChainEntry = NonNullable<CompGuideNotes['unlock_chains']>[number];
+
+function formatUnlockChains(chains?: CompGuideNotes['unlock_chains']): string {
+  if (!Array.isArray(chains) || chains.length === 0) return '';
+  return chains
+    .map((entry) => {
+      if (typeof entry === 'string') return entry;
+      return `${entry.champion_name}: ${entry.condition_vi}`;
+    })
+    .join('\n');
+}
+
+function parseUnlockChainsInput(raw: string): UnlockChainEntry[] {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const colonIdx = line.indexOf(':');
+      if (colonIdx > 0 && colonIdx < 40) {
+        const championName = line.slice(0, colonIdx).trim();
+        const conditionVi = line.slice(colonIdx + 1).trim();
+        if (championName && conditionVi) {
+          const info = getChampionUnlockInfo(championName);
+          return {
+            champion_name: championName,
+            condition_vi: conditionVi,
+            ...(info?.conditionEn ? { condition_en: info.conditionEn } : {}),
+            ...(info?.category ? { category: info.category } : {}),
+          };
+        }
+      }
+      return line;
+    });
+}
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -103,10 +151,69 @@ export const CompEditor: React.FC<CompEditorProps> = ({
   const [recommendedAugments, setRecommendedAugments] = useState<string>(
     (existingNotes.recommended_augments ?? []).join(', ')
   );
+  const [unlockChainsText, setUnlockChainsText] = useState<string>(
+    formatUnlockChains(existingNotes.unlock_chains)
+  );
 
   // Save state
   const [saving, setSaving] = useState(false);
   const [showBoardEditor, setShowBoardEditor] = useState(false);
+
+  const championById = useMemo(() => {
+    const map = new Map<string, StaticEntity>();
+    for (const c of champions) {
+      map.set(c.id.toLowerCase(), c);
+      if (c.name) map.set(c.name.trim().toLowerCase(), c);
+    }
+    return map;
+  }, [champions]);
+
+  // Detected Set 19 Unlockable / 7g units across core_units and boardPositioning
+  const detectedUnlockUnits = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{
+      id: string;
+      name: string;
+      cost: number;
+      iconUrl: string;
+      conditionVi: string;
+    }> = [];
+
+    const checkUnit = (id: string, fallbackName?: string, fallbackCost?: number, fallbackIcon?: string) => {
+      const champ = championById.get(id.toLowerCase()) ?? (fallbackName ? championById.get(fallbackName.toLowerCase()) : undefined);
+      const unlockInfo = getChampionUnlockInfo(id) ?? (fallbackName ? getChampionUnlockInfo(fallbackName) : null);
+      const isLocked = Boolean(
+        isUnlockableChampion(champ?.mechanics) || unlockInfo
+      );
+      if (!isLocked) return;
+
+      const canonicalId = champ?.id ?? unlockInfo?.championId ?? id;
+      if (seen.has(canonicalId.toLowerCase())) return;
+      seen.add(canonicalId.toLowerCase());
+
+      const conditionVi =
+        getUnlockCondition(champ?.mechanics, 'vi') ||
+        unlockInfo?.conditionVi ||
+        'Hoàn thành nhiệm vụ đặc biệt trong trận để mở khóa.';
+
+      list.push({
+        id: canonicalId,
+        name: champ?.name ?? unlockInfo?.name ?? fallbackName ?? canonicalId,
+        cost: champ?.cost ?? unlockInfo?.cost ?? fallbackCost ?? 1,
+        iconUrl: champ?.icon_url ?? unlockInfo?.iconUrl ?? fallbackIcon ?? '',
+        conditionVi,
+      });
+    };
+
+    for (const u of comp.core_units ?? []) {
+      checkUnit(u.champion_id, u.name, u.cost, u.icon_url);
+    }
+    for (const pos of boardPositioning) {
+      checkUnit(pos.champion_id, undefined, pos.cost, pos.icon_url);
+    }
+
+    return list;
+  }, [comp.core_units, boardPositioning, championById]);
 
   // Synchronize local state when comp prop updates (e.g. after background refresh)
   useEffect(() => {
@@ -123,6 +230,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
     setVietnameseTips((notes.vietnamese_tips ?? []).join('\n'));
     setItemPriority((notes.item_priority ?? []).join(', '));
     setRecommendedAugments((notes.recommended_augments ?? []).join(', '));
+    setUnlockChainsText(formatUnlockChains(notes.unlock_chains));
   }, [comp]);
 
   // ── Auto-generated comp name ───────────────────────────────────────────────
@@ -159,6 +267,8 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        unlock_chains: parseUnlockChainsInput(unlockChainsText),
+        is_spicy: tierOverride === 'Spicy' ? true : existingNotes.is_spicy,
       };
 
       const result = await saveComp({
@@ -192,6 +302,8 @@ export const CompEditor: React.FC<CompEditorProps> = ({
     vietnameseTips,
     itemPriority,
     recommendedAugments,
+    unlockChainsText,
+    existingNotes.is_spicy,
     onSaveSuccess,
     onSaveError,
   ]);
@@ -237,25 +349,68 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
         {/* Center: Core unit icons */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
-          {comp.core_units?.slice(0, 8).map((unit, idx) => (
-            <div
-              key={`${unit.champion_id}-${idx}`}
-              className="w-9 h-9 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)]"
-              style={{
-                border: `2px solid ${getCostBorderColor(unit.cost)}`,
-              }}
-              title={`${unit.name} (${unit.cost}g)`}
-            >
-              <Image
-                src={unit.icon_url}
-                alt={unit.name}
-                width={36}
-                height={36}
-                className="w-full h-full object-cover"
-                unoptimized
-              />
-            </div>
-          ))}
+          {comp.core_units?.slice(0, 8).map((unit, idx) => {
+            const champ = championById.get(unit.champion_id.toLowerCase());
+            const unitCost = champ?.cost ?? unit.cost ?? 1;
+            const isCost7 = unitCost === 7;
+            const borderColor = isCost7
+              ? 'var(--cost-7)'
+              : getCostBorderColor(unitCost);
+            const isLocked = Boolean(
+              unit.is_locked ||
+                isUnlockableChampion(champ?.mechanics) ||
+                getChampionUnlockInfo(unit.champion_id)
+            );
+            const twoSlots = isTwoSlotUnit({
+              slotsRequired:
+                unit.slots_required ??
+                (champ?.mechanics as { slotsRequired?: number } | undefined)
+                  ?.slotsRequired,
+              champion_id: unit.champion_id,
+              name: unit.name,
+            });
+
+            return (
+              <EntityTrigger
+                key={`${unit.champion_id}-${idx}`}
+                type="unit"
+                id={unit.champion_id}
+                ariaLabel={`${unit.name} (${unitCost}g)`}
+              >
+                <div
+                  className={`relative w-9 h-9 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
+                    isCost7 ? 'champion-cost-7' : ''
+                  }`}
+                  style={{
+                    border: `2px solid ${borderColor}`,
+                  }}
+                  title={`${unit.name} (${unitCost}g)${isLocked ? ' · [Mở Khóa]' : ''}`}
+                >
+                  <Image
+                    src={unit.icon_url}
+                    alt={unit.name}
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-cover"
+                    unoptimized
+                  />
+                  {isLocked && (
+                    <span
+                      className="absolute top-0 right-0 w-3.5 h-3.5 rounded-bl bg-[var(--bg-elevated)] border-l border-b border-[var(--border-strong)] flex items-center justify-center text-[7px] leading-none"
+                      aria-label="Mở Khóa"
+                    >
+                      🔒
+                    </span>
+                  )}
+                  {twoSlots && (
+                    <span className="absolute bottom-0 right-0 px-0.5 bg-[var(--bg-elevated)] text-[7px] font-black leading-none text-[var(--cost-7)] tabular-nums">
+                      2Ô
+                    </span>
+                  )}
+                </div>
+              </EntityTrigger>
+            );
+          })}
         </div>
 
         {/* Right: Stats + Edit button */}
@@ -327,18 +482,19 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
                 Xếp Hạng (tier_override)
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {TIER_OPTIONS.map((opt) => (
                   <button
                     key={opt}
+                    type="button"
                     onClick={() => setTierOverride(opt)}
-                    className={`px-3 py-2 rounded-md text-xs font-bold transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
                       tierOverride === opt
                         ? TIER_COLORS[opt]
                         : 'bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]'
                     }`}
                   >
-                    {opt}
+                    {opt === 'Spicy' ? 'Bài Dị' : opt}
                   </button>
                 ))}
               </div>
@@ -448,18 +604,112 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           </div>
 
           {/* Vietnamese Tips (multiline) */}
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
-              Mẹo Chơi Tiếng Việt (mỗi dòng = 1 mẹo)
-            </label>
-            <textarea
-              value={vietnameseTips}
-              onChange={(e) => setVietnameseTips(e.target.value)}
-              placeholder="Xếp Ezreal ở góc an toàn để tránh bị sốc sát thương&#10;Lên cấp 8 ở vòng 4-2, hoàn thiện dàn chắn Hecarim/Taric&#10;Ưu tiên kích mốc 6 Thần Rừng để tối đa hóa chỉ số"
-              rows={4}
-              className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-y"
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5">
+                Mẹo Chơi Tiếng Việt (mỗi dòng = 1 mẹo)
+              </label>
+              <textarea
+                value={vietnameseTips}
+                onChange={(e) => setVietnameseTips(e.target.value)}
+                placeholder="Ưu tiên giữ máu đầu trận và ghép đồ sớm cho chủ lực&#10;Lên cấp 8 ở vòng 4-2, hoàn thiện dàn chắn và 2★ chủ lực&#10;Điều chỉnh vị trí tránh khống chế và sát thủ đối phương"
+                rows={4}
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-y"
+              />
+            </div>
+
+            {/* Set 19 Unlock Chains & Unlockable Requirements */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] uppercase">
+                  <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <span>Ghi Chú Mở Khóa Tướng (unlock_chains)</span>
+                </label>
+                {detectedUnlockUnits.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const autoLines = detectedUnlockUnits
+                        .map((u) => `${u.name}: ${u.conditionVi}`)
+                        .join('\n');
+                      setUnlockChainsText(autoLines);
+                    }}
+                    className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline shrink-0"
+                  >
+                    Tự điền ({detectedUnlockUnits.length} tướng 🔒)
+                  </button>
+                )}
+              </div>
+              <textarea
+                value={unlockChainsText}
+                onChange={(e) => setUnlockChainsText(e.target.value)}
+                placeholder="Tên Tướng: Điều kiện mở khóa (mỗi dòng 1 bước)&#10;Ví dụ: Baron Nashor: Đạt Cấp 10 và kích hoạt 7 Hư Không"
+                rows={4}
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-y"
+              />
+            </div>
           </div>
+
+          {/* Detected Set 19 Unlockable Units Preview */}
+          {detectedUnlockUnits.length > 0 && (
+            <div className="bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                  Tướng Mở Khóa / 7 Vàng Phát Hiện Trong Đội Hình ({detectedUnlockUnits.length})
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {detectedUnlockUnits.map((u) => {
+                  const isCost7 = u.cost === 7;
+                  const borderColor = isCost7
+                    ? 'var(--cost-7)'
+                    : getCostBorderColor(u.cost);
+                  return (
+                    <div
+                      key={u.id}
+                      className="flex items-start gap-2.5 p-2 rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+                    >
+                      <EntityTrigger type="unit" id={u.id} ariaLabel={u.name}>
+                        <div
+                          className={`w-8 h-8 rounded overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
+                            isCost7 ? 'champion-cost-7' : ''
+                          }`}
+                          style={{ border: `2px solid ${borderColor}` }}
+                        >
+                          {u.iconUrl && (
+                            <Image
+                              src={u.iconUrl}
+                              alt={u.name}
+                              width={32}
+                              height={32}
+                              className="w-full h-full object-cover"
+                              unoptimized
+                            />
+                          )}
+                        </div>
+                      </EntityTrigger>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-bold text-[var(--text-primary)]">
+                            {u.name}
+                          </span>
+                          <span className="text-[10px] font-bold text-[var(--text-muted)] tabular-nums">
+                            {u.cost}g
+                          </span>
+                          <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-[var(--tier-b-bg)] text-[var(--tier-b)]">
+                            🔒 Mở Khóa
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+                          {u.conditionVi}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* ── Row 3: Board Positioning Editor ──────────────────────── */}
           <div>
@@ -505,9 +755,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               <span>Hủy</span>
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-md bg-[var(--accent-primary)] text-white dark:text-neutral-950 text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-md bg-[var(--accent-primary)] text-white dark:text-[#131519] text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

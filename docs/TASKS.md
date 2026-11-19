@@ -66,10 +66,19 @@
   - [x] Implemented Zero-DB compressed Base64 URL parameter serialization (`?code=...`) with one-click "Sao chép Link Chia Sẻ" button.
   - [x] Verified with 24/24 automated test assertions in `scripts/verify-task6.ts`, `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
 
-- [ ] **Task 7: Deploy to Vercel & activate GitHub Actions 30-minute crawler workflow.**
+- [ ] **Task 7: Riot API Player Pipeline, 5-Axis Radar, Leaderboard, `/admin` Polish, Crawler Audit & Deployment (Local Complete; Live Deploy/Secrets Manual).**
+  - [x] **Riot API Player Pipeline & Serverless Cache (`004_riot_serverless_cache.sql`):** Fixed `RIOT_API_KEY` quote/whitespace sanitization, regional routing split (`account-v1` on `asia`/`americas`/`europe`; `tft-match-v1` on `sea`/`asia`/`americas`/`europe`; `tft-summoner-v1` & `tft-league-v1/by-puuid` on `{region}`), Unicode `encodeURIComponent`, honest `400/401/403/404/429` error classification, exact `tft-match-v1` fields (`gold_left`, `last_round`, `level`, `placement`, `players_eliminated`, `total_damage_to_players`), and `riot_api_cache` (5m/30m TTL + in-memory fallback).
+  - [x] **5-Axis Tactics.tools Playstyle Radar & Challenger Leaderboard:** Implemented `src/lib/player/playstyle-analyzer.ts` (deterministic `0–100` scores + `S–D` grades across `flexibility`, `econTempo`, `clutchCap`, `consistency`, `aggression`, histogram, favorites) and `GET /api/leaderboard` (`src/app/api/leaderboard/route.ts`, Top 25 per region, 30m cache).
+  - [x] **`/player` UI Overhaul & `Mở Bàn Cờ Trong Builder`:** Implemented `PlayerHeaderCard` (synced with Left Wing `W5`), zero-dependency SVG `PlaystyleRadarCard`, `PlacementHistogramCard`, `PlayerFavoritesCard`, clickable `ChallengerLeaderboard`, `MatchHistoryList`, and `MatchDetailCard` (`/builder?board=...` export) under `<Suspense>`.
+  - [x] **`/admin` Polish & `.github/workflows/crawler.yml` Audit:** Restyled `/admin` strictly to Cream Stone / Smoked Basalt + Muted Jade tokens with Set 19 `7g` (`--cost-7`) & Unlockable (`🔒`/`unlock_chains`) support + `<EntityTrigger>`; updated `.github/workflows/crawler.yml` to Node 20, `timeout-minutes: 5`, 4-region Round-Robin (`vn2`, `kr`, `na1`, `euw1`), keeping live `TFT18` active with `NEXT_PUBLIC_ACTIVE_SET_ID=TFT19` ready to enable.
+  - [x] **Suspense Hygiene & Local Pre-Gate Verification:** Verified 5/5 `useSearchParams()` routes wrapped in `<Suspense>`, `npx tsc --noEmit` (0 errors), `npx tsx scripts/verify-task7-r1.ts` (11/11 passed), and `npm run build` (exit 0, 11 routes, `Generating static pages (10/10)`).
+  - [ ] **Pending Manual Supabase SQL Migrations (1-time run in Supabase SQL Editor):**
+    - `supabase/migrations/002_telemetry_and_bilingual.sql`
+    - `supabase/migrations/003_curated_tiers.sql`
+    - `supabase/migrations/004_riot_serverless_cache.sql`
   - [ ] Configure repository secrets on GitHub (`RIOT_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
   - [ ] Trigger manual workflow test on GitHub Actions and verify execution.
-  - [ ] Deploy frontend to Vercel with environment variable configuration.
+  - [ ] Deploy frontend to Vercel with environment variable configuration (manual — not auto-deployed).
 
 - [x] **Task 8: Fix Item ID Resolution, Match History Items, UI Bugs & Navigation Speed.**
   - [x] Built unified, resilient item resolver `src/lib/adapters/item-resolver.ts` (`resolveItemEntity`, `buildItemEntityMap`, `normalizeItemKey`) normalizing case, stripping set prefixes (`DA_`, `TFT18_`, `TFT_Item_`), matching aliases, and guaranteeing valid CommunityDragon `.png` URLs.
