@@ -27,7 +27,7 @@ const SHORT_VERTEX_LABELS: Record<
   { vi: string; en: string }
 > = {
   flexibility: { vi: 'Linh Hoạt', en: 'Flexibility' },
-  econTempo: { vi: 'Kinh Tế', en: 'Econ & Lvl' },
+  econTempo: { vi: 'Kinh Tế', en: 'Econ & Tempo' },
   clutchCap: { vi: 'Chốt Top 1', en: 'Clutch Cap' },
   consistency: { vi: 'Ổn Định', en: 'Consistency' },
   aggression: { vi: 'Đè Máu', en: 'Aggression' },
@@ -104,6 +104,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
         score: fallbackScore?.score ?? 0,
         grade: fallbackScore?.grade ?? 'D',
         descriptionVi: '',
+        descriptionEn: AXIS_DESCRIPTIONS_EN[key],
       };
     });
   }, [playstyle]);
@@ -372,9 +373,9 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
         <div className="space-y-2">
           {orderedAxes.map((axis) => {
             const tokens = getGradeTokens(axis.grade);
-            const title = isEn ? axis.labelEn : axis.labelVi;
+            const title = isEn ? SHORT_VERTEX_LABELS[axis.key].en : axis.labelVi;
             const desc = isEn
-              ? AXIS_DESCRIPTIONS_EN[axis.key]
+              ? axis.descriptionEn || AXIS_DESCRIPTIONS_EN[axis.key]
               : axis.descriptionVi;
 
             return (

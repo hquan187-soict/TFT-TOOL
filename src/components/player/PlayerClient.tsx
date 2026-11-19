@@ -20,6 +20,13 @@ import {
   usePinnedComps,
 } from '@/contexts/PinnedCompsContext';
 import { cn } from '@/lib/utils';
+import { usePreferences } from '@/context/PreferencesContext';
+import {
+  getLocalizedRegionLabel,
+  getLocalizedRiotErrorHeadline,
+  getLocalizedRiotErrorMessage,
+  getPlayerText,
+} from '@/components/player/player-i18n';
 import { PlayerHeaderCard } from '@/components/player/PlayerHeaderCard';
 import { PlaystyleRadarCard } from '@/components/player/PlaystyleRadarCard';
 import { PlacementHistogramCard } from '@/components/player/PlacementHistogramCard';
@@ -42,37 +49,13 @@ export interface PlayerClientProps {
   initialShowLeaderboard?: boolean;
 }
 
-const REGION_OPTIONS: Array<{ code: RegionCode; label: string; shortLabel: string }> = [
-  { code: 'vn2', label: 'VN2 (Việt Nam)', shortLabel: 'VN2' },
-  { code: 'kr', label: 'KR (Hàn Quốc)', shortLabel: 'KR' },
-  { code: 'na1', label: 'NA1 (Bắc Mỹ)', shortLabel: 'NA1' },
-  { code: 'euw1', label: 'EUW1 (Tây Âu)', shortLabel: 'EUW1' },
-];
+const REGION_CODES: RegionCode[] = ['vn2', 'kr', 'na1', 'euw1'];
 
 const VALID_REGIONS = new Set<RegionCode>(['vn2', 'kr', 'na1', 'euw1']);
 
 function normalizeRegionCode(raw?: string | null): RegionCode {
   const lower = (raw || 'vn2').trim().toLowerCase() as RegionCode;
   return VALID_REGIONS.has(lower) ? lower : 'vn2';
-}
-
-function getErrorHeadline(status: number, code?: string): string {
-  switch (status) {
-    case 401:
-      return 'Thiếu hoặc sai định dạng RIOT_API_KEY (HTTP 401)';
-    case 403:
-      return 'RIOT_API_KEY hết hạn hoặc bị từ chối quyền truy cập (HTTP 403)';
-    case 404:
-      return 'Không tìm thấy kỳ thủ trên khu vực đã chọn (HTTP 404)';
-    case 429:
-      return code === 'COOLDOWN_ACTIVE'
-        ? 'Đang trong thời gian chờ làm mới 5 phút (HTTP 429)'
-        : 'Vượt giới hạn tốc độ Riot API (HTTP 429)';
-    case 400:
-      return 'Thông tin Riot ID không hợp lệ (HTTP 400)';
-    default:
-      return `Lỗi truy vấn Riot API (HTTP ${status})`;
-  }
 }
 
 export const PlayerClient: React.FC<PlayerClientProps> = ({
@@ -83,6 +66,8 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
   initialShowLeaderboard = false,
 }) => {
   const searchParams = useSearchParams();
+  const { language } = usePreferences();
+  const isEn = language === 'en';
   const { friends, isMounted, updateFriendSummary } = usePinnedComps();
 
   const [region, setRegion] = useState<RegionCode>(initialRegion);
@@ -231,9 +216,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           setErrorInfo({
             status,
             code: payload.code,
-            message:
-              payload.error ||
-              `Không thể truy vấn hồ sơ người chơi (HTTP ${status}).`,
+            message: payload.error || '',
             retryAfterSeconds: retrySeconds,
           });
           return;
@@ -260,10 +243,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        const message =
-          err instanceof Error
-            ? err.message
-            : 'Lỗi kết nối khi tra cứu hồ sơ Riot API.';
+        const message = err instanceof Error ? err.message : '';
         setErrorInfo({
           status: 500,
           code: 'NETWORK_ERROR',
@@ -364,18 +344,18 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           {/* Region Selector */}
           <div className="relative shrink-0 sm:w-44">
             <select
-              aria-label="Chọn khu vực máy chủ"
+              aria-label={getPlayerText(language, 'select_region_aria')}
               value={region}
               onChange={(e) => setRegion(e.target.value as RegionCode)}
               className="w-full h-10 px-3 pr-7 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] appearance-none cursor-pointer"
             >
-              {REGION_OPTIONS.map((opt) => (
+              {REGION_CODES.map((code) => (
                 <option
-                  key={opt.code}
-                  value={opt.code}
+                  key={code}
+                  value={code}
                   className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
                 >
-                  {opt.label}
+                  {getLocalizedRegionLabel(code, isEn, 'full')}
                 </option>
               ))}
             </select>
@@ -393,7 +373,9 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Nhập Riot ID (Ví dụ: Ngườibàkhôngtay#qh187 hoặc Tên#${defaultTagHint})...`}
+              placeholder={getPlayerText(language, 'search_placeholder', {
+                tag: defaultTagHint,
+              })}
               className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
@@ -408,12 +390,12 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang Tra Cứu...</span>
+                  <span>{getPlayerText(language, 'searching')}</span>
                 </>
               ) : (
                 <>
                   <Search className="w-4 h-4" />
-                  <span>Tra Cứu</span>
+                  <span>{getPlayerText(language, 'search_btn')}</span>
                 </>
               )}
             </button>
@@ -430,7 +412,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               )}
             >
               <Trophy className="w-3.5 h-3.5 shrink-0" />
-              <span>Bảng Xếp Hạng Cao Thủ</span>
+              <span>{getPlayerText(language, 'leaderboard_toggle')}</span>
             </button>
           </div>
         </form>
@@ -440,7 +422,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="inline-flex items-center gap-1 text-[var(--text-muted)] font-medium shrink-0">
               <Users className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              <span>Hội Bạn:</span>
+              <span>{getPlayerText(language, 'friends_label')}</span>
             </span>
 
             {isMounted && friends.length > 0 ? (
@@ -463,7 +445,10 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                         ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)] font-semibold'
                         : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
                     )}
-                    title={`Tra cứu ${fullId} (${friend.region.toUpperCase()})`}
+                    title={getPlayerText(language, 'friend_lookup_title', {
+                      riotId: fullId,
+                      region: friend.region.toUpperCase(),
+                    })}
                   >
                     <span className="truncate max-w-[140px]">{friend.gameName}</span>
                     <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase">
@@ -490,7 +475,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           </div>
 
           <span className="text-[10px] text-[var(--text-muted)] font-mono">
-            Không nhập tag mặc định #{defaultTagHint}
+            {getPlayerText(language, 'default_tag_hint', { tag: defaultTagHint })}
           </span>
         </div>
       </div>
@@ -525,7 +510,13 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                 className="font-bold flex items-center gap-2 flex-wrap"
                 style={{ color: 'var(--tier-s)' }}
               >
-                <span>{getErrorHeadline(errorInfo.status, errorInfo.code)}</span>
+                <span>
+                  {getLocalizedRiotErrorHeadline(
+                    errorInfo.status,
+                    errorInfo.code,
+                    isEn
+                  )}
+                </span>
                 {errorInfo.code && (
                   <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono">
                     {errorInfo.code}
@@ -533,7 +524,13 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                 )}
               </div>
               <p className="text-[var(--text-primary)] leading-relaxed">
-                {errorInfo.message}
+                {getLocalizedRiotErrorMessage(
+                  isEn,
+                  errorInfo.status,
+                  errorInfo.code,
+                  errorInfo.message,
+                  errorInfo.retryAfterSeconds
+                )}
               </p>
             </div>
           </div>
@@ -613,10 +610,10 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             <Search className="w-5 h-5" />
           </div>
           <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-            Tra Cứu Hồ Sơ, Biểu Đồ Lối Chơi 5 Trục &amp; Lịch Sử 20 Trận TFT
+            {getPlayerText(language, 'empty_intro_title')}
           </h3>
           <p className="text-xs text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
-            Nhập Riot ID kèm Tag hoặc mở Bảng Xếp Hạng Cao Thủ để phân tích ngay phong cách chơi (Linh Hoạt, Kinh Tế, Chốt Top 1, Ổn Định, Đè Máu) và chuyển bàn cờ trận đấu sang trình Xếp Đội Hình.
+            {getPlayerText(language, 'empty_intro_desc')}
           </p>
           <div className="pt-1 flex items-center justify-center gap-2">
             <button
@@ -625,7 +622,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--accent-primary)] hover:opacity-90 transition-opacity"
             >
               <Trophy className="w-3.5 h-3.5" />
-              <span>Mở Bảng Xếp Hạng Cao Thủ</span>
+              <span>{getPlayerText(language, 'open_leaderboard_btn')}</span>
             </button>
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   computeChampionConditionalBuilds,
   RecommendedBuildRow,
 } from '@/lib/adapters/champion-builds';
+import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import {
@@ -49,35 +50,41 @@ const SET19_NAME_EN_BY_ID = new Map<string, string>(
   SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c.nameEn])
 );
 
+const SET19_TRAITS_EN_BY_ID = new Map<string, string[]>(
+  SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c.traitsEn])
+);
+
 function DamageTypeBadge({
   type,
+  label,
 }: {
   type?: 'physical' | 'magic' | 'true' | 'utility';
+  label: string;
 }) {
   switch (type) {
     case 'physical':
       return (
         <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30">
-          ST Vật Lý
+          {label}
         </span>
       );
     case 'true':
       return (
         <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)]">
-          ST Chuẩn
+          {label}
         </span>
       );
     case 'utility':
       return (
         <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
-          Hỗ Trợ / Bảo Hộ
+          {label}
         </span>
       );
     case 'magic':
     default:
       return (
         <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
-          ST Phép Thuật
+          {label}
         </span>
       );
   }
@@ -106,7 +113,8 @@ function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
             </span>
           )}
           {row.avgPlacement !== undefined &&
-            !row.subBadgeVi?.includes('Hạng TB') && (
+            !row.subBadgeVi?.includes('Hạng TB') &&
+            !row.subBadgeVi?.includes('Avg #') && (
               <span
                 className="text-[10px] font-mono font-bold bg-[var(--tier-c-bg)] border border-[var(--border-strong)] px-1.5 py-0.5 rounded tabular-nums"
                 style={{ color: 'var(--tier-c)' }}
@@ -157,6 +165,8 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
   onNext,
   onSelectTrait,
 }) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const [buildSection, setBuildSection] = useState<BuildSectionKey>('standard');
   const [avatarErr, setAvatarErr] = useState(false);
   const [abilityImgErr, setAbilityImgErr] = useState(false);
@@ -180,22 +190,22 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
   const telemetry = useMemo(() => {
     if (!champion) return null;
-    return parseChampionTelemetry(champion);
-  }, [champion]);
+    return parseChampionTelemetry(champion, language);
+  }, [champion, language]);
 
   const builds = useMemo(() => {
     if (!champion) return null;
-    return computeChampionConditionalBuilds(champion, metaComps, staticItems);
-  }, [champion, metaComps, staticItems]);
+    return computeChampionConditionalBuilds(champion, metaComps, staticItems, language);
+  }, [champion, metaComps, staticItems, language]);
 
   if (!champion || !telemetry || !builds) return null;
 
   const borderColor = getCostBorderColor(champion.cost);
   const isCost7 = champion.cost === 7;
-  const mechanic = parseMechanicBadge(champion.mechanics);
+  const mechanic = parseMechanicBadge(champion.mechanics, language);
   const unlockable = isUnlockableChampion(champion.mechanics);
   const unlockCat = getUnlockCategory(champion.mechanics);
-  const unlockCatBadge = getUnlockCategoryBadge(unlockCat, 'vi');
+  const unlockCatBadge = getUnlockCategoryBadge(unlockCat, language);
   const twoSlot = isTwoSlotUnit({
     slotsRequired:
       champion.mechanics && 'slotsRequired' in champion.mechanics
@@ -209,6 +219,14 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
     champion.name_en ||
     champion.mechanics?.name_en ||
     SET19_NAME_EN_BY_ID.get(champion.id.toLowerCase());
+  const displayName = isEn ? nameEn || champion.name : champion.name;
+  const displayTraits = isEn
+    ? champion.mechanics?.traits_en ||
+      SET19_TRAITS_EN_BY_ID.get(champion.id.toLowerCase()) ||
+      champion.traits ||
+      []
+    : champion.traits || [];
+  const rawTraits = champion.traits || [];
 
   const manaPct =
     telemetry.manaMax > 0
@@ -216,35 +234,43 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
       : 0;
 
   const isAkaliPair = champion.id.toLowerCase().includes('akali');
+  const dmgTypeLabel =
+    telemetry.ability.damageType === 'physical'
+      ? t('db_drawer_dmg_physical')
+      : telemetry.ability.damageType === 'true'
+      ? t('db_drawer_dmg_true')
+      : telemetry.ability.damageType === 'utility'
+      ? t('db_drawer_dmg_utility')
+      : t('db_drawer_dmg_magic');
 
   const BUILD_TABS: Array<{
     id: BuildSectionKey;
-    labelVi: string;
+    label: string;
     icon: React.ReactNode;
   }> = [
     {
       id: 'standard',
-      labelVi: 'Đồ Chuẩn (1 / 2 / 3 Đồ)',
+      label: t('db_drawer_build_tab_standard'),
       icon: <Sword className="w-3 h-3 text-sky-700 dark:text-sky-400" />,
     },
     {
       id: 'artifact',
-      labelVi: 'Có Đồ Tạo Tác',
+      label: t('db_drawer_build_tab_artifact'),
       icon: <Wrench className="w-3 h-3 text-emerald-800 dark:text-emerald-400" />,
     },
     {
       id: 'emblem',
-      labelVi: 'Có Ấn Tộc/Hệ',
+      label: t('db_drawer_build_tab_emblem'),
       icon: <Shield className="w-3 h-3 text-amber-800 dark:text-amber-400" />,
     },
     {
       id: 'special',
-      labelVi: 'Trang Bị Đặc Biệt',
+      label: t('db_drawer_build_tab_special'),
       icon: <Sparkles className="w-3 h-3 text-purple-700 dark:text-purple-400" />,
     },
     {
       id: 'all',
-      labelVi: 'Tất Cả',
+      label: t('db_drawer_build_tab_all'),
       icon: <Layers className="w-3 h-3 text-[var(--text-secondary)]" />,
     },
   ];
@@ -278,7 +304,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 {!avatarErr && champion.icon_url ? (
                   <Image
                     src={champion.icon_url}
-                    alt={champion.name}
+                    alt={displayName}
                     width={56}
                     height={56}
                     className="w-full h-full object-cover"
@@ -290,7 +316,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     className="w-full h-full flex items-center justify-center text-sm font-black bg-[var(--bg-slot)]"
                     style={{ color: borderColor }}
                   >
-                    {champion.name.slice(0, 2).toUpperCase()}
+                    {displayName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
               </div>
@@ -299,9 +325,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-black text-[var(--text-primary)] tracking-tight truncate">
-                  {unlockable ? `🔒 ${champion.name}` : champion.name}
+                  {unlockable ? `🔒 ${displayName}` : displayName}
                 </h2>
-                {nameEn && nameEn !== champion.name && (
+                {!isEn && nameEn && nameEn !== champion.name && (
                   <span className="text-xs font-mono text-[var(--text-muted)]">
                     ({nameEn})
                   </span>
@@ -314,7 +340,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     backgroundColor: `${borderColor}18`,
                   }}
                 >
-                  {champion.cost} Vàng
+                  {t('db_champ_cost_suffix', { cost: champion.cost })}
                 </span>
                 {twoSlot && (
                   <span
@@ -325,11 +351,11 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       backgroundColor: 'var(--cost-7-bg)',
                     }}
                   >
-                    2 Ô Bàn Cờ
+                    {t('db_champ_2slots_full')}
                   </span>
                 )}
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                  {builds.archetypeLabelVi}
+                  {isEn ? builds.archetypeLabelEn : builds.archetypeLabelVi}
                 </span>
                 {unlockable && (
                   <span
@@ -342,19 +368,26 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
               {/* Trait Pills wrapped in EntityTrigger */}
               <div className="flex items-center gap-1.5 flex-wrap">
-                {(champion.traits || []).map((tName) => (
-                  <button
-                    key={tName}
-                    type="button"
-                    onClick={() => onSelectTrait?.(tName)}
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
-                    title={`Xem chi tiết mốc kích hoạt ${tName}`}
-                  >
-                    <EntityTrigger type="trait" id={tName} focusable={false}>
-                      <span>{tName}</span>
-                    </EntityTrigger>
-                  </button>
-                ))}
+                {displayTraits.map((tLabel, tIdx) => {
+                  const rawTrait = rawTraits[tIdx] || tLabel;
+                  return (
+                    <button
+                      key={`${rawTrait}-${tIdx}`}
+                      type="button"
+                      onClick={() => onSelectTrait?.(rawTrait)}
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
+                      title={
+                        isEn
+                          ? `View ${tLabel} trait breakpoints`
+                          : `Xem chi tiết mốc kích hoạt ${tLabel}`
+                      }
+                    >
+                      <EntityTrigger type="trait" id={rawTrait} focusable={false}>
+                        <span>{tLabel}</span>
+                      </EntityTrigger>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -366,7 +399,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 type="button"
                 onClick={onPrev}
                 className="p-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
-                title="Tướng trước (←)"
+                title={isEn ? 'Previous champion (←)' : 'Tướng trước (←)'}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -376,7 +409,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 type="button"
                 onClick={onNext}
                 className="p-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
-                title="Tướng tiếp theo (→)"
+                title={isEn ? 'Next champion (→)' : 'Tướng tiếp theo (→)'}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -385,7 +418,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-rose-700 dark:hover:text-rose-400 hover:border-rose-500/35 transition-colors ml-1"
-              title="Đóng (Esc)"
+              title={isEn ? 'Close (Esc)' : 'Đóng (Esc)'}
             >
               <X className="w-4 h-4" />
             </button>
@@ -402,7 +435,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   className="text-[10px] font-bold uppercase tracking-wider"
                   style={{ color: 'var(--tier-a)' }}
                 >
-                  🔒 Điều Kiện Mở Khóa Mùa 19
+                  🔒 {t('db_drawer_unlock_title', { set: '19' })}
                 </div>
                 <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${unlockCatBadge.badgeClass}`}>
                   {unlockCatBadge.label}
@@ -416,7 +449,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   className="text-[11px] font-semibold leading-snug pt-1 border-t border-[var(--border-subtle)]"
                   style={{ color: 'var(--tier-s)' }}
                 >
-                  Lưu ý độc quyền: Mở khóa {champion.name} sẽ vĩnh viễn khóa phiên bản Akali còn lại trong ván đấu này!
+                  {isEn
+                    ? `Exclusive lock: Unlocking ${displayName} permanently locks the other Akali variant for the rest of the match!`
+                    : `Lưu ý độc quyền: Mở khóa ${displayName} sẽ vĩnh viễn khóa phiên bản Akali còn lại trong ván đấu này!`}
                 </p>
               )}
             </div>
@@ -426,10 +461,10 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Chỉ Số Cơ Bản &amp; Thăng Cấp Sao (1★ / 2★ / 3★)
+                {t('db_drawer_stats_title')}
               </h3>
               <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
-                Hệ số Máu: ×1.0 / ×1.8 / ×3.24
+                {t('db_drawer_hp_scale')}
               </span>
             </div>
 
@@ -440,7 +475,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   className="text-[10px] font-bold uppercase tracking-wider mb-1"
                   style={{ color: 'var(--tier-c)' }}
                 >
-                  Máu Tối Đa (1★ / 2★ / 3★)
+                  {t('db_drawer_max_hp')}
                 </div>
                 <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -462,7 +497,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   className="text-[10px] font-bold uppercase tracking-wider mb-1"
                   style={{ color: 'var(--tier-a)' }}
                 >
-                  Sức Mạnh Công Kích (1★ / 2★ / 3★)
+                  {t('db_drawer_ad')}
                 </div>
                 <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -484,7 +519,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <div className="p-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                 <div className="flex items-center justify-between text-[9px] uppercase tracking-wider text-[var(--accent-primary)] font-bold">
-                  <span>Năng Lượng</span>
+                  <span>{t('db_drawer_mana')}</span>
                   <Zap className="w-2.5 h-2.5" />
                 </div>
                 <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
@@ -500,7 +535,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
               <div className="p-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                 <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                  Giáp
+                  {t('db_drawer_armor')}
                 </div>
                 <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                   {telemetry.armor}
@@ -509,7 +544,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
               <div className="p-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                 <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                  Kháng Phép
+                  {t('db_drawer_mr')}
                 </div>
                 <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                   {telemetry.magicResist}
@@ -518,7 +553,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
               <div className="p-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
                 <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                  Tốc Đánh
+                  {t('db_drawer_as')}
                 </div>
                 <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                   {telemetry.attackSpeed.toFixed(2)}
@@ -527,12 +562,12 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
               <div className="p-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] col-span-2 sm:col-span-1">
                 <div className="flex items-center justify-between text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
-                  <span>Tầm Đánh</span>
+                  <span>{t('db_drawer_range')}</span>
                   <Crosshair className="w-2.5 h-2.5" />
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums">
-                    {telemetry.range} ô
+                    {telemetry.range} {t('db_champ_range_unit')}
                   </span>
                   <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4].map((cell) => (
@@ -551,7 +586,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             </div>
           </section>
 
-          {/* ── 2. FULL VIETNAMESE ABILITY ── */}
+          {/* ── 2. LOCALIZED ABILITY ── */}
           <section className="rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] overflow-hidden">
             <div className="px-3.5 py-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -575,7 +610,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Kỹ Năng Tướng
+                    {t('db_drawer_ability')}
                   </div>
                   <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
                     {telemetry.ability.name}
@@ -584,9 +619,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <DamageTypeBadge type={telemetry.ability.damageType} />
+                <DamageTypeBadge type={telemetry.ability.damageType} label={dmgTypeLabel} />
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)] tabular-nums">
-                  {telemetry.manaStart}/{telemetry.manaMax} NL
+                  {telemetry.manaStart}/{telemetry.manaMax} {t('db_champ_mana_short')}
                 </span>
               </div>
             </div>
@@ -623,10 +658,10 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
           <section className="space-y-3">
             <div>
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Lối Lên Đồ Theo Tình Huống (Meta &amp; Tương Thích Kỹ Năng)
+                {t('db_drawer_builds_title')}
               </h3>
               <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                Chuyển nhanh giữa khung đồ chuẩn 1–3 món, đồ Tạo Tác Ornn, Ấn Tộc/Hệ và trang bị Đặc Biệt
+                {t('db_drawer_builds_subtitle')}
               </p>
             </div>
 
@@ -643,7 +678,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   }`}
                 >
                   {tab.icon}
-                  <span>{tab.labelVi}</span>
+                  <span>{tab.label}</span>
                 </button>
               ))}
             </div>
@@ -653,7 +688,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 <div className="space-y-2">
                   {buildSection === 'all' && (
                     <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)] pt-1">
-                      1. Đồ Chuẩn (1 / 2 / 3 Đồ)
+                      1. {t('db_drawer_build_tab_standard')}
                     </div>
                   )}
                   <BuildRowCard row={builds.standard.oneItem} />
@@ -670,7 +705,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       className="text-[10px] font-bold uppercase tracking-wider pt-2"
                       style={{ color: 'var(--tier-c)' }}
                     >
-                      2. Có Đồ Tạo Tác (Ornn Artifacts)
+                      2. {t('db_drawer_build_tab_artifact')} (Ornn Artifacts)
                     </div>
                   )}
                   {builds.withArtifact.map((row) => (
@@ -686,7 +721,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       className="text-[10px] font-bold uppercase tracking-wider pt-2"
                       style={{ color: 'var(--tier-a)' }}
                     >
-                      3. Có Ấn Tộc/Hệ (Emblem Holder)
+                      3. {t('db_drawer_build_tab_emblem')} (Emblem Holder)
                     </div>
                   )}
                   {builds.withEmblem.map((row) => (
@@ -699,7 +734,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 <div className="space-y-2">
                   {buildSection === 'all' && (
                     <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 pt-2">
-                      4. Trang Bị Đặc Biệt (Ánh Sáng, Hỗ Trợ &amp; Đồ Mùa)
+                      4. {t('db_drawer_build_tab_special')}
                     </div>
                   )}
                   {builds.withSpecial.map((row) => (
@@ -715,13 +750,13 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             <section className="space-y-2">
               <div className="flex items-center justify-between">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Đội Hình Meta Tiêu Biểu Có {champion.name}
+                  {t('db_drawer_featured_title', { name: displayName })}
                 </h3>
                 <Link
                   href="/"
                   className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline transition-colors"
                 >
-                  Xem bảng xếp hạng Meta →
+                  {t('db_drawer_view_meta')}
                 </Link>
               </div>
 
@@ -757,7 +792,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                               }
                         }
                       >
-                        {fc.tier === 'Spicy' ? 'DỊ' : fc.tier}
+                        {fc.tier === 'Spicy' ? (isEn ? 'SP' : 'DỊ') : fc.tier}
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-[var(--text-primary)] truncate">

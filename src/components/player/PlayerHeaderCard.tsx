@@ -175,7 +175,7 @@ const RankedStatusRow: React.FC<{
             className="px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--tier-a-bg)] text-[10px] font-mono font-bold uppercase tracking-wider"
             style={{ color: 'var(--tier-a)' }}
           >
-            {isEn ? 'Hot Streak' : 'Chuỗi Thắng'}
+            {isEn ? 'HOT STREAK' : 'Chuỗi Thắng'}
           </span>
         )}
       </div>

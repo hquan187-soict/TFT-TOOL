@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { EntityTelemetry, StaticEntity, TelemetryTier } from '@/types/tft';
 import {
   createEntityResolverIndex,
+  deduplicateAugments,
   getLocalizedEntityDescription,
   getLocalizedEntityName,
   normalizeEntitySlug,
@@ -232,9 +233,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
 
   // Unified Set 19 Augment Catalog (`static_entities` + `SET19_AUGMENTS` Quests/Hero Augments; 0 Set 18 Wisps)
   const catalog = useMemo<AugmentCatalogEntry[]>(() => {
-    const entries: AugmentCatalogEntry[] = [];
-    const seenIds = new Set<string>();
-    const seenNames = new Set<string>();
+    const candidates: AugmentCatalogEntry[] = [];
 
     const gtById = new Map(SET19_AUGMENTS.map((a) => [a.id.toLowerCase(), a]));
     const gtByName = new Map(SET19_AUGMENTS.map((a) => [a.name.toLowerCase(), a]));
@@ -251,12 +250,14 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       return fallbackTier;
     };
 
-    // 1. Synced Set 19 & Evergreen Augments from static_entities (exclude all Set 18 leftovers)
+    // 1. Synced Set 19 & Evergreen Augments from static_entities (exclude all Set 18 leftovers & Set revival suffixes)
     for (const ent of entities) {
       if (ent.entity_type !== 'augment') continue;
       if (
         /^(?:da_18_|da_|tft18_)/i.test(ent.id) ||
         /_item$/i.test(ent.id) ||
+        /_set\d+$/i.test(ent.id) ||
+        /_pairs$/i.test(ent.id) ||
         ent.icon_url?.includes('set18_mechanicicon') ||
         ent.icon_url?.includes('zaps/wands') ||
         (!ent.mechanics?.rarity &&
@@ -275,10 +276,6 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       if (!nameVi || nameVi === 'null' || /[@{}<>]/.test(nameVi)) continue;
 
       const idLower = ent.id.toLowerCase();
-      if (seenIds.has(idLower)) continue;
-      seenIds.add(idLower);
-      seenNames.add(nameVi.toLowerCase());
-
       const nameEn = (resolved?.nameEn || getLocalizedEntityName(ent, 'en') || nameVi).trim();
       const descVi = sanitizeCleanDescription(
         resolved?.descVi || getLocalizedEntityDescription(ent, 'vi')
@@ -314,7 +311,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       );
       const tier = lookupTelemetryTier(ent.id, extractMechanicsTier(ent));
 
-      entries.push({
+      candidates.push({
         id: ent.id,
         nameVi,
         nameEn,
@@ -330,17 +327,12 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       });
     }
 
-    // 2. Append any Set 19 Quests / 6 Hero Augments / Key Set 19 Augments not already in DB entities
+    // 2. Append Set 19 Quests / 6 Hero Augments / Key Set 19 Augments (preferring TFT19_)
     for (const aug of SET19_AUGMENTS) {
-      const idLower = aug.id.toLowerCase();
-      if (seenIds.has(idLower) || seenNames.has(aug.name.toLowerCase())) continue;
-      seenIds.add(idLower);
-      seenNames.add(aug.name.toLowerCase());
-
       const rarity: '1' | '2' | '3' =
         aug.tier === 'prismatic' ? '3' : aug.tier === 'gold' ? '2' : '1';
 
-      entries.push({
+      candidates.push({
         id: aug.id,
         nameVi: aug.name,
         nameEn: aug.nameEn,
@@ -356,7 +348,12 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       });
     }
 
-    return entries;
+    return deduplicateAugments(candidates, (entry) => ({
+      id: entry.id,
+      nameEn: entry.nameEn,
+      nameVi: entry.nameVi,
+      tier: entry.rarity,
+    }));
   }, [entities, resolverIndex, language, telemetryByKey]);
 
   const trimmedQuery = query.trim();

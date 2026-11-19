@@ -26,6 +26,8 @@ import {
   CANONICAL_HEXCORE_ICONS,
   ITEM_ALIASES,
   ITEM_NAMES_VI,
+  getSet19EmblemVisual,
+  isProxySet18EmblemUrl,
   normalizeItemKey,
 } from './item-resolver';
 import {
@@ -1211,6 +1213,16 @@ export function createEntityResolverIndex(
               ? resolveFallbackItemComposition(lookupKey, itemSlug, aliased, legacyMeta)
               : [];
         const category = inferItemCategory(ent, composition, legacyMeta, legacyBaseComp);
+        const emblemVis =
+          activeSetId.toUpperCase().includes('19') &&
+          (category === 'emblem' || isProxySet18EmblemUrl(ent.icon_url))
+            ? getSet19EmblemVisual(ent.id, nameVi)
+            : null;
+        const safeIconUrl = emblemVis
+          ? emblemVis.iconUrl
+          : isProxySet18EmblemUrl(ent.icon_url) && activeSetId.toUpperCase().includes('19')
+            ? ''
+            : ent.icon_url;
 
         registerItemKeys(items, {
           id: ent.id,
@@ -1220,7 +1232,7 @@ export function createEntityResolverIndex(
           description: descVi,
           descVi,
           descEn,
-          iconUrl: ent.icon_url,
+          iconUrl: safeIconUrl,
           category,
           composition,
           entity: ent,
@@ -1535,6 +1547,77 @@ export function resolveAugment(
     name: lang === 'en' ? hit.nameEn : hit.nameVi,
     description: lang === 'en' ? hit.descEn : hit.descVi,
   };
+}
+
+export interface AugmentDedupMeta {
+  id: string;
+  nameEn?: string;
+  nameVi?: string;
+  tier?: string | null;
+}
+
+export function getAugmentIdPriority(id: string): number {
+  const lower = (id || '').toLowerCase();
+  if (/_set\d+$/i.test(lower) || /_pairs$/i.test(lower)) return 0;
+  if (lower.startsWith('tft19_')) return 4;
+  if (lower.startsWith('tft10_')) return 3;
+  if (lower.startsWith('tft_')) return 2;
+  return 1;
+}
+
+export function normalizeAugmentApiName(id: string): string {
+  const norm = (id || '')
+    .trim()
+    .toLowerCase()
+    .replace(/_set\d+$/i, '')
+    .replace(/_pairs$/i, '');
+  if (norm === 'tft_augment_parentingfordummies') return 'tft10_augment_scapegoat';
+  if (norm === 'tft_augment_thebaronslair') return 'tft19_augment_hangobaron';
+  return norm;
+}
+
+/**
+ * Deduplicates augment entries on normalized `(apiName)` and normalized `(name_en + tier)`
+ * while preferring `TFT19_` > `TFT10_` > `TFT_` over `_Set7` / `_PAIRS` / legacy IDs,
+ * and preserving distinct EN augments whose VI names happen to collide
+ * (e.g. `Blank Slate` vs `Firesale`, `Spellblades` vs `Spellsword`).
+ */
+export function deduplicateAugments<T>(
+  items: T[],
+  getMeta: (item: T) => AugmentDedupMeta
+): T[] {
+  const sorted = [...items].sort((a, b) => {
+    const pDiff = getAugmentIdPriority(getMeta(b).id) - getAugmentIdPriority(getMeta(a).id);
+    if (pDiff !== 0) return pDiff;
+    return getMeta(a).id.localeCompare(getMeta(b).id);
+  });
+
+  const seenExactIds = new Set<string>();
+  const seenApiNames = new Set<string>();
+  const seenNameEnTier = new Set<string>();
+  const result: T[] = [];
+
+  for (const item of sorted) {
+    const meta = getMeta(item);
+    const idLower = (meta.id || '').trim().toLowerCase();
+    if (!idLower) continue;
+    if (seenExactIds.has(idLower)) continue;
+
+    const normApi = normalizeAugmentApiName(idLower);
+    if (normApi && seenApiNames.has(normApi)) continue;
+
+    const cleanNameEn = (meta.nameEn || meta.nameVi || '').trim().toLowerCase();
+    const cleanTier = (meta.tier || '').trim().toLowerCase();
+    const enTierKey = cleanNameEn ? `${cleanNameEn}::${cleanTier}` : '';
+    if (enTierKey && seenNameEnTier.has(enTierKey)) continue;
+
+    seenExactIds.add(idLower);
+    if (normApi) seenApiNames.add(normApi);
+    if (enTierKey) seenNameEnTier.add(enTierKey);
+    result.push(item);
+  }
+
+  return result;
 }
 
 // ============================================================================

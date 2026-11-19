@@ -294,9 +294,18 @@ function mergeSet19Augments(liveAugments: StaticEntity[]): StaticEntity[] {
         ...existing,
         name_en: existing.name_en || existing.mechanics?.name_en || fb.name_en,
         icon_url: isValidPngUrl(existing.icon_url) ? existing.icon_url : fb.icon_url,
+        stats: {
+          ...fb.stats,
+          ...existing.stats,
+          descriptionVi: existing.stats?.descriptionVi || fb.stats?.descriptionVi,
+          descriptionEn: existing.stats?.descriptionEn || fb.stats?.descriptionEn,
+        },
         mechanics: {
           ...fb.mechanics,
           ...existing.mechanics,
+          name_en: existing.mechanics?.name_en || existing.name_en || fb.mechanics?.name_en,
+          desc_vi: existing.mechanics?.desc_vi || fb.mechanics?.desc_vi,
+          desc_en: existing.mechanics?.desc_en || fb.mechanics?.desc_en,
         },
       });
     }

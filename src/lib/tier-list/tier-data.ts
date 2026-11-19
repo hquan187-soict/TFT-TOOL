@@ -10,6 +10,7 @@
  */
 
 import {
+  EntityTelemetryRelation,
   ChampionCost,
   ChampionMechanic,
   EntityTelemetry,
@@ -31,6 +32,7 @@ import {
 } from '@/lib/adapters/set19-ground-truth';
 import {
   createEntityResolverIndex,
+  deduplicateAugments,
   generateBilingualCompTitle,
   isGarbageCompTitle,
   isNonPlayableUnit,
@@ -40,6 +42,9 @@ import {
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
 import {
+  computeSet19ItemTopHolders,
+  getSet19EmblemVisual,
+  isProxySet18EmblemUrl,
   ITEM_ALIASES,
   normalizeItemKey,
 } from '@/lib/adapters/item-resolver';
@@ -1838,10 +1843,11 @@ function buildItemRows(
       placementToTier(avgPlacement);
     const isCurated = Boolean(curated || mechTier);
 
-    // Derive topHolders (up to 3) from live top_relations or meta_comps
+    // Derive topHolders (up to 3): live top_relations -> meta_comps -> db mechanics/stats -> deterministic Set 19 fallback
     const holderMap = new Map<string, TierMiniIcon>();
-    if (liveTel && Array.isArray(liveTel.top_relations)) {
-      for (const rel of liveTel.top_relations) {
+    const appendRelationHolders = (rels?: EntityTelemetryRelation[]) => {
+      if (!Array.isArray(rels)) return;
+      for (const rel of rels) {
         if (holderMap.size >= 3) break;
         const resolved = resolveUnit(rel.id, { index: resolverIndex });
         const key = normalizeEntitySlug(resolved?.id || rel.id, 'unit');
@@ -1854,6 +1860,10 @@ function buildItemRows(
           cost: resolved?.cost,
         });
       }
+    };
+
+    if (liveTel && Array.isArray(liveTel.top_relations)) {
+      appendRelationHolders(liveTel.top_relations);
     }
     if (holderMap.size < 3 && compStat && compStat.holders.size > 0) {
       const sortedHolders = Array.from(compStat.holders.entries()).sort(
@@ -1871,6 +1881,30 @@ function buildItemRows(
         });
       }
     }
+    if (holderMap.size < 3 && it.dbEntity) {
+      const mechRec = it.dbEntity.mechanics as unknown as Record<string, unknown> | undefined;
+      const statsRec = it.dbEntity.stats as unknown as Record<string, unknown> | undefined;
+      const dbRels = (mechRec?.top_relations ?? statsRec?.top_relations) as
+        | EntityTelemetryRelation[]
+        | undefined;
+      appendRelationHolders(dbRels);
+    }
+    if (holderMap.size < 3 && isSet19) {
+      const derived = computeSet19ItemTopHolders(it.id, {
+        category: it.rawCategory,
+        nameVi: it.nameVi,
+        nameEn: it.nameEn,
+        descVi: it.descVi,
+      });
+      appendRelationHolders(derived);
+    }
+
+    const emblemVisual = isSet19 ? getSet19EmblemVisual(it.id, it.nameVi) : null;
+    const safeIconUrl = emblemVisual
+      ? emblemVisual.iconUrl
+      : isProxySet18EmblemUrl(it.iconUrl) && isSet19
+      ? ''
+      : it.iconUrl;
 
     return {
       id: it.id,
@@ -1878,7 +1912,7 @@ function buildItemRows(
       isCurated,
       nameVi: it.nameVi,
       nameEn: it.nameEn,
-      iconUrl: it.iconUrl,
+      iconUrl: safeIconUrl,
       rawCategory: it.rawCategory,
       filterCategory,
       recipeIcons,
@@ -2298,13 +2332,12 @@ function buildAugmentRows(
     gtByName.set(aug.name.toLowerCase(), aug);
   }
 
-  const rows: TierAugmentRow[] = [];
-  const seenIds = new Set<string>();
-  const seenNames = new Set<string>();
+  const candidates: TierAugmentRow[] = [];
 
   for (const ent of dbEntities) {
     if (ent.entity_type !== 'augment') continue;
     if (isExcludedSet18OrDummy(ent.id, ent.icon_url, isSet19)) continue;
+    if (isSet19 && (/_Set\d+$/i.test(ent.id) || /_PAIRS$/i.test(ent.id))) continue;
 
     const idLower = ent.id.toLowerCase();
     const gtMatch = isSet19
@@ -2322,9 +2355,6 @@ function buildAugmentRows(
 
     const nameVi = sanitizeCleanText(ent.name);
     if (!nameVi || nameVi.toLowerCase() === 'null') continue;
-    if (seenIds.has(idLower) || seenNames.has(nameVi.toLowerCase())) continue;
-    seenIds.add(idLower);
-    seenNames.add(nameVi.toLowerCase());
 
     const nameEn =
       sanitizeCleanText(ent.name_en || ent.mechanics?.name_en || gtMatch?.nameEn) ||
@@ -2392,7 +2422,7 @@ function buildAugmentRows(
         ent.mechanics?.desc_en || ent.stats?.descriptionEn || gtMatch?.descriptionEn
       ) || shortEffectVi;
 
-    rows.push({
+    candidates.push({
       id: ent.id,
       tier,
       isCurated,
@@ -2411,14 +2441,9 @@ function buildAugmentRows(
     });
   }
 
-  // Merge Set 19 Ground-Truth Quests, 6 Hero Augments & Key Set 19 Augments if missing from DB
+  // Merge Set 19 Ground-Truth Quests, 6 Hero Augments & Key Set 19 Augments (preferring TFT19_)
   if (isSet19) {
     for (const aug of SET19_AUGMENTS) {
-      const idLower = aug.id.toLowerCase();
-      if (seenIds.has(idLower) || seenNames.has(aug.name.toLowerCase())) continue;
-      seenIds.add(idLower);
-      seenNames.add(aug.name.toLowerCase());
-
       const isPrismaticQuest = Boolean(aug.isPrismaticQuest);
       const isHeroAugment = Boolean(aug.isHeroAugment);
       const rarity: 'silver' | 'gold' | 'prismatic' = isPrismaticQuest
@@ -2452,7 +2477,7 @@ function buildAugmentRows(
         isHeroAugment
       );
 
-      rows.push({
+      candidates.push({
         id: aug.id,
         tier,
         isCurated: Boolean(curated),
@@ -2471,6 +2496,14 @@ function buildAugmentRows(
       });
     }
   }
+
+  // Deduplicate cleanly on normalized `(apiName)` and `(nameEn + rarity)`, preferring `TFT19_` > `TFT10_` > `TFT_`
+  const rows = deduplicateAugments(candidates, (r) => ({
+    id: r.id,
+    nameEn: r.nameEn,
+    nameVi: r.nameVi,
+    tier: r.rarity,
+  }));
 
   const rarityPriority: Record<'silver' | 'gold' | 'prismatic', number> = {
     prismatic: 0,

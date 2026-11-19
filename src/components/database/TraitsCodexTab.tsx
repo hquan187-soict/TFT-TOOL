@@ -26,6 +26,7 @@ import {
   TFT_BASE_COMPONENTS,
   COMPONENT_NAME_TO_ID,
 } from '@/lib/items';
+import { usePreferences } from '@/context/PreferencesContext';
 import { getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -50,6 +51,7 @@ interface ResolvedTraitEntry {
   countingMode: 'units' | 'stars';
   icon_url: string;
   descriptionVi: string;
+  descriptionEn: string;
   breakpoints: number[];
   tierEffects: TraitEffectTier[];
   emblem?: Set19EmblemDef;
@@ -61,12 +63,27 @@ interface BandMechanicCardData {
   nameVi: string;
   nameEn: string;
   mechanicTitleVi: string;
+  mechanicTitleEn: string;
   summaryVi: string;
+  summaryEn: string;
   breakpoints: number[];
   countingMode: 'units' | 'stars';
   iconUrl: string;
   milestones: Set19BandMechanicInfo['milestones'];
 }
+
+const COMPONENT_VI_TO_EN: Record<string, string> = {
+  'Kiếm B.F': 'B.F. Sword',
+  'Cung Gỗ': 'Recurve Bow',
+  'Gậy Quá Khổ': 'Needlessly Large Rod',
+  'Nước Mắt Nữ Thần': 'Tear of the Goddess',
+  'Giáp Lưới': 'Chain Vest',
+  'Áo Choàng Bạc': 'Negatron Cloak',
+  'Đai Khổng Lồ': "Giant's Belt",
+  'Găng Đấu Tập': 'Sparring Gloves',
+  'Xẻng Vàng': 'Spatula',
+  'Chảo Vàng': 'Frying Pan',
+};
 
 const QUEST_STARTER_IDS: Record<string, [string, string]> = {
   TFT19_Augment_KDAPrismaticTour: ['TFT19_Neeko', 'TFT19_Lillia'],
@@ -89,8 +106,11 @@ const ROCK_MECHANIC_CARD: BandMechanicCardData = {
   nameVi: 'Rock',
   nameEn: 'Rock',
   mechanicTitleVi: 'Thần Tượng Địa Ngục (Infernal Idol)',
+  mechanicTitleEn: 'Infernal Idol',
   summaryVi:
     'Triệu hồi Thần Tượng Địa Ngục (Infernal Idol) lên sân đấu. Thần Tượng nhận thêm Máu, Giáp và Kháng Phép tỉ lệ thuận theo tổng cấp sao (★) của các tướng Rock.',
+  summaryEn:
+    'Summons an Infernal Idol onto the battlefield. The Idol gains bonus Health, Armor, and Magic Resist scaling with the total star levels (★) of your Rock champions.',
   breakpoints: [3, 4, 5, 7],
   countingMode: 'units',
   iconUrl: TRAIT_ICON_BY_ID.get('tft19_rock') || '',
@@ -109,7 +129,7 @@ const ROCK_MECHANIC_CARD: BandMechanicCardData = {
       labelEn: 'Infernal Chorus',
       rewardVi:
         'Khuếch đại mạnh chỉ số Máu, Giáp, Kháng Phép trên mỗi sao (★) Rock và giúp mở khóa Vayne 4 Vàng.',
-      rewardEn: 'Boosts HP/Armor/MR per Rock star level.',
+      rewardEn: 'Boosts HP/Armor/MR per Rock star level and unlocks 4-cost Vayne.',
     },
     {
       threshold: '7',
@@ -202,11 +222,13 @@ function TraitUnitAvatar({
   name,
   cost,
   isLocked,
+  lockedLabel,
 }: {
   iconUrl: string;
   name: string;
   cost: number;
   isLocked: boolean;
+  lockedLabel: string;
 }) {
   const [err, setErr] = useState(false);
   const borderColor = getCostBorderColor(cost);
@@ -238,7 +260,7 @@ function TraitUnitAvatar({
         </div>
       )}
       {isLocked && (
-        <span className="sr-only">Mở khóa</span>
+        <span className="sr-only">{lockedLabel}</span>
       )}
     </div>
   );
@@ -246,21 +268,37 @@ function TraitUnitAvatar({
 
 function StarterUnitPill({
   unit,
+  isEn,
   onInspectChampion,
 }: {
   unit: StaticEntity;
+  isEn: boolean;
   onInspectChampion: (id: string) => void;
 }) {
   const [err, setErr] = useState(false);
   const borderColor = getCostBorderColor(unit.cost);
   const isCost7 = unit.cost === 7;
+  const displayName = isEn
+    ? unit.name_en || unit.mechanics?.name_en || unit.name
+    : unit.name;
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onInspectChampion(unit.id)}
-      className="flex items-center gap-1.5 pr-2 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] transition-colors"
-      title={`Xem tướng thưởng ${unit.name} (${unit.cost}g)`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onInspectChampion(unit.id);
+        }
+      }}
+      className="flex items-center gap-1.5 pr-2 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+      title={
+        isEn
+          ? `Inspect starter ${displayName} (${unit.cost}g)`
+          : `Xem tướng thưởng ${displayName} (${unit.cost}g)`
+      }
     >
       <EntityTrigger type="unit" id={unit.id} focusable={false}>
         <div
@@ -272,7 +310,7 @@ function StarterUnitPill({
           {!err && unit.icon_url ? (
             <Image
               src={unit.icon_url}
-              alt={unit.name}
+              alt={displayName}
               width={24}
               height={24}
               className="w-full h-full object-cover"
@@ -284,15 +322,15 @@ function StarterUnitPill({
               className="w-full h-full flex items-center justify-center text-[8px] font-bold"
               style={{ color: borderColor }}
             >
-              {unit.name.slice(0, 2)}
+              {displayName.slice(0, 2)}
             </span>
           )}
         </div>
       </EntityTrigger>
       <span className="text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-        {unit.name}
+        {displayName}
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -303,22 +341,31 @@ function TraitCard({
   trait: ResolvedTraitEntry;
   onInspectChampion: (championId: string) => void;
 }) {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const isStars = trait.countingMode === 'stars' || trait.id === 'TFT19_KDA';
   const formatBp = (bp: number) => (isStars ? `${bp}★` : `${bp}`);
+
+  const primaryName = isEn ? trait.nameEn || trait.name : trait.name;
+  const secondaryName =
+    !isEn && trait.nameEn && trait.nameEn !== trait.name ? trait.nameEn : null;
+  const primaryDesc = isEn
+    ? trait.descriptionEn || trait.descriptionVi
+    : trait.descriptionVi;
 
   const categoryBadge =
     trait.category === 'band'
       ? {
-          label: 'BAN NHẠC',
+          label: t('db_traits_badge_band'),
           cls: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
         }
       : trait.category === 'class'
       ? {
-          label: 'HỆ',
+          label: t('db_traits_badge_class'),
           cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
         }
       : {
-          label: 'NGHỆ SĨ ĐỘC TẤU',
+          label: t('db_traits_badge_unique'),
           cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
         };
 
@@ -329,17 +376,17 @@ function TraitCard({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
           <div className="flex items-center gap-3">
             <EntityTrigger type="trait" id={trait.id}>
-              <TraitIconBox iconUrl={trait.icon_url} name={trait.name} />
+              <TraitIconBox iconUrl={trait.icon_url} name={primaryName} />
             </EntityTrigger>
 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
-                  {trait.name}
+                  {primaryName}
                 </h3>
-                {trait.nameEn && trait.nameEn !== trait.name && (
+                {secondaryName && (
                   <span className="text-xs font-mono text-[var(--text-muted)]">
-                    ({trait.nameEn})
+                    ({secondaryName})
                   </span>
                 )}
                 <span
@@ -348,11 +395,13 @@ function TraitCard({
                   {categoryBadge.label}
                 </span>
                 <span className="text-[11px] font-mono font-bold text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-2 py-0.5 rounded tabular-nums">
-                  Mốc: {trait.breakpoints.map(formatBp).join(' / ')}
+                  {t('db_traits_breakpoints_prefix')} {trait.breakpoints.map(formatBp).join(' / ')}
                 </span>
               </div>
               <div className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
-                {trait.champions.length} tướng thuộc {trait.name}
+                {isEn
+                  ? `${trait.champions.length} ${primaryName} units`
+                  : `${trait.champions.length} tướng thuộc ${primaryName}`}
               </div>
             </div>
           </div>
@@ -366,7 +415,11 @@ function TraitCard({
               >
                 <ItemIcon
                   item={getComponentIconByName(trait.emblem.recipeVi[0])}
-                  name={trait.emblem.recipeVi[0]}
+                  name={
+                    isEn
+                      ? COMPONENT_VI_TO_EN[trait.emblem.recipeVi[0]] || trait.emblem.recipeVi[0]
+                      : trait.emblem.recipeVi[0]
+                  }
                   size={20}
                   showTooltip={false}
                 />
@@ -378,7 +431,11 @@ function TraitCard({
               >
                 <ItemIcon
                   item={getComponentIconByName(trait.emblem.recipeVi[1])}
-                  name={trait.emblem.recipeVi[1]}
+                  name={
+                    isEn
+                      ? COMPONENT_VI_TO_EN[trait.emblem.recipeVi[1]] || trait.emblem.recipeVi[1]
+                      : trait.emblem.recipeVi[1]
+                  }
                   size={20}
                   showTooltip={false}
                 />
@@ -387,29 +444,29 @@ function TraitCard({
               <EntityTrigger type="item" id={trait.emblem.id}>
                 <ItemIcon
                   item={trait.emblem.iconUrl}
-                  name={trait.emblem.name}
+                  name={isEn ? trait.emblem.nameEn : trait.emblem.name}
                   size={22}
                   showTooltip={false}
                 />
               </EntityTrigger>
               <span className="text-[11px] font-bold" style={{ color: 'var(--tier-a)' }}>
-                {trait.emblem.name}
+                {isEn ? trait.emblem.nameEn : trait.emblem.name}
               </span>
             </div>
           )}
         </div>
 
-        {/* Vietnamese Description */}
+        {/* Localized Description */}
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          {trait.descriptionVi}
+          {primaryDesc}
         </p>
 
         {/* Activation Breakpoints Detail Rows */}
         {trait.tierEffects.length > 0 && (
           <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-            {trait.tierEffects.map((eff) => (
+            {trait.tierEffects.map((eff, idx) => (
               <div
-                key={eff.minUnits}
+                key={`${trait.id}-${eff.minUnits}-${idx}`}
                 className="px-2.5 py-1.5 flex items-center gap-2.5 text-xs"
               >
                 <span
@@ -420,7 +477,9 @@ function TraitCard({
                   ({formatBp(eff.minUnits)})
                 </span>
                 <span className="text-[11px] text-[var(--text-primary)] leading-snug">
-                  {eff.descriptionVi}
+                  {isEn
+                    ? eff.descriptionEn || eff.descriptionVi
+                    : eff.descriptionVi}
                 </span>
               </div>
             ))}
@@ -431,7 +490,7 @@ function TraitCard({
       {/* Associated Champions with Mandatory 2px Cost Borders + EntityTrigger */}
       <div className="pt-2.5 border-t border-[var(--border-subtle)]">
         <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2 tabular-nums">
-          Tướng Thuộc Hệ ({trait.champions.length}) — Nhấp Để Xem Kỹ Năng &amp; Đồ Chuẩn
+          {t('db_traits_units_header', { count: trait.champions.length })}
         </div>
 
         {trait.champions.length > 0 ? (
@@ -447,41 +506,56 @@ function TraitCard({
                 champion_id: champ.id,
                 name: champ.name,
               });
+              const champDisplay = isEn
+                ? champ.name_en || champ.mechanics?.name_en || champ.name
+                : champ.name;
 
               return (
-                <button
+                <div
                   key={champ.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onInspectChampion(champ.id)}
-                  className="group flex items-center gap-1.5 pr-2 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors"
-                  title={`Xem chi tiết ${champ.name} (${champ.cost} Vàng)`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onInspectChampion(champ.id);
+                    }
+                  }}
+                  className="group flex items-center gap-1.5 pr-2 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                  title={
+                    isEn
+                      ? `Inspect ${champDisplay} (${champ.cost}-Cost)`
+                      : `Xem chi tiết ${champDisplay} (${champ.cost} Vàng)`
+                  }
                 >
                   <EntityTrigger type="unit" id={champ.id} focusable={false}>
                     <TraitUnitAvatar
                       iconUrl={champ.icon_url}
-                      name={champ.name}
+                      name={champDisplay}
                       cost={champ.cost}
                       isLocked={locked}
+                      lockedLabel={t('db_champ_locked_badge')}
                     />
                   </EntityTrigger>
                   <div className="text-left py-0.5">
                     <div className="text-[11px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] leading-tight">
-                      {locked ? `🔒 ${champ.name}` : champ.name}
+                      {locked ? `🔒 ${champDisplay}` : champDisplay}
                     </div>
                     <div
                       className="text-[9px] font-mono font-bold tabular-nums leading-tight"
                       style={{ color: borderColor }}
                     >
-                      {champ.cost}g{twoSlot ? ' · 2 Ô' : ''}
+                      {champ.cost}g{twoSlot ? ` · ${t('db_champ_2slots')}` : ''}
                     </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         ) : (
           <span className="text-[11px] text-[var(--text-muted)]">
-            Đang đồng bộ danh sách tướng của mốc tộc/hệ này.
+            {t('db_traits_units_empty')}
           </span>
         )}
       </div>
@@ -497,6 +571,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
   initialSearch = '',
   onInspectChampion,
 }) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
+  const setNumber = activeSetId.replace(/\D/g, '') || '19';
   const [search, setSearch] = useState(initialSearch);
   const [categoryFilter, setCategoryFilter] = useState<TraitCategoryFilter>('all');
   const [expandedBandId, setExpandedBandId] = useState<string>('TFT19_KDA');
@@ -521,7 +598,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         cost: c.cost,
         traits: c.traits,
         stats: {},
-        mechanics: { type: c.isLocked ? 'unlockable' : 'standard' },
+        mechanics: { type: c.isLocked ? 'unlockable' : 'standard', name_en: c.nameEn },
       });
     }
     for (const c of champions) {
@@ -543,7 +620,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       nameVi: b.nameVi,
       nameEn: b.nameEn,
       mechanicTitleVi: b.mechanicTitleVi,
+      mechanicTitleEn: b.mechanicTitleEn,
       summaryVi: b.summaryVi,
+      summaryEn: b.summaryEn,
       breakpoints: b.breakpoints,
       countingMode: (b.traitId === 'TFT19_KDA' ? 'stars' : 'units') as
         | 'units'
@@ -619,6 +698,11 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       const isStars = st.countingMode === 'stars' || st.id === 'TFT19_KDA';
       const emblem = EMBLEM_BY_TRAIT_ID.get(st.id.toLowerCase());
 
+      const descEnFromDb =
+        typeof dbMatch?.mechanics?.desc_en === 'string'
+          ? dbMatch.mechanics.desc_en
+          : dbMatch?.stats?.descriptionEn;
+
       return {
         id: dbMatch?.id || st.id,
         name: st.name,
@@ -634,6 +718,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         descriptionVi: isCleanTraitText(dbMatch?.stats?.descriptionVi)
           ? dbMatch!.stats.descriptionVi!
           : st.descriptionVi,
+        descriptionEn: isCleanTraitText(descEnFromDb)
+          ? descEnFromDb!
+          : st.descriptionEn,
         breakpoints: bp,
         tierEffects:
           dbMatch?.stats?.traitEffects && dbMatch.stats.traitEffects.length > 0
@@ -653,6 +740,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                 descriptionVi: isStars
                   ? `Đạt tổng ${count}★ sao ${st.name} trên sân`
                   : `Kích hoạt mốc ${count} ${st.name}`,
+                descriptionEn: isStars
+                  ? `Reach ${count} total ${st.nameEn} stars on board`
+                  : `Activate ${count} ${st.nameEn}`,
               })),
         emblem,
         champions: associated,
@@ -672,33 +762,40 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
   const filteredTraits = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return resolvedTraits.filter((t) => {
-      if (categoryFilter === 'band' && t.category !== 'band') return false;
-      if (categoryFilter === 'unique' && t.category !== 'unique') return false;
-      if (categoryFilter === 'class' && t.category !== 'class') return false;
-      if (categoryFilter === 'craftable_emblem' && !t.emblem) return false;
+    return resolvedTraits.filter((tr) => {
+      if (categoryFilter === 'band' && tr.category !== 'band') return false;
+      if (categoryFilter === 'unique' && tr.category !== 'unique') return false;
+      if (categoryFilter === 'class' && tr.category !== 'class') return false;
+      if (categoryFilter === 'craftable_emblem' && !tr.emblem) return false;
 
       if (q) {
         const nameMatch =
-          t.name.toLowerCase().includes(q) ||
-          (t.nameEn || '').toLowerCase().includes(q);
-        const descMatch = t.descriptionVi.toLowerCase().includes(q);
-        const emblemMatch = t.emblem?.name.toLowerCase().includes(q);
-        const unitMatch = t.champions.some((c) => c.name.toLowerCase().includes(q));
+          tr.name.toLowerCase().includes(q) ||
+          (tr.nameEn || '').toLowerCase().includes(q);
+        const descMatch =
+          tr.descriptionVi.toLowerCase().includes(q) ||
+          tr.descriptionEn.toLowerCase().includes(q);
+        const emblemMatch =
+          tr.emblem?.name.toLowerCase().includes(q) ||
+          tr.emblem?.nameEn.toLowerCase().includes(q);
+        const unitMatch = tr.champions.some((c) => {
+          const cEn = c.name_en || c.mechanics?.name_en || '';
+          return c.name.toLowerCase().includes(q) || cEn.toLowerCase().includes(q);
+        });
         return nameMatch || descMatch || Boolean(emblemMatch) || unitMatch;
       }
       return true;
     });
   }, [resolvedTraits, categoryFilter, search]);
 
-  const CATEGORY_PILLS: Array<{ id: TraitCategoryFilter; labelVi: string }> = [
-    { id: 'all', labelVi: `Tất Cả (${counts.all})` },
-    { id: 'band', labelVi: `${counts.band} Ban Nhạc (Bands)` },
-    { id: 'unique', labelVi: `${counts.unique} Nghệ Sĩ Độc Tấu (Solo)` },
-    { id: 'class', labelVi: `${counts.class} Hệ (Classes)` },
+  const CATEGORY_PILLS: Array<{ id: TraitCategoryFilter; label: string }> = [
+    { id: 'all', label: t('db_traits_cat_all', { count: counts.all }) },
+    { id: 'band', label: t('db_traits_cat_band', { count: counts.band }) },
+    { id: 'unique', label: t('db_traits_cat_unique', { count: counts.unique }) },
+    { id: 'class', label: t('db_traits_cat_class', { count: counts.class }) },
     {
       id: 'craftable_emblem',
-      labelVi: `Có Ấn Ghép Được (${counts.craftable_emblem})`,
+      label: t('db_traits_cat_emblem', { count: counts.craftable_emblem }),
     },
   ];
 
@@ -711,16 +808,16 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             <Crown className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
             <div>
               <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                5 Nhiệm Vụ Kim Cương Mùa 19 (Prismatic Quests)
+                {t('db_traits_quests_title', { set: setNumber })}
               </h2>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Mùa 19 mở khóa mốc Kim Cương bằng Lõi Nhiệm Vụ riêng tại vòng 2-1 / 3-2 / 4-2 thay vì chỉ ghép Ấn
+                {t('db_traits_quests_subtitle', { set: setNumber })}
               </p>
             </div>
           </div>
 
           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 tabular-nums self-start sm:self-auto">
-            5 Nhiệm Vụ
+            {t('db_traits_quests_badge')}
           </span>
         </div>
 
@@ -728,12 +825,12 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                <th className="py-2.5 px-3 whitespace-nowrap">Lõi Nhiệm Vụ</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Tộc</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Vòng Xuất Hiện</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Phần Thưởng Khởi Đầu (2 Tướng)</th>
-                <th className="py-2.5 px-3 min-w-[210px]">Nhiệm Vụ Hoàn Thành</th>
-                <th className="py-2.5 px-3 min-w-[210px]">Hiệu Ứng Kim Cương Tối Thượng</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_quest')}</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_trait')}</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_stage')}</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_starters')}</th>
+                <th className="py-2.5 px-3 min-w-[210px]">{t('db_traits_col_req')}</th>
+                <th className="py-2.5 px-3 min-w-[210px]">{t('db_traits_col_reward')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -744,6 +841,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                   .filter((u): u is StaticEntity => Boolean(u));
                 const traitIcon =
                   TRAIT_ICON_BY_ID.get(quest.traitId.toLowerCase()) || '';
+                const questName = isEn ? quest.nameEn || quest.nameVi : quest.nameVi;
 
                 return (
                   <tr
@@ -757,7 +855,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                           <div className="w-8 h-8 rounded bg-[var(--bg-slot)] border border-[var(--accent-primary)]/40 overflow-hidden shrink-0">
                             <Image
                               src={quest.iconUrl}
-                              alt={quest.nameVi}
+                              alt={questName}
                               width={32}
                               height={32}
                               className="w-full h-full object-cover"
@@ -766,10 +864,10 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                           </div>
                           <div>
                             <div className="text-xs font-bold text-[var(--text-primary)]">
-                              {quest.nameVi}
+                              {questName}
                             </div>
                             <div className="text-[10px] font-mono text-[var(--accent-primary)]">
-                              Kim Cương
+                              {t('db_aug_prismatic')}
                             </div>
                           </div>
                         </div>
@@ -806,6 +904,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                           <StarterUnitPill
                             key={unit.id}
                             unit={unit}
+                            isEn={isEn}
                             onInspectChampion={onInspectChampion}
                           />
                         ))}
@@ -814,12 +913,12 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
                     {/* Quest Requirement */}
                     <td className="py-2.5 px-3 text-[11px] text-[var(--text-secondary)] leading-snug">
-                      {quest.questRequirementVi}
+                      {isEn ? quest.questRequirementEn : quest.questRequirementVi}
                     </td>
 
                     {/* Ultimate Reward */}
                     <td className="py-2.5 px-3 text-[11px] font-medium text-[var(--text-primary)] leading-snug">
-                      {quest.rewardSummaryVi}
+                      {isEn ? quest.rewardSummaryEn : quest.rewardSummaryVi}
                     </td>
                   </tr>
                 );
@@ -836,16 +935,16 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             <Music className="w-4 h-4 shrink-0" style={{ color: 'var(--tier-b)' }} />
             <div>
               <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                10 Cơ Chế Ban Nhạc &amp; Bảng Phần Thưởng Đặc Biệt
+                {t('db_traits_bands_title')}
               </h2>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                K/DA 7 ca khúc (POP/STARS → GIRLS), True Damage Vinyl Mặt A/B, Heartsteel Bias, Fan Ionic Spark, Cổ Phong Cấp 11, Rock Thần Tượng &amp; 4 ban nhạc khác
+                {t('db_traits_bands_subtitle')}
               </p>
             </div>
           </div>
 
           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums self-start sm:self-auto">
-            10 Ban Nhạc
+            {t('db_traits_bands_badge')}
           </span>
         </div>
 
@@ -854,6 +953,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             const isExpanded = expandedBandId === band.traitId;
             const formatBp = (bp: number) =>
               band.countingMode === 'stars' ? `${bp}★` : `${bp}`;
+            const bandName = isEn ? band.nameEn : band.nameVi;
+            const bandTitle = isEn ? band.mechanicTitleEn : band.mechanicTitleVi;
+            const bandSummary = isEn ? band.summaryEn : band.summaryVi;
 
             return (
               <div
@@ -867,21 +969,21 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <EntityTrigger type="trait" id={band.traitId}>
-                      <TraitIconBox iconUrl={band.iconUrl} name={band.nameVi} />
+                      <TraitIconBox iconUrl={band.iconUrl} name={bandName} />
                     </EntityTrigger>
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                          {band.nameVi}
+                          {bandName}
                         </h3>
                         <span className="text-[11px] font-semibold text-[var(--accent-primary)]">
-                          · {band.mechanicTitleVi}
+                          · {bandTitle}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums">
-                          Mốc: {band.breakpoints.map(formatBp).join(' / ')}
+                          {t('db_traits_breakpoints_prefix')} {band.breakpoints.map(formatBp).join(' / ')}
                         </span>
                       </div>
                     </div>
@@ -892,12 +994,22 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                       type="button"
                       onClick={() => {
                         setCategoryFilter('band');
-                        setSearch(band.nameVi === 'Cổ Phong (Gu Feng)' ? 'Cổ Phong' : band.nameVi);
+                        setSearch(
+                          band.traitId === 'TFT19_GuFeng'
+                            ? isEn
+                              ? 'Gu Feng'
+                              : 'Cổ Phong'
+                            : bandName
+                        );
                       }}
                       className="px-2 py-1 rounded text-[10px] font-semibold bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors"
-                      title={`Lọc danh mục theo ${band.nameVi}`}
+                      title={
+                        isEn
+                          ? `Filter traits by ${bandName}`
+                          : `Lọc danh mục theo ${bandName}`
+                      }
                     >
-                      Tướng
+                      {t('db_traits_band_units')}
                     </button>
                     <button
                       type="button"
@@ -908,13 +1020,13 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                       }
                       className="px-2 py-1 rounded text-[10px] font-semibold bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)] transition-colors"
                     >
-                      {isExpanded ? 'Thu gọn' : 'Chi tiết'}
+                      {isExpanded ? t('db_traits_band_collapse') : t('db_traits_band_details')}
                     </button>
                   </div>
                 </div>
 
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  {band.summaryVi}
+                  {bandSummary}
                 </p>
 
                 {/* Always show compact milestone table when expanded, or concise preview pills when collapsed */}
@@ -926,13 +1038,13 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                         className="px-2.5 py-1.5 flex items-start gap-2 text-[11px]"
                       >
                         <span className="font-mono font-bold shrink-0 tabular-nums text-[var(--accent-primary)]">
-                          {m.threshold}
+                          {isEn ? m.thresholdEn || m.threshold : m.threshold}
                         </span>
                         <span className="font-semibold text-[var(--text-primary)] shrink-0">
-                          {m.labelVi}:
+                          {isEn ? m.labelEn : m.labelVi}:
                         </span>
                         <span className="text-[var(--text-secondary)] leading-snug">
-                          {m.rewardVi}
+                          {isEn ? m.rewardEn : m.rewardVi}
                         </span>
                       </div>
                     ))}
@@ -944,8 +1056,10 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                         key={`${band.traitId}-pill-${m.threshold}`}
                         className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums"
                       >
-                        <strong className="text-[var(--accent-primary)]">{m.threshold}</strong>{' '}
-                        {m.labelVi}
+                        <strong className="text-[var(--accent-primary)]">
+                          {isEn ? m.thresholdEn || m.threshold : m.threshold}
+                        </strong>{' '}
+                        {isEn ? m.labelEn : m.labelVi}
                       </span>
                     ))}
                   </div>
@@ -965,7 +1079,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên tộc/hệ (47), hiệu ứng kích hoạt, công thức ấn (16) hoặc tên tướng..."
+              placeholder={t('db_traits_search_placeholder')}
               className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
             {search && (
@@ -980,7 +1094,10 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           </div>
 
           <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
-            {filteredTraits.length}/{resolvedTraits.length} tộc &amp; hệ
+            {t('db_traits_count', {
+              filtered: filteredTraits.length,
+              total: resolvedTraits.length,
+            })}
           </span>
         </div>
 
@@ -996,7 +1113,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
-              {pill.labelVi}
+              {pill.label}
             </button>
           ))}
         </div>
@@ -1006,7 +1123,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       {filteredTraits.length === 0 ? (
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
           <p className="text-sm font-semibold text-[var(--text-secondary)]">
-            Không tìm thấy Tộc/Hệ nào khớp với từ khóa.
+            {t('db_traits_empty')}
           </p>
           <button
             type="button"
@@ -1016,7 +1133,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             }}
             className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
           >
-            Xem toàn bộ 47 Tộc &amp; Hệ
+            {t('db_traits_reset')}
           </button>
         </div>
       ) : (

@@ -9,10 +9,19 @@ import {
   PlayerTraitMatch,
   PlayerUnitMatch,
 } from '@/lib/riot/types';
-import { ChampionCost } from '@/types/tft';
+import { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { usePreferences } from '@/context/PreferencesContext';
+import { resolveItem } from '@/lib/adapters/entity-resolver';
+import {
+  formatTimeAgoLocalized,
+  getLocalizedQueueName,
+  getLocalizedTraitName,
+  getLocalizedUnitName,
+  getPlayerText,
+} from './player-i18n';
 import {
   encodeSet19BoardState,
   ExtendedBuilderUnit,
@@ -56,7 +65,10 @@ const BACKLINE_HEX_SLOTS: Array<{ row: number; col: number }> = [
   { row: 2, col: 4 },
 ];
 
-function buildMatchBuilderHref(match: PlayerMatchDetail): string | null {
+function buildMatchBuilderHref(
+  match: PlayerMatchDetail,
+  language: SupportedLanguage
+): string | null {
   if (!match.units || match.units.length === 0) return null;
 
   const occupied = new Set<string>();
@@ -97,7 +109,7 @@ function buildMatchBuilderHref(match: PlayerMatchDetail): string | null {
 
     builderUnits.push({
       champion_id: championId,
-      name: unit.nameVi || unit.nameEn || unit.characterId,
+      name: getLocalizedUnitName(unit, language),
       row: slot.row,
       col: slot.col,
       cost: unit.cost || 1,
@@ -109,17 +121,28 @@ function buildMatchBuilderHref(match: PlayerMatchDetail): string | null {
 
   if (builderUnits.length === 0) return null;
 
-  const topTrait = match.traits?.[0]?.nameVi;
-  const carryName = sortedUnits[0]?.nameVi;
-  const boardTitle = topTrait && carryName
-    ? `Hạng #${match.placement} · ${topTrait} ${carryName}`
-    : `Trận Hạng #${match.placement}`;
+  const topTrait = match.traits?.[0]
+    ? getLocalizedTraitName(match.traits[0], language)
+    : undefined;
+  const carryName = sortedUnits[0]
+    ? getLocalizedUnitName(sortedUnits[0], language)
+    : undefined;
+  const boardTitle =
+    language === 'en'
+      ? topTrait && carryName
+        ? `#${match.placement} · ${topTrait} ${carryName}`
+        : `Match #${match.placement}`
+      : topTrait && carryName
+      ? `Hạng #${match.placement} · ${topTrait} ${carryName}`
+      : `Trận Hạng #${match.placement}`;
 
   const encoded = encodeSet19BoardState(boardTitle, builderUnits);
   return encoded ? `/builder?board=${encoded}` : null;
 }
 
 export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -159,7 +182,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
           color: 'var(--text-secondary)',
         },
         badgeClass: '',
-        label: 'HẠNG',
+        label: getPlayerText(language, 'md_bot4_label'),
       };
 
   const effectiveSeconds =
@@ -168,18 +191,16 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
   const durationSeconds = Math.floor(effectiveSeconds % 60);
   const formattedDuration = `${durationMinutes}:${durationSeconds < 10 ? '0' : ''}${durationSeconds}`;
 
-  const formatTimeAgo = (timestamp: number) => {
-    if (!isMounted) return '—';
-    const diff = Math.max(0, Date.now() - timestamp);
-    const minutes = Math.floor(diff / (1000 * 60));
-    if (minutes < 60) return `${Math.max(1, minutes)} phút trước`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} giờ trước`;
-    const days = Math.floor(hours / 24);
-    return `${days} ngày trước`;
-  };
-
-  const builderHref = useMemo(() => buildMatchBuilderHref(match), [match]);
+  const builderHref = useMemo(
+    () => buildMatchBuilderHref(match, language),
+    [match, language]
+  );
+  const queueLabel = getLocalizedQueueName(
+    match.queueId,
+    match.gameType,
+    match.queueNameVi,
+    isEn
+  );
 
   return (
     <article
@@ -212,57 +233,73 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                  {match.queueNameVi}
+                  {queueLabel}
                 </span>
                 {match.isAbnormalEcon && (
                   <span
                     className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-strong)] text-[9px] font-mono font-bold uppercase"
                     style={{ color: 'var(--tier-a)' }}
-                    title="Trận đấu dừng sớm với lượng vàng tích trữ lớn chưa tiêu"
+                    title={getPlayerText(language, 'md_afk_title')}
                   >
-                    AFK / Tích vàng
+                    {getPlayerText(language, 'md_afk_label')}
                   </span>
                 )}
               </div>
 
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
-                <span>{formatTimeAgo(match.gameDatetime)}</span>
+                <span>
+                  {formatTimeAgoLocalized(match.gameDatetime, isEn, isMounted)}
+                </span>
                 <span>•</span>
-                <span title="Thời gian sinh tồn">{formattedDuration}</span>
+                <span title={getPlayerText(language, 'md_survival_title')}>
+                  {formattedDuration}
+                </span>
               </div>
 
               <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono tabular-nums flex-wrap">
                 {match.stageFormatted && (
                   <span
                     className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[var(--accent-primary)] font-bold"
-                    title={`Vòng dừng chân (Riot last_round = ${match.lastRound})`}
+                    title={getPlayerText(language, 'md_stage_title', {
+                      lastRound: match.lastRound,
+                    })}
                   >
-                    Vòng {match.stageFormatted}
+                    {getPlayerText(language, 'md_stage_label', {
+                      stage: match.stageFormatted,
+                    })}
                   </span>
                 )}
                 <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-semibold">
-                  Cấp {match.level}
+                  {getPlayerText(language, 'md_level_label', {
+                    level: match.level,
+                  })}
                 </span>
                 <span
                   className="text-[var(--text-secondary)]"
-                  title="Số vàng còn lại khi kết thúc trận (Riot gold_left)"
+                  title={getPlayerText(language, 'md_gold_title')}
                 >
-                  {match.goldLeft}g dư
+                  {getPlayerText(language, 'md_gold_label', {
+                    gold: match.goldLeft,
+                  })}
                 </span>
                 {match.playersEliminated > 0 && (
                   <span
                     style={{ color: 'var(--tier-s)' }}
-                    title="Số đối thủ đã hạ gục"
+                    title={getPlayerText(language, 'md_ko_title')}
                   >
-                    • Hạ {match.playersEliminated}
+                    {getPlayerText(language, 'md_ko_label', {
+                      ko: match.playersEliminated,
+                    })}
                   </span>
                 )}
                 {match.totalDamageToPlayers > 0 && (
                   <span
                     style={{ color: 'var(--tier-a)' }}
-                    title="Tổng sát thương lên Linh Thú đối phương"
+                    title={getPlayerText(language, 'md_dmg_title')}
                   >
-                    • {match.totalDamageToPlayers} ST
+                    {getPlayerText(language, 'md_dmg_label', {
+                      dmg: match.totalDamageToPlayers,
+                    })}
                   </span>
                 )}
               </div>
@@ -276,11 +313,12 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 <MatchUnitAvatar
                   key={`${match.matchId}-${unit.characterId}-${idx}`}
                   unit={unit}
+                  language={language}
                 />
               ))
             ) : (
               <span className="text-xs text-[var(--text-muted)] italic">
-                Không có tướng trên bàn cờ khi kết thúc trận đấu.
+                {getPlayerText(language, 'md_empty_board')}
               </span>
             )}
           </div>
@@ -292,6 +330,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 <TraitBadge
                   key={`${match.matchId}-${trait.traitId || trait.nameVi}-${idx}`}
                   trait={trait}
+                  language={language}
                 />
               ))}
             </div>
@@ -300,10 +339,10 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
               <Link
                 href={builderHref}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] text-[11px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0"
-                title="Chuyển toàn bộ tướng và trang bị trận này sang trình Xếp Đội Hình"
+                title={getPlayerText(language, 'md_builder_title')}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Mở Bàn Cờ Trong Builder</span>
+                <span>{getPlayerText(language, 'md_builder_cta')}</span>
               </Link>
             )}
           </div>
@@ -315,7 +354,10 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
 
 // ── Unit Avatar Component with 2px Cost Border, EntityTrigger & Items ────────
 
-const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
+const MatchUnitAvatar: React.FC<{
+  unit: PlayerUnitMatch;
+  language: SupportedLanguage;
+}> = ({ unit, language }) => {
   const [imgError, setImgError] = useState(false);
   const cost = (unit.cost || 1) as ChampionCost;
   const borderColor = getCostBorderColor(cost);
@@ -332,6 +374,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
       : 'text-[var(--text-muted)]';
 
   const unitLookupId = unit.characterId || unit.nameEn || unit.nameVi;
+  const unitDisplayName = getLocalizedUnitName(unit, language);
 
   return (
     <div className="relative flex flex-col items-center shrink-0">
@@ -342,7 +385,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
       <EntityTrigger
         type="unit"
         id={unitLookupId}
-        ariaLabel={unit.nameVi}
+        ariaLabel={unitDisplayName}
         className="rounded-[4px]"
       >
         <div
@@ -352,7 +395,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
           {!imgError && unit.iconUrl && !unit.iconUrl.includes('placeholder') ? (
             <Image
               src={unit.iconUrl}
-              alt={unit.nameVi}
+              alt={unitDisplayName}
               width={40}
               height={40}
               className="w-full h-full object-cover scale-110"
@@ -364,7 +407,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
               className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black"
               style={{ color: borderColor }}
             >
-              {unit.nameVi.slice(0, 2).toUpperCase()}
+              {unitDisplayName.slice(0, 2).toUpperCase()}
             </div>
           )}
         </div>
@@ -372,20 +415,25 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
 
       {unit.itemNames && unit.itemNames.length > 0 && (
         <div className="flex items-center gap-0.5 mt-0.5">
-          {unit.itemNames.slice(0, 3).map((itemName, idx) => (
-            <EntityTrigger
-              key={`${unitLookupId}-item-${idx}-${itemName}`}
-              type="item"
-              id={itemName}
-              ariaLabel={itemName}
-            >
-              <ItemIcon
-                item={itemName}
-                size={14}
-                showTooltip={false}
-              />
-            </EntityTrigger>
-          ))}
+          {unit.itemNames.slice(0, 3).map((itemName, idx) => {
+            const resolvedItem = resolveItem(itemName, { lang: language });
+            const itemDisplayName = resolvedItem?.name || itemName;
+            return (
+              <EntityTrigger
+                key={`${unitLookupId}-item-${idx}-${itemName}`}
+                type="item"
+                id={itemName}
+                ariaLabel={itemDisplayName}
+              >
+                <ItemIcon
+                  item={itemName}
+                  name={itemDisplayName}
+                  size={14}
+                  showTooltip={false}
+                />
+              </EntityTrigger>
+            );
+          })}
         </div>
       )}
     </div>
@@ -394,8 +442,12 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
 
 // ── Trait Badge Component wrapped in EntityTrigger ───────────────────────────
 
-const TraitBadge: React.FC<{ trait: PlayerTraitMatch }> = ({ trait }) => {
+const TraitBadge: React.FC<{
+  trait: PlayerTraitMatch;
+  language: SupportedLanguage;
+}> = ({ trait, language }) => {
   const [iconError, setIconError] = useState(false);
+  const traitDisplayName = getLocalizedTraitName(trait, language);
 
   let styleClasses =
     'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
@@ -418,7 +470,7 @@ const TraitBadge: React.FC<{ trait: PlayerTraitMatch }> = ({ trait }) => {
       type="trait"
       id={trait.traitId || trait.nameVi}
       activeCount={trait.numUnits}
-      ariaLabel={`${trait.numUnits} ${trait.nameVi}`}
+      ariaLabel={`${trait.numUnits} ${traitDisplayName}`}
     >
       <span
         className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${styleClasses} shrink-0`}
@@ -437,7 +489,7 @@ const TraitBadge: React.FC<{ trait: PlayerTraitMatch }> = ({ trait }) => {
         <span className="font-bold font-mono text-[9px] tabular-nums">
           {trait.numUnits}
         </span>
-        <span className="truncate max-w-[85px]">{trait.nameVi}</span>
+        <span className="truncate max-w-[85px]">{traitDisplayName}</span>
       </span>
     </EntityTrigger>
   );

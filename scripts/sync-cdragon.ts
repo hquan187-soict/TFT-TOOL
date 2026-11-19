@@ -33,6 +33,7 @@ import {
   ChampionAbilityScaling,
   ChampionCost,
   ChampionMechanic,
+  ChampionStats,
   EntityType,
   ItemCategory,
   StaticEntity,
@@ -48,6 +49,15 @@ import {
   SET19_TRAITS,
   type Set19ChampionDef,
 } from '../src/lib/adapters/set19-ground-truth';
+import {
+  computeSet19ItemTopHolders,
+  getSet19EmblemVisual,
+  isProxySet18EmblemUrl,
+} from '../src/lib/adapters/item-resolver';
+import {
+  getAugmentIdPriority,
+  normalizeAugmentApiName,
+} from '../src/lib/adapters/entity-resolver';
 
 // Auto-load `.env` so `npx tsx scripts/sync-cdragon.ts` works with or without `--env-file=.env`
 function loadDotEnvIfNeeded(): void {
@@ -437,10 +447,14 @@ export function interpolateCDragonText(
     .replace(/&nbsp;/gi, ' ');
 
   // Remove live in-game runtime tracker clauses containing `@TFTUnitProperty...`
-  text = text.replace(/<rules>[^<]*@TFTUnitProperty[^<]*<\/rules>/gi, '');
+  // cleanly without deleting inline parent paragraphs (fixes BigSpender, BulkingUp1/2, Expedition, Pilfer, TheVidalion)
+  text = text.replace(/<rules>[\s\S]*?@TFTUnitProperty[\s\S]*?<\/rules>/gi, '');
+  text = text.replace(/@TFTUnitProperty[^@]*@\//gi, '');
+  text = text.replace(/\([^()]*@TFTUnitProperty[^()]*\)/gi, '');
+  text = text.replace(/@TFTUnitProperty[^@]*@/gi, '');
   text = text
     .split('\n')
-    .filter((line) => !/@TFTUnitProperty/i.test(line))
+    .filter((line) => line.trim().length > 0)
     .join('\n');
 
   // Expand `{{TFT_Keyword_*}}` macros
@@ -1395,7 +1409,7 @@ async function main(): Promise<void> {
           magicResist: 35,
           attackDamage: baseAd,
           attackSpeed: 0.75,
-          range: 1,
+          range: u.range ?? 1,
           initialMana: 20,
           maxMana: 80,
           hpByStar: [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)],
@@ -1592,74 +1606,118 @@ async function main(): Promise<void> {
       }
     }
 
+    const topHolders =
+      isSet19 && category !== 'component'
+        ? computeSet19ItemTopHolders(id, {
+            category,
+            nameVi: reworked ? reworked.nameVi : nameVi,
+            nameEn: reworked ? reworked.nameEn : nameEn,
+            descVi,
+          })
+        : [];
+
+    const rawIconUrl = sanitizeIconUrl(viItem.icon);
+    const embVis = isSet19 && category === 'emblem' ? getSet19EmblemVisual(id, nameVi) : null;
+    const isProxyEmblem = isSet19 && category === 'emblem' && (!viItem.icon || isProxySet18EmblemUrl(rawIconUrl));
+    const finalIconUrl = isProxyEmblem && embVis ? embVis.traitIconUrl : rawIconUrl;
+
+    const itemStats = {
+      descriptionVi: descVi,
+      descriptionEn: descEn,
+      statBonuses: statBonuses.length > 0 ? statBonuses : undefined,
+      ...(topHolders.length > 0 ? { top_relations: topHolders } : {}),
+    } as Partial<ChampionStats>;
+
+    const itemMechanics = {
+      type: 'standard',
+      name_en: reworked ? reworked.nameEn : nameEn,
+      desc_vi: descVi,
+      desc_en: descEn,
+      category,
+      composition,
+      associated_traits: (viItem.associatedTraits || []).filter((t) => !t.startsWith('{')),
+      ...(isProxyEmblem && embVis
+        ? {
+            is_composite_emblem: true,
+            trait_id: embVis.traitId,
+            trait_icon_url: embVis.traitIconUrl,
+            base_component_id: embVis.baseComponentId,
+            accent_type: embVis.accentType,
+          }
+        : {}),
+      ...(topHolders.length > 0 ? { top_relations: topHolders } : {}),
+    } as unknown as ChampionMechanic;
+
     const entity: StaticEntity = {
       id,
       set_id: ACTIVE_SET_ID,
       entity_type: 'item',
       name: reworked ? reworked.nameVi : nameVi,
       ...(hasNameEnColumn ? { name_en: reworked ? reworked.nameEn : nameEn } : {}),
-      icon_url: sanitizeIconUrl(viItem.icon),
+      icon_url: finalIconUrl,
       cost: 0,
       traits: (viItem.associatedTraits || []).filter((t) => !t.startsWith('{')),
-      stats: {
-        descriptionVi: descVi,
-        descriptionEn: descEn,
-        statBonuses: statBonuses.length > 0 ? statBonuses : undefined,
-      },
-      mechanics: {
-        type: 'standard',
-        name_en: reworked ? reworked.nameEn : nameEn,
-        desc_vi: descVi,
-        desc_en: descEn,
-        category,
-        composition,
-        associated_traits: (viItem.associatedTraits || []).filter((t) => !t.startsWith('{')),
-      },
+      stats: itemStats,
+      mechanics: itemMechanics,
       updated_at: new Date().toISOString(),
     };
 
     entityMap.set(id, entity);
   }
 
-  // Ensure Set 19 Emblems (`SET19_EMBLEMS`) are populated when live PBE lacks `TFT19_Item_*EmblemItem`
+  // Ensure ALL 16 Set 19 Emblems (`SET19_EMBLEMS`) are populated with authentic Set 19 Trait icons
+  // (never Set 18 spatula PNGs) and deterministic Top 3 Champion Holders (`top_relations`).
   if (isSet19) {
-    const hasPbeEmblems = Array.from(entityMap.values()).some(
-      (e) => e.entity_type === 'item' && e.mechanics.category === 'emblem'
-    );
-    if (!hasPbeEmblems) {
-      for (const emb of SET19_EMBLEMS) {
-        if (entityMap.has(emb.id)) continue;
-        entityMap.set(emb.id, {
-          id: emb.id,
-          set_id: ACTIVE_SET_ID,
-          entity_type: 'item',
-          name: emb.name,
-          ...(hasNameEnColumn ? { name_en: emb.nameEn } : {}),
-          icon_url: emb.iconUrl,
-          cost: 0,
-          traits: [emb.traitVi],
-          stats: {
-            descriptionVi: emb.descriptionVi,
-            descriptionEn: emb.descriptionEn,
-          },
-          mechanics: {
-            type: 'standard',
-            name_en: emb.nameEn,
-            desc_vi: emb.descriptionVi,
-            desc_en: emb.descriptionEn,
-            category: 'emblem',
-            composition: emb.composition,
-            associated_traits: [emb.traitId],
-          },
-          updated_at: new Date().toISOString(),
-        });
-      }
-      console.log(`[CDragon Sync] Seeded ${SET19_EMBLEMS.length} Set 19 craftable Emblems from set19-ground-truth.ts.`);
+    let seededEmblemCount = 0;
+    for (const emb of SET19_EMBLEMS) {
+      if (entityMap.has(emb.id)) continue;
+      seededEmblemCount++;
+      const topHolders = computeSet19ItemTopHolders(emb.id, {
+        category: 'emblem',
+        traitId: emb.traitId,
+        nameVi: emb.name,
+        nameEn: emb.nameEn,
+        descVi: emb.descriptionVi,
+      });
+      entityMap.set(emb.id, {
+        id: emb.id,
+        set_id: ACTIVE_SET_ID,
+        entity_type: 'item',
+        name: emb.name,
+        ...(hasNameEnColumn ? { name_en: emb.nameEn } : {}),
+        icon_url: emb.traitIconUrl,
+        cost: 0,
+        traits: [emb.traitVi],
+        stats: {
+          descriptionVi: emb.descriptionVi,
+          descriptionEn: emb.descriptionEn,
+          top_relations: topHolders,
+        } as Partial<ChampionStats>,
+        mechanics: {
+          type: 'standard',
+          name_en: emb.nameEn,
+          desc_vi: emb.descriptionVi,
+          desc_en: emb.descriptionEn,
+          category: 'emblem',
+          composition: emb.composition,
+          associated_traits: [emb.traitId],
+          is_composite_emblem: emb.isCompositeEmblem,
+          trait_id: emb.traitId,
+          trait_icon_url: emb.traitIconUrl,
+          base_component_id: emb.baseComponentId,
+          accent_type: emb.accentType,
+          top_relations: topHolders,
+        } as unknown as ChampionMechanic,
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (seededEmblemCount > 0) {
+      console.log(`[CDragon Sync] Seeded ${seededEmblemCount} Set 19 craftable Emblems with Set 19 Trait icons & top_relations.`);
     }
   }
 
   // ── D. Process Active Set Augments (`entity_type: 'augment'`) ──────────────
-  const activeAugmentIds: string[] =
+  const activeAugmentIds: string[] = (
     viSetData?.augments && viSetData.augments.length > 0
       ? viSetData.augments
       : isSet19
@@ -1670,13 +1728,16 @@ async function main(): Promise<void> {
               /^TFT(?:10|19)?_Augment_/i.test(it.apiName) &&
               !it.apiName.endsWith('HR') &&
               !it.apiName.endsWith('_HR') &&
+              !/_Set\d+$/i.test(it.apiName) &&
+              !/_PAIRS$/i.test(it.apiName) &&
               !/Consumable|SkipOption|GlamourItemTier|Dummy|Debug|_Item$/i.test(it.apiName) &&
               !(it.icon || '').toLowerCase().includes('missing') &&
               !(it.icon || '').toLowerCase().includes('unusableslot') &&
               !(it.icon || '').toLowerCase().includes('set18_mechanicicon')
           )
           .map((it) => it.apiName)
-      : [];
+      : []
+  ).sort((a, b) => getAugmentIdPriority(b) - getAugmentIdPriority(a) || a.localeCompare(b));
 
   // Collect Set 18 native `DA_*` augment Vietnamese names (Set 18 only)
   const daAugmentViNames = new Set<string>();
@@ -1692,12 +1753,16 @@ async function main(): Promise<void> {
   }
 
   const gtAugByName = new Map(SET19_AUGMENTS.map((a) => [a.name.toLowerCase(), a]));
-  const seenEvergreenNames = new Set<string>();
+  const gtAugByEnName = new Map(SET19_AUGMENTS.map((a) => [a.nameEn.toLowerCase(), a]));
+  const seenNormalizedApi = new Set<string>();
+  const seenNameEnTier = new Set<string>();
 
   for (const rawId of activeAugmentIds) {
     const id = rawId.trim();
     if (id.endsWith('HR') || id.endsWith('_HR')) continue;
-    if (isSet19 && (/^DA_/i.test(id) || /^TFT18_/i.test(id))) continue;
+    if (isSet19 && (/^DA_/i.test(id) || /^TFT18_/i.test(id) || /_Set\d+$/i.test(id) || /_PAIRS$/i.test(id))) {
+      continue;
+    }
 
     const viAug = viItemMap.get(id);
     if (!viAug || !viAug.name || viAug.name === 'null') continue;
@@ -1711,15 +1776,8 @@ async function main(): Promise<void> {
     const enAug = enItemMap.get(id);
     const nameEn = interpolateCDragonText(enAug?.name || viAug.name, viAug.effects, 'en') || nameVi;
 
-    const descVi = interpolateCDragonText(viAug.desc, viAug.effects, 'vi');
-    const descEn = interpolateCDragonText(enAug?.desc ?? viAug.desc, viAug.effects, 'en');
-
-    // Deduplicate identical evergreen augment variants when harvesting Set 19 pool
-    if (isSet19) {
-      const dedupKey = `${nameVi.toLowerCase()}::${descVi.slice(0, 32).toLowerCase()}`;
-      if (seenEvergreenNames.has(dedupKey)) continue;
-      seenEvergreenNames.add(dedupKey);
-    }
+    const descVi = interpolateCDragonText(viAug.desc, viAug.effects, 'vi') || nameVi;
+    const descEn = interpolateCDragonText(enAug?.desc ?? viAug.desc, viAug.effects, 'en') || descVi || nameEn;
 
     const stageTags: string[] = [];
     for (const tg of viAug.tags || []) {
@@ -1737,8 +1795,23 @@ async function main(): Promise<void> {
       ? 'silver'
       : undefined;
 
-    const gtMatch = isSet19 ? gtAugByName.get(nameVi.toLowerCase()) : undefined;
+    const gtMatch = isSet19
+      ? gtAugByEnName.get(nameEn.toLowerCase()) ?? gtAugByName.get(nameVi.toLowerCase())
+      : undefined;
     if (isSet19 && !gtMatch && !rarity && !descVi) continue;
+
+    // Deduplicate Set 19 evergreen augments on normalized `(apiName)` and `(name_en + tier)`
+    // while preserving genuinely distinct EN augments (`Blank Slate` vs `Firesale`, `Spellblades` vs `Spellsword`).
+    if (isSet19) {
+      const normApi = normalizeAugmentApiName(id);
+      const enTierKey = `${nameEn.trim().toLowerCase()}::${(rarity || '').toLowerCase()}`;
+      if (seenNormalizedApi.has(normApi) || seenNameEnTier.has(enTierKey)) {
+        continue;
+      }
+      seenNormalizedApi.add(normApi);
+      seenNameEnTier.add(enTierKey);
+    }
+
     const isPrismaticQuest = Boolean(
       gtMatch?.isPrismaticQuest || /^TFT19_Augment_.*PrismaticTour$/i.test(id)
     );
@@ -1777,9 +1850,30 @@ async function main(): Promise<void> {
     entityMap.set(id, entity);
   }
 
-  // Merge verified Set 19 Prismatic Quests, 6 Hero Augments & key Set 19 Augments
+  // Merge verified Set 19 Prismatic Quests, 6 Hero Augments & key Set 19 Augments,
+  // evicting any colliding evergreen rows (`TFT_Augment_TheBaronsLair` vs `TFT19_Augment_HangOBaRon`).
   if (isSet19) {
     for (const aug of SET19_AUGMENTS) {
+      const augNormApi = normalizeAugmentApiName(aug.id);
+      const augNameEnLower = aug.nameEn.trim().toLowerCase();
+      const augNameViLower = aug.name.trim().toLowerCase();
+
+      for (const [existingId, existingEnt] of Array.from(entityMap.entries())) {
+        if (existingEnt.entity_type !== 'augment' || existingId === aug.id) continue;
+        const exNormApi = normalizeAugmentApiName(existingId);
+        const exNameEn = (existingEnt.mechanics?.name_en || existingEnt.name_en || '').trim().toLowerCase();
+        const exNameVi = (existingEnt.name || '').trim().toLowerCase();
+        const exTier = (existingEnt.mechanics?.rarity || '').trim().toLowerCase();
+
+        if (
+          exNormApi === augNormApi ||
+          (exNameEn === augNameEnLower && (!exTier || exTier === aug.tier)) ||
+          (exNameVi === augNameViLower && exNameEn === augNameEnLower)
+        ) {
+          entityMap.delete(existingId);
+        }
+      }
+
       if (entityMap.has(aug.id)) continue;
       entityMap.set(aug.id, {
         id: aug.id,
@@ -1830,6 +1924,9 @@ async function main(): Promise<void> {
     }
     if (/\.(tex|dds)(\?|"|$)/i.test(ent.icon_url)) {
       leakDiagnostics.push(`[Broken .tex/.dds] ${ent.entity_type}:${ent.id} -> ${ent.icon_url}`);
+    }
+    if (isSet19 && isProxySet18EmblemUrl(ent.icon_url)) {
+      leakDiagnostics.push(`[Set 18 Emblem Proxy Leak] ${ent.entity_type}:${ent.id} -> ${ent.icon_url}`);
     }
   }
 

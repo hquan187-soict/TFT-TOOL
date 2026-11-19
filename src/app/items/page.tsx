@@ -203,12 +203,17 @@ function mergeSet19Champions(live: StaticEntity[], activeSetId: string): StaticE
     byId.set(champ.id.toLowerCase(), {
       ...champ,
       name_en: champ.name_en || champ.mechanics?.name_en || gt.nameEn,
+      traits: gt.traits,
+      stats: {
+        ...champ.stats,
+        range: champ.stats?.range && champ.stats.range > 1 ? champ.stats.range : gt.range ?? champ.stats?.range ?? 1,
+      },
       mechanics: gt.isLocked
         ? {
             ...champ.mechanics,
             type: 'unlockable',
             name_en: champ.mechanics?.name_en || gt.nameEn,
-            traits_en: champ.mechanics?.traits_en || gt.traitsEn,
+            traits_en: gt.traitsEn,
             isLocked: true,
             unlockCategory:
               (champ.mechanics && 'unlockCategory' in champ.mechanics
@@ -231,7 +236,7 @@ function mergeSet19Champions(live: StaticEntity[], activeSetId: string): StaticE
             ...champ.mechanics,
             type: champ.mechanics?.type || 'standard',
             name_en: champ.mechanics?.name_en || gt.nameEn,
-            traits_en: champ.mechanics?.traits_en || gt.traitsEn,
+            traits_en: gt.traitsEn,
           },
     });
   }

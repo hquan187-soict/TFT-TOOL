@@ -9,7 +9,7 @@ import {
 } from '@/lib/player/playstyle-analyzer';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
-import { resolveTrait } from '@/lib/adapters/entity-resolver';
+import { resolveTrait, resolveUnit } from '@/lib/adapters/entity-resolver';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
 export interface PlayerFavoritesCardProps {
@@ -123,9 +123,13 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
         ) : (
           <div className="space-y-1.5">
             {units.map((unit) => {
-              const displayName = isEn
-                ? unit.nameEn || unit.nameVi
-                : unit.nameVi;
+              const resolvedUnit = resolveUnit(
+                unit.characterId || unit.nameEn || unit.nameVi,
+                { lang: language }
+              );
+              const displayName =
+                resolvedUnit?.name ||
+                (isEn ? unit.nameEn || unit.nameVi : unit.nameVi);
               const entityId = unit.characterId || unit.nameVi;
               const avgColor =
                 unit.avgPlacement <= 3.8
@@ -197,11 +201,18 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
 
               if (onSelectChampionFilter) {
                 return (
-                  <button
+                  <div
                     key={unit.characterId || unit.nameVi}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onSelectChampionFilter(entityId)}
-                    className="w-full px-2.5 py-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2 transition-colors"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectChampionFilter(entityId);
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                     aria-label={
                       isEn
                         ? `Filter matches by ${displayName}`
@@ -209,7 +220,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     }
                   >
                     {rowContent}
-                  </button>
+                  </div>
                 );
               }
 

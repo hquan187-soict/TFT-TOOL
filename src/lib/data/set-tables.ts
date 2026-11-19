@@ -196,45 +196,146 @@ export const CHAMPION_POOL_SIZES: ChampionPoolTier[] = [
 
 export interface PassiveGoldRow {
   roundLabel: string;
+  roundLabelEn: string;
   passiveGold: number;
   passiveXp: number;
   notesVi: string;
+  notesEn: string;
 }
 
 export interface InterestGoldRow {
   bankThreshold: string;
+  bankThresholdEn: string;
   bonusGold: number;
   notesVi: string;
+  notesEn: string;
 }
 
 export interface StreakGoldRow {
   streakLength: string;
+  streakLengthEn: string;
   bonusGold: number;
   notesVi: string;
+  notesEn: string;
 }
 
 export const PASSIVE_GOLD_TABLE: PassiveGoldRow[] = [
-  { roundLabel: 'Vòng 1-2', passiveGold: 2, passiveXp: 2, notesVi: 'Khởi đầu vòng quái' },
-  { roundLabel: 'Vòng 1-3', passiveGold: 2, passiveXp: 2, notesVi: 'Vòng quái thứ 2' },
-  { roundLabel: 'Vòng 1-4', passiveGold: 3, passiveXp: 2, notesVi: 'Kết thúc Giai đoạn 1' },
-  { roundLabel: 'Vòng 2-1', passiveGold: 4, passiveXp: 2, notesVi: 'Mở đầu PvP & Chọn Lõi #1' },
-  { roundLabel: 'Vòng 2-2 trở đi', passiveGold: 5, passiveXp: 2, notesVi: '+1 Vàng tức thì nếu thắng PvP; Mua XP: 4 Vàng = +4 XP' },
+  {
+    roundLabel: 'Vòng 1-2',
+    roundLabelEn: 'Round 1-2',
+    passiveGold: 2,
+    passiveXp: 2,
+    notesVi: 'Khởi đầu vòng quái',
+    notesEn: 'Opening PvE round',
+  },
+  {
+    roundLabel: 'Vòng 1-3',
+    roundLabelEn: 'Round 1-3',
+    passiveGold: 2,
+    passiveXp: 2,
+    notesVi: 'Vòng quái thứ 2',
+    notesEn: 'Second PvE round',
+  },
+  {
+    roundLabel: 'Vòng 1-4',
+    roundLabelEn: 'Round 1-4',
+    passiveGold: 3,
+    passiveXp: 2,
+    notesVi: 'Kết thúc Giai đoạn 1',
+    notesEn: 'Final Stage 1 PvE',
+  },
+  {
+    roundLabel: 'Vòng 2-1',
+    roundLabelEn: 'Round 2-1',
+    passiveGold: 4,
+    passiveXp: 2,
+    notesVi: 'Mở đầu PvP & Chọn Lõi #1',
+    notesEn: 'PvP starts & Augment #1',
+  },
+  {
+    roundLabel: 'Vòng 2-2 trở đi',
+    roundLabelEn: 'Round 2-2 onward',
+    passiveGold: 5,
+    passiveXp: 2,
+    notesVi: '+1 Vàng tức thì nếu thắng PvP; Mua XP: 4 Vàng = +4 XP',
+    notesEn: '+1g instant on PvP win; Buy XP: 4g = +4 XP',
+  },
 ];
 
 export const INTEREST_GOLD_TABLE: InterestGoldRow[] = [
-  { bankThreshold: '0 – 9 Vàng', bonusGold: 0, notesVi: 'Chưa đạt mốc lợi tức' },
-  { bankThreshold: '10 – 19 Vàng', bonusGold: 1, notesVi: 'Mốc lợi tức đầu tiên (+1g)' },
-  { bankThreshold: '20 – 29 Vàng', bonusGold: 2, notesVi: 'Nhịp giữ tiền Giai đoạn 2' },
-  { bankThreshold: '30 – 39 Vàng', bonusGold: 3, notesVi: 'Chuẩn bị lên khung 50 vàng' },
-  { bankThreshold: '40 – 49 Vàng', bonusGold: 4, notesVi: 'Sát trần lợi tức cơ bản' },
-  { bankThreshold: '50+ Vàng', bonusGold: 5, notesVi: 'Trần lợi tức tối đa mặc định (+5g/vòng)' },
+  {
+    bankThreshold: '0 – 9 Vàng',
+    bankThresholdEn: '0 – 9 Gold',
+    bonusGold: 0,
+    notesVi: 'Chưa đạt mốc lợi tức',
+    notesEn: 'Below first interest threshold',
+  },
+  {
+    bankThreshold: '10 – 19 Vàng',
+    bankThresholdEn: '10 – 19 Gold',
+    bonusGold: 1,
+    notesVi: 'Mốc lợi tức đầu tiên (+1g)',
+    notesEn: 'First interest breakpoint (+1g)',
+  },
+  {
+    bankThreshold: '20 – 29 Vàng',
+    bankThresholdEn: '20 – 29 Gold',
+    bonusGold: 2,
+    notesVi: 'Nhịp giữ tiền Giai đoạn 2',
+    notesEn: 'Stage 2 economy pacing',
+  },
+  {
+    bankThreshold: '30 – 39 Vàng',
+    bankThresholdEn: '30 – 39 Gold',
+    bonusGold: 3,
+    notesVi: 'Chuẩn bị lên khung 50 vàng',
+    notesEn: 'Building toward 50g cap',
+  },
+  {
+    bankThreshold: '40 – 49 Vàng',
+    bankThresholdEn: '40 – 49 Gold',
+    bonusGold: 4,
+    notesVi: 'Sát trần lợi tức cơ bản',
+    notesEn: 'One step below standard cap',
+  },
+  {
+    bankThreshold: '50+ Vàng',
+    bankThresholdEn: '50+ Gold',
+    bonusGold: 5,
+    notesVi: 'Trần lợi tức tối đa mặc định (+5g/vòng)',
+    notesEn: 'Default maximum interest (+5g/round)',
+  },
 ];
 
 export const STREAK_GOLD_TABLE: StreakGoldRow[] = [
-  { streakLength: '1 – 2 trận liên tiếp', bonusGold: 0, notesVi: 'Chưa kích hoạt thưởng chuỗi' },
-  { streakLength: '3 – 4 trận liên tiếp', bonusGold: 1, notesVi: '+1 Vàng cuối vòng (Thắng hoặc Thua)' },
-  { streakLength: '5 trận liên tiếp', bonusGold: 2, notesVi: '+2 Vàng cuối vòng (chuỗi toàn vẹn sang 3-1)' },
-  { streakLength: '6+ trận liên tiếp', bonusGold: 3, notesVi: '+3 Vàng tối đa mỗi vòng' },
+  {
+    streakLength: '1 – 2 trận liên tiếp',
+    streakLengthEn: '1 – 2 streak',
+    bonusGold: 0,
+    notesVi: 'Chưa kích hoạt thưởng chuỗi',
+    notesEn: 'No streak bonus active yet',
+  },
+  {
+    streakLength: '3 – 4 trận liên tiếp',
+    streakLengthEn: '3 – 4 streak',
+    bonusGold: 1,
+    notesVi: '+1 Vàng cuối vòng (Thắng hoặc Thua)',
+    notesEn: '+1g at round end (Win or Loss)',
+  },
+  {
+    streakLength: '5 trận liên tiếp',
+    streakLengthEn: '5 streak',
+    bonusGold: 2,
+    notesVi: '+2 Vàng cuối vòng (chuỗi toàn vẹn sang 3-1)',
+    notesEn: '+2g at round end (full streak into 3-1)',
+  },
+  {
+    streakLength: '6+ trận liên tiếp',
+    streakLengthEn: '6+ streak',
+    bonusGold: 3,
+    notesVi: '+3 Vàng tối đa mỗi vòng',
+    notesEn: '+3g max streak bonus per round',
+  },
 ];
 
 // ============================================================================
@@ -244,8 +345,11 @@ export const STREAK_GOLD_TABLE: StreakGoldRow[] = [
 export interface StageStructureRow {
   stage: number;
   roundsLayoutVi: string;
+  roundsLayoutEn: string;
   augmentRoundVi: string;
+  augmentRoundEn: string;
   pveNeutralVi: string;
+  pveNeutralEn: string;
   riotLastRoundRange: string;
 }
 
@@ -253,50 +357,71 @@ export const STAGE_STRUCTURE_TABLE: StageStructureRow[] = [
   {
     stage: 1,
     roundsLayoutVi: '1-1 (Mở màn) • 1-2, 1-3, 1-4 (Quái)',
+    roundsLayoutEn: '1-1 (Opening) • 1-2, 1-3, 1-4 (PvE)',
     augmentRoundVi: '—',
+    augmentRoundEn: '—',
     pveNeutralVi: 'Lính Đánh Thuê (1-2 → 1-4)',
+    pveNeutralEn: 'Minions (1-2 → 1-4)',
     riotLastRoundRange: '1 – 4',
   },
   {
     stage: 2,
     roundsLayoutVi: '2-1, 2-2, 2-3 (PvP) • 2-4 (Đi Chợ) • 2-5, 2-6 (PvP) • 2-7 (PvE)',
+    roundsLayoutEn: '2-1, 2-2, 2-3 (PvP) • 2-4 (Carousel) • 2-5, 2-6 (PvP) • 2-7 (PvE)',
     augmentRoundVi: 'Vòng 2-1 (Lõi #1)',
+    augmentRoundEn: 'Round 2-1 (Augment #1)',
     pveNeutralVi: 'Quái Đá Krug (2-7)',
+    pveNeutralEn: 'Krugs (2-7)',
     riotLastRoundRange: '5 – 11',
   },
   {
     stage: 3,
     roundsLayoutVi: '3-1, 3-2, 3-3 (PvP) • 3-4 (Đi Chợ) • 3-5, 3-6 (PvP) • 3-7 (PvE)',
+    roundsLayoutEn: '3-1, 3-2, 3-3 (PvP) • 3-4 (Carousel) • 3-5, 3-6 (PvP) • 3-7 (PvE)',
     augmentRoundVi: 'Vòng 3-2 (Lõi #2)',
+    augmentRoundEn: 'Round 3-2 (Augment #2)',
     pveNeutralVi: 'Sói Hắc Ám (3-7)',
+    pveNeutralEn: 'Murk Wolves (3-7)',
     riotLastRoundRange: '12 – 18',
   },
   {
     stage: 4,
     roundsLayoutVi: '4-1, 4-2, 4-3 (PvP) • 4-4 (Đi Chợ) • 4-5, 4-6 (PvP) • 4-7 (PvE)',
+    roundsLayoutEn: '4-1, 4-2, 4-3 (PvP) • 4-4 (Carousel) • 4-5, 4-6 (PvP) • 4-7 (PvE)',
     augmentRoundVi: 'Vòng 4-2 (Lõi #3)',
+    augmentRoundEn: 'Round 4-2 (Augment #3)',
     pveNeutralVi: 'Chim Biến Dị (4-7)',
+    pveNeutralEn: 'Raptors (4-7)',
     riotLastRoundRange: '19 – 25',
   },
   {
     stage: 5,
     roundsLayoutVi: '5-1, 5-2, 5-3 (PvP) • 5-4 (Đi Chợ Đồ Hoàn Chỉnh) • 5-5, 5-6 (PvP) • 5-7 (PvE)',
+    roundsLayoutEn: '5-1, 5-2, 5-3 (PvP) • 5-4 (Completed Carousel) • 5-5, 5-6 (PvP) • 5-7 (PvE)',
     augmentRoundVi: '—',
+    augmentRoundEn: '—',
     pveNeutralVi: 'Quái Khủng / Cua Kỳ Cục (5-7)',
+    pveNeutralEn: 'Scuttle / Rift Encounter (5-7)',
     riotLastRoundRange: '26 – 32',
   },
   {
     stage: 6,
     roundsLayoutVi: '6-1, 6-2, 6-3 (PvP) • 6-4 (Đi Chợ) • 6-5, 6-6 (PvP) • 6-7 (PvE)',
+    roundsLayoutEn: '6-1, 6-2, 6-3 (PvP) • 6-4 (Carousel) • 6-5, 6-6 (PvP) • 6-7 (PvE)',
     augmentRoundVi: '—',
+    augmentRoundEn: '—',
     pveNeutralVi: 'Sứ Giả Khe Nứt / Rồng Ngàn Tuổi (6-7)',
+    pveNeutralEn: 'Rift Herald / Elder Dragon (6-7)',
     riotLastRoundRange: '33 – 39',
   },
   {
     stage: 7,
     roundsLayoutVi: '7-1, 7-2, 7-3+ (PvP Sinh Tử Cuối Trận)',
+    roundsLayoutEn: '7-1, 7-2, 7-3+ (Sudden Death PvP)',
     augmentRoundVi: '—',
+    augmentRoundEn: '—',
     pveNeutralVi: '—',
+    pveNeutralEn: '—',
     riotLastRoundRange: '40+',
   },
 ];

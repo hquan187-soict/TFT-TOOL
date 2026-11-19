@@ -26,6 +26,8 @@ import { COMPONENT_NAME_TO_ID, resolveItem as resolveLegacyItem } from '@/lib/it
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
 
 export interface CompExpandedPanelProps {
@@ -881,14 +883,25 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         ariaLabel={emblem.name}
                       >
                         <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/30 text-[11px] font-semibold text-[var(--accent-primary)]">
-                          <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-[var(--bg-slot)]">
-                            <MiniThumb
-                              src={emblem.iconUrl}
-                              alt={emblem.name}
+                          {getSet19EmblemVisual(emblem.id, emblem.name) ? (
+                            <EmblemCompositeIcon
+                              emblemIdOrName={emblem.id}
+                              fallbackName={emblem.name}
+                              iconUrl={emblem.iconUrl}
                               size={16}
-                              fallbackText="E"
+                              roundedClassName="rounded"
+                              showCraftPip={false}
                             />
-                          </span>
+                          ) : (
+                            <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-[var(--bg-slot)]">
+                              <MiniThumb
+                                src={emblem.iconUrl}
+                                alt={emblem.name}
+                                size={16}
+                                fallbackText="E"
+                              />
+                            </span>
+                          )}
                           <span className="whitespace-nowrap">{emblem.name}</span>
                         </div>
                       </EntityTrigger>

@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { Hexagon } from 'lucide-react';
 import { SupportedLanguage } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import {
   TierAugmentRow,
   TierItemRow,
@@ -120,6 +122,10 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
   const isLockedUnit = isUnit && props.item.isLocked;
   const isTrait = props.entityType === 'trait';
   const isAugment = props.entityType === 'augment';
+  const emblemVisual =
+    props.entityType === 'item'
+      ? getSet19EmblemVisual(props.item.id, displayName)
+      : null;
 
   let frameClassName = 'w-full h-full rounded-md overflow-hidden bg-[var(--bg-slot)] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]';
   let frameStyle: React.CSSProperties | undefined;
@@ -165,37 +171,48 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
   const tileBody = (
     <>
       <div className="relative w-12 h-12 shrink-0">
-        <div className={frameClassName} style={frameStyle}>
-          {!imgError && item.iconUrl ? (
-            isTrait ? (
-              <Image
-                src={item.iconUrl}
-                alt={displayName}
-                width={28}
-                height={28}
-                className="w-7 h-7 object-contain invert dark:invert-0"
-                unoptimized
-                onError={() => setImgError(true)}
-              />
+        {emblemVisual ? (
+          <EmblemCompositeIcon
+            emblemIdOrName={emblemVisual.id}
+            fallbackName={displayName}
+            iconUrl={item.iconUrl}
+            size={48}
+            roundedClassName="rounded-md"
+            className="transition-transform duration-150 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className={frameClassName} style={frameStyle}>
+            {!imgError && item.iconUrl ? (
+              isTrait ? (
+                <Image
+                  src={item.iconUrl}
+                  alt={displayName}
+                  width={28}
+                  height={28}
+                  className="w-7 h-7 object-contain invert dark:invert-0"
+                  unoptimized
+                  onError={() => setImgError(true)}
+                />
+              ) : (
+                <Image
+                  src={item.iconUrl}
+                  alt={displayName}
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-cover"
+                  unoptimized
+                  onError={() => setImgError(true)}
+                />
+              )
+            ) : isTrait ? (
+              <Hexagon className="w-5 h-5 text-[var(--text-secondary)]" />
             ) : (
-              <Image
-                src={item.iconUrl}
-                alt={displayName}
-                width={48}
-                height={48}
-                className="w-full h-full object-cover"
-                unoptimized
-                onError={() => setImgError(true)}
-              />
-            )
-          ) : isTrait ? (
-            <Hexagon className="w-5 h-5 text-[var(--text-secondary)]" />
-          ) : (
-            <span className="text-[11px] font-bold uppercase tracking-tight text-[var(--text-secondary)] select-none">
-              {getMonogram(displayName)}
-            </span>
-          )}
-        </div>
+              <span className="text-[11px] font-bold uppercase tracking-tight text-[var(--text-secondary)] select-none">
+                {getMonogram(displayName)}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Unlockable Champion Lock Badge */}
         {isLockedUnit && (
