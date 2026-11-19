@@ -15,6 +15,8 @@ import {
 import type { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
 import {
@@ -1201,14 +1203,24 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                               id={row.id}
                               focusable={!adminMode}
                             >
-                              <div className="w-8 h-8 rounded-[5px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0">
-                                <FallbackThumb
-                                  src={row.iconUrl}
-                                  alt={itemName}
+                              {getSet19EmblemVisual(row.id, itemName) ? (
+                                <EmblemCompositeIcon
+                                  emblemIdOrName={row.id}
+                                  fallbackName={itemName}
+                                  iconUrl={row.iconUrl}
                                   size={32}
-                                  monogramText={itemName}
+                                  roundedClassName="rounded-[5px]"
                                 />
-                              </div>
+                              ) : (
+                                <div className="w-8 h-8 rounded-[5px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0">
+                                  <FallbackThumb
+                                    src={row.iconUrl}
+                                    alt={itemName}
+                                    size={32}
+                                    monogramText={itemName}
+                                  />
+                                </div>
+                              )}
                             </EntityTrigger>
 
                             <div className="min-w-0 flex-1">

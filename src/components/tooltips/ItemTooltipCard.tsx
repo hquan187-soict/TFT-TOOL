@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { ItemCategory, SupportedLanguage } from '@/types/tft';
+import { EntityTelemetryRelation, ItemCategory, StaticEntity, SupportedLanguage } from '@/types/tft';
 import { useEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import {
@@ -10,6 +10,11 @@ import {
   resolveItem,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
+import {
+  computeSet19ItemTopHolders,
+  getSet19EmblemVisual,
+} from '@/lib/adapters/item-resolver';
+import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import {
   COMPONENT_NAME_TO_ID,
   resolveItem as resolveLegacyItem,
@@ -218,20 +223,56 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
     (language === 'vi' ? legacyFallback.description || '' : '');
 
   const cleanDescription = sanitizeTooltipText(rawDescription);
-  const holderRelations = telemetry?.top_relations?.slice(0, 3) ?? [];
+  const emblemVisual = getSet19EmblemVisual(resolved.id, resolved.name);
+
+  const extractEntityRelations = (ent: StaticEntity): EntityTelemetryRelation[] => {
+    const mechRec = ent.mechanics as unknown as Record<string, unknown> | undefined;
+    const statsRec = ent.stats as unknown as Record<string, unknown> | undefined;
+    const candidate = mechRec?.top_relations ?? statsRec?.top_relations;
+    if (!Array.isArray(candidate)) return [];
+    return candidate.filter(
+      (r): r is EntityTelemetryRelation =>
+        Boolean(r && typeof r === 'object' && 'id' in r && typeof (r as { id: unknown }).id === 'string')
+    );
+  };
+
+  const telemetryHolders = telemetry?.top_relations?.slice(0, 3) ?? [];
+  const entityHolders =
+    telemetryHolders.length > 0 ? telemetryHolders : extractEntityRelations(resolved.entity).slice(0, 3);
+  const holderRelations =
+    entityHolders.length > 0
+      ? entityHolders
+      : resolved.category !== 'component'
+      ? computeSet19ItemTopHolders(resolved.id, {
+          category: resolved.category,
+          nameVi: resolved.nameVi,
+          nameEn: resolved.nameEn,
+          descVi: resolved.descVi,
+        })
+      : [];
 
   return (
     <div className="w-[290px] p-3 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: Icon + Name + Category Badge */}
       <div className="flex items-start gap-2.5">
-        <div className="w-9 h-9 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-strong)] overflow-hidden flex items-center justify-center shrink-0">
-          <ItemThumb
-            src={resolved.iconUrl}
-            alt={resolved.name}
-            size={34}
-            className="rounded-md"
+        {emblemVisual ? (
+          <EmblemCompositeIcon
+            emblemIdOrName={emblemVisual.id}
+            fallbackName={resolved.name}
+            iconUrl={resolved.iconUrl}
+            size={36}
+            roundedClassName="rounded-lg"
           />
-        </div>
+        ) : (
+          <div className="w-9 h-9 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-strong)] overflow-hidden flex items-center justify-center shrink-0">
+            <ItemThumb
+              src={resolved.iconUrl}
+              alt={resolved.name}
+              size={34}
+              className="rounded-md"
+            />
+          </div>
+        )}
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
@@ -274,12 +315,23 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
             </span>
           </div>
           <span className="text-[var(--text-muted)] font-bold shrink-0">=</span>
-          <ItemThumb
-            src={resolved.iconUrl}
-            alt={resolved.name}
-            size={16}
-            className="rounded-sm"
-          />
+          {emblemVisual ? (
+            <EmblemCompositeIcon
+              emblemIdOrName={emblemVisual.id}
+              fallbackName={resolved.name}
+              iconUrl={resolved.iconUrl}
+              size={16}
+              roundedClassName="rounded-sm"
+              showCraftPip={false}
+            />
+          ) : (
+            <ItemThumb
+              src={resolved.iconUrl}
+              alt={resolved.name}
+              size={16}
+              className="rounded-sm"
+            />
+          )}
         </div>
       )}
 
@@ -304,21 +356,27 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
         </p>
       )}
 
-      {/* Challenger Telemetry Footer (omitted cleanly when unavailable) */}
-      {telemetry && (
+      {/* Challenger Telemetry & Top Holders Footer */}
+      {(telemetry || holderRelations.length > 0) && (
         <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          {telemetry ? (
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                {language === 'en' ? 'Avg Place' : 'Hạng TB'}
+              </span>
+              <span
+                className={`text-xs font-bold tabular-nums ${getAvgPlaceColorClass(
+                  telemetry.avg_placement
+                )}`}
+              >
+                {telemetry.avg_placement.toFixed(2)}
+              </span>
+            </div>
+          ) : (
             <span className="text-[10px] font-medium text-[var(--text-muted)]">
-              {language === 'en' ? 'Avg Place' : 'Hạng TB'}
+              {language === 'en' ? 'Best Holders' : 'Tướng Hợp Nhất'}
             </span>
-            <span
-              className={`text-xs font-bold tabular-nums ${getAvgPlaceColorClass(
-                telemetry.avg_placement
-              )}`}
-            >
-              {telemetry.avg_placement.toFixed(2)}
-            </span>
-          </div>
+          )}
 
           {holderRelations.length > 0 && (
             <div className="flex items-center gap-1.5">

@@ -10,7 +10,11 @@ import {
   resolveItem,
   ResolvedItem,
 } from '@/lib/adapters/entity-resolver';
-import { buildDynamicItemRecipes } from '@/lib/adapters/item-resolver';
+import {
+  buildDynamicItemRecipes,
+  getSet19EmblemVisual,
+} from '@/lib/adapters/item-resolver';
+import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -496,12 +500,22 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                           ariaLabel={recipe.name}
                           className="min-w-0 flex-1 items-center gap-2"
                         >
-                          <ItemThumb
-                            src={recipe.iconUrl}
-                            alt={recipe.name}
-                            size={22}
-                            className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
-                          />
+                          {getSet19EmblemVisual(recipe.id, recipe.name) ? (
+                            <EmblemCompositeIcon
+                              emblemIdOrName={recipe.id}
+                              fallbackName={recipe.name}
+                              iconUrl={recipe.iconUrl}
+                              size={22}
+                              roundedClassName="rounded-[3px]"
+                            />
+                          ) : (
+                            <ItemThumb
+                              src={recipe.iconUrl}
+                              alt={recipe.name}
+                              size={22}
+                              className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
+                            />
+                          )}
                           <div className="min-w-0 flex-1">
                             <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
                               {recipe.name}
@@ -547,12 +561,22 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                           ariaLabel={recipe.name}
                           className="min-w-0 flex-1 items-center gap-2"
                         >
-                          <ItemThumb
-                            src={recipe.iconUrl}
-                            alt={recipe.name}
-                            size={22}
-                            className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
-                          />
+                          {getSet19EmblemVisual(recipe.id, recipe.name) ? (
+                            <EmblemCompositeIcon
+                              emblemIdOrName={recipe.id}
+                              fallbackName={recipe.name}
+                              iconUrl={recipe.iconUrl}
+                              size={22}
+                              roundedClassName="rounded-[3px]"
+                            />
+                          ) : (
+                            <ItemThumb
+                              src={recipe.iconUrl}
+                              alt={recipe.name}
+                              size={22}
+                              className="w-[22px] h-[22px] shrink-0 border border-[var(--border-strong)]"
+                            />
+                          )}
                           <div className="min-w-0 flex-1 flex items-center justify-between gap-1.5">
                             <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
                               {recipe.name}

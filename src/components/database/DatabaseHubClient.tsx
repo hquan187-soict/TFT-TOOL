@@ -96,8 +96,16 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   const orderedChampions = useMemo(() => {
     return [...champions]
       .filter((c) => c.cost >= 1 && c.cost <= 7)
-      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
-  }, [champions]);
+      .sort((a, b) => {
+        if (a.cost !== b.cost) return a.cost - b.cost;
+        if (language === 'en') {
+          const aEn = a.name_en || a.mechanics?.name_en || a.name;
+          const bEn = b.name_en || b.mechanics?.name_en || b.name;
+          return aEn.localeCompare(bEn, 'en');
+        }
+        return a.name.localeCompare(b.name, 'vi');
+      });
+  }, [champions, language]);
 
   const inspectedIndex = useMemo(() => {
     if (!inspectedChampionId) return -1;
@@ -144,35 +152,23 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   }> = [
     {
       id: 'odds',
-      label:
-        language === 'en'
-          ? 'Roll Odds, Pools & Level 11'
-          : 'Tỉ Lệ Roll, Bể Tướng & Cấp 11',
+      label: t('db_tab_odds_set19'),
       icon: <Percent className="w-3.5 h-3.5" />,
     },
     {
       id: 'matrix',
-      label:
-        language === 'en'
-          ? '10×10 Item & Emblem Matrix (Set 19)'
-          : 'Ma Trận Ghép Đồ & Ấn 10×10 (Mùa 19)',
+      label: t('db_tab_matrix_set19', { set: setNumber }),
       icon: <Grid3X3 className="w-3.5 h-3.5" />,
     },
     {
       id: 'champions',
-      label:
-        language === 'en'
-          ? '36 Unlockables & 94 Champions'
-          : 'Cẩm Nang 36 Tướng Mở Khóa & Bách Khoa 94 Tướng',
+      label: t('db_tab_champions_set19'),
       badgeCount: orderedChampions.length,
       icon: <Users className="w-3.5 h-3.5" />,
     },
     {
       id: 'traits',
-      label:
-        language === 'en'
-          ? '47 Traits, 5 Prismatic Quests & Band Rewards'
-          : '47 Tộc Hệ, 5 Nhiệm Vụ Kim Cương & Quà Tặng Đặc Biệt',
+      label: t('db_tab_traits_set19'),
       badgeCount: traitBadgeCount,
       icon: <Hexagon className="w-3.5 h-3.5" />,
     },
@@ -188,13 +184,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               {t('db_title')}
             </h1>
             <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
-              Mùa {setNumber} · Nhạc Hội Muôn Màu
+              {t('db_set_badge', { set: setNumber })}
             </span>
           </div>
           <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
-            {language === 'en'
-              ? 'Lv1–Lv11 roll odds, Set 19 pool counts, 10×10 craft matrix, 36 unlockables, 47 traits & 5 prismatic quests.'
-              : 'Tỉ lệ roll Cấp 1–11, bể tướng 94 đơn vị (1g–7g), ma trận ghép đồ 10×10, 36 tướng mở khóa & 47 tộc/hệ Mùa 19.'}
+            {t('db_subtitle_set19', { set: setNumber })}
           </p>
         </div>
 
@@ -203,8 +197,8 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
             <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
               {isLiveDb
-                ? `CDragon & Supabase · Mùa ${setNumber}`
-                : `CDragon Ground Truth · Mùa ${setNumber}`}
+                ? t('db_source_live', { set: setNumber })
+                : t('db_source_truth', { set: setNumber })}
             </span>
           </div>
         </div>
@@ -213,7 +207,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       {/* ── 4 Set 19 Visual Tabs Navigation Bar ── */}
       <div
         role="tablist"
-        aria-label="Danh mục tra cứu Mùa 19"
+        aria-label={t('db_tablist_aria', { set: setNumber })}
         className="flex items-center gap-1.5 overflow-x-auto pb-1.5 border-b border-[var(--border-subtle)]"
       >
         {TABS.map((tab) => {

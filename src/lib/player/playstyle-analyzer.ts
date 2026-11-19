@@ -30,6 +30,7 @@ export interface PlaystyleAxisScore {
   score: number; // 0..100 integer
   grade: PlaystyleGrade;
   descriptionVi: string;
+  descriptionEn: string;
 }
 
 export interface PlacementDistributionBin {
@@ -627,14 +628,16 @@ function buildAxesArray(
       score: scores.flexibility.score,
       grade: scores.flexibility.grade,
       descriptionVi: 'Độ đa dạng chủ lực, tộc hệ và khả năng xoay bài giữa các trận.',
+      descriptionEn: 'Unique carry & active trait variety across recent lobbies.',
     },
     {
       key: 'econTempo',
       labelVi: 'Kinh Tế & Lên Cấp',
-      labelEn: 'Econ & Leveling',
+      labelEn: 'Econ & Tempo',
       score: scores.econTempo.score,
       grade: scores.econTempo.grade,
       descriptionVi: 'Khả năng giữ kinh tế, lên cấp cao và hoàn thiện khung bài đắt tiền.',
+      descriptionEn: 'Late-game leveling tempo, survival stage & high-cost cap.',
     },
     {
       key: 'clutchCap',
@@ -643,6 +646,7 @@ function buildAxesArray(
       score: scores.clutchCap.score,
       grade: scores.clutchCap.grade,
       descriptionVi: 'Tỉ lệ chuyển hóa thế bài mạnh thành Top 1 và Top 2 chung cuộc.',
+      descriptionEn: 'First-place win conversion and top-2 podium finishes.',
     },
     {
       key: 'consistency',
@@ -651,6 +655,7 @@ function buildAxesArray(
       score: scores.consistency.score,
       grade: scores.consistency.grade,
       descriptionVi: 'Tỉ lệ vào Top 4 ổn định và khả năng tránh rớt Top 7-8.',
+      descriptionEn: 'Top-4 floor reliability, variance control & avoiding 7th/8th.',
     },
     {
       key: 'aggression',
@@ -659,6 +664,7 @@ function buildAxesArray(
       score: scores.aggression.score,
       grade: scores.aggression.grade,
       descriptionVi: 'Áp lực lên sảnh đấu qua sát thương gây ra, số người bị hạ và ghép đồ sớm.',
+      descriptionEn: 'Total player damage, eliminations & item/star lobby pressure.',
     },
   ];
 }

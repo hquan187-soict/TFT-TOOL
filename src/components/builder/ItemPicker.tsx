@@ -462,7 +462,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
 
             <EntityTrigger type="item" id={item.id} focusable={false}>
               <ItemIcon
-                item={item.iconUrl || item.id}
+                item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
                 name={item.name}
                 size={28}
                 showTooltip={false}

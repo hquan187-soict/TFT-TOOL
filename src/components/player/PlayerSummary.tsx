@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { RefreshCw, Clock, ShieldCheck, Trophy, Award } from 'lucide-react';
 import { PlayerProfileData, PlayerRankedInfo } from '@/lib/riot/types';
 import { refreshPlayerAction } from '@/lib/riot/actions';
+import { usePreferences } from '@/context/PreferencesContext';
+import { getLocalizedRiotErrorMessage } from './player-i18n';
 
 interface PlayerSummaryProps {
   profile: PlayerProfileData;
@@ -68,7 +70,19 @@ function getRankTierAccent(tier?: string): {
   }
 }
 
-function RankedTelemetryBanner({ ranked }: { ranked: PlayerRankedInfo | null }) {
+function formatTierEn(tier: string): string {
+  const clean = tier.trim().toLowerCase();
+  if (!clean) return 'Unranked';
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+function RankedTelemetryBanner({
+  ranked,
+  isEn,
+}: {
+  ranked: PlayerRankedInfo | null;
+  isEn: boolean;
+}) {
   if (!ranked) {
     return (
       <div className="p-3.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg flex items-center justify-between gap-3">
@@ -78,24 +92,23 @@ function RankedTelemetryBanner({ ranked }: { ranked: PlayerRankedInfo | null }) 
           </div>
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Xếp Hạng Mùa Hiện Tại (RANKED_TFT)
+              {isEn ? 'Current Season Rank (RANKED_TFT)' : 'Xếp Hạng Mùa Hiện Tại (RANKED_TFT)'}
             </div>
             <div className="text-sm font-bold text-[var(--text-secondary)] mt-0.5">
-              Chưa Xếp Hạng
+              {isEn ? 'Unranked' : 'Chưa Xếp Hạng'}
             </div>
           </div>
         </div>
         <span className="text-[11px] font-mono text-[var(--text-muted)]">
-          Chưa hoàn thành chuỗi phân hạng mùa này
+          {isEn ? 'No ranked placements recorded this season' : 'Chưa hoàn thành chuỗi phân hạng mùa này'}
         </span>
       </div>
     );
   }
 
   const accent = getRankTierAccent(ranked.tier);
-  const fullTierLabel = ranked.rank
-    ? `${ranked.tierVi} ${ranked.rank}`
-    : ranked.tierVi;
+  const tierName = isEn ? formatTierEn(ranked.tier) : ranked.tierVi;
+  const fullTierLabel = ranked.rank ? `${tierName} ${ranked.rank}` : tierName;
 
   return (
     <div className="p-3.5 sm:p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
@@ -110,11 +123,11 @@ function RankedTelemetryBanner({ ranked }: { ranked: PlayerRankedInfo | null }) 
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Xếp Hạng Đơn TFT
+              {isEn ? 'TFT Ranked Solo' : 'Xếp Hạng Đơn TFT'}
             </span>
             {ranked.hotStreak && (
               <span className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-strong)] text-[9px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--tier-a)' }}>
-                CHUỖI THẮNG
+                {isEn ? 'HOT STREAK' : 'CHUỖI THẮNG'}
               </span>
             )}
           </div>
@@ -138,18 +151,22 @@ function RankedTelemetryBanner({ ranked }: { ranked: PlayerRankedInfo | null }) 
       <div className="flex items-center gap-4 sm:text-right font-mono tabular-nums border-t sm:border-t-0 border-[var(--border-subtle)] pt-2.5 sm:pt-0">
         <div>
           <div className="text-[10px] font-sans font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Thành Tích Mùa ({ranked.totalGames} Trận)
+            {isEn ? `Season Record (${ranked.totalGames} Games)` : `Thành Tích Mùa (${ranked.totalGames} Trận)`}
           </div>
           <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] mt-0.5">
-            <span style={{ color: 'var(--tier-c)' }}>{ranked.wins} Thắng</span>
+            <span style={{ color: 'var(--tier-c)' }}>
+              {ranked.wins} {isEn ? 'W' : 'Thắng'}
+            </span>
             <span className="text-[var(--text-muted)] mx-1.5">/</span>
-            <span className="text-[var(--text-secondary)]">{ranked.losses} Thua</span>
+            <span className="text-[var(--text-secondary)]">
+              {ranked.losses} {isEn ? 'L' : 'Thua'}
+            </span>
           </div>
         </div>
 
         <div className="pl-3 border-l border-[var(--border-subtle)]">
           <div className="text-[10px] font-sans font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Tỉ Lệ Vào Top 4
+            {isEn ? 'Top 4 Rate' : 'Tỉ Lệ Vào Top 4'}
           </div>
           <div className="text-sm sm:text-base font-black mt-0.5" style={{ color: 'var(--tier-c)' }}>
             {ranked.winRateSeason.toFixed(1)}%
@@ -170,6 +187,8 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
   profile,
   onRefreshSuccess,
 }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
@@ -212,7 +231,15 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
       onRefreshSuccess(res.data);
       setCooldownSeconds(300);
     } else {
-      setRefreshError(res.error || 'Không thể làm mới dữ liệu.');
+      setRefreshError(
+        getLocalizedRiotErrorMessage(
+          isEn,
+          res.status ?? 500,
+          res.code,
+          res.error || (isEn ? 'Unable to refresh data.' : 'Không thể làm mới dữ liệu.'),
+          res.remainingCooldownSeconds
+        )
+      );
       if (res.remainingCooldownSeconds) {
         setCooldownSeconds(res.remainingCooldownSeconds);
       }
@@ -277,7 +304,11 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
 
             <div className="flex items-center gap-2 mt-1 text-[11px] text-[var(--text-muted)]">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--tier-c)' }} />
-              <span>Rate-Limit Shield (Cache 5 phút • Tải 20 trận gần nhất)</span>
+              <span>
+                {isEn
+                  ? 'Rate-Limit Shield (5m Cache • Last 20 matches)'
+                  : 'Rate-Limit Shield (Cache 5 phút • Tải 20 trận gần nhất)'}
+              </span>
             </div>
           </div>
         </div>
@@ -299,9 +330,13 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
             />
             <span className="tabular-nums">
               {isRefreshing
-                ? 'Đang Cập Nhật...'
+                ? isEn
+                  ? 'Updating...'
+                  : 'Đang Cập Nhật...'
                 : cooldownSeconds > 0
-                ? `Làm Mới (${cooldownSeconds}s)`
+                ? `${isEn ? 'Refresh' : 'Làm Mới'} (${cooldownSeconds}s)`
+                : isEn
+                ? 'Refresh'
                 : 'Làm Mới'}
             </span>
           </button>
@@ -309,7 +344,7 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
           <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
             <Clock className="w-3 h-3" />
             <span>
-              Cache hết hạn sau:{' '}
+              {isEn ? 'Cache expires in: ' : 'Cache hết hạn sau: '}
               <span className="font-mono text-[var(--text-secondary)] font-medium tabular-nums">
                 {isMounted ? expireFormatted : '--:--'}
               </span>
@@ -325,13 +360,13 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
       </div>
 
       {/* Ranked Tier, LP & Season W/L Banner (`tft-league-v1`) */}
-      <RankedTelemetryBanner ranked={profile.ranked} />
+      <RankedTelemetryBanner ranked={profile.ranked} isEn={isEn} />
 
       {/* 20-Match Telemetry Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-            Hạng Trung Bình
+            {isEn ? 'Avg Place' : 'Hạng Trung Bình'}
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-2xl font-black font-mono tracking-tight text-[var(--text-primary)] tabular-nums">
@@ -340,13 +375,15 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
             <span className="text-[10px] text-[var(--text-muted)]">/ 8</span>
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--text-muted)] tabular-nums">
-            {profile.stats.totalMatches} trận gần nhất
+            {isEn
+              ? `Last ${profile.stats.totalMatches} games`
+              : `${profile.stats.totalMatches} trận gần nhất`}
           </div>
         </div>
 
         <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-            Tỉ Lệ Top 4
+            {isEn ? 'Top 4 Rate' : 'Tỉ Lệ Top 4'}
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-2xl font-black font-mono tracking-tight tabular-nums" style={{ color: 'var(--tier-c)' }}>
@@ -357,14 +394,16 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
             </span>
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--text-muted)] tabular-nums">
-            {profile.stats.top4Count}/{profile.stats.totalMatches} trận vào Top 4
+            {isEn
+              ? `${profile.stats.top4Count}/${profile.stats.totalMatches} Top 4 finishes`
+              : `${profile.stats.top4Count}/${profile.stats.totalMatches} trận vào Top 4`}
           </div>
         </div>
 
         <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1">
             <Trophy className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />
-            <span>Tỉ Lệ Thắng (Top 1)</span>
+            <span>{isEn ? 'Win Rate (Top 1)' : 'Tỉ Lệ Thắng (Top 1)'}</span>
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-2xl font-black font-mono tracking-tight tabular-nums" style={{ color: 'var(--tier-b)' }}>
@@ -375,19 +414,23 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
             </span>
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--text-muted)] tabular-nums">
-            {profile.stats.winCount}/{profile.stats.totalMatches} trận giành Top 1
+            {isEn
+              ? `${profile.stats.winCount}/${profile.stats.totalMatches} 1st places`
+              : `${profile.stats.winCount}/${profile.stats.totalMatches} trận giành Top 1`}
           </div>
         </div>
 
         <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-            Mẫu Phân Tích
+            {isEn ? 'Sample Size' : 'Mẫu Phân Tích'}
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-2xl font-black font-mono tracking-tight text-[var(--text-primary)] tabular-nums">
               {profile.matches.length}
             </span>
-            <span className="text-[10px] text-[var(--text-muted)]">trận</span>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              {isEn ? 'games' : 'trận'}
+            </span>
           </div>
           <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">
             Riot Match-v1 &amp; League-v1
@@ -399,10 +442,12 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
       <div className="p-3 sm:p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
         <div className="flex items-center justify-between mb-2.5">
           <div className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider tabular-nums">
-            Xu Hướng Thứ Hạng ({profile.stats.recentPlacements.length} Trận Gần Nhất)
+            {isEn
+              ? `Recent Placements (Last ${profile.stats.recentPlacements.length} Games)`
+              : `Xu Hướng Thứ Hạng (${profile.stats.recentPlacements.length} Trận Gần Nhất)`}
           </div>
           <div className="text-[10px] text-[var(--text-muted)] font-medium">
-            Mới nhất → Cũ hơn
+            {isEn ? 'Newest → Oldest' : 'Mới nhất → Cũ hơn'}
           </div>
         </div>
 
@@ -413,7 +458,7 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
               className={`h-8 rounded flex items-center justify-center border text-xs font-mono tabular-nums transition-colors ${getPlacementBadgeClass(
                 placement
               )}`}
-              title={`Trận ${idx + 1}: Hạng #${placement}`}
+              title={isEn ? `Match ${idx + 1}: #${placement}` : `Trận ${idx + 1}: Hạng #${placement}`}
             >
               <span>#{placement}</span>
             </div>

@@ -5,13 +5,24 @@ import Image from 'next/image';
 import { PlayerMatchDetail, PlayerUnitMatch, PlayerTraitMatch } from '@/lib/riot/types';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { getCostBorderColor } from '@/lib/utils';
-import { ChampionCost } from '@/types/tft';
+import { ChampionCost, SupportedLanguage } from '@/types/tft';
+import { usePreferences } from '@/context/PreferencesContext';
+import { resolveItem } from '@/lib/adapters/entity-resolver';
+import {
+  formatTimeAgoLocalized,
+  getLocalizedQueueName,
+  getLocalizedTraitName,
+  getLocalizedUnitName,
+  getPlayerText,
+} from './player-i18n';
 
 interface MatchHistoryCardProps {
   match: PlayerMatchDetail;
 }
 
 export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -34,16 +45,12 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
   const durationSeconds = Math.floor(effectiveSeconds % 60);
   const formattedDuration = `${durationMinutes}:${durationSeconds < 10 ? '0' : ''}${durationSeconds}`;
 
-  const formatTimeAgo = (timestamp: number) => {
-    if (!isMounted) return '—';
-    const diff = Math.max(0, Date.now() - timestamp);
-    const minutes = Math.floor(diff / (1000 * 60));
-    if (minutes < 60) return `${Math.max(1, minutes)} phút trước`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} giờ trước`;
-    const days = Math.floor(hours / 24);
-    return `${days} ngày trước`;
-  };
+  const queueLabel = getLocalizedQueueName(
+    match.queueId,
+    match.gameType,
+    match.queueNameVi,
+    isEn
+  );
 
   return (
     <div className="w-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-lg p-3.5 transition-colors">
@@ -55,58 +62,70 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
           >
             <span className="text-lg font-black leading-none">#{match.placement}</span>
             <span className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
-              {isTop1 ? 'TOP 1' : isTop4 ? 'TOP 4' : 'HẠNG'}
+              {isTop1 ? 'TOP 1' : isTop4 ? 'TOP 4' : getPlayerText(language, 'md_bot4_label')}
             </span>
           </div>
 
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                {match.queueNameVi}
+                {queueLabel}
               </span>
               {match.isAbnormalEcon && (
                 <span
                   className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-strong)] text-[9px] font-mono font-bold uppercase"
                   style={{ color: 'var(--tier-a)' }}
-                  title="Trận đấu dừng sớm với lượng vàng tích trữ lớn chưa tiêu (AFK / Chuỗi thua tích tiền)"
+                  title={getPlayerText(language, 'md_afk_title')}
                 >
-                  AFK / TÍCH VÀNG
+                  {getPlayerText(language, 'md_afk_label')}
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
-              <span>{formatTimeAgo(match.gameDatetime)}</span>
+              <span>{formatTimeAgoLocalized(match.gameDatetime, isEn, isMounted)}</span>
               <span>•</span>
-              <span title="Thời gian sinh tồn trong trận">{formattedDuration}</span>
+              <span title={getPlayerText(language, 'md_survival_title')}>{formattedDuration}</span>
             </div>
 
             <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono tabular-nums flex-wrap">
               {match.stageFormatted && (
                 <span
                   className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[var(--accent-primary)] font-bold"
-                  title={`Vòng dừng chân (Riot last_round = ${match.lastRound})`}
+                  title={getPlayerText(language, 'md_stage_title', {
+                    lastRound: match.lastRound,
+                  })}
                 >
-                  Vòng {match.stageFormatted}
+                  {getPlayerText(language, 'md_stage_label', {
+                    stage: match.stageFormatted,
+                  })}
                 </span>
               )}
               <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-semibold">
-                Cấp {match.level}
+                {getPlayerText(language, 'md_level_label', {
+                  level: match.level,
+                })}
               </span>
               <span
                 className="text-[var(--text-muted)]"
-                title="Số vàng chưa sử dụng tại thời điểm kết thúc trận"
+                title={getPlayerText(language, 'md_gold_title')}
               >
-                {match.goldLeft}g dư
+                {getPlayerText(language, 'md_gold_label', {
+                  gold: match.goldLeft,
+                })}
               </span>
               {match.playersEliminated > 0 && (
-                <span style={{ color: 'var(--tier-s)' }} title="Số người chơi đã kết liễu">
-                  • Hạ {match.playersEliminated}
+                <span style={{ color: 'var(--tier-s)' }} title={getPlayerText(language, 'md_ko_title')}>
+                  {getPlayerText(language, 'md_ko_label', {
+                    ko: match.playersEliminated,
+                  })}
                 </span>
               )}
               {match.totalDamageToPlayers > 0 && (
-                <span style={{ color: 'var(--tier-a)' }} title="Tổng sát thương lên Linh Thú đối phương">
-                  • {match.totalDamageToPlayers} ST
+                <span style={{ color: 'var(--tier-a)' }} title={getPlayerText(language, 'md_dmg_title')}>
+                  {getPlayerText(language, 'md_dmg_label', {
+                    dmg: match.totalDamageToPlayers,
+                  })}
                 </span>
               )}
             </div>
@@ -117,11 +136,11 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
         <div className="flex-1 flex flex-wrap items-center gap-1.5 min-w-0">
           {match.units.length > 0 ? (
             match.units.map((unit, idx) => (
-              <MatchUnitAvatar key={idx} unit={unit} />
+              <MatchUnitAvatar key={idx} unit={unit} language={language} />
             ))
           ) : (
             <span className="text-xs text-[var(--text-muted)] italic">
-              Không có tướng trên bàn cờ khi kết thúc trận đấu.
+              {getPlayerText(language, 'md_empty_board')}
             </span>
           )}
         </div>
@@ -129,7 +148,7 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
         {/* Right: Active Traits */}
         <div className="flex flex-wrap lg:flex-col lg:items-end gap-1 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)] max-w-full lg:max-w-[195px]">
           {match.traits.slice(0, 5).map((trait, idx) => (
-            <TraitBadge key={idx} trait={trait} />
+            <TraitBadge key={idx} trait={trait} language={language} />
           ))}
         </div>
       </div>
@@ -139,7 +158,10 @@ export const MatchHistoryCard: React.FC<MatchHistoryCardProps> = ({ match }) => 
 
 // ── Unit Avatar Component with 2px Cost Border & Items ──────────────────────
 
-const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
+const MatchUnitAvatar: React.FC<{
+  unit: PlayerUnitMatch;
+  language: SupportedLanguage;
+}> = ({ unit, language }) => {
   const [imgError, setImgError] = useState(false);
   const cost = (unit.cost || 1) as ChampionCost;
   const borderColor = getCostBorderColor(cost);
@@ -153,9 +175,13 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
       ? 'text-[var(--text-secondary)]'
       : 'text-[var(--text-muted)]';
 
-  const tooltipLabel = unit.nameEn && unit.nameEn !== unit.nameVi
-    ? `${unit.nameVi} (${unit.nameEn}) — ${unit.cost} vàng • ${unit.tier} sao`
-    : `${unit.nameVi} (${unit.cost} vàng • ${unit.tier} sao)`;
+  const unitDisplayName = getLocalizedUnitName(unit, language);
+  const tooltipLabel =
+    language === 'en'
+      ? `${unitDisplayName} (${unit.cost}g • ${unit.tier}★)`
+      : unit.nameEn && unit.nameEn !== unit.nameVi
+      ? `${unit.nameVi} (${unit.nameEn}) — ${unit.cost} vàng • ${unit.tier} sao`
+      : `${unit.nameVi} (${unit.cost} vàng • ${unit.tier} sao)`;
 
   return (
     <div
@@ -173,7 +199,7 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
         {!imgError && unit.iconUrl && !unit.iconUrl.includes('placeholder') ? (
           <Image
             src={unit.iconUrl}
-            alt={unit.nameVi}
+            alt={unitDisplayName}
             width={40}
             height={40}
             className="w-full h-full object-cover scale-110"
@@ -185,21 +211,26 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
             className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black"
             style={{ color: borderColor }}
           >
-            {unit.nameVi.slice(0, 2).toUpperCase()}
+            {unitDisplayName.slice(0, 2).toUpperCase()}
           </div>
         )}
       </div>
 
       {unit.itemUrls && unit.itemUrls.length > 0 && (
         <div className="flex items-center gap-0.5 mt-0.5">
-          {unit.itemUrls.slice(0, 3).map((itemUrl, idx) => (
-            <ItemIcon
-              key={idx}
-              item={unit.itemNames?.[idx] || itemUrl}
-              size={14}
-              showTooltip={true}
-            />
-          ))}
+          {unit.itemUrls.slice(0, 3).map((itemUrl, idx) => {
+            const rawItem = unit.itemNames?.[idx] || itemUrl;
+            const resolvedItem = resolveItem(rawItem, { lang: language });
+            return (
+              <ItemIcon
+                key={idx}
+                item={rawItem}
+                name={resolvedItem?.name}
+                size={14}
+                showTooltip={true}
+              />
+            );
+          })}
         </div>
       )}
     </div>
@@ -208,7 +239,11 @@ const MatchUnitAvatar: React.FC<{ unit: PlayerUnitMatch }> = ({ unit }) => {
 
 // ── Trait Badge Component ───────────────────────────────────────────────────
 
-const TraitBadge: React.FC<{ trait: PlayerTraitMatch }> = ({ trait }) => {
+const TraitBadge: React.FC<{
+  trait: PlayerTraitMatch;
+  language: SupportedLanguage;
+}> = ({ trait, language }) => {
+  const traitDisplayName = getLocalizedTraitName(trait, language);
   let styleClasses = 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
   if (trait.style >= 5) {
     styleClasses = 'bg-sky-500/15 text-sky-700 dark:text-sky-200 border-sky-500/35';
@@ -223,10 +258,14 @@ const TraitBadge: React.FC<{ trait: PlayerTraitMatch }> = ({ trait }) => {
   return (
     <div
       className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${styleClasses} shrink-0`}
-      title={`${trait.nameVi}: ${trait.numUnits} tướng`}
+      title={
+        language === 'en'
+          ? `${traitDisplayName}: ${trait.numUnits} units`
+          : `${trait.nameVi}: ${trait.numUnits} tướng`
+      }
     >
       <span className="font-bold font-mono text-[9px] tabular-nums">{trait.numUnits}</span>
-      <span className="truncate max-w-[85px]">{trait.nameVi}</span>
+      <span className="truncate max-w-[85px]">{traitDisplayName}</span>
     </div>
   );
 };

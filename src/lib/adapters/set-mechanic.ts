@@ -234,6 +234,7 @@ export type SpecialBandId =
 
 export interface SpecialBandMilestone {
   threshold: string;
+  thresholdEn?: string;
   labelVi: string;
   labelEn: string;
   rewardVi: string;
@@ -457,8 +458,8 @@ const SET19_BAND_MECHANICS: Set19BandMechanicInfo[] = [
       'Deals bonus true damage and flips vinyl between A-Side (Win Bling) and B-Side (Loss-streak cashout Bling).',
     breakpoints: [3, 5, 7],
     milestones: [
-      { threshold: 'Mặt A', labelVi: 'Win Bling', labelEn: 'A-Side (Win Bling)', rewardVi: 'Thưởng vàng và trang bị tức thì khi giành chiến thắng giao tranh.', rewardEn: 'Grants bonus gold & loot immediately on combat wins.' },
-      { threshold: 'Mặt B', labelVi: 'Loss Bling', labelEn: 'B-Side (Loss Bling)', rewardVi: 'Tích lũy điểm Bling qua chuỗi thua để nổ hũ quà cực lớn khi thắng lại.', rewardEn: 'Stacks Bling on losses for massive cashouts upon winning.' },
+      { threshold: 'Mặt A', thresholdEn: 'A-Side', labelVi: 'Win Bling', labelEn: 'Win Bling', rewardVi: 'Thưởng vàng và trang bị tức thì khi giành chiến thắng giao tranh.', rewardEn: 'Grants bonus gold & loot immediately on combat wins.' },
+      { threshold: 'Mặt B', thresholdEn: 'B-Side', labelVi: 'Loss Bling', labelEn: 'Loss Bling', rewardVi: 'Tích lũy điểm Bling qua chuỗi thua để nổ hũ quà cực lớn khi thắng lại.', rewardEn: 'Stacks Bling on losses for massive cashouts upon winning.' },
       { threshold: '3/5/7', labelVi: 'Sát Thương Chuẩn', labelEn: 'True Damage Bonus', rewardVi: 'Cộng thêm sát thương chuẩn và mở khóa Akali TD (khóa Akali K/DA).', rewardEn: 'Scaling bonus true damage & unlocks Akali TD.' },
     ],
   },
@@ -558,7 +559,7 @@ const SET19_BAND_MECHANICS: Set19BandMechanicInfo[] = [
     breakpoints: [3, 5, 7],
     milestones: [
       { threshold: '3 / 5', labelVi: 'Ô Nhạc Cụ', labelEn: 'Instrument Hexes', rewardVi: 'Tướng đứng trên ô nhận Tốc Đánh và phát sóng hồi máu đồng minh.', rewardEn: 'Hexed champions gain Attack Speed and trigger rhythmic healing.' },
-      { threshold: 'Đa Bậc Giá', labelVi: 'Mở Khóa Taliyah', labelEn: 'Unlock Taliyah', rewardVi: 'Đặt mỗi bậc giá tướng (1g–4g) lên Ô Nhạc Cụ để mở khóa Taliyah 5 Vàng.', rewardEn: 'Start combat with every cost tier on Instrument Hexes to unlock Taliyah.' },
+      { threshold: 'Đa Bậc Giá', thresholdEn: 'All Tiers', labelVi: 'Mở Khóa Taliyah', labelEn: 'Unlock Taliyah', rewardVi: 'Đặt mỗi bậc giá tướng (1g–4g) lên Ô Nhạc Cụ để mở khóa Taliyah 5 Vàng.', rewardEn: 'Start combat with every cost tier on Instrument Hexes to unlock Taliyah.' },
       { threshold: '7', labelVi: 'Đại Nhạc Hội Bãi Biển', labelEn: 'Beach Festival', rewardVi: 'Nhân đôi hiệu ứng Ô Nhạc Cụ và hồi năng lượng liên tục.', rewardEn: 'Doubles Instrument Hex bonuses and continuous mana waves.' },
     ],
   },
@@ -575,7 +576,7 @@ const SET19_BAND_MECHANICS: Set19BandMechanicInfo[] = [
     breakpoints: [2, 4, 6],
     milestones: [
       { threshold: '2 / 4', labelVi: 'Mê Hoặc', labelEn: 'Captivate', rewardVi: 'Kẻ địch bị Thu Hút chịu giảm sát thương và tăng Khuếch Đại Sát Thương cho phe ta.', rewardEn: 'Captivated enemies deal reduced damage while team gains Damage Amp.' },
-      { threshold: 'Thu Hút Lâu', labelVi: 'Mở Khóa Thresh', labelEn: 'Unlock Thresh', rewardVi: 'Duy trì hiệu ứng Thu Hút đủ thời gian cộng dồn để mở khóa Thresh 5 Vàng.', rewardEn: 'Accumulate Captivate duration to unlock 5-cost Thresh.' },
+      { threshold: 'Thu Hút Lâu', thresholdEn: 'Max Duration', labelVi: 'Mở Khóa Thresh', labelEn: 'Unlock Thresh', rewardVi: 'Duy trì hiệu ứng Thu Hút đủ thời gian cộng dồn để mở khóa Thresh 5 Vàng.', rewardEn: 'Accumulate Captivate duration to unlock 5-cost Thresh.' },
       { threshold: '6', labelVi: 'Chiêu Mộ Giao Hưởng', labelEn: 'Captive Recruit', rewardVi: 'Kẻ địch bị Thu Hút đủ lâu sẽ tạm thời chuyển sang chiến đấu cho phe bạn!', rewardEn: 'Enemies captivated long enough temporarily fight for your team!' },
     ],
   },

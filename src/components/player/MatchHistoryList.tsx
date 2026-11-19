@@ -7,6 +7,9 @@ import { PlayerMatchDetail } from '@/lib/riot/types';
 import { ChampionCost } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { usePreferences } from '@/context/PreferencesContext';
+import { resolveUnit } from '@/lib/adapters/entity-resolver';
+import { getLocalizedUnitName, getPlayerText } from './player-i18n';
 import { MatchDetailCard } from './MatchDetailCard';
 
 export type PlacementFilterMode = 'all' | 'top4' | 'top1';
@@ -22,6 +25,7 @@ interface PlayedChampionOption {
   characterId: string;
   nameVi: string;
   nameEn?: string;
+  displayName: string;
   cost: number;
   iconUrl: string;
   games: number;
@@ -64,6 +68,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
   selectedChampion,
   onSelectChampionChange,
 }) => {
+  const { language, t } = usePreferences();
   const [placementFilter, setPlacementFilter] = useState<PlacementFilterMode>('all');
   const [internalChampionFilter, setInternalChampionFilter] = useState<string | null>(null);
 
@@ -115,6 +120,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
             characterId: unit.characterId,
             nameVi: unit.nameVi,
             nameEn: unit.nameEn,
+            displayName: getLocalizedUnitName(unit, language),
             cost: unit.cost || 1,
             iconUrl: unit.iconUrl,
             games: 1,
@@ -124,9 +130,12 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
     }
 
     return Array.from(map.values()).sort(
-      (a, b) => b.games - a.games || b.cost - a.cost || a.nameVi.localeCompare(b.nameVi)
+      (a, b) =>
+        b.games - a.games ||
+        b.cost - a.cost ||
+        a.displayName.localeCompare(b.displayName)
     );
-  }, [matches]);
+  }, [matches, language]);
 
   // Resolve matching dropdown value if `selectedChampion` came from PlayerFavoritesCard
   const selectedChampionOption = useMemo(() => {
@@ -169,18 +178,24 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
     return (
       <section
         id="match-history-section"
-        aria-label="Lịch Sử Đấu"
+        aria-label={getPlayerText(language, 'mh_aria_empty')}
         className="w-full p-8 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-muted)] text-xs"
       >
-        Không tìm thấy trận đấu TFT nào gần đây cho người chơi này.
+        {getPlayerText(language, 'mh_empty_matches')}
       </section>
     );
   }
 
+  const activeChampionLabel = activeChampionFilter
+    ? selectedChampionOption?.displayName ||
+      resolveUnit(activeChampionFilter, { lang: language })?.name ||
+      activeChampionFilter
+    : '';
+
   return (
     <section
       id="match-history-section"
-      aria-label="Lịch Sử Đấu Gần Nhất"
+      aria-label={getPlayerText(language, 'mh_aria')}
       className="w-full space-y-3"
     >
       {/* Section Header + Filter Bar */}
@@ -188,17 +203,22 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <h2 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider tabular-nums">
-              Lịch Sử Đấu ({filteredMatches.length}/{matches.length} Trận)
+              {getPlayerText(language, 'mh_title', {
+                filtered: filteredMatches.length,
+                total: matches.length,
+              })}
             </h2>
             {activeChampionFilter && (
               <button
                 type="button"
                 onClick={() => setChampionFilter(null)}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[11px] font-semibold text-[var(--accent-primary)] hover:opacity-85 transition-opacity"
-                title="Bỏ lọc theo tướng"
+                title={getPlayerText(language, 'mh_clear_champ_title')}
               >
                 <span>
-                  Tướng: {selectedChampionOption?.nameVi || activeChampionFilter}
+                  {getPlayerText(language, 'mh_champ_chip', {
+                    name: activeChampionLabel,
+                  })}
                 </span>
                 <X className="w-3 h-3" />
               </button>
@@ -209,12 +229,12 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <div
               role="group"
-              aria-label="Lọc theo thứ hạng"
+              aria-label={getPlayerText(language, 'mh_placement_filter_aria')}
               className="inline-flex items-center p-0.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
             >
               {(
                 [
-                  { id: 'all', label: 'Tất Cả', count: counts.all },
+                  { id: 'all', label: t('filter_all'), count: counts.all },
                   { id: 'top4', label: 'Top 4', count: counts.top4 },
                   { id: 'top1', label: 'Top 1', count: counts.top1 },
                 ] as const
@@ -245,7 +265,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
               <div className="relative flex items-center">
                 <Filter className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 pointer-events-none" />
                 <select
-                  aria-label="Lọc theo tướng đã chơi"
+                  aria-label={getPlayerText(language, 'mh_champ_filter_aria')}
                   value={selectedChampionOption?.key || ''}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -253,10 +273,17 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                   }}
                   className="h-7 pl-7 pr-6 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] text-[11px] font-medium text-[var(--text-primary)] focus:outline-none cursor-pointer"
                 >
-                  <option value="">Tất cả tướng ({playedChampions.length})</option>
+                  <option value="">
+                    {getPlayerText(language, 'mh_all_champions', {
+                      count: playedChampions.length,
+                    })}
+                  </option>
                   {playedChampions.map((champ) => (
                     <option key={champ.key} value={champ.key}>
-                      {champ.nameVi} ({champ.games} trận)
+                      {getPlayerText(language, 'mh_champ_option', {
+                        name: champ.displayName,
+                        games: champ.games,
+                      })}
                     </option>
                   ))}
                 </select>
@@ -269,7 +296,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
         {playedChampions.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider shrink-0 mr-0.5">
-              Hay dùng:
+              {getPlayerText(language, 'mh_frequent')}
             </span>
             {playedChampions.slice(0, 8).map((champ) => {
               const isSelected = selectedChampionOption?.key === champ.key;
@@ -301,7 +328,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                       {champ.iconUrl && !champ.iconUrl.includes('placeholder') ? (
                         <Image
                           src={champ.iconUrl}
-                          alt={champ.nameVi}
+                          alt={champ.displayName}
                           width={16}
                           height={16}
                           className="w-full h-full object-cover scale-110"
@@ -309,12 +336,12 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                         />
                       ) : (
                         <span className="text-[8px] font-bold">
-                          {champ.nameVi.slice(0, 1)}
+                          {champ.displayName.slice(0, 1)}
                         </span>
                       )}
                     </span>
                   </EntityTrigger>
-                  <span className="truncate max-w-[78px]">{champ.nameVi}</span>
+                  <span className="truncate max-w-[78px]">{champ.displayName}</span>
                   <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
                     {champ.games}
                   </span>
@@ -329,7 +356,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
       {filteredMatches.length === 0 ? (
         <div className="p-8 text-center bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg space-y-3">
           <p className="text-xs text-[var(--text-secondary)]">
-            Không có trận đấu nào khớp với bộ lọc hiện tại.
+            {getPlayerText(language, 'mh_no_matching_filter')}
           </p>
           {hasActiveFilter && (
             <button
@@ -338,7 +365,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--accent-primary)] hover:opacity-90 transition-opacity"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Đặt lại bộ lọc</span>
+              <span>{getPlayerText(language, 'mh_reset_filters')}</span>
             </button>
           )}
         </div>

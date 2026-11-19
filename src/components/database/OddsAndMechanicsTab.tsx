@@ -15,6 +15,7 @@ import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
 } from '@/lib/adapters/set19-ground-truth';
+import { usePreferences } from '@/context/PreferencesContext';
 import { getCostBorderColor } from '@/lib/utils';
 import { ChampionCost, StaticEntity } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -55,40 +56,52 @@ const SET19_POOL_COUNTS_BY_COST: Record<number, number> = {
 interface AugmentStageOddsRow {
   stage: '2-1' | '3-2' | '4-2';
   slotLabelVi: string;
+  slotLabelEn: string;
   silverPct: number;
   goldPct: number;
   prismaticPct: number;
   set19ScheduleVi: string;
+  set19ScheduleEn: string;
 }
 
 const AUGMENT_RARITY_STAGE_ODDS: AugmentStageOddsRow[] = [
   {
     stage: '2-1',
     slotLabelVi: 'Lõi #1 (Đầu Trận)',
+    slotLabelEn: 'Augment #1 (Early)',
     silverPct: 26,
     goldPct: 64,
     prismaticPct: 10,
     set19ScheduleVi: 'Xuất hiện 6 Lõi Anh Hùng (Vàng) & Nhiệm Vụ Kim Cương khởi đầu',
+    set19ScheduleEn: '6 Hero Augments (Gold) & opening Prismatic Quests can appear here',
   },
   {
     stage: '3-2',
     slotLabelVi: 'Lõi #2 (Giữa Trận)',
+    slotLabelEn: 'Augment #2 (Mid)',
     silverPct: 32,
     goldPct: 48,
     prismaticPct: 20,
     set19ScheduleVi: 'Điều chỉnh khung Tộc/Hệ; Nhiệm Vụ Kim Cương có thể xuất hiện',
+    set19ScheduleEn: 'Trait/direction pivot point; Prismatic Quests can still offer',
   },
   {
     stage: '4-2',
     slotLabelVi: 'Lõi #3 (Cuối Trận)',
+    slotLabelEn: 'Augment #3 (Late)',
     silverPct: 6,
     goldPct: 74,
     prismaticPct: 20,
     set19ScheduleVi: 'Chốt sức mạnh đội hình Lv8/Lv9 hoặc đẩy mốc Kim Cương',
+    set19ScheduleEn: 'Final Lv8/Lv9 combat spike or Prismatic trait completion',
   },
 ];
 
 type AugmentFilterMode = 'all' | 'quest' | 'hero' | 'prismatic' | 'gold' | 'silver';
+
+const SET19_AUGMENT_BY_ID = new Map(
+  SET19_AUGMENTS.map((a) => [a.id.toLowerCase(), a])
+);
 
 function extractEntityDescriptionVi(entity: StaticEntity): string {
   const mech = entity.mechanics as unknown as Record<string, unknown> | undefined;
@@ -99,6 +112,19 @@ function extractEntityDescriptionVi(entity: StaticEntity): string {
       ? mech.descriptionVi
       : '';
   const raw = descFromMech || entity.stats?.descriptionVi || '';
+  if (!raw || /[@{}<>]|%i:|TFTUnitProperty/i.test(raw)) return '';
+  return raw.trim();
+}
+
+function extractEntityDescriptionEn(entity: StaticEntity): string {
+  const mech = entity.mechanics as unknown as Record<string, unknown> | undefined;
+  const descFromMech =
+    typeof mech?.desc_en === 'string'
+      ? mech.desc_en
+      : typeof mech?.descriptionEn === 'string'
+      ? mech.descriptionEn
+      : '';
+  const raw = descFromMech || entity.stats?.descriptionEn || '';
   if (!raw || /[@{}<>]|%i:|TFTUnitProperty/i.test(raw)) return '';
   return raw.trim();
 }
@@ -129,27 +155,38 @@ function ExodiaUnitThumb({
   name,
   iconUrl,
   slotsRequired,
+  slotLabel,
+  tooltip,
   onClick,
 }: {
   id: string;
   name: string;
   iconUrl: string;
   slotsRequired?: number;
+  slotLabel: string;
+  tooltip: string;
   onClick?: () => void;
 }) {
   const [err, setErr] = useState(false);
   const borderColor = getCostBorderColor(7);
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--cost-7)] transition-colors text-left"
-      title={`Xem chi tiết ${name} (7 Vàng · Mở Khóa)`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
+      className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--cost-7)] transition-colors text-left cursor-pointer"
+      title={tooltip}
     >
       <EntityTrigger type="unit" id={id} focusable={false}>
-        <div
-          className="relative w-7 h-7 rounded overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border champion-cost-7"
+        <span
+          className="relative w-7 h-7 rounded overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border champion-cost-7 inline-flex"
           style={{ border: `2px solid ${borderColor}` }}
         >
           {!err && iconUrl ? (
@@ -170,17 +207,17 @@ function ExodiaUnitThumb({
               {name.slice(0, 2)}
             </span>
           )}
-        </div>
+        </span>
       </EntityTrigger>
-      <div className="min-w-0 leading-tight">
-        <div className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+      <span className="min-w-0 leading-tight block">
+        <span className="block text-[11px] font-bold text-[var(--text-primary)] truncate">
           🔒 {name}
-        </div>
-        <div className="text-[9px] font-mono tabular-nums text-[var(--cost-7)]">
-          7g{slotsRequired === 2 ? ' · [2 Ô]' : ''}
-        </div>
-      </div>
-    </button>
+        </span>
+        <span className="block text-[9px] font-mono tabular-nums text-[var(--cost-7)]">
+          7g{slotsRequired === 2 ? ` · [${slotLabel}]` : ''}
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -190,6 +227,8 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
   champions = [],
   onInspectChampion,
 }) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const setNumber = activeSetId.replace(/\D/g, '') || '19';
 
   const [focusedCost, setFocusedCost] = useState<ChampionCost | 0>(0);
@@ -212,6 +251,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
       return {
         id: live?.id || c.id,
         name: live?.name || c.name,
+        nameEn: live?.name_en || live?.mechanics?.name_en || c.nameEn,
         iconUrl: live?.icon_url || c.icon,
         slotsRequired: c.slotsRequired ?? 1,
       };
@@ -230,12 +270,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
   const cleanAugments = useMemo(() => {
     const seen = new Set<string>();
+    const seenIds = new Set<string>();
     const list: Array<{
       id: string;
       nameVi: string;
       nameEn?: string;
       iconUrl: string;
       descVi: string;
+      descEn: string;
       rarity: 'silver' | 'gold' | 'prismatic';
       isPrismaticQuest: boolean;
       isHeroAugment: boolean;
@@ -273,9 +315,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
     }
 
     for (const aug of mergedSource) {
-      if (/^(?:da_|tft18_)/i.test(aug.id) || /_item$/i.test(aug.id)) {
+      const idLower = (aug.id || '').trim().toLowerCase();
+      if (!idLower || /^(?:da_|tft18_)/i.test(idLower) || /_item$/i.test(idLower)) {
         continue;
       }
+      if (seenIds.has(idLower)) continue;
+
       const nameVi = (aug.name || '').trim();
       if (
         !nameVi ||
@@ -285,20 +330,24 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
       ) {
         continue;
       }
-      const descVi = extractEntityDescriptionVi(aug);
+
+      const fallbackAug = SET19_AUGMENT_BY_ID.get(idLower);
+      const descVi = extractEntityDescriptionVi(aug) || fallbackAug?.descriptionVi || '';
+      const descEn = extractEntityDescriptionEn(aug) || fallbackAug?.descriptionEn || '';
       const dedupKey = `${nameVi.toLowerCase()}::${descVi.slice(0, 40).toLowerCase()}`;
       if (seen.has(dedupKey)) continue;
       seen.add(dedupKey);
+      seenIds.add(idLower);
 
       const mech = aug.mechanics as unknown as Record<string, unknown> | undefined;
       const nameEn =
-        typeof aug.name_en === 'string'
-          ? aug.name_en
-          : typeof mech?.name_en === 'string'
-          ? mech.name_en
-          : undefined;
+        typeof aug.name_en === 'string' && aug.name_en.trim()
+          ? aug.name_en.trim()
+          : typeof mech?.name_en === 'string' && mech.name_en.trim()
+          ? mech.name_en.trim()
+          : fallbackAug?.nameEn;
       const rawRarity =
-        typeof mech?.rarity === 'string' ? mech.rarity : 'gold';
+        typeof mech?.rarity === 'string' ? mech.rarity : fallbackAug?.tier || 'gold';
       const rarity: 'silver' | 'gold' | 'prismatic' =
         rawRarity === 'prismatic' || rawRarity === 'silver' ? rawRarity : 'gold';
 
@@ -308,11 +357,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
         nameEn,
         iconUrl: aug.icon_url,
         descVi,
+        descEn,
         rarity,
         isPrismaticQuest: Boolean(
-          mech?.is_prismatic_quest || mech?.isPrismaticQuest
+          mech?.is_prismatic_quest || mech?.isPrismaticQuest || fallbackAug?.isPrismaticQuest
         ),
-        isHeroAugment: Boolean(mech?.is_hero_augment || mech?.isHeroAugment),
+        isHeroAugment: Boolean(
+          mech?.is_hero_augment || mech?.isHeroAugment || fallbackAug?.isHeroAugment
+        ),
       });
     }
 
@@ -320,9 +372,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
       const aPriority = a.isPrismaticQuest ? 3 : a.isHeroAugment ? 2 : a.id.startsWith('TFT19_') ? 1 : 0;
       const bPriority = b.isPrismaticQuest ? 3 : b.isHeroAugment ? 2 : b.id.startsWith('TFT19_') ? 1 : 0;
       if (aPriority !== bPriority) return bPriority - aPriority;
+      if (isEn) {
+        return (a.nameEn || a.nameVi).localeCompare(b.nameEn || b.nameVi, 'en');
+      }
       return a.nameVi.localeCompare(b.nameVi, 'vi');
     });
-  }, [augments]);
+  }, [augments, isEn]);
 
   const filteredAugments = useMemo(() => {
     const q = augSearch.trim().toLowerCase();
@@ -337,7 +392,8 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
         return (
           a.nameVi.toLowerCase().includes(q) ||
           (a.nameEn || '').toLowerCase().includes(q) ||
-          a.descVi.toLowerCase().includes(q)
+          a.descVi.toLowerCase().includes(q) ||
+          a.descEn.toLowerCase().includes(q)
         );
       })
       .slice(0, 60);
@@ -354,10 +410,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <Percent className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
               <div>
                 <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                  Tỉ Lệ Roll Tướng Trong Cửa Hàng (Cấp 1 – 11)
+                  {t('db_odds_title')}
                 </h2>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Xác suất xuất hiện mỗi ô cửa hàng theo cấp độ, XP lên cấp và mốc đột phá Cấp 11 (Cổ Phong 4)
+                  {t('db_odds_subtitle')}
                 </p>
               </div>
             </div>
@@ -373,7 +429,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Tất Cả
+                {t('filter_all')}
               </button>
               {COST_TIERS.map((cost) => {
                 const color = getCostBorderColor(cost);
@@ -405,9 +461,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  <th className="py-2.5 px-3 whitespace-nowrap">Cấp Độ</th>
-                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">XP Kế Tiếp</th>
-                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">Tổng XP</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">{t('db_odds_col_level')}</th>
+                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">{t('db_odds_col_next_xp')}</th>
+                  <th className="py-2.5 px-2.5 whitespace-nowrap text-right">{t('db_odds_col_total_xp')}</th>
                   {COST_TIERS.map((cost) => {
                     const color = getCostBorderColor(cost);
                     return (
@@ -417,12 +473,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                             className="w-2 h-2 rounded-xs shrink-0"
                             style={{ backgroundColor: color }}
                           />
-                          <span style={{ color }}>{cost} Vàng</span>
+                          <span style={{ color }}>{t('db_odds_col_cost', { cost })}</span>
                         </div>
                       </th>
                     );
                   })}
-                  <th className="py-2.5 px-3 whitespace-nowrap">Nhịp Độ Roll &amp; Ghi Chú</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">{t('db_odds_col_notes')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -430,6 +486,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                   const isLevel11 = row.level === 11;
                   const isFocusedPeak =
                     focusedCost > 0 && row.highlightCost === focusedCost;
+                  const rollTag = isEn
+                    ? row.rollTagEn || row.rollTagVi
+                    : row.rollTagVi;
 
                   return (
                     <tr
@@ -451,13 +510,13 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                                 : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)]'
                             }`}
                           >
-                            Cấp {row.level}
+                            {t('db_odds_level_prefix', { level: row.level })}
                           </span>
                         </div>
                       </td>
                       <td className="py-2 px-2.5 text-right font-mono tabular-nums text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
                         {isLevel11
-                          ? 'Cuộn Chú'
+                          ? t('db_odds_scroll')
                           : row.xpToNext !== null
                           ? `${row.xpToNext} XP`
                           : '68 XP*'}
@@ -523,10 +582,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                               borderColor: 'var(--accent-primary)',
                             }}
                           >
-                            Cổ Phong 4 · Cuộn Chú Cấp 11
+                            {t('db_odds_lv11_tag')}
                           </span>
                         ) : (
-                          row.rollTagVi && (
+                          rollTag && (
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                 row.highlightCost
@@ -534,7 +593,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                                   : 'text-[var(--text-muted)] border-transparent'
                               }`}
                             >
-                              {row.rollTagVi}
+                              {rollTag}
                             </span>
                           )
                         )}
@@ -548,10 +607,11 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
           <div className="px-4 py-2.5 bg-[var(--bg-slot)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
             <span>
-              <strong className="text-[var(--accent-primary)]">Mẹo Cấp 11:</strong> Kích hoạt mốc <strong className="text-[var(--text-primary)]">Cổ Phong 4</strong> nhận Cuộn Chú mở trần Cấp 11 (<span className="font-mono tabular-nums font-semibold">50%</span> 4g · <span className="font-mono tabular-nums font-semibold">35%</span> 5g).
+              <strong className="text-[var(--accent-primary)]">{t('db_odds_lv11_tip_title')}</strong>{' '}
+              {t('db_odds_lv11_tip_body')}
             </span>
             <span className="font-mono tabular-nums text-[10px] text-[var(--text-muted)]">
-              *Tướng 7g chỉ xuất hiện sau khi hoàn thành Điều Kiện Mở Khóa
+              {t('db_odds_7g_footnote')}
             </span>
           </div>
         </div>
@@ -563,7 +623,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--tier-b)' }} />
                 <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                  Bể Tướng Chung Mùa {setNumber} (94 Tướng)
+                  {t('db_pool_title', { set: setNumber })}
                 </h2>
               </div>
               <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)] uppercase px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] tabular-nums">
@@ -581,10 +641,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
             >
               <div className="flex items-center gap-1.5 text-[11px] font-bold" style={{ color: 'var(--tier-a)' }}>
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>Cảnh Báo Bể Tướng 4 Vàng (Mùa 19): 22 Tướng × 10 Bản Sao</span>
+                <span>{t('db_pool_4g_warn_title', { set: setNumber })}</span>
               </div>
               <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
-                Mùa 19 có tới <strong className="text-[var(--text-primary)] font-mono tabular-nums">22</strong> tướng 4 vàng (tổng 220 bản sao trong bể) khiến việc roll đúng carry 4g ở Cấp 8 bị loãng hơn. Hãy gom các tướng 4g khác cùng giá khi roll để nén bể, và để ý đối thủ giữ 2 con sẽ chặn 3★.
+                {t('db_pool_4g_warn_body', { set: setNumber })}
               </p>
             </div>
 
@@ -620,10 +680,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         </span>
                         <div>
                           <div className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
-                            {unitCount} tướng × {tier.poolSize} bản sao
+                            {t('db_pool_tier_summary', { units: unitCount, copies: tier.poolSize })}
                           </div>
                           <div className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
-                            {unitCount}×{tier.poolSize} • Tối đa {tier.maxThreeStarPlayers} nhà 3★
+                            {unitCount}×{tier.poolSize} • {t('db_pool_tier_max3', { max: tier.maxThreeStarPlayers })}
                           </div>
                         </div>
                       </div>
@@ -633,7 +693,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           className="text-xs font-black font-mono tabular-nums"
                           style={{ color }}
                         >
-                          {tier.poolSize} / con
+                          {t('db_pool_per_unit', { copies: tier.poolSize })}
                         </div>
                         <div className="text-[9px] text-[var(--text-muted)] font-mono uppercase tracking-wider tabular-nums">
                           2★={tier.copiesFor2Star} • 3★={tier.copiesFor3Star}
@@ -644,8 +704,8 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     {isFourOrFive && (
                       <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
                         {tier.cost === 5
-                          ? '5g (19 tướng × 9 bản sao): Bể 5 vàng cực rộng — chỉ cần 1 nhà giữ 1 bản sao là bắt buộc cần Máy Sao Chép.'
-                          : '4g (22 tướng × 10 bản sao): Tổng bể lớn, cần lọc bể khi roll Fast 8.'}
+                          ? t('db_pool_note_5g')
+                          : t('db_pool_note_4g')}
                       </p>
                     )}
                   </div>
@@ -667,26 +727,31 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     </span>
                     <div>
                       <div className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
-                        4 Mở Khóa × 10 bản sao (Exodia)
+                        {t('db_pool_7g_title')}
                       </div>
                       <div className="text-[10px] font-mono tabular-nums text-[var(--cost-7)]">
-                        🔒 Chỉ xuất hiện sau khi mở khóa · Baron Nashor 2 Ô
+                        🔒 {t('db_pool_7g_sub')}
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5">
-                  {sevenCostUnits.map((u) => (
-                    <ExodiaUnitThumb
-                      key={u.id}
-                      id={u.id}
-                      name={u.name}
-                      iconUrl={u.iconUrl}
-                      slotsRequired={u.slotsRequired}
-                      onClick={() => onInspectChampion?.(u.id)}
-                    />
-                  ))}
+                  {sevenCostUnits.map((u) => {
+                    const displayName = isEn ? u.nameEn || u.name : u.name;
+                    return (
+                      <ExodiaUnitThumb
+                        key={u.id}
+                        id={u.id}
+                        name={displayName}
+                        iconUrl={u.iconUrl}
+                        slotsRequired={u.slotsRequired}
+                        slotLabel={t('db_champ_2slots')}
+                        tooltip={t('db_pool_7g_tooltip', { name: displayName })}
+                        onClick={() => onInspectChampion?.(u.id)}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -695,7 +760,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           <div className="p-2.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-start gap-2">
             <Info className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5" />
             <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-              Khi người chơi bị loại, toàn bộ bản sao trên sân và hàng chờ của họ được hoàn trả ngay lập tức vào Bể Tướng Chung.
+              {t('db_pool_return_note')}
             </p>
           </div>
         </div>
@@ -709,10 +774,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
             <Coins className="w-4 h-4 shrink-0" style={{ color: 'var(--tier-b)' }} />
             <div>
               <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                Kinh Tế Trận Đấu (Vàng, Lợi Tức &amp; Chuỗi)
+                {t('db_econ_title')}
               </h2>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Thu nhập thụ động, lợi tức 10–50g và thưởng chuỗi thắng/thua
+                {t('db_econ_subtitle')}
               </p>
             </div>
           </div>
@@ -721,7 +786,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
             {/* Passive Gold */}
             <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] overflow-hidden">
               <div className="px-3 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Thu Nhập Thụ Động &amp; Kinh Nghiệm Mỗi Vòng
+                {t('db_econ_passive')}
               </div>
               <div className="divide-y divide-[var(--border-subtle)]">
                 {PASSIVE_GOLD_TABLE.map((row) => (
@@ -731,10 +796,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                   >
                     <div>
                       <span className="font-mono font-bold text-[var(--text-primary)] tabular-nums">
-                        {row.roundLabel}
+                        {isEn ? row.roundLabelEn : row.roundLabel}
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)] ml-2">
-                        {row.notesVi}
+                        {isEn ? row.notesEn : row.notesVi}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 font-mono tabular-nums text-[11px]">
@@ -760,7 +825,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                   className="px-2.5 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider"
                   style={{ color: 'var(--tier-c)' }}
                 >
-                  Lợi Tức Tích Lũy (10g – 50g)
+                  {t('db_econ_interest')}
                 </div>
                 <div className="divide-y divide-[var(--border-subtle)]">
                   {INTEREST_GOLD_TABLE.map((row) => (
@@ -769,7 +834,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       className="px-2.5 py-1.5 flex items-center justify-between text-[11px]"
                     >
                       <span className="font-mono text-[var(--text-secondary)] tabular-nums">
-                        {row.bankThreshold}
+                        {isEn ? row.bankThresholdEn : row.bankThreshold}
                       </span>
                       <span
                         className="font-mono font-bold tabular-nums"
@@ -784,14 +849,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
               <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] overflow-hidden">
                 <div className="px-2.5 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                  Thưởng Chuỗi Thắng / Thua
+                  {t('db_econ_streak')}
                 </div>
                 <div className="divide-y divide-[var(--border-subtle)]">
                   {STREAK_GOLD_TABLE.map((row) => (
                     <div key={row.streakLength} className="px-2.5 py-1.5 space-y-0.5">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-[var(--text-primary)] font-medium">
-                          {row.streakLength}
+                          {isEn ? row.streakLengthEn : row.streakLength}
                         </span>
                         <span
                           className="font-mono font-bold tabular-nums"
@@ -801,7 +866,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         </span>
                       </div>
                       <div className="text-[10px] text-[var(--text-muted)]">
-                        {row.notesVi}
+                        {isEn ? row.notesEn : row.notesVi}
                       </div>
                     </div>
                   ))}
@@ -820,10 +885,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                 <div>
                   <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                    Tỉ Lệ Bậc Lõi Nâng Cấp (2-1 · 3-2 · 4-2) &amp; Lịch Lõi Mùa {setNumber}
+                    {t('db_aug_odds_title', { set: setNumber })}
                   </h2>
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    Phân bổ Bạc / Vàng / Kim Cương theo khuôn mẫu sảnh đấu + 6 Lõi Anh Hùng (2-1) &amp; 5 Nhiệm Vụ Kim Cương
+                    {t('db_aug_odds_subtitle')}
                   </p>
                 </div>
               </div>
@@ -839,10 +904,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 font-mono font-bold text-xs tabular-nums">
-                        Vòng {item.stage}
+                        {t('db_aug_stage_prefix', { stage: item.stage })}
                       </span>
                       <span className="text-[10px] font-semibold text-[var(--text-muted)]">
-                        {item.slotLabelVi}
+                        {isEn ? item.slotLabelEn : item.slotLabelVi}
                       </span>
                     </div>
 
@@ -853,40 +918,40 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           width: `${item.silverPct}%`,
                           backgroundColor: 'var(--text-muted)',
                         }}
-                        title={`Bạc: ${item.silverPct}%`}
+                        title={`${t('db_aug_silver')}: ${item.silverPct}%`}
                       />
                       <div
                         style={{
                           width: `${item.goldPct}%`,
                           backgroundColor: 'var(--tier-b)',
                         }}
-                        title={`Vàng: ${item.goldPct}%`}
+                        title={`${t('db_aug_gold')}: ${item.goldPct}%`}
                       />
                       <div
                         style={{
                           width: `${item.prismaticPct}%`,
                           backgroundColor: 'var(--accent-primary)',
                         }}
-                        title={`Kim Cương: ${item.prismaticPct}%`}
+                        title={`${t('db_aug_prismatic')}: ${item.prismaticPct}%`}
                       />
                     </div>
 
                     {/* Exact Tabular Breakdown */}
                     <div className="grid grid-cols-3 gap-1 text-center font-mono tabular-nums text-[10px]">
                       <div className="py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                        <div className="text-[var(--text-muted)]">Bạc</div>
+                        <div className="text-[var(--text-muted)]">{t('db_aug_silver')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.silverPct}%
                         </div>
                       </div>
                       <div className="py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                        <div style={{ color: 'var(--tier-b)' }}>Vàng</div>
+                        <div style={{ color: 'var(--tier-b)' }}>{t('db_aug_gold')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.goldPct}%
                         </div>
                       </div>
                       <div className="py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                        <div className="text-[var(--accent-primary)]">K.Cương</div>
+                        <div className="text-[var(--accent-primary)]">{t('db_aug_prismatic_short')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.prismaticPct}%
                         </div>
@@ -894,7 +959,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     </div>
 
                     <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
-                      {item.set19ScheduleVi}
+                      {isEn ? item.set19ScheduleEn : item.set19ScheduleVi}
                     </p>
                   </div>
                 ))}
@@ -906,30 +971,33 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 <div className="p-2.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--tier-b)' }}>
-                      6 Lõi Anh Hùng (Vòng 2-1 · Bậc Vàng)
+                      {t('db_aug_hero_strip')}
                     </span>
                     <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
-                      6 lõi
+                      {t('db_aug_count_unit', { count: heroAugments.length })}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {heroAugments.map((aug) => (
-                      <EntityTrigger key={aug.id} type="augment" id={aug.id}>
-                        <div className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--tier-b)]/50 transition-colors cursor-default">
-                          <Image
-                            src={aug.iconUrl}
-                            alt={aug.name}
-                            width={20}
-                            height={20}
-                            className="w-5 h-5 rounded-xs object-cover shrink-0"
-                            unoptimized
-                          />
-                          <span className="text-[10px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                            {aug.name.replace(/\s*\([^)]+\)$/, '')}
-                          </span>
-                        </div>
-                      </EntityTrigger>
-                    ))}
+                    {heroAugments.map((aug) => {
+                      const augLabel = (isEn ? aug.nameEn : aug.name).replace(/\s*\([^)]+\)$/, '');
+                      return (
+                        <EntityTrigger key={aug.id} type="augment" id={aug.id}>
+                          <div className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--tier-b)]/50 transition-colors cursor-default">
+                            <Image
+                              src={aug.iconUrl}
+                              alt={isEn ? aug.nameEn : aug.name}
+                              width={20}
+                              height={20}
+                              className="w-5 h-5 rounded-xs object-cover shrink-0"
+                              unoptimized
+                            />
+                            <span className="text-[10px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                              {augLabel}
+                            </span>
+                          </div>
+                        </EntityTrigger>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -937,30 +1005,33 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 <div className="p-2.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                      5 Nhiệm Vụ Kim Cương (2-1 / 3-2 / 4-2)
+                      {t('db_aug_quest_strip')}
                     </span>
                     <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
-                      5 lõi
+                      {t('db_aug_count_unit', { count: prismaticQuestAugments.length })}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {prismaticQuestAugments.map((aug) => (
-                      <EntityTrigger key={aug.id} type="augment" id={aug.id}>
-                        <div className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--accent-primary)]/30 hover:border-[var(--accent-primary)] transition-colors cursor-default">
-                          <Image
-                            src={aug.iconUrl}
-                            alt={aug.name}
-                            width={20}
-                            height={20}
-                            className="w-5 h-5 rounded-xs object-cover shrink-0"
-                            unoptimized
-                          />
-                          <span className="text-[10px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                            {aug.name.replace(/\s*Prismatic Tour$/i, '')}
-                          </span>
-                        </div>
-                      </EntityTrigger>
-                    ))}
+                    {prismaticQuestAugments.map((aug) => {
+                      const questLabel = (isEn ? aug.nameEn : aug.name).replace(/\s*Prismatic Tour$/i, '');
+                      return (
+                        <EntityTrigger key={aug.id} type="augment" id={aug.id}>
+                          <div className="flex items-center gap-1.5 px-1.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--accent-primary)]/30 hover:border-[var(--accent-primary)] transition-colors cursor-default">
+                            <Image
+                              src={aug.iconUrl}
+                              alt={isEn ? aug.nameEn : aug.name}
+                              width={20}
+                              height={20}
+                              className="w-5 h-5 rounded-xs object-cover shrink-0"
+                              unoptimized
+                            />
+                            <span className="text-[10px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                              {questLabel}
+                            </span>
+                          </div>
+                        </EntityTrigger>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -973,10 +1044,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <Calendar className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
               <div>
                 <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                  Cấu Trúc Giai Đoạn (Stage 1 – 7), Vòng Lõi &amp; Mã Vòng Đấu
+                  {t('db_stage_title')}
                 </h2>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Nhịp độ Đi Chợ (X-4), Vòng Quái (X-7), 3 mốc chọn Lõi (2-1, 3-2, 4-2) và chỉ số vòng chuẩn
+                  {t('db_stage_subtitle')}
                 </p>
               </div>
             </div>
@@ -985,46 +1056,49 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    <th className="py-2 px-3 whitespace-nowrap">Giai Đoạn</th>
-                    <th className="py-2 px-3">Chuỗi Vòng Đấu</th>
-                    <th className="py-2 px-3 whitespace-nowrap">Vòng Lõi</th>
-                    <th className="py-2 px-3 whitespace-nowrap">Quái PvE</th>
-                    <th className="py-2 px-3 whitespace-nowrap text-right">Chỉ Số</th>
+                    <th className="py-2 px-3 whitespace-nowrap">{t('db_stage_col_stage')}</th>
+                    <th className="py-2 px-3">{t('db_stage_col_rounds')}</th>
+                    <th className="py-2 px-3 whitespace-nowrap">{t('db_stage_col_augment')}</th>
+                    <th className="py-2 px-3 whitespace-nowrap">{t('db_stage_col_pve')}</th>
+                    <th className="py-2 px-3 whitespace-nowrap text-right">{t('db_stage_col_index')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
-                  {STAGE_STRUCTURE_TABLE.map((row) => (
-                    <tr
-                      key={row.stage}
-                      className="hover:bg-[var(--bg-elevated)] transition-colors"
-                    >
-                      <td className="py-2 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] font-mono font-bold text-[11px] text-[var(--text-primary)] tabular-nums">
-                          Stage {row.stage}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 text-[11px] text-[var(--text-secondary)] leading-snug">
-                        {row.roundsLayoutVi}
-                      </td>
-                      <td className="py-2 px-3 whitespace-nowrap">
-                        {row.augmentRoundVi !== '—' ? (
-                          <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[10px] font-bold text-[var(--accent-primary)]">
-                            {row.augmentRoundVi}
+                  {STAGE_STRUCTURE_TABLE.map((row) => {
+                    const augRound = isEn ? row.augmentRoundEn : row.augmentRoundVi;
+                    return (
+                      <tr
+                        key={row.stage}
+                        className="hover:bg-[var(--bg-elevated)] transition-colors"
+                      >
+                        <td className="py-2 px-3 whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] font-mono font-bold text-[11px] text-[var(--text-primary)] tabular-nums">
+                            Stage {row.stage}
                           </span>
-                        ) : (
-                          <span className="text-[var(--text-muted)] font-mono text-[11px]">
-                            —
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2 px-3 whitespace-nowrap text-[11px] text-[var(--text-secondary)]">
-                        {row.pveNeutralVi}
-                      </td>
-                      <td className="py-2 px-3 whitespace-nowrap text-right font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
-                        #{row.riotLastRoundRange}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="py-2 px-3 text-[11px] text-[var(--text-secondary)] leading-snug">
+                          {isEn ? row.roundsLayoutEn : row.roundsLayoutVi}
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap">
+                          {augRound !== '—' ? (
+                            <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[10px] font-bold text-[var(--accent-primary)]">
+                              {augRound}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-muted)] font-mono text-[11px]">
+                              —
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap text-[11px] text-[var(--text-secondary)]">
+                          {isEn ? row.pveNeutralEn : row.pveNeutralVi}
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap text-right font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
+                          #{row.riotLastRoundRange}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1041,10 +1115,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 <Hexagon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                 <div>
                   <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                    Kho Lõi Nâng Cấp Mùa {setNumber} ({cleanAugments.length} lõi sạch)
+                    {t('db_aug_catalog_title', { set: setNumber, count: cleanAugments.length })}
                   </h2>
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    Rê chuột vào biểu tượng Lõi để xem chi tiết đầy đủ · Bao gồm 5 Nhiệm Vụ Kim Cương &amp; 6 Lõi Anh Hùng
+                    {t('db_aug_catalog_subtitle')}
                   </p>
                 </div>
               </div>
@@ -1052,12 +1126,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <div className="flex items-center gap-1 flex-wrap">
                 {(
                   [
-                    { id: 'all', label: 'Tất Cả' },
-                    { id: 'quest', label: 'Nhiệm Vụ KC (5)' },
-                    { id: 'hero', label: 'Anh Hùng (6)' },
-                    { id: 'prismatic', label: 'Kim Cương' },
-                    { id: 'gold', label: 'Vàng' },
-                    { id: 'silver', label: 'Bạc' },
+                    { id: 'all', label: t('filter_all') },
+                    { id: 'quest', label: t('db_aug_filter_quest') },
+                    { id: 'hero', label: t('db_aug_filter_hero') },
+                    { id: 'prismatic', label: t('db_aug_prismatic') },
+                    { id: 'gold', label: t('db_aug_gold') },
+                    { id: 'silver', label: t('db_aug_silver') },
                   ] as const
                 ).map((pill) => (
                   <button
@@ -1082,7 +1156,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 type="text"
                 value={augSearch}
                 onChange={(e) => setAugSearch(e.target.value)}
-                placeholder="Tìm Lõi Nâng Cấp, Nhiệm Vụ Kim Cương hoặc Lõi Anh Hùng Mùa 19..."
+                placeholder={t('db_aug_search_placeholder', { set: setNumber })}
                 className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
               />
               {augSearch && (
@@ -1100,56 +1174,68 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           <div className="p-3.5 sm:p-4">
             {filteredAugments.length === 0 ? (
               <div className="py-10 text-center text-xs text-[var(--text-muted)]">
-                Không tìm thấy Lõi Nâng Cấp nào khớp với bộ lọc.
+                {t('db_aug_empty')}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                {filteredAugments.map((aug) => (
-                  <div
-                    key={aug.id}
-                    className="p-3 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors space-y-1.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <EntityTrigger type="augment" id={aug.id}>
-                          <AugmentCardIcon url={aug.iconUrl} name={aug.nameVi} />
-                        </EntityTrigger>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-[var(--text-primary)] truncate">
-                            {aug.nameVi}
-                          </div>
-                          {aug.nameEn && aug.nameEn !== aug.nameVi && (
-                            <div className="text-[10px] text-[var(--text-muted)] font-mono truncate">
-                              {aug.nameEn}
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                {filteredAugments.map((aug) => {
+                  const primaryTitle = isEn
+                    ? aug.nameEn || aug.nameVi
+                    : aug.nameVi;
+                  const secondaryTitle = !isEn && aug.nameEn && aug.nameEn !== aug.nameVi
+                    ? aug.nameEn
+                    : null;
+                  const primaryDesc = isEn
+                    ? aug.descEn || aug.descVi
+                    : aug.descVi;
 
-                      {aug.isPrismaticQuest ? (
-                        <span className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35">
-                          NV Kim Cương
-                        </span>
-                      ) : aug.isHeroAugment ? (
-                        <span
-                          className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border"
-                          style={{
-                            color: 'var(--tier-b)',
-                            backgroundColor: 'var(--tier-b-bg)',
-                            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
-                          }}
-                        >
-                          Anh Hùng 2-1
-                        </span>
-                      ) : null}
+                  return (
+                    <div
+                      key={aug.id}
+                      className="p-3 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityTrigger type="augment" id={aug.id}>
+                            <AugmentCardIcon url={aug.iconUrl} name={primaryTitle} />
+                          </EntityTrigger>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                              {primaryTitle}
+                            </div>
+                            {secondaryTitle && (
+                              <div className="text-[10px] text-[var(--text-muted)] font-mono truncate">
+                                {secondaryTitle}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {aug.isPrismaticQuest ? (
+                          <span className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35">
+                            {t('db_aug_badge_quest')}
+                          </span>
+                        ) : aug.isHeroAugment ? (
+                          <span
+                            className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border"
+                            style={{
+                              color: 'var(--tier-b)',
+                              backgroundColor: 'var(--tier-b-bg)',
+                              borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
+                            }}
+                          >
+                            {t('db_aug_badge_hero')}
+                          </span>
+                        ) : null}
+                      </div>
+                      {primaryDesc && (
+                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                          {primaryDesc}
+                        </p>
+                      )}
                     </div>
-                    {aug.descVi && (
-                      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                        {aug.descVi}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

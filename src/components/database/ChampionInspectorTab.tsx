@@ -14,7 +14,8 @@ import {
 } from '@/lib/adapters/set-mechanic';
 import { parseChampionTelemetry } from '@/lib/adapters/champion-ability';
 import { computeChampionConditionalBuilds } from '@/lib/adapters/champion-builds';
-import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
+import { SET19_CHAMPIONS, SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
+import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import {
@@ -38,14 +39,14 @@ interface ChampionInspectorTabProps {
   initialView?: 'encyclopedia' | 'unlockables';
 }
 
-const COST_FILTERS: Array<{ labelVi: string; value: number }> = [
-  { labelVi: 'Tất Cả', value: 0 },
-  { labelVi: '1 Vàng', value: 1 },
-  { labelVi: '2 Vàng', value: 2 },
-  { labelVi: '3 Vàng', value: 3 },
-  { labelVi: '4 Vàng', value: 4 },
-  { labelVi: '5 Vàng', value: 5 },
-  { labelVi: '7 Vàng', value: 7 },
+const COST_FILTERS: Array<{ labelVi: string; labelEn: string; value: number }> = [
+  { labelVi: 'Tất Cả', labelEn: 'All', value: 0 },
+  { labelVi: '1 Vàng', labelEn: '1-Cost', value: 1 },
+  { labelVi: '2 Vàng', labelEn: '2-Cost', value: 2 },
+  { labelVi: '3 Vàng', labelEn: '3-Cost', value: 3 },
+  { labelVi: '4 Vàng', labelEn: '4-Cost', value: 4 },
+  { labelVi: '5 Vàng', labelEn: '5-Cost', value: 5 },
+  { labelVi: '7 Vàng', labelEn: '7-Cost', value: 7 },
 ];
 
 type TabSubView = 'encyclopedia' | 'unlockables';
@@ -56,25 +57,41 @@ const SET19_NAME_EN_BY_ID = new Map<string, string>(
   SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c.nameEn])
 );
 
+const SET19_TRAITS_EN_BY_ID = new Map<string, string[]>(
+  SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c.traitsEn])
+);
+
+const TRAIT_EN_BY_VI = new Map<string, string>(
+  SET19_TRAITS.map((tr) => [tr.name.trim().toLowerCase(), tr.nameEn])
+);
+
 const STRATEGIC_TIER_META: Array<{
   id: 'flexible' | 'capstone' | 'chase';
   titleVi: string;
+  titleEn: string;
   subtitleVi: string;
+  subtitleEn: string;
 }> = [
   {
     id: 'flexible',
     titleVi: '1. Tùy Chọn Linh Hoạt',
+    titleEn: '1. Flexible Early/Mid Unlocks',
     subtitleVi: 'Mở khóa sớm/giữa trận qua điều kiện ghép đồ, vị trí hoặc nâng sao đầu trận',
+    subtitleEn: 'Early/mid-game unlocks via item equips, board positioning, or star-up conditions',
   },
   {
     id: 'capstone',
     titleVi: '2. Mốc Đỉnh Cao 5 Vàng & Chủ Lực',
+    titleEn: '2. 5-Cost Capstones & Carries',
     subtitleVi: 'Tướng 4–5 Vàng chủ lực cuối trận mở khóa khi đạt mốc sao, vàng hoặc chỉ số tộc',
+    subtitleEn: 'Late-game 4–5 cost carries unlocked via star totals, gold thresholds, or trait quests',
   },
   {
     id: 'chase',
     titleVi: '3. Mục Tiêu Săn Đuổi 7 Vàng',
+    titleEn: '3. 7-Cost Chase Exodia',
     subtitleVi: '4 Tướng Exodia 7 Vàng tối thượng (Baron Nashor [2 Ô], Rakan, Smeech, Sona)',
+    subtitleEn: '4 ultimate 7-Cost Exodia units (Baron Nashor [2 Slots], Rakan, Smeech, Sona)',
   },
 ];
 
@@ -89,6 +106,16 @@ function resolveChampionNameEn(champion: StaticEntity): string | undefined {
   return SET19_NAME_EN_BY_ID.get(champion.id.toLowerCase()) || champion.name;
 }
 
+function resolveChampionTraitsEn(champion: StaticEntity): string[] {
+  const fromMech = champion.mechanics?.traits_en;
+  if (Array.isArray(fromMech) && fromMech.length > 0) return fromMech;
+  const fromGt = SET19_TRAITS_EN_BY_ID.get(champion.id.toLowerCase());
+  if (fromGt && fromGt.length > 0) return fromGt;
+  return (champion.traits || []).map(
+    (tr) => TRAIT_EN_BY_VI.get(tr.trim().toLowerCase()) || tr
+  );
+}
+
 function AkaliPairCallout({
   championsById,
   onSelectChampion,
@@ -96,6 +123,8 @@ function AkaliPairCallout({
   championsById: Map<string, StaticEntity>;
   onSelectChampion: (id: string) => void;
 }) {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const akaliKda =
     championsById.get('tft19_akalikda') ??
     SET19_CHAMPIONS.find((c) => c.id === 'TFT19_AkaliKDA');
@@ -126,22 +155,37 @@ function AkaliPairCallout({
             style={{ color: 'var(--tier-s)' }}
           >
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>Cảnh Báo Khóa Chéo Độc Quyền: Akali K/DA ↔ Akali True Damage</span>
+            <span>{t('db_champ_akali_title')}</span>
           </div>
-          <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-            Trong mỗi trận đấu Mùa 19, <strong className="font-bold">chỉ có thể mở khóa duy nhất một phiên bản Akali</strong>. Ngay khi bạn hoàn thành điều kiện mở khóa của{' '}
-            <strong>Akali K/DA</strong> (12 cấp sao K/DA khác nhau), phiên bản <strong>Akali True Damage</strong> sẽ bị{' '}
-            <strong style={{ color: 'var(--tier-s)' }}>khóa vĩnh viễn</strong> trong suốt ván đấu đó — và ngược lại (tích đủ Bling True Damage sẽ khóa vĩnh viễn Akali K/DA).
-          </p>
+          {isEn ? (
+            <p className="text-xs text-[var(--text-primary)] leading-relaxed">
+              Each Set 19 match allows <strong className="font-bold">only ONE Akali variant to be unlocked</strong>. As soon as you complete the quest for{' '}
+              <strong>Akali K/DA</strong> (12 unique K/DA star levels), <strong>Akali True Damage</strong> becomes{' '}
+              <strong style={{ color: 'var(--tier-s)' }}>permanently locked</strong> for the rest of the match — and vice versa (stacking True Damage Bling permanently locks Akali K/DA).
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--text-primary)] leading-relaxed">
+              Trong mỗi trận đấu Mùa 19, <strong className="font-bold">chỉ có thể mở khóa duy nhất một phiên bản Akali</strong>. Ngay khi bạn hoàn thành điều kiện mở khóa của{' '}
+              <strong>Akali K/DA</strong> (12 cấp sao K/DA khác nhau), phiên bản <strong>Akali True Damage</strong> sẽ bị{' '}
+              <strong style={{ color: 'var(--tier-s)' }}>khóa vĩnh viễn</strong> trong suốt ván đấu đó — và ngược lại (tích đủ Bling True Damage sẽ khóa vĩnh viễn Akali K/DA).
+            </p>
+          )}
         </div>
 
         {/* Both Akali Portraits wrapped in EntityTrigger */}
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => onSelectChampion(kdaId)}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] transition-colors text-left"
-            title="Xem hồ sơ Akali K/DA (5 Vàng)"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectChampion(kdaId);
+              }
+            }}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] transition-colors text-left cursor-pointer"
+            title={isEn ? 'Inspect Akali K/DA (5-Cost)' : 'Xem hồ sơ Akali K/DA (5 Vàng)'}
           >
             <EntityTrigger type="unit" id={kdaId} focusable={false}>
               <div
@@ -169,10 +213,10 @@ function AkaliPairCallout({
                 🔒 Akali K/DA
               </div>
               <div className="text-[10px] font-mono text-[var(--text-muted)]">
-                5g · K/DA · Đồ Tể
+                {isEn ? '5g · K/DA · Slayer' : '5g · K/DA · Đồ Tể'}
               </div>
             </div>
-          </button>
+          </div>
 
           <span
             className="text-[11px] font-mono font-black px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
@@ -181,11 +225,18 @@ function AkaliPairCallout({
             VS
           </span>
 
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => onSelectChampion(tdId)}
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] transition-colors text-left"
-            title="Xem hồ sơ Akali True Damage (5 Vàng)"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectChampion(tdId);
+              }
+            }}
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] transition-colors text-left cursor-pointer"
+            title={isEn ? 'Inspect Akali True Damage (5-Cost)' : 'Xem hồ sơ Akali True Damage (5 Vàng)'}
           >
             <EntityTrigger type="unit" id={tdId} focusable={false}>
               <div
@@ -213,10 +264,10 @@ function AkaliPairCallout({
                 🔒 Akali True Damage
               </div>
               <div className="text-[10px] font-mono text-[var(--text-muted)]">
-                5g · True Damage · Tự Do
+                {isEn ? '5g · True Damage · Freestyle' : '5g · True Damage · Tự Do'}
               </div>
             </div>
-          </button>
+          </div>
         </div>
       </div>
     </div>
@@ -232,18 +283,29 @@ function UnlockableGuideCard({
   isSelected: boolean;
   onSelect: () => void;
 }) {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const [imgErr, setImgErr] = useState(false);
   const borderColor = getCostBorderColor(item.cost);
   const isCost7 = item.cost === 7;
-  const badge = getUnlockCategoryBadge(item.category, 'vi');
-  const isAkali =
-    item.championId.toLowerCase().includes('akali');
+  const badge = getUnlockCategoryBadge(item.category, language);
+  const isAkali = item.championId.toLowerCase().includes('akali');
+  const displayName = isEn ? item.nameEn || item.name : item.name;
+  const displayTraits = isEn ? item.traitsEn : item.traits;
+  const displayCondition = isEn ? item.conditionEn : item.conditionVi;
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
-      className={`w-full text-left p-3 rounded-lg border transition-colors flex flex-col justify-between gap-2.5 group ${
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className={`w-full text-left p-3 rounded-lg border transition-colors flex flex-col justify-between gap-2.5 group cursor-pointer ${
         isSelected
           ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)]'
           : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
@@ -261,7 +323,7 @@ function UnlockableGuideCard({
               {!imgErr && item.iconUrl ? (
                 <Image
                   src={item.iconUrl}
-                  alt={item.name}
+                  alt={displayName}
                   width={44}
                   height={44}
                   className="w-full h-full object-cover"
@@ -273,7 +335,7 @@ function UnlockableGuideCard({
                   className="w-full h-full flex items-center justify-center text-xs font-black bg-[var(--bg-slot)]"
                   style={{ color: borderColor }}
                 >
-                  {item.name.slice(0, 2).toUpperCase()}
+                  {displayName.slice(0, 2).toUpperCase()}
                 </div>
               )}
             </div>
@@ -282,7 +344,7 @@ function UnlockableGuideCard({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
-                🔒 {item.name}
+                🔒 {displayName}
               </span>
               <span
                 className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border tabular-nums shrink-0"
@@ -303,14 +365,14 @@ function UnlockableGuideCard({
                     backgroundColor: 'var(--cost-7-bg)',
                   }}
                 >
-                  [2 Ô]
+                  [{t('db_champ_2slots')}]
                 </span>
               )}
             </div>
 
             <div className="flex items-center gap-1 flex-wrap mt-1">
-              {item.traits.map((tr) => (
-                <EntityTrigger key={tr} type="trait" id={tr} focusable={false}>
+              {displayTraits.map((tr, idx) => (
+                <EntityTrigger key={`${tr}-${idx}`} type="trait" id={item.traits[idx] || tr} focusable={false}>
                   <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded">
                     {tr}
                   </span>
@@ -334,10 +396,10 @@ function UnlockableGuideCard({
             : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
         }`}
       >
-        <span className="font-semibold text-[var(--text-primary)]">Điều kiện: </span>
-        {item.conditionVi}
+        <span className="font-semibold text-[var(--text-primary)]">{t('db_champ_condition_label')} </span>
+        {displayCondition}
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -352,10 +414,12 @@ function ChampionGridTile({
   isSelected: boolean;
   onSelect: () => void;
 }) {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const [imgErr, setImgErr] = useState(false);
   const borderColor = getCostBorderColor(champion.cost);
   const isCost7 = champion.cost === 7;
-  const mechanic = parseMechanicBadge(champion.mechanics);
+  const mechanic = parseMechanicBadge(champion.mechanics, language);
   const unlockable = isUnlockableChampion(champion.mechanics);
   const twoSlot = isTwoSlotUnit({
     slotsRequired:
@@ -365,14 +429,29 @@ function ChampionGridTile({
     champion_id: champion.id,
     name: champion.name,
   });
-  const telemetry = useMemo(() => parseChampionTelemetry(champion), [champion]);
+  const telemetry = useMemo(
+    () => parseChampionTelemetry(champion, language),
+    [champion, language]
+  );
   const nameEn = resolveChampionNameEn(champion);
+  const displayName = isEn ? nameEn || champion.name : champion.name;
+  const displayTraits = isEn
+    ? resolveChampionTraitsEn(champion)
+    : champion.traits || [];
+  const rawTraits = champion.traits || [];
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
-      className={`w-full text-left p-3 rounded-lg border transition-colors duration-150 group flex flex-col justify-between gap-2.5 ${
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className={`w-full text-left p-3 rounded-lg border transition-colors duration-150 group flex flex-col justify-between gap-2.5 cursor-pointer ${
         isSelected
           ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] shadow-sm'
           : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]'
@@ -395,7 +474,7 @@ function ChampionGridTile({
             {!imgErr && champion.icon_url ? (
               <Image
                 src={champion.icon_url}
-                alt={champion.name}
+                alt={displayName}
                 width={48}
                 height={48}
                 className="w-full h-full object-cover"
@@ -407,13 +486,13 @@ function ChampionGridTile({
                 className="w-full h-full flex items-center justify-center text-xs font-black bg-[var(--bg-slot)]"
                 style={{ color: borderColor }}
               >
-                {champion.name.slice(0, 2).toUpperCase()}
+                {displayName.slice(0, 2).toUpperCase()}
               </div>
             )}
 
             {unlockable && (
               <div className="absolute bottom-0 inset-x-0 bg-amber-500/95 text-neutral-950 text-[7px] font-black text-center uppercase tracking-tight py-0.5">
-                🔒 Mở Khóa
+                🔒 {t('db_champ_locked_badge')}
               </div>
             )}
           </div>
@@ -423,9 +502,9 @@ function ChampionGridTile({
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               <span className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
-                {champion.name}
+                {displayName}
               </span>
-              {nameEn && nameEn !== champion.name && (
+              {!isEn && nameEn && nameEn !== champion.name && (
                 <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                   ({nameEn})
                 </span>
@@ -449,7 +528,7 @@ function ChampionGridTile({
                     backgroundColor: 'var(--cost-7-bg)',
                   }}
                 >
-                  2 Ô
+                  {t('db_champ_2slots')}
                 </span>
               )}
               {mechanic && mechanic.type === 'unlockable' && !unlockable && (
@@ -466,18 +545,21 @@ function ChampionGridTile({
 
           {/* Traits wrapped in EntityTrigger */}
           <div className="flex items-center gap-1 flex-wrap mt-1">
-            {(champion.traits || []).slice(0, 3).map((trait) => (
-              <EntityTrigger
-                key={trait}
-                type="trait"
-                id={trait}
-                focusable={false}
-              >
-                <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded">
-                  {trait}
-                </span>
-              </EntityTrigger>
-            ))}
+            {displayTraits.slice(0, 3).map((traitLabel, tIdx) => {
+              const rawTrait = rawTraits[tIdx] || traitLabel;
+              return (
+                <EntityTrigger
+                  key={`${rawTrait}-${tIdx}`}
+                  type="trait"
+                  id={rawTrait}
+                  focusable={false}
+                >
+                  <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded">
+                    {traitLabel}
+                  </span>
+                </EntityTrigger>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -497,13 +579,20 @@ function ChampionGridTile({
       {/* Bottom Strip: Base Telemetry + Top 3 BiS Items */}
       <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
-          <span title="Máu 1 Sao">{telemetry.hpByStar[0]} Máu</span>
-          <span>•</span>
-          <span title="Năng lượng khởi đầu / tối đa" className="text-[var(--accent-primary)]">
-            {telemetry.manaStart}/{telemetry.manaMax} NL
+          <span title={isEn ? '1-Star Health' : 'Máu 1 Sao'}>
+            {telemetry.hpByStar[0]} {t('db_champ_hp_short')}
           </span>
           <span>•</span>
-          <span title="Tầm đánh">{telemetry.range} ô</span>
+          <span
+            title={isEn ? 'Starting / Max Mana' : 'Năng lượng khởi đầu / tối đa'}
+            className="text-[var(--accent-primary)]"
+          >
+            {telemetry.manaStart}/{telemetry.manaMax} {t('db_champ_mana_short')}
+          </span>
+          <span>•</span>
+          <span title={isEn ? 'Attack Range' : 'Tầm đánh'}>
+            {telemetry.range} {t('db_champ_range_unit')}
+          </span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -519,7 +608,7 @@ function ChampionGridTile({
           ))}
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -533,6 +622,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
   initialSearch = '',
   initialView,
 }) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const [subView, setSubView] = useState<TabSubView>(
     initialView ?? 'encyclopedia'
   );
@@ -556,15 +647,20 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
     }
   }, [initialSearch]);
 
-  // Playable 1–7g units sorted by cost ascending then Vietnamese name
+  // Playable 1–7g units sorted by cost ascending then localized name
   const playableChampions = useMemo(() => {
     return [...champions]
       .filter((c) => c.cost >= 1 && c.cost <= 7)
       .sort((a, b) => {
         if (a.cost !== b.cost) return a.cost - b.cost;
+        if (isEn) {
+          const aEn = resolveChampionNameEn(a) || a.name;
+          const bEn = resolveChampionNameEn(b) || b.name;
+          return aEn.localeCompare(bEn, 'en');
+        }
         return a.name.localeCompare(b.name, 'vi');
       });
-  }, [champions]);
+  }, [champions, isEn]);
 
   const championsById = useMemo(() => {
     const map = new Map<string, StaticEntity>();
@@ -575,19 +671,31 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
   }, [playableChampions]);
 
   const unlockConditions = useMemo(
-    () => getSet19UnlockConditions({ entities: playableChampions }),
-    [playableChampions]
+    () => getSet19UnlockConditions({ entities: playableChampions, lang: language }),
+    [playableChampions, language]
   );
 
-  const allTraitNames = useMemo(() => {
-    const set = new Set<string>();
+  const allTraitOptions = useMemo(() => {
+    const map = new Map<string, string>();
     for (const c of playableChampions) {
-      for (const t of c.traits || []) {
-        if (t.trim()) set.add(t.trim());
-      }
+      const viList = c.traits || [];
+      const enList = resolveChampionTraitsEn(c);
+      viList.forEach((rawT, idx) => {
+        const viName = rawT.trim();
+        if (!viName) return;
+        const enName = enList[idx] || TRAIT_EN_BY_VI.get(viName.toLowerCase()) || viName;
+        if (!map.has(viName)) {
+          map.set(viName, enName);
+        }
+      });
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
-  }, [playableChampions]);
+    return Array.from(map.entries())
+      .map(([value, nameEn]) => ({
+        value,
+        label: isEn ? nameEn : value,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, isEn ? 'en' : 'vi'));
+  }, [playableChampions, isEn]);
 
   // Precompute top 3 BiS items per champion for ultra-fast card preview
   const previewItemMap = useMemo(() => {
@@ -613,14 +721,15 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
       if (unlockFilter === 'standard' && isLocked) return false;
 
       if (q) {
-        const telemetry = parseChampionTelemetry(champ);
+        const telemetry = parseChampionTelemetry(champ, language);
         const nameEn = (resolveChampionNameEn(champ) || '').toLowerCase();
+        const traitsEn = resolveChampionTraitsEn(champ);
         const matchesName =
           champ.name.toLowerCase().includes(q) || nameEn.includes(q);
         const matchesId = champ.id.toLowerCase().includes(q);
-        const matchesTrait = (champ.traits || []).some((t) =>
-          t.toLowerCase().includes(q)
-        );
+        const matchesTrait =
+          (champ.traits || []).some((tName) => tName.toLowerCase().includes(q)) ||
+          traitsEn.some((tName) => tName.toLowerCase().includes(q));
         const matchesAbility =
           telemetry.ability.name.toLowerCase().includes(q) ||
           telemetry.ability.description.toLowerCase().includes(q);
@@ -629,7 +738,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
       return true;
     });
-  }, [playableChampions, costFilter, traitFilter, unlockFilter, search]);
+  }, [playableChampions, costFilter, traitFilter, unlockFilter, search, language]);
 
   const filteredUnlockables = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -644,7 +753,9 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
           u.name.toLowerCase().includes(q) ||
           u.nameEn.toLowerCase().includes(q) ||
           u.conditionVi.toLowerCase().includes(q) ||
-          u.traits.some((t) => t.toLowerCase().includes(q))
+          u.conditionEn.toLowerCase().includes(q) ||
+          u.traits.some((tr) => tr.toLowerCase().includes(q)) ||
+          u.traitsEn.some((tr) => tr.toLowerCase().includes(q))
         );
       }
       return true;
@@ -682,7 +793,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Bách Khoa 94 Tướng</span>
+              <span>{t('db_champ_subview_grid')}</span>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--bg-surface)] tabular-nums">
                 {playableChampions.length}
               </span>
@@ -698,7 +809,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               }`}
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Cẩm Nang 36 Tướng Mở Khóa</span>
+              <span>{t('db_champ_subview_unlocks')}</span>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--bg-surface)] tabular-nums">
                 {unlockConditions.length}
               </span>
@@ -707,8 +818,14 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
           <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
             {subView === 'unlockables'
-              ? `${filteredUnlockables.length}/${unlockConditions.length} tướng mở khóa`
-              : `${filteredChampions.length}/${playableChampions.length} tướng`}
+              ? t('db_champ_unlock_count', {
+                  filtered: filteredUnlockables.length,
+                  total: unlockConditions.length,
+                })
+              : t('db_champ_count', {
+                  filtered: filteredChampions.length,
+                  total: playableChampions.length,
+                })}
           </span>
         </div>
 
@@ -722,8 +839,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
                 subView === 'unlockables'
-                  ? 'Tìm tên tướng mở khóa, điều kiện nhiệm vụ (vd: Akali, Baron, 250 lượt, 900 Hype)...'
-                  : 'Tìm tên tướng, tộc/hệ hoặc hiệu ứng kỹ năng...'
+                  ? t('db_champ_search_unlocks')
+                  : t('db_champ_search_grid')
               }
               className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
@@ -745,10 +862,10 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               onChange={(e) => setTraitFilter(e.target.value)}
               className="appearance-none h-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-3 pr-8 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
             >
-              <option value="">Tất Cả Tộc / Hệ</option>
-              {allTraitNames.map((tName) => (
-                <option key={tName} value={tName}>
-                  {tName}
+              <option value="">{t('db_champ_all_traits')}</option>
+              {allTraitOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>
@@ -771,7 +888,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                🔒 Mở Khóa ({unlockConditions.length})
+                🔒 {t('db_champ_filter_unlockable', { count: unlockConditions.length })}
               </button>
               <button
                 type="button"
@@ -786,17 +903,19 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                Tướng Thường ({playableChampions.length - unlockConditions.length})
+                {t('db_champ_filter_standard', {
+                  count: playableChampions.length - unlockConditions.length,
+                })}
               </button>
             </div>
           ) : (
             <div className="flex items-center gap-1 shrink-0 flex-wrap">
               {(
                 [
-                  { id: 'all', label: 'Tất Cả (36)' },
-                  { id: 'flexible', label: 'Tùy Chọn Linh Hoạt (10)' },
-                  { id: 'capstone', label: 'Đỉnh Cao 5g & Chủ Lực (22)' },
-                  { id: 'chase', label: 'Săn Đuổi 7g (4)' },
+                  { id: 'all', label: t('db_champ_tier_all') },
+                  { id: 'flexible', label: t('db_champ_tier_flexible') },
+                  { id: 'capstone', label: t('db_champ_tier_capstone') },
+                  { id: 'chase', label: t('db_champ_tier_chase') },
                 ] as const
               ).map((tier) => (
                 <button
@@ -819,7 +938,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
         {/* Bottom Row: Cost Pills 1g–7g */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {COST_FILTERS.map(({ labelVi, value }) => {
+            {COST_FILTERS.map(({ labelVi, labelEn, value }) => {
               const isSelected = costFilter === value;
               const dotColor =
                 value > 0 ? getCostBorderColor(value as ChampionCost) : undefined;
@@ -840,7 +959,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                       style={{ backgroundColor: dotColor }}
                     />
                   )}
-                  <span>{labelVi}</span>
+                  <span>{isEn ? labelEn : labelVi}</span>
                 </button>
               );
             })}
@@ -851,13 +970,13 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                 onClick={clearFilters}
                 className="px-2 py-1 rounded text-[11px] font-semibold text-rose-700 dark:text-rose-400 hover:underline transition-colors"
               >
-                Đặt lại bộ lọc
+                {t('db_champ_reset_filters')}
               </button>
             )}
           </div>
 
           <span className="hidden sm:inline text-[11px] text-[var(--text-muted)]">
-            Nhấp vào tướng bất kỳ để mở hồ sơ kỹ năng &amp; đồ chuẩn
+            {t('db_champ_click_hint')}
           </span>
         </div>
       </div>
@@ -874,14 +993,14 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
           {filteredUnlockables.length === 0 ? (
             <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-14 text-center space-y-2">
               <p className="text-sm font-semibold text-[var(--text-secondary)]">
-                Không tìm thấy tướng mở khóa nào khớp với bộ lọc hiện tại.
+                {t('db_champ_empty_unlocks')}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
               >
-                Hiển thị tất cả 36 tướng mở khóa
+                {t('db_champ_show_all_unlocks')}
               </button>
             </div>
           ) : (
@@ -891,7 +1010,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               );
               if (itemsInTier.length === 0) return null;
 
-              const badge = getUnlockCategoryBadge(tier.id, 'vi');
+              const badge = getUnlockCategoryBadge(tier.id, language);
 
               return (
                 <section key={tier.id} className="space-y-2.5">
@@ -899,16 +1018,16 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                          {tier.titleVi}
+                          {isEn ? tier.titleEn : tier.titleVi}
                         </h2>
                         <span
                           className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border tabular-nums ${badge.badgeClass}`}
                         >
-                          {itemsInTier.length} tướng
+                          {t('db_champ_units_count', { count: itemsInTier.length })}
                         </span>
                       </div>
                       <p className="text-[11px] text-[var(--text-secondary)]">
-                        {tier.subtitleVi}
+                        {isEn ? tier.subtitleEn : tier.subtitleVi}
                       </p>
                     </div>
                   </div>
@@ -942,14 +1061,14 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
           {filteredChampions.length === 0 ? (
             <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg py-16 text-center space-y-2">
               <p className="text-sm font-semibold text-[var(--text-secondary)]">
-                Không tìm thấy tướng phù hợp với bộ lọc hiện tại.
+                {t('db_champ_empty_grid')}
               </p>
               <button
                 type="button"
                 onClick={clearFilters}
                 className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold hover:opacity-90 transition-opacity"
               >
-                Hiển thị lại toàn bộ 94 tướng
+                {t('db_champ_show_all_grid')}
               </button>
             </div>
           ) : (

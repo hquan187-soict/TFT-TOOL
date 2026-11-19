@@ -255,7 +255,7 @@ function ChampionCard({
           {/* Archetype + Slot Size */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-              {builds.archetypeLabelVi}
+              {isEn ? builds.archetypeLabelEn : builds.archetypeLabelVi}
             </span>
             {isTwoSlot && (
               <span
@@ -545,12 +545,17 @@ export function ChampionEncyclopedia({
         ? {
             ...champ,
             name_en: champ.name_en || champ.mechanics?.name_en || gt.nameEn,
+            traits: gt.traits,
+            stats: {
+              ...champ.stats,
+              range: champ.stats?.range && champ.stats.range > 1 ? champ.stats.range : gt.range ?? champ.stats?.range ?? 1,
+            },
             mechanics: gt.isLocked
               ? {
                   ...champ.mechanics,
                   type: 'unlockable',
                   name_en: champ.mechanics?.name_en || gt.nameEn,
-                  traits_en: champ.mechanics?.traits_en || gt.traitsEn,
+                  traits_en: gt.traitsEn,
                   isLocked: true,
                   unlockCategory:
                     (champ.mechanics && 'unlockCategory' in champ.mechanics
@@ -573,7 +578,7 @@ export function ChampionEncyclopedia({
                   ...champ.mechanics,
                   type: champ.mechanics?.type || 'standard',
                   name_en: champ.mechanics?.name_en || gt.nameEn,
-                  traits_en: champ.mechanics?.traits_en || gt.traitsEn,
+                  traits_en: gt.traitsEn,
                 },
           }
         : champ;
@@ -635,16 +640,36 @@ export function ChampionEncyclopedia({
     [effectiveChampions]
   );
 
-  // Unique trait names for filter dropdown
-  const allTraitNames = useMemo((): string[] => {
-    const traitSet = new Set<string>();
-    for (const champ of effectiveChampions) {
-      for (const t of champ.traits ?? []) {
-        traitSet.add(t);
+  // Bilingual trait options for filter dropdown (canonical VI key + localized VI/EN label)
+  const traitOptions = useMemo((): Array<{ key: string; labelVi: string; labelEn: string }> => {
+    const enByVi = new Map<string, string>();
+    for (const tr of SET19_TRAITS) {
+      enByVi.set(tr.name, tr.nameEn);
+    }
+    for (const tr of traits) {
+      if (tr?.name) {
+        const en = tr.name_en || tr.mechanics?.name_en;
+        if (en) enByVi.set(tr.name, en);
       }
     }
-    return [...traitSet].sort((a, b) => a.localeCompare(b, 'vi'));
-  }, [effectiveChampions]);
+
+    const traitMap = new Map<string, { key: string; labelVi: string; labelEn: string }>();
+    for (const champ of effectiveChampions) {
+      const viList = champ.traits ?? [];
+      const enList = champ.mechanics?.traits_en ?? [];
+      viList.forEach((tVi, idx) => {
+        if (!tVi || traitMap.has(tVi)) return;
+        const labelEn = enList[idx] || enByVi.get(tVi) || tVi;
+        traitMap.set(tVi, { key: tVi, labelVi: tVi, labelEn });
+      });
+    }
+
+    return Array.from(traitMap.values()).sort((a, b) =>
+      isEn
+        ? a.labelEn.localeCompare(b.labelEn, 'en')
+        : a.labelVi.localeCompare(b.labelVi, 'vi')
+    );
+  }, [effectiveChampions, traits, isEn]);
 
   // Filtered champions
   const filtered = useMemo((): StaticEntity[] => {
@@ -737,9 +762,9 @@ export function ChampionEncyclopedia({
               <option value="">
                 {isEn ? 'All Traits' : 'Tất Cả Tộc/Hệ'}
               </option>
-              {allTraitNames.map((t) => (
-                <option key={t} value={t}>
-                  {t}
+              {traitOptions.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {isEn ? opt.labelEn : opt.labelVi}
                 </option>
               ))}
             </select>

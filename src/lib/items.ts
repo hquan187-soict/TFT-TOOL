@@ -703,7 +703,9 @@ export function resolveItem(itemInput: string): ItemMeta {
     if (
       item.id.toLowerCase() === resolvedEntity.id.toLowerCase() ||
       item.name.toLowerCase() === resolvedEntity.name.toLowerCase() ||
-      (resolvedEntity.icon_url && item.icon_url.toLowerCase() === resolvedEntity.icon_url.toLowerCase())
+      (item.category !== 'emblem' &&
+        resolvedEntity.icon_url &&
+        item.icon_url.toLowerCase() === resolvedEntity.icon_url.toLowerCase())
     ) {
       return {
         ...item,

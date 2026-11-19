@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 import { RegionCode } from '@/types/tft';
+import { usePreferences } from '@/context/PreferencesContext';
+import { getLocalizedRegionLabel, getPlayerText } from './player-i18n';
 
 interface PlayerSearchFormProps {
   initialRegion?: RegionCode;
@@ -11,12 +13,7 @@ interface PlayerSearchFormProps {
   onSearch: (region: RegionCode, query: string) => void;
 }
 
-const REGION_OPTIONS: { code: RegionCode; label: string; flag: string }[] = [
-  { code: 'vn2', label: 'VN2 (Việt Nam)', flag: 'VN' },
-  { code: 'kr', label: 'KR (Hàn Quốc)', flag: 'KR' },
-  { code: 'na1', label: 'NA1 (Bắc Mỹ)', flag: 'NA' },
-  { code: 'euw1', label: 'EUW1 (Tây Âu)', flag: 'EU' },
-];
+const REGION_CODES: RegionCode[] = ['vn2', 'kr', 'na1', 'euw1'];
 
 export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
   initialRegion = 'vn2',
@@ -24,6 +21,8 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
   isLoading = false,
   onSearch,
 }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
   const [region, setRegion] = useState<RegionCode>(initialRegion);
   const [query, setQuery] = useState(initialQuery);
 
@@ -48,13 +47,14 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
         {/* Region Selector */}
         <div className="relative shrink-0 sm:w-48">
           <select
+            aria-label={getPlayerText(language, 'select_region_aria')}
             value={region}
             onChange={(e) => setRegion(e.target.value as RegionCode)}
             className="w-full h-11 px-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] appearance-none cursor-pointer"
           >
-            {REGION_OPTIONS.map((opt) => (
-              <option key={opt.code} value={opt.code} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                {opt.label}
+            {REGION_CODES.map((code) => (
+              <option key={code} value={code} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
+                {getLocalizedRegionLabel(code, isEn, 'full')}
               </option>
             ))}
           </select>
@@ -72,7 +72,11 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Nhập Riot ID (Ví dụ: Y TASK D2JP#1129 hoặc TênNgườiChơi)..."
+            placeholder={
+              isEn
+                ? 'Enter Riot ID (e.g., Y TASK D2JP#1129 or PlayerName)...'
+                : 'Nhập Riot ID (Ví dụ: Y TASK D2JP#1129 hoặc TênNgườiChơi)...'
+            }
             className="w-full h-11 pl-10 pr-4 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
           />
         </div>
@@ -86,12 +90,12 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
           {isLoading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Đang Tra Cứu...</span>
+              <span>{getPlayerText(language, 'searching')}</span>
             </>
           ) : (
             <>
               <Search className="w-4 h-4" />
-              <span>Tra Cứu</span>
+              <span>{getPlayerText(language, 'search_btn')}</span>
             </>
           )}
         </button>
@@ -100,11 +104,17 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
       {/* Helper text & Quick samples */}
       <div className="mt-2.5 px-2 flex flex-wrap items-center justify-between text-[11px] text-[var(--text-muted)] gap-2">
         <div>
-          <span>Mẹo: Nếu không nhập tag, mặc định tìm với tag </span>
+          <span>
+            {isEn
+              ? 'Tip: If tag is omitted, defaults to '
+              : 'Mẹo: Nếu không nhập tag, mặc định tìm với tag '}
+          </span>
           <span className="font-mono text-[var(--text-secondary)]">#{region === 'vn2' ? 'VN2' : region.toUpperCase()}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[var(--text-muted)]">Gợi ý mẫu:</span>
+          <span className="text-[var(--text-muted)]">
+            {isEn ? 'Sample:' : 'Gợi ý mẫu:'}
+          </span>
           <button
             type="button"
             onClick={() => handleQuickSearch('Y TASK D2JP#1129', 'vn2')}

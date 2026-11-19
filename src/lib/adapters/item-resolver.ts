@@ -7,8 +7,13 @@
  * legacy URL normalization, and Vietnamese localized names.
  */
 
-import { StaticEntity } from '@/types/tft';
-import { SET19_EMBLEMS } from './set19-ground-truth';
+import { EntityTelemetryRelation, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
+import {
+  SET19_BASELINE_COMPS,
+  SET19_CHAMPIONS,
+  SET19_EMBLEMS,
+  Set19EmblemDef,
+} from './set19-ground-truth';
 
 // ─── Known Item Canonical Icons & Aliases ───────────────────────────────────
 
@@ -175,6 +180,167 @@ const SET19_EMBLEM_ICON_MAP: Record<string, string> = (() => {
   return m;
 })();
 
+export interface Set19EmblemVisual {
+  emblemDef: Set19EmblemDef;
+  id: string;
+  nameVi: string;
+  nameEn: string;
+  traitId: string;
+  traitIconUrl: string;
+  iconUrl: string;
+  isCompositeEmblem: boolean;
+  baseComponentId: 'Spatula' | 'FryingPan';
+  accentType: 'band' | 'class';
+  monogram: string;
+}
+
+export function isProxySet18EmblemUrl(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const lower = url.toLowerCase();
+  return lower.includes('/spatula/set18/') || lower.includes('tft18_emblem_');
+}
+
+export function isAuthenticSet19EmblemPng(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return false;
+  if (isProxySet18EmblemUrl(url)) return false;
+  const lower = url.toLowerCase();
+  return lower.includes('/spatula/set19/') || lower.includes('tft19_emblem_');
+}
+
+function foldEmblemKey(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+const LEGACY_SET18_PROXY_EMBLEM_MAP: Record<string, string> = {
+  tft18_emblem_blackthorn: 'TFT19_Item_PentakillEmblemItem',
+  tft18_emblem_inferno: 'TFT19_Item_RockEmblemItem',
+  tft18_emblem_fae: 'TFT19_Item_KDAEmblemItem',
+  tft18_emblem_lunar: 'TFT19_Item_ClassicalEmblemItem',
+  tft18_emblem_primal: 'TFT19_Item_HeartsteelEmblemItem',
+  tft18_emblem_sprykin: 'TFT19_Item_BeachPopEmblemItem',
+  tft18_emblem_elderwood: 'TFT19_Item_GuFengEmblemItem',
+  tft18_emblem_blossom: 'TFT19_Item_HyperpopEmblemItem',
+  tft18_emblem_executioner: 'TFT19_Item_SlayerEmblemItem',
+  tft18_emblem_rapidfire: 'TFT19_Item_SwiftstrikerEmblemItem',
+  tft18_emblem_spellweaver: 'TFT19_Item_ArcanistEmblemItem',
+  tft18_emblem_invoker: 'TFT19_Item_ProdigyEmblemItem',
+  tft18_emblem_defender: 'TFT19_Item_BodyguardEmblemItem',
+  tft18_emblem_vanguard: 'TFT19_Item_IonicSparkEmblemItem',
+  tft18_emblem_juggernaut: 'TFT19_Item_JuggernautEmblemItem',
+  tft18_emblem_ravager: 'TFT19_Item_RenegadeEmblemItem',
+};
+
+const SET19_EMBLEM_VISUAL_LOOKUP: Map<string, Set19EmblemDef> = (() => {
+  const map = new Map<string, Set19EmblemDef>();
+  for (const emb of SET19_EMBLEMS) {
+    const keys = [
+      emb.id,
+      emb.id.toLowerCase(),
+      emb.key,
+      emb.key.replace(/[^a-z0-9]/g, ''),
+      emb.name.toLowerCase(),
+      emb.nameEn.toLowerCase(),
+      foldEmblemKey(emb.name),
+      foldEmblemKey(emb.nameEn),
+      emb.id
+        .toLowerCase()
+        .replace(/^tft\d+_item_/, '')
+        .replace(/emblemitem$/i, 'emblem')
+        .replace(/[^a-z0-9]/g, ''),
+      `emblem${foldEmblemKey(emb.traitEn)}`,
+      `emblem${foldEmblemKey(emb.traitVi)}`,
+      `${foldEmblemKey(emb.traitVi)}emblem`,
+      `${foldEmblemKey(emb.traitEn)}emblem`,
+    ];
+    for (const k of keys) {
+      if (k && !map.has(k)) {
+        map.set(k, emb);
+      }
+    }
+  }
+  for (const [legacyFilename, targetId] of Object.entries(LEGACY_SET18_PROXY_EMBLEM_MAP)) {
+    const emb = map.get(targetId);
+    if (!emb) continue;
+    const legacyTrait = legacyFilename.replace(/^tft18_emblem_/, '');
+    const legacyKeys = [
+      legacyFilename,
+      `${legacyFilename}.png`,
+      foldEmblemKey(legacyFilename),
+      `emblem${legacyTrait}`,
+      `${legacyTrait}emblem`,
+    ];
+    for (const lk of legacyKeys) {
+      if (lk && !map.has(lk)) {
+        map.set(lk, emb);
+      }
+    }
+  }
+  return map;
+})();
+
+function toEmblemMonogram(nameEn: string): string {
+  const words = nameEn
+    .replace(/emblem/i, '')
+    .trim()
+    .split(/[\s/]+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
+  }
+  return (words[0] || nameEn).slice(0, 2).toUpperCase();
+}
+
+export function getSet19EmblemVisual(
+  idOrNameOrUrl?: string | null,
+  fallbackName?: string | null
+): Set19EmblemVisual | null {
+  const lookup = (candidate?: string | null): Set19EmblemDef | undefined => {
+    if (!candidate || typeof candidate !== 'string') return undefined;
+    const trimmed = candidate.trim();
+    if (!trimmed) return undefined;
+    const lower = trimmed.toLowerCase();
+    const folded = foldEmblemKey(trimmed);
+    const norm = normalizeItemKey(trimmed);
+    const aliased = ITEM_ALIASES[norm];
+    return (
+      SET19_EMBLEM_VISUAL_LOOKUP.get(trimmed) ??
+      SET19_EMBLEM_VISUAL_LOOKUP.get(lower) ??
+      SET19_EMBLEM_VISUAL_LOOKUP.get(folded) ??
+      SET19_EMBLEM_VISUAL_LOOKUP.get(norm) ??
+      (aliased ? SET19_EMBLEM_VISUAL_LOOKUP.get(aliased) : undefined)
+    );
+  };
+
+  // Prefer explicit id/name first so shared traitIconUrls never collide
+  const isUrlLike = Boolean(idOrNameOrUrl && idOrNameOrUrl.includes('/'));
+  const emb =
+    (!isUrlLike ? lookup(idOrNameOrUrl) : undefined) ??
+    lookup(fallbackName) ??
+    (isUrlLike ? lookup(idOrNameOrUrl) : undefined);
+
+  if (!emb) return null;
+
+  return {
+    emblemDef: emb,
+    id: emb.id,
+    nameVi: emb.name,
+    nameEn: emb.nameEn,
+    traitId: emb.traitId,
+    traitIconUrl: emb.traitIconUrl,
+    iconUrl: emb.iconUrl,
+    isCompositeEmblem: emb.isCompositeEmblem && !isAuthenticSet19EmblemPng(emb.iconUrl),
+    baseComponentId: emb.baseComponentId,
+    accentType: emb.accentType,
+    monogram: toEmblemMonogram(emb.nameEn),
+  };
+}
+
 /**
  * Verified CommunityDragon icon URLs stored outside the standard `/items/hexcore/` directory
  */
@@ -257,6 +423,38 @@ export const ITEM_ALIASES: Record<string, string> = {
   emblemvesi: 'bodyguardemblem',
   emblemjuggernaut: 'juggernautemblem',
   emblemdungsi: 'juggernautemblem',
+  // Legacy Set 18 proxy emblem aliases -> Set 19 emblems
+  emblemblackthorn: 'pentakillemblem',
+  blackthornemblem: 'pentakillemblem',
+  embleminferno: 'rockemblem',
+  infernoemblem: 'rockemblem',
+  emblemfae: 'kdaemblem',
+  faeemblem: 'kdaemblem',
+  emblemlunar: 'classicalemblem',
+  lunaremblem: 'classicalemblem',
+  emblemprimal: 'heartsteelemblem',
+  primalemblem: 'heartsteelemblem',
+  emblemsprykin: 'beachpopemblem',
+  sprykinemblem: 'beachpopemblem',
+  emblemelderwood: 'gufengemblem',
+  elderwoodemblem: 'gufengemblem',
+  emblemblossom: 'hyperpopemblem',
+  blossomemblem: 'hyperpopemblem',
+  emblemexecutioner: 'slayeremblem',
+  executioneremblem: 'slayeremblem',
+  emblemrapidfire: 'swiftstrikeremblem',
+  rapidfireemblem: 'swiftstrikeremblem',
+  emblemspellweaver: 'arcanistemblem',
+  spellweaveremblem: 'arcanistemblem',
+  embleminvoker: 'prodigyemblem',
+  invokeremblem: 'prodigyemblem',
+  emblemdefender: 'bodyguardemblem',
+  defenderemblem: 'bodyguardemblem',
+  emblemvanguard: 'ionicsparkemblem',
+  vanguardemblem: 'ionicsparkemblem',
+  emblemravager: 'renegadeemblem',
+  ravageremblem: 'renegadeemblem',
+  noset: 'ionicspark',
   ornnitemhullbreaker: 'ornnhullbreaker',
 };
 
@@ -435,9 +633,9 @@ export function normalizeItemKey(str: string): string {
   if (!str || typeof str !== 'string') return '';
   let s = str.trim().toLowerCase();
 
-  // If URL, isolate filename
+  // If URL, isolate filename (strip query/hash if present)
   if (s.includes('/')) {
-    s = s.split('/').pop() || s;
+    s = (s.split('/').pop() || s).split(/[?#]/)[0];
   }
 
   // Strip extension
@@ -547,6 +745,52 @@ export function buildItemEntityMap(entities: StaticEntity[]): Map<string, Static
 const DEFAULT_ITEM_SET_ID =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_ACTIVE_SET_ID) || 'TFT19';
 
+function toCanonicalEmblemEntity(
+  emblemVisual: Set19EmblemVisual,
+  itemMap: Map<string, StaticEntity>
+): StaticEntity {
+  const fromMap =
+    itemMap.get(emblemVisual.id) ?? itemMap.get(emblemVisual.id.toLowerCase());
+  if (fromMap) {
+    const safeIcon =
+      !fromMap.icon_url ||
+      fromMap.icon_url.includes('placeholder') ||
+      fromMap.icon_url.includes('assets/items/tft/') ||
+      isProxySet18EmblemUrl(fromMap.icon_url)
+        ? emblemVisual.traitIconUrl || emblemVisual.iconUrl
+        : fromMap.icon_url;
+    return {
+      ...fromMap,
+      name: fromMap.name || emblemVisual.nameVi,
+      name_en: fromMap.name_en || fromMap.mechanics?.name_en || emblemVisual.nameEn,
+      icon_url: safeIcon,
+    };
+  }
+  return {
+    id: emblemVisual.id,
+    set_id: DEFAULT_ITEM_SET_ID,
+    entity_type: 'item',
+    name: emblemVisual.nameVi,
+    name_en: emblemVisual.nameEn,
+    icon_url: emblemVisual.traitIconUrl || emblemVisual.iconUrl,
+    cost: 0,
+    traits: [emblemVisual.emblemDef.traitVi],
+    stats: {
+      descriptionVi: emblemVisual.emblemDef.descriptionVi,
+      descriptionEn: emblemVisual.emblemDef.descriptionEn,
+    },
+    mechanics: {
+      type: 'standard',
+      category: 'emblem',
+      name_en: emblemVisual.nameEn,
+      desc_vi: emblemVisual.emblemDef.descriptionVi,
+      desc_en: emblemVisual.emblemDef.descriptionEn,
+      composition: emblemVisual.emblemDef.composition,
+      associated_traits: [emblemVisual.traitId],
+    },
+  };
+}
+
 /**
  * Resolves any raw item input (Riot API itemName, static entity ID, URL, or Vietnamese name)
  * into a complete, valid StaticEntity contract with guaranteed CDragon PNG URL.
@@ -597,14 +841,24 @@ export function resolveItemEntity(
     if (iconUrl.includes('assets/items/tft/')) {
       iconUrl = iconUrl.replace('assets/items/tft/', 'assets/maps/tft/icons/items/hexcore/');
     }
-    // Verify canonical URL or hexcore filename if available
+    // Verify canonical URL or hexcore filename if available (purge Set 18 emblem proxies)
+    const emblemVisual = getSet19EmblemVisual(matched.id, matched.name);
     const canonicalUrl = CANONICAL_FULL_ICON_URLS[clean] || (alias ? CANONICAL_FULL_ICON_URLS[alias] : undefined);
     const canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
-    if (!iconUrl || iconUrl.includes('placeholder') || iconUrl.includes('assets/items/tft/')) {
-      if (canonicalUrl) {
+    if (
+      !iconUrl ||
+      iconUrl.includes('placeholder') ||
+      iconUrl.includes('assets/items/tft/') ||
+      isProxySet18EmblemUrl(iconUrl)
+    ) {
+      if (emblemVisual) {
+        iconUrl = emblemVisual.traitIconUrl || emblemVisual.iconUrl;
+      } else if (canonicalUrl) {
         iconUrl = canonicalUrl;
       } else if (canonicalFile) {
         iconUrl = `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`;
+      } else if (isProxySet18EmblemUrl(iconUrl)) {
+        iconUrl = '';
       }
     }
 
@@ -616,6 +870,14 @@ export function resolveItemEntity(
         : ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined) || matched.name,
       icon_url: iconUrl,
     };
+  }
+
+  // 1B. Pre-substring Set 19 Emblem resolution (prevents "An Ionic Spark" from colliding
+  // with `TFT_Item_IonicSpark` in substring scan, handles unaccented VI emblem names,
+  // and remaps legacy Set 18 proxy emblem URLs without `fallbackName`).
+  const preEmblemVisual = getSet19EmblemVisual(rawTrimmed);
+  if (preEmblemVisual) {
+    return toCanonicalEmblemEntity(preEmblemVisual, itemMap);
   }
 
   // 2. Substring scan in itemMap if clean key is distinctive (>= 4 characters)
@@ -670,6 +932,10 @@ export function resolveItemEntity(
         if (iconUrl.includes('assets/items/tft/')) {
           iconUrl = iconUrl.replace('assets/items/tft/', 'assets/maps/tft/icons/items/hexcore/');
         }
+        if (isProxySet18EmblemUrl(iconUrl)) {
+          const ev = getSet19EmblemVisual(v.id, v.name);
+          iconUrl = ev ? (ev.traitIconUrl || ev.iconUrl) : '';
+        }
         return {
           ...v,
           name: ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined) || v.name,
@@ -680,9 +946,21 @@ export function resolveItemEntity(
   }
 
   // 3. Canonical Hexcore & Full-URL Dictionary Match
-  const canonicalUrl = CANONICAL_FULL_ICON_URLS[clean] || (alias ? CANONICAL_FULL_ICON_URLS[alias] : undefined);
-  let canonicalFile = CANONICAL_HEXCORE_ICONS[clean] || (alias ? CANONICAL_HEXCORE_ICONS[alias] : undefined);
-  let localizedName = ITEM_NAMES_VI[clean] || (alias ? ITEM_NAMES_VI[alias] : undefined);
+  const folded = foldEmblemKey(rawTrimmed);
+  const foldedAlias = !alias && folded ? ITEM_ALIASES[folded] : undefined;
+  const effectiveAlias = alias || foldedAlias;
+  const canonicalUrl =
+    CANONICAL_FULL_ICON_URLS[clean] ||
+    (effectiveAlias ? CANONICAL_FULL_ICON_URLS[effectiveAlias] : undefined) ||
+    (folded ? CANONICAL_FULL_ICON_URLS[folded] : undefined);
+  let canonicalFile =
+    CANONICAL_HEXCORE_ICONS[clean] ||
+    (effectiveAlias ? CANONICAL_HEXCORE_ICONS[effectiveAlias] : undefined) ||
+    (folded ? CANONICAL_HEXCORE_ICONS[folded] : undefined);
+  let localizedName =
+    ITEM_NAMES_VI[clean] ||
+    (effectiveAlias ? ITEM_NAMES_VI[effectiveAlias] : undefined) ||
+    (folded ? ITEM_NAMES_VI[folded] : undefined);
 
   // Generic Radiant fallback (e.g. TFT5_Item_ArchangelsStaffRadiant)
   if (!canonicalUrl && !canonicalFile && clean.endsWith('radiant')) {
@@ -719,11 +997,18 @@ export function resolveItemEntity(
     };
   }
 
-  // 4. URL Sanitization: If input is a URL, normalize to hexcore directory
+  // 4. URL Sanitization: If input is a URL, normalize to hexcore directory and block Set 18 proxy leaks
   if (rawTrimmed.startsWith('http://') || rawTrimmed.startsWith('https://')) {
     let cleanUrl = rawTrimmed;
     if (cleanUrl.includes('assets/items/tft/')) {
       cleanUrl = cleanUrl.replace('assets/items/tft/', 'assets/maps/tft/icons/items/hexcore/');
+    }
+    if (isProxySet18EmblemUrl(cleanUrl)) {
+      const urlEmblemVisual = getSet19EmblemVisual(cleanUrl);
+      if (urlEmblemVisual) {
+        return toCanonicalEmblemEntity(urlEmblemVisual, itemMap);
+      }
+      cleanUrl = '';
     }
     return {
       id: clean || rawTrimmed,
@@ -898,4 +1183,279 @@ export function buildDynamicItemRecipes(
       });
     },
   };
+}
+
+// ─── Deterministic Set 19 Top 3 Best Champion Holders ───────────────────────
+
+const HOLDER_AD_TRAITS = new Set([
+  'Swiftstriker', 'Trickshot', 'Hitmaker', 'Slayer', 'Renegade', '8-Bit', 'Goth',
+]);
+const HOLDER_AP_TRAITS = new Set([
+  'Arcanist', 'Prodigy', 'Encore', 'Composer', 'Windblessed', 'Choreographer', 'Producer',
+]);
+const HOLDER_TANK_TRAITS = new Set([
+  'Bodyguard', 'Juggernaut', 'Frontman', 'Country', 'Record Mogul', 'Beat Master',
+]);
+
+type ItemHolderRole = 'ad_crit' | 'as_onhit' | 'ap_caster' | 'bruiser_heal' | 'frontline_tank' | 'flex';
+
+function classifyItemHolderRole(
+  itemIdOrSlug: string,
+  nameEn = '',
+  nameVi = '',
+  descVi = ''
+): ItemHolderRole {
+  const hay = `${itemIdOrSlug} ${nameEn} ${nameVi} ${descVi}`.toLowerCase();
+  if (
+    /warmog|dragons?claw|bramble|gargoyle|nightharvester|steadfast|frozenheart|protectors?vow|crownguard|ionicspark|spectral|evenshroud|redemption|spiritvisage|sunfire|eternalwinter|hullbreaker|indomitable|innervating|aegisof|forbiddenidol|lightshield|mogulsmail|randuin|moonstone|virtue|shroud|knightsvow|zzrot|chalice/.test(
+      hay
+    )
+  ) {
+    if (/chalice/.test(hay)) return 'ap_caster';
+    return 'frontline_tank';
+  }
+  if (
+    /bluebuff|shojin|jeweled|rabadon|archangel|morello|voidstaff|statikk|stattik|adaptive|nashor|leviathan|hextech|manazane|muramana|zhonya|blighting|dawncore|eternalpact|horizonfocus|lichbane|luden|seekers|ap|smpt|năng lượng|mana/.test(
+      hay
+    )
+  ) {
+    return 'ap_caster';
+  }
+  if (
+    /bloodthirster|titans?resolve|sterak|guardianangel|edgeofnight|handofjustice|unstableconcoction|quicksilver|infinityforce|hellfire|mittens|silvermere|titanichydra|talisman|voidgauntlet|obsidian/.test(
+      hay
+    )
+  ) {
+    return 'bruiser_heal';
+  }
+  if (
+    /guinsoo|kraken|runaan|rapidfire|redbuff|collector|gamblers|fishbones|flickerblade|witsend|zeke|tốc đánh|attack speed/.test(
+      hay
+    )
+  ) {
+    return 'as_onhit';
+  }
+  if (
+    /infinityedge|lastwhisper|deathblade|giant|madred|powergauntlet|strikersflail|guardbreaker|ad|smck|chí mạng/.test(
+      hay
+    )
+  ) {
+    return 'ad_crit';
+  }
+  return 'flex';
+}
+
+function getEmblemComponentRole(compId?: string): ItemHolderRole {
+  switch (compId) {
+    case 'TFT_Item_BFSword':
+    case 'TFT_Item_SparringGloves':
+      return 'ad_crit';
+    case 'TFT_Item_RecurveBow':
+      return 'as_onhit';
+    case 'TFT_Item_NeedlesslyLargeRod':
+    case 'TFT_Item_TearOfTheGoddess':
+      return 'ap_caster';
+    case 'TFT_Item_ChainVest':
+    case 'TFT_Item_NegatronCloak':
+    case 'TFT_Item_GiantsBelt':
+      return 'frontline_tank';
+    default:
+      return 'flex';
+  }
+}
+
+/**
+ * Computes up to 3 deterministic best Set 19 champion holders (`top_relations`)
+ * for any Set 19 Emblem (strictly non-native-trait synergistic holders) or item.
+ */
+export function computeSet19ItemTopHolders(
+  itemIdOrSlug: string,
+  options?: {
+    category?: ItemCategory;
+    traitId?: string;
+    metaComps?: MetaComp[];
+    nameVi?: string;
+    nameEn?: string;
+    descVi?: string;
+  }
+): EntityTelemetryRelation[] {
+  const comps = options?.metaComps && options.metaComps.length > 0 ? options.metaComps : SET19_BASELINE_COMPS;
+  const normTarget = normalizeItemKey(itemIdOrSlug);
+  const emblemVisual = getSet19EmblemVisual(itemIdOrSlug, options?.nameVi || options?.nameEn);
+
+  // 1. Set 19 Emblem: score non-native champions by trait synergy, comp co-occurrence, stat fit, and cost
+  if (emblemVisual || options?.category === 'emblem') {
+    const emb = emblemVisual?.emblemDef;
+    if (emb) {
+      const nativeUnits = SET19_CHAMPIONS.filter(
+        (c) => c.traitsEn.includes(emb.traitEn) || c.traits.includes(emb.traitVi)
+      );
+      const nativeSharedTraits = new Set<string>();
+      for (const nu of nativeUnits) {
+        for (const tr of nu.traitsEn) {
+          if (tr !== emb.traitEn) nativeSharedTraits.add(tr);
+        }
+      }
+
+      const compTraitCoUnits = new Set<string>();
+      for (const comp of comps) {
+        const hasTrait = (comp.core_traits || []).some(
+          (t) =>
+            t.trait_id.toLowerCase() === emb.traitId.toLowerCase() ||
+            t.name.toLowerCase() === emb.traitVi.toLowerCase()
+        );
+        if (hasTrait) {
+          for (const u of comp.core_units || []) {
+            compTraitCoUnits.add(u.champion_id.toLowerCase());
+          }
+        }
+      }
+
+      const compRole = getEmblemComponentRole(emb.composition[1]);
+      const isBandEmblem = emb.accentType === 'band';
+
+      const scored = SET19_CHAMPIONS.filter(
+        (c) => !c.traitsEn.includes(emb.traitEn) && !c.traits.includes(emb.traitVi)
+      ).map((c) => {
+        let score = 0;
+        const range = c.range ?? 1;
+        const isAd = c.traitsEn.some((t) => HOLDER_AD_TRAITS.has(t));
+        const isAp = c.traitsEn.some((t) => HOLDER_AP_TRAITS.has(t));
+        const isTank = c.traitsEn.some((t) => HOLDER_TANK_TRAITS.has(t));
+
+        // Prefer high-cap 4g & 5g splash carries/frontline over 1g units
+        if (c.cost === 4) score += 34;
+        else if (c.cost === 5) score += 30;
+        else if (c.cost === 3) score += 18;
+        else if (c.cost === 7) score += c.id === 'TFT19_BaronNashor' ? 6 : 22;
+        else if (c.cost === 2) score += 8;
+        else score += 2;
+
+        // Shared complementary traits with native members of the target trait
+        for (const tr of c.traitsEn) {
+          if (nativeSharedTraits.has(tr)) {
+            score += isBandEmblem ? 14 : 11;
+          }
+        }
+
+        // Co-occurrence in baseline comps featuring this trait
+        if (compTraitCoUnits.has(c.id.toLowerCase())) {
+          score += 20;
+        }
+
+        // Stat / Role affinity from the emblem's base component & target trait
+        if (emb.traitEn === 'Slayer' || emb.traitEn === 'Renegade') {
+          score += isAd ? 26 : range <= 2 && !isTank ? 16 : isAp ? -10 : -14;
+        } else if (emb.traitEn === 'Swiftstriker') {
+          score += isAd && range >= 3 ? 28 : range >= 3 && !isAp ? 14 : -16;
+        } else if (emb.traitEn === 'Arcanist' || emb.traitEn === 'Prodigy') {
+          score += isAp ? 28 : range >= 3 && !isAd ? 12 : isAd ? -18 : -16;
+        } else if (emb.traitEn === 'Bodyguard' || emb.traitEn === 'Juggernaut') {
+          score += isTank ? 30 : range <= 2 && !isAd && !isAp ? 10 : -18;
+        } else if (compRole === 'ad_crit' || compRole === 'as_onhit') {
+          score += isAd ? 22 : range >= 3 && !isAp ? 10 : isTank ? -14 : 4;
+        } else if (compRole === 'ap_caster') {
+          score += isAp ? 22 : range >= 3 && !isAd ? 10 : isTank ? -14 : 2;
+        } else if (compRole === 'frontline_tank') {
+          score += isTank ? 22 : range <= 2 ? 8 : -14;
+        }
+
+        if (!c.isLocked) score += 3;
+        return { champ: c, score };
+      });
+
+      scored.sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.champ.cost - a.champ.cost ||
+          a.champ.name.localeCompare(b.champ.name, 'en')
+      );
+
+      return scored.slice(0, 3).map(({ champ }) => ({
+        id: champ.id,
+        name: champ.name,
+        name_en: champ.nameEn,
+        icon_url: champ.icon,
+        games_count: 0,
+        avg_placement: 4.05,
+      }));
+    }
+  }
+
+  // 2. Non-emblem items (and Tactician items): check meta_comps BiS matches first, then role-fill to 3
+  const compScores = new Map<string, { champ: (typeof SET19_CHAMPIONS)[number]; score: number }>();
+  const champById = new Map(SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c]));
+
+  for (const comp of comps) {
+    const avgPlace = Number(comp.avg_placement) || 4.2;
+    const weight = Math.max(10, Number(comp.games_count) || 50) * Math.max(0.5, 5.5 - avgPlace);
+    for (const u of comp.core_units || []) {
+      const champ = champById.get(u.champion_id.toLowerCase());
+      if (!champ) continue;
+      const matchesBiS = (u.bis_items || []).some((raw) => {
+        const key = normalizeItemKey(raw);
+        return key === normTarget || ITEM_ALIASES[key] === normTarget || ITEM_ALIASES[normTarget] === key;
+      });
+      if (!matchesBiS) continue;
+      const prev = compScores.get(champ.id);
+      if (prev) prev.score += weight;
+      else compScores.set(champ.id, { champ, score: weight });
+    }
+  }
+
+  const chosen: Array<(typeof SET19_CHAMPIONS)[number]> = Array.from(compScores.values())
+    .sort((a, b) => b.score - a.score || b.champ.cost - a.champ.cost)
+    .slice(0, 3)
+    .map((x) => x.champ);
+
+  if (chosen.length < 3) {
+    const chosenIds = new Set(chosen.map((c) => c.id));
+    const role = classifyItemHolderRole(itemIdOrSlug, options?.nameEn, options?.nameVi, options?.descVi);
+
+    const rankedRoleFill = SET19_CHAMPIONS.filter((c) => !chosenIds.has(c.id))
+      .map((c) => {
+        const range = c.range ?? 1;
+        const isAd = c.traitsEn.some((t) => HOLDER_AD_TRAITS.has(t));
+        const isAp = c.traitsEn.some((t) => HOLDER_AP_TRAITS.has(t));
+        const isTank = c.traitsEn.some((t) => HOLDER_TANK_TRAITS.has(t));
+        let score = c.cost === 4 ? 32 : c.cost === 5 ? 30 : c.cost === 3 ? 16 : c.cost === 7 ? 14 : 6;
+
+        if (role === 'ad_crit' || role === 'as_onhit') {
+          score += (isAd && range >= 3 ? 35 : isAd ? 22 : range >= 3 && !isAp ? 14 : -15);
+        } else if (role === 'ap_caster') {
+          score += (isAp && range >= 3 ? 35 : isAp ? 22 : range >= 3 && !isAd ? 12 : -15);
+        } else if (role === 'bruiser_heal') {
+          score += (range <= 2 && !isTank ? 30 : range <= 2 ? 18 : -10);
+          if (c.traitsEn.includes('Slayer') || c.traitsEn.includes('Renegade')) score += 12;
+        } else if (role === 'frontline_tank') {
+          score += (isTank && range <= 2 ? 35 : range <= 2 ? 18 : -20);
+        } else {
+          score += c.cost >= 4 ? 15 : 5;
+        }
+
+        if (!c.isLocked) score += 2;
+        return { champ: c, score };
+      })
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.champ.cost - a.champ.cost ||
+          a.champ.name.localeCompare(b.champ.name, 'en')
+      );
+
+    for (const candidate of rankedRoleFill) {
+      if (chosen.length >= 3) break;
+      chosen.push(candidate.champ);
+      chosenIds.add(candidate.champ.id);
+    }
+  }
+
+  return chosen.slice(0, 3).map((champ) => ({
+    id: champ.id,
+    name: champ.name,
+    name_en: champ.nameEn,
+    icon_url: champ.icon,
+    games_count: 0,
+    avg_placement: 4.15,
+  }));
 }

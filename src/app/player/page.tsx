@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { RegionCode } from '@/types/tft';
 import { PlayerClient, PlayerErrorInfo } from '@/components/player/PlayerClient';
+import { PlayerPageHeader } from '@/components/player/PlayerPageHeader';
 import { searchPlayerAction } from '@/lib/riot/actions';
 import { PlayerProfileData } from '@/lib/riot/types';
 import PlayerLoading from './loading';
@@ -52,7 +53,7 @@ export default async function PlayerPage({ searchParams }: PlayerPageProps) {
       initialError = {
         status: res.status ?? 500,
         code: res.code,
-        message: res.error || 'Không tìm thấy dữ liệu người chơi.',
+        message: res.error || '',
         retryAfterSeconds: res.retryAfterSeconds,
       };
     }
@@ -61,22 +62,7 @@ export default async function PlayerPage({ searchParams }: PlayerPageProps) {
   return (
     <div className="space-y-4">
       {/* Single-Row Header (py-3) */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">
-            Tra Cứu Hồ Sơ, Lối Chơi &amp; Bảng Xếp Hạng TFT
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)] truncate">
-            Phân tích 5 trục lối chơi, top 25 Thách Đấu theo khu vực và lịch sử 20 trận gần nhất.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
-            VN2 · KR · NA1 · EUW1
-          </span>
-        </div>
-      </div>
+      <PlayerPageHeader />
 
       {/* Suspense boundary required for client useSearchParams() */}
       <Suspense fallback={<PlayerLoading />}>

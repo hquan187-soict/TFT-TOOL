@@ -3,6 +3,11 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { resolveItem, ItemMeta } from '@/lib/items';
+import {
+  getSet19EmblemVisual,
+  isProxySet18EmblemUrl,
+} from '@/lib/adapters/item-resolver';
+import { EmblemCompositeIcon } from './EmblemCompositeIcon';
 
 export interface ItemIconProps {
   item: string;
@@ -22,6 +27,13 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
   const [imgError, setImgError] = useState(false);
   const resolved: ItemMeta = resolveItem(item);
   const displayName = name || resolved.name;
+  const emblemVisual =
+    getSet19EmblemVisual(item, name) ??
+    getSet19EmblemVisual(resolved.id, resolved.name);
+  const safeIconUrl =
+    resolved.icon_url && !isProxySet18EmblemUrl(resolved.icon_url)
+      ? resolved.icon_url
+      : '';
 
   React.useEffect(() => {
     setImgError(false);
@@ -32,25 +44,36 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
       className={`relative inline-flex items-center justify-center shrink-0 group select-none ${className}`}
       style={{ width: size, height: size }}
     >
-      <div
-        className="w-full h-full rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shadow-xs transition-transform duration-150 group-hover:scale-110"
-      >
-        {!imgError && resolved.icon_url ? (
-          <Image
-            src={resolved.icon_url}
-            alt={displayName}
-            width={size}
-            height={size}
-            className="w-full h-full object-cover"
-            unoptimized
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[9px] font-black text-[var(--text-secondary)]">
-            {displayName.slice(0, 1).toUpperCase()}
-          </div>
-        )}
-      </div>
+      {emblemVisual ? (
+        <EmblemCompositeIcon
+          emblemIdOrName={emblemVisual.id}
+          fallbackName={displayName}
+          iconUrl={safeIconUrl}
+          size={size}
+          roundedClassName="rounded-[3px]"
+          className="transition-transform duration-150 group-hover:scale-110"
+        />
+      ) : (
+        <div
+          className="w-full h-full rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shadow-xs transition-transform duration-150 group-hover:scale-110"
+        >
+          {!imgError && safeIconUrl ? (
+            <Image
+              src={safeIconUrl}
+              alt={displayName}
+              width={size}
+              height={size}
+              className="w-full h-full object-cover"
+              unoptimized
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[9px] font-black text-[var(--text-secondary)]">
+              {displayName.slice(0, 1).toUpperCase()}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Hover Tooltip with Vietnamese Name & Recipe */}
       {showTooltip && (

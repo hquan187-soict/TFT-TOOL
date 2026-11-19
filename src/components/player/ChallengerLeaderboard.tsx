@@ -16,6 +16,13 @@ import {
   ChallengerLeaderboardResult,
 } from '@/lib/riot/types';
 import { cn } from '@/lib/utils';
+import { usePreferences } from '@/context/PreferencesContext';
+import {
+  getLocalizedRegionLabel,
+  getLocalizedRiotErrorMessage,
+  getPlayerText,
+  localizeChallengerFallbackName,
+} from '@/components/player/player-i18n';
 
 export interface ChallengerLeaderboardProps {
   initialRegion?: RegionCode;
@@ -24,11 +31,11 @@ export interface ChallengerLeaderboardProps {
   onClose?: () => void;
 }
 
-const REGIONS: Array<{ code: RegionCode; label: string; name: string }> = [
-  { code: 'vn2', label: 'VN2', name: 'Việt Nam' },
-  { code: 'kr', label: 'KR', name: 'Hàn Quốc' },
-  { code: 'na1', label: 'NA1', name: 'Bắc Mỹ' },
-  { code: 'euw1', label: 'EUW1', name: 'Tây Âu' },
+const REGION_LIST: Array<{ code: RegionCode; label: string }> = [
+  { code: 'vn2', label: 'VN2' },
+  { code: 'kr', label: 'KR' },
+  { code: 'na1', label: 'NA1' },
+  { code: 'euw1', label: 'EUW1' },
 ];
 
 interface LeaderboardErrorState {
@@ -44,6 +51,8 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
   onSelectPlayer,
   onClose,
 }) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
   const [region, setRegion] = useState<RegionCode>(initialRegion);
   const [data, setData] = useState<ChallengerLeaderboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -102,9 +111,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           setErrorState({
             status: payload.status ?? res.status,
             code: payload.code,
-            message:
-              payload.error ||
-              `Không thể tải bảng xếp hạng khu vực ${targetRegion.toUpperCase()} (HTTP ${res.status}).`,
+            message: payload.error || '',
             retryAfterSeconds: retrySeconds,
           });
           return;
@@ -113,10 +120,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
         setData(payload.data);
         setRetryCountdown(0);
       } catch (err: unknown) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : 'Lỗi kết nối khi tải Bảng Xếp Hạng Thách Đấu.';
+        const message = err instanceof Error ? err.message : '';
         setErrorState({
           status: 500,
           code: 'NETWORK_ERROR',
@@ -148,7 +152,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
 
   return (
     <section
-      aria-label="Bảng Xếp Hạng Cao Thủ TFT"
+      aria-label={getPlayerText(language, 'lb_aria')}
       className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden"
     >
       {/* Header Toolbar */}
@@ -160,16 +164,18 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight truncate">
-                Bảng Xếp Hạng Cao Thủ (Top 25)
+                {getPlayerText(language, 'lb_title')}
               </h2>
               {data && (
                 <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
-                  {data.totalChallengers} Thách Đấu
+                  {getPlayerText(language, 'lb_count', {
+                    count: data.totalChallengers,
+                  })}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] truncate">
-              Nhấp vào kỳ thủ bất kỳ để xem hồ sơ, biểu đồ radar và lịch sử 20 trận.
+              {getPlayerText(language, 'lb_subtitle')}
             </p>
           </div>
         </div>
@@ -178,10 +184,10 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           {/* Region Selector Pills */}
           <div
             role="tablist"
-            aria-label="Chọn khu vực bảng xếp hạng"
+            aria-label={getPlayerText(language, 'lb_region_aria')}
             className="inline-flex items-center p-0.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
           >
-            {REGIONS.map((opt) => {
+            {REGION_LIST.map((opt) => {
               const active = region === opt.code;
               return (
                 <button
@@ -196,7 +202,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                       ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-strong)] shadow-xs'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                   )}
-                  title={opt.name}
+                  title={getLocalizedRegionLabel(opt.code, isEn, 'name')}
                 >
                   {opt.label}
                 </button>
@@ -209,11 +215,11 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             onClick={handleRefresh}
             disabled={isLoading || isRefreshing || retryCountdown > 0}
             className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            title="Làm mới dữ liệu Thách Đấu"
+            title={getPlayerText(language, 'lb_refresh_title')}
           >
             <RefreshCw className={cn('w-3.5 h-3.5', isRefreshing && 'animate-spin')} />
             <span className="tabular-nums">
-              {retryCountdown > 0 ? `${retryCountdown}s` : 'Làm mới'}
+              {retryCountdown > 0 ? `${retryCountdown}s` : t('refresh')}
             </span>
           </button>
 
@@ -222,8 +228,8 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
               type="button"
               onClick={onClose}
               className="h-7 w-7 inline-flex items-center justify-center rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-              aria-label="Đóng bảng xếp hạng"
-              title="Thu gọn bảng xếp hạng"
+              aria-label={getPlayerText(language, 'lb_close_aria')}
+              title={getPlayerText(language, 'lb_close_title')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -248,14 +254,25 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
               />
               <div className="text-xs space-y-0.5">
                 <div className="font-bold flex items-center gap-2" style={{ color: 'var(--tier-s)' }}>
-                  <span>Không thể tải Bảng Xếp Hạng ({region.toUpperCase()})</span>
+                  <span>
+                    {getPlayerText(language, 'lb_error_title', {
+                      region: region.toUpperCase(),
+                    })}
+                  </span>
                   <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono tabular-nums">
                     HTTP {errorState.status}
                     {errorState.code ? ` · ${errorState.code}` : ''}
                   </span>
                 </div>
                 <p className="text-[var(--text-primary)] leading-relaxed">
-                  {errorState.message}
+                  {getLocalizedRiotErrorMessage(
+                    isEn,
+                    errorState.status,
+                    errorState.code,
+                    errorState.message,
+                    errorState.retryAfterSeconds,
+                    region
+                  )}
                 </p>
               </div>
             </div>
@@ -263,7 +280,11 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             {errorState.status === 429 && retryCountdown > 0 ? (
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums shrink-0">
                 <Clock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <span>Thử lại sau {retryCountdown}s</span>
+                <span>
+                  {getPlayerText(language, 'lb_retry_in', {
+                    seconds: retryCountdown,
+                  })}
+                </span>
               </div>
             ) : (
               <button
@@ -272,7 +293,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                 disabled={isLoading || retryCountdown > 0}
                 className="px-3 py-1.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] shrink-0 transition-colors"
               >
-                Thử lại
+                {getPlayerText(language, 'lb_retry')}
               </button>
             )}
           </div>
@@ -306,20 +327,26 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
         <>
           {data.entries.length === 0 ? (
             <div className="p-8 text-center text-xs text-[var(--text-muted)]">
-              Chưa có dữ liệu Thách Đấu cho cụm máy chủ {region.toUpperCase()}.
+              {getPlayerText(language, 'lb_empty', {
+                region: region.toUpperCase(),
+              })}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    <th className="py-2 pl-4 pr-2 w-14">Hạng</th>
-                    <th className="py-2 px-2">Kỳ Thủ / Riot ID</th>
+                    <th className="py-2 pl-4 pr-2 w-14">{t('rank')}</th>
+                    <th className="py-2 px-2">
+                      {getPlayerText(language, 'lb_col_player')}
+                    </th>
                     <th className="py-2 px-2 text-right w-24">LP</th>
                     <th className="py-2 px-2 text-right hidden sm:table-cell w-28">
-                      Thắng / Thua
+                      {getPlayerText(language, 'lb_col_wl')}
                     </th>
-                    <th className="py-2 pl-2 pr-4 text-right w-24">Top 4%</th>
+                    <th className="py-2 pl-2 pr-4 text-right w-24">
+                      {t('top4_rate')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)] text-xs">
@@ -327,6 +354,11 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                     const isSelected =
                       Boolean(normalizedSelected) &&
                       entry.riotId.toLowerCase() === normalizedSelected;
+
+                    const displayGameName = localizeChallengerFallbackName(
+                      entry.gameName,
+                      isEn
+                    );
 
                     const rankColor =
                       entry.rank === 1
@@ -347,7 +379,11 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                         }}
                         tabIndex={0}
                         role="button"
-                        aria-label={`Xem hồ sơ ${entry.riotId}`}
+                        aria-label={getPlayerText(
+                          language,
+                          'lb_view_profile_aria',
+                          { riotId: entry.riotId }
+                        )}
                         className={cn(
                           'group cursor-pointer transition-colors focus-visible:outline-none focus-visible:bg-[var(--bg-elevated)]',
                           isSelected
@@ -371,7 +407,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                         <td className="py-2.5 px-2 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate max-w-[200px] sm:max-w-[280px]">
-                              {entry.gameName}
+                              {displayGameName}
                             </span>
                             <span className="text-[11px] font-mono text-[var(--text-muted)]">
                               #{entry.tagLine}
@@ -387,13 +423,13 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                                     'color-mix(in srgb, var(--tier-a) 30%, transparent)',
                                 }}
                               >
-                                Chuỗi thắng
+                                {getPlayerText(language, 'lb_hot_streak')}
                               </span>
                             )}
 
                             {entry.freshBlood && (
                               <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)]">
-                                Tân binh
+                                {getPlayerText(language, 'lb_fresh_blood')}
                               </span>
                             )}
 
@@ -439,7 +475,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
               {data.leagueName || `${region.toUpperCase()} Challenger`}
             </span>
             <span>
-              Cache 30p · Nguồn:{' '}
+              {getPlayerText(language, 'lb_footer_cache')}{' '}
               {data.cacheSource === 'supabase'
                 ? 'Supabase'
                 : data.cacheSource === 'memory'
