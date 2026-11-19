@@ -801,8 +801,8 @@ export const CompCard: React.FC<CompCardProps> = ({
                 className={cn(
                   'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   isUserPinned
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50 shadow-[0_0_0_1px_rgba(45,212,191,0.18)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/55 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16),0_4px_12px_-4px_rgba(15,118,110,0.22)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border),var(--accent-glow)]'
                 )}
                 title={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
                 aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
@@ -831,8 +831,8 @@ export const CompCard: React.FC<CompCardProps> = ({
                 className={cn(
                   'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   copiedCodeToast
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50 shadow-[0_0_0_1px_rgba(45,212,191,0.18)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/55 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16),0_4px_12px_-4px_rgba(15,118,110,0.22)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border),var(--accent-glow)]'
                 )}
                 title={t('copy_team_planner')}
                 aria-label={t('copy_team_planner')}
@@ -857,7 +857,7 @@ export const CompCard: React.FC<CompCardProps> = ({
               <Link
                 href={builderHref}
                 onClick={(e) => e.stopPropagation()}
-                className="h-7 px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/55 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.16),0_4px_12px_-4px_rgba(15,118,110,0.22)] transition-all duration-150 active:scale-[0.985] text-[10px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+                className="h-7 px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border),var(--accent-glow)] transition-all duration-150 active:scale-[0.985] text-[10px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
                 title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
                 aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
               >
@@ -891,8 +891,8 @@ export const CompCard: React.FC<CompCardProps> = ({
                 className={cn(
                   'h-7 w-7 inline-flex items-center justify-center rounded-[8px] border transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   expanded
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--accent-subtle)]/45 hover:shadow-[0_0_0_1px_rgba(45,212,191,0.14)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border)]'
                 )}
               >
                 {expanded ? (

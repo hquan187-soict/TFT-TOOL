@@ -3,23 +3,29 @@
 ## 1. Visual Language & Semantic Color Palette
 Designed for competitive TFT players prioritizing rapid glanceability, high contrast, and calm tactile surfaces — strictly adhering to the **Anti-AI-Slop Law**.
 
-### Dark Mode — "Đá Bazan Khói" (Smoked Basalt)
+### Dark Mode — "Đá Bazan Khói" (Smoked Basalt) + Unified Warm Gold
 - **Page Background (`--bg-page`):** `#131519`
 - **Card / Surface (`--bg-surface`):** `#1B1E24`
+- **Header Surface (`--header-bg`):** `rgba(27, 30, 36, 0.88)` (allows ambient starfield to breathe softly)
+- **Opaque Dropdown Surface (`--dropdown-bg`):** `#0E1014` (ZERO bleed-through behind menus)
 - **Elevated / Popover (`--bg-elevated`):** `#23272F`
 - **Recessed Slot (`--bg-slot`):** `#101216` (item benches, component cells, hex containers)
-- **Borders:** `--border-subtle`: `rgba(255, 255, 255, 0.07)` | `--border-strong`: `rgba(255, 255, 255, 0.13)`
+- **Borders:** `--border-subtle`: `rgba(255, 255, 255, 0.11)` | `--border-strong`: `rgba(255, 255, 255, 0.18)`
 - **Text:** `--text-primary`: `#ECEEF2` | `--text-secondary`: `#A0A6B2` | `--text-muted`: `#6E7582`
-- **Accent:** `--accent-primary`: `#2DD4BF` | `--accent-subtle`: `rgba(45, 212, 191, 0.10)`
+- **Unified Brand & UI Accent (Warm Gold):** `--accent-primary`: `#F5C518` | `--accent-hover`: `#FDE047` | `--accent-subtle`: `rgba(245, 197, 24, 0.11)` | `--accent-border`: `rgba(245, 197, 24, 0.36)` | `--accent-glow`: `0 0 16px rgba(245, 197, 24, 0.28)`
+- **Solid Gold Interactive Pills:** `--accent-gold`: `#F5C518` | `--accent-gold-hover`: `#FDE047` | `--accent-gold-text`: `#111317` | `--accent-gold-glow`: `0 0 18px rgba(245, 197, 24, 0.38), 0 0 6px rgba(245, 197, 24, 0.25)`
 
-### Light Mode — "Xám Đá Kem" (Cream Stone)
+### Light Mode — "Xám Đá Kem" (Cream Stone) + Readable Amber Gold
 - **Page Background (`--bg-page`):** `#F0EEE9`
 - **Card / Surface (`--bg-surface`):** `#FAF9F6`
+- **Header Surface (`--header-bg`):** `rgba(250, 249, 246, 0.88)`
+- **Opaque Dropdown Surface (`--dropdown-bg`):** `#FAF9F6` (ZERO bleed-through behind menus)
 - **Elevated / Popover (`--bg-elevated`):** `#F5F3EE`
 - **Recessed Slot (`--bg-slot`):** `#E5E2DC` (strictly mandatory for item benches, component cells, and hex containers; NEVER leave hardcoded `#000`, `bg-black`, `bg-slate-900`, or `bg-zinc-900` boxes in Light Mode)
-- **Borders:** `--border-subtle`: `rgba(24, 24, 27, 0.08)` | `--border-strong`: `rgba(24, 24, 27, 0.15)`
+- **Borders:** `--border-subtle`: `rgba(24, 24, 27, 0.11)` | `--border-strong`: `rgba(24, 24, 27, 0.19)`
 - **Text:** `--text-primary`: `#18181B` | `--text-secondary`: `#52525B` | `--text-muted`: `#71717A`
-- **Accent (Muted Jade):** `--accent-primary`: `#0F766E` | `--accent-subtle`: `rgba(15, 118, 110, 0.10)`
+- **Unified Brand & UI Accent (Amber Gold):** `--accent-primary`: `#B45309` | `--accent-hover`: `#D97706` | `--accent-subtle`: `rgba(234, 179, 8, 0.14)` | `--accent-border`: `rgba(180, 83, 9, 0.30)` | `--accent-glow`: `0 0 14px rgba(180, 83, 9, 0.18)`
+- **Solid Gold Interactive Pills:** `--accent-gold`: `#F5C518` | `--accent-gold-hover`: `#FDE047` | `--accent-gold-text`: `#111317` | `--accent-gold-glow`: `0 0 16px rgba(245, 197, 24, 0.32), 0 0 6px rgba(234, 179, 8, 0.22)`
 
 ## 2. Anti-AI-Slop Law & Bilingual Layout-Shift Lock
 - **NO** neon cyan/purple glows or radial colored halos.
@@ -39,16 +45,23 @@ Every champion avatar or icon across all UI components must feature an exact 2px
 - **5-Cost:** `#eab308` (Gold / Hoàng Kim)
 - **7-Cost (Prismatic):** `--cost-7` (`#2DD4BF` Dark / `#0F766E` Light, `--cost-7-bg`, `--cost-7-glow`) using `.cost-7-prismatic` (iridescent Muted Jade → Ice Cyan → Soft Lavender shimmer for `Baron Nashor`, `Rakan`, `Smeech`, `Sona`, `prefers-reduced-motion` safe, `pointer-events: none` on pseudo-elements, never clipping child badges).
 
-## 3.5. Harmonious Nested Radius & Tactile Surface Craft
-- **Nested Radius System:**
-  - **Outer Cards / Containers / Tooltip Portals:** `14px` (`rounded-[14px]`, `.surface-card`)
-  - **Inner Controls / Stat Boxes / Champion Frames / Item Slots:** `8px` (`rounded-[8px]` / `rounded-lg`)
-  - **Micro Pills / Tier Tags / Cost Badges / Trait Chips:** `6px` (`rounded-[6px]` / `rounded-md`)
+## 3.5. Crisp Bordered Radius & Tactile Surface Craft
+- **Crisp Bordered Radius System:**
+  - **Outer Cards / Panels / Dropdowns / Tooltip Portals:** `10px–12px` (`rounded-[10px]` / `rounded-[12px]`, `.surface-card`, `.tooltip-portal-surface`) with crisp `1px` outer hairline borders (`--border-subtle` / `--border-strong`).
+  - **Inner Badges / Inputs / Controls / Champion Frames / Item Slots:** `8px` (`rounded-[8px]`)
+  - **Solid Gold Navigation & Primary CTAs:** `9999px` (`rounded-full`, `.btn-gold-solid`)
+  - **Micro Tags / Cost Badges / Trait Chips:** `6px` (`rounded-[6px]` / `rounded-md`)
+- **Warm Academy Gold Pill CTA (`.btn-gold-solid`):**
+  - `border-radius: 9999px`, `background-color: var(--accent-gold)`, `color: var(--accent-gold-text)`, `font-weight: 700`, `180ms cubic-bezier(0.22, 1, 0.36, 1)` transform & `200ms` glow transition.
+  - **Hover:** `background-color: var(--accent-gold-hover)` + `box-shadow: var(--accent-gold-glow)`.
+  - **Active:** `transform: scale(0.97)` (`prefers-reduced-motion: reduce` disables transform & transition).
+- **Keyboard-Only Focus Ring (`@layer base`):**
+  - Suppresses raw browser mouse-click focus rectangles (`outline: none` on `:focus` for `a, button, input, select, textarea, [role="tab"], [role="menuitem"], [role="switch"]`) and renders a clean Warm Gold ring on keyboard navigation (`:focus-visible` → `box-shadow: 0 0 0 2px rgba(245, 197, 24, 0.6)`).
 - **Top-Edge Specular Inner-Bevel & Elevation (`.surface-card`):**
   - **Dark (Smoked Basalt):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045)` with `1px solid var(--border-subtle)` and `transition: 200ms ease-out`.
   - **Light (Cream Stone):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px -1px rgba(24, 24, 27, 0.04)`.
 - **Tactile Hover & Click Micro-Glow (`.surface-interactive`):**
-  - **Hover:** `transform: translateY(-1px)`, `border-color: var(--border-strong)`, soft Muted Jade ambient halo (`0 0 0 1px rgba(45, 212, 191, 0.22), 0 8px 24px -8px rgba(15, 118, 110, 0.18)` in Dark / `0 0 0 1px rgba(15, 118, 110, 0.20), 0 8px 20px -8px rgba(15, 118, 110, 0.14)` in Light).
+  - **Hover:** `transform: translateY(-1px)`, `border-color: var(--accent-border)`, soft Warm Gold ambient glow (`--accent-glow`).
   - **Active (Click):** `transform: translateY(0) scale(0.985)` (`prefers-reduced-motion: reduce` disables transform/animation motion).
 
 ## 4. Desaturated Pastel Tier Tokens (S–D)

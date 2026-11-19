@@ -8,6 +8,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { Navbar } from './Navbar';
 import { CommandPalette } from './CommandPalette';
 import { FloatingSettingsOrb } from './FloatingSettingsOrb';
+import { StarfieldBackground } from './StarfieldBackground';
 import { LeftWing } from '@/components/wings/LeftWing';
 import { RightWing } from '@/components/wings/RightWing';
 import { EntityTooltipProvider } from '@/contexts/EntityTooltipContext';
@@ -81,8 +82,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       metaComps={metaComps}
       activeSetId={activeSetId}
     >
-      <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
-      {/* Unclipped 56px Sticky Global Header */}
+      <div className="relative min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
+      {/* 60fps Ambient Twinkling Starfield Layer (z-0, pointer-events-none) */}
+      <StarfieldBackground />
+
+      {/* Unclipped 56px Sticky Global Header (z-40) */}
       <Navbar
         patchLabel={cleanPatch}
         staticEntities={staticEntities}
@@ -99,7 +103,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       />
 
       {/* Adaptive 3-Column Shell */}
-      <div className="flex-1 w-full max-w-[1684px] mx-auto px-3 sm:px-5 py-4 flex items-start justify-center gap-4">
+      <div className="relative z-10 flex-1 w-full max-w-[1684px] mx-auto px-3 sm:px-5 py-4 flex items-start justify-center gap-4">
         {/* Inline Left Wing (>= 1600px, non-full-width routes) */}
         {!isFullWidthRoute && leftWingOpen && (
           <div className="hidden min-[1600px]:block w-[248px] shrink-0 sticky top-[72px] self-start">
@@ -138,7 +142,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           onClick={toggleLeftWing}
           title={t('wing_expand')}
           aria-label={t('wing_left_trigger')}
-          className="hidden min-[1600px]:inline-flex fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-[8px] bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none"
+          className="hidden min-[1600px]:inline-flex fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none"
         >
           <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
           <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
@@ -152,7 +156,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           aria-label={t('wing_left_trigger')}
           className={`${
             isFullWidthRoute ? 'inline-flex' : 'inline-flex min-[1600px]:hidden'
-          } fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-[8px] bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none`}
+          } fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none`}
         >
           <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
           <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
@@ -166,7 +170,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           onClick={toggleRightWing}
           title={t('wing_expand')}
           aria-label={t('wing_right_trigger')}
-          className="hidden xl:inline-flex fixed right-[74px] bottom-5 z-30 h-9 px-3 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+          className="hidden xl:inline-flex fixed right-[74px] bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           <Wrench className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
           <span className="whitespace-nowrap">{t('wing_right_trigger')}</span>
@@ -180,7 +184,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           aria-label={t('wing_right_trigger')}
           className={`${
             isFullWidthRoute ? 'inline-flex' : 'inline-flex xl:hidden'
-          } fixed right-[74px] bottom-5 z-30 h-9 px-3 rounded-md bg-[var(--bg-surface)]/95 hover:bg-[var(--bg-elevated)] backdrop-blur-sm border border-[var(--border-strong)] shadow-sm items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors`}
+          } fixed right-[74px] bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]`}
         >
           <Wrench className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
           <span className="hidden sm:inline whitespace-nowrap">{t('wing_right_trigger')}</span>
@@ -205,7 +209,12 @@ export const AppShell: React.FC<AppShellProps> = ({
           />
 
           {activeDrawer === 'left' && (
-            <div className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)] border-r border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3">
+            <div
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--bg-page) 90%, transparent)',
+              }}
+              className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)]/90 backdrop-blur-md border-r border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
+            >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Pin
@@ -220,7 +229,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => setActiveDrawer(null)}
                   aria-label={t('btn_close')}
-                  className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
+                  className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -230,7 +239,12 @@ export const AppShell: React.FC<AppShellProps> = ({
           )}
 
           {activeDrawer === 'right' && (
-            <div className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)] border-l border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3">
+            <div
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--bg-page) 90%, transparent)',
+              }}
+              className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)]/90 backdrop-blur-md border-l border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
+            >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Wrench
@@ -245,7 +259,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => setActiveDrawer(null)}
                   aria-label={t('btn_close')}
-                  className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
+                  className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -262,7 +276,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       )}
 
       {/* Compact Footer */}
-      <footer className="w-full bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-3.5 text-xs text-[var(--text-muted)]">
+      <footer className="relative z-10 w-full bg-[var(--header-bg)] backdrop-blur-md border-t border-[var(--border-subtle)] py-3.5 text-xs text-[var(--text-muted)]">
         <div className="max-w-[1684px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="font-medium tabular-nums">
             TFT.VN — {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}

@@ -142,7 +142,7 @@ function AkaliPairCallout({
 
   return (
     <div
-      className="rounded-[14px] border p-3.5 space-y-3"
+      className="rounded-[12px] border p-4 space-y-3"
       style={{
         backgroundColor: 'var(--tier-s-bg)',
         borderColor: 'color-mix(in srgb, var(--tier-s) 38%, transparent)',

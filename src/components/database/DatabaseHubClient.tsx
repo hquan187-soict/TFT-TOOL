@@ -36,7 +36,7 @@ function resolveTabParam(rawTab: string | null): DatabaseTabKey {
   if (!rawTab) return 'odds';
   const normalized = rawTab.trim().toLowerCase();
   if (normalized === 'items' || normalized === 'matrix') return 'matrix';
-  if (normalized === 'champions') return 'champions';
+  if (normalized === 'champions' || normalized === 'unlocks') return 'champions';
   if (normalized === 'traits') return 'traits';
   return 'odds';
 }
@@ -212,9 +212,9 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               aria-selected={isActive}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`flex items-center justify-center md:justify-start gap-1 md:gap-1.5 lg:gap-2 px-2 lg:px-3 py-1.5 rounded-[8px] text-[11px] lg:text-xs font-semibold leading-tight md:whitespace-nowrap min-w-0 border transition-all duration-200 ${
+              className={`flex items-center justify-center md:justify-start gap-1.5 lg:gap-2 px-3 lg:px-4 py-2 rounded-[10px] text-[11px] lg:text-xs font-semibold leading-tight md:whitespace-nowrap min-w-0 border transition-all duration-200 ${
                 isActive
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45 shadow-[0_0_0_1px_rgba(45,212,191,0.16)]'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
                   : 'bg-transparent text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)]'
               }`}
             >
@@ -278,7 +278,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
             onSelectChampion={setInspectedChampionId}
             initialTraitFilter={jumpedTraitFilter}
             initialSearch={urlTab === 'champions' ? urlQuery : ''}
-            initialView={urlView === 'unlocks' ? 'unlockables' : undefined}
+            initialView={
+              urlView === 'unlocks' || searchParams.get('tab')?.toLowerCase() === 'unlocks'
+                ? 'unlockables'
+                : undefined
+            }
           />
         )}
 

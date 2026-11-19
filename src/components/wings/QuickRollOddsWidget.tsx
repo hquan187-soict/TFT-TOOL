@@ -182,8 +182,8 @@ export const QuickRollOddsWidget: React.FC = () => {
 
       {/* 7-Gold Unlock Advisory (Lv8–Lv11) */}
       {inspectedLevel >= 8 && (
-        <div className="mt-1.5 p-2 rounded bg-teal-500/10 border border-teal-500/30 text-[10px] space-y-0.5">
-          <div className="flex items-center gap-1 font-bold text-teal-600 dark:text-teal-300 uppercase tracking-tight">
+        <div className="mt-1.5 p-2 rounded-[8px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[10px] space-y-0.5">
+          <div className="flex items-center gap-1 font-bold text-[var(--accent-primary)] uppercase tracking-tight">
             <span>✦</span>
             <span>
               {language === 'vi'

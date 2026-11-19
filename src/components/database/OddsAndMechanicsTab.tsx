@@ -404,7 +404,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
       {/* ── SECTION 1: SHOP ROLLING ODDS (LEVEL 1–11) & CHAMPION POOL SIZES (1g–7g) ── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Shop Rolling Odds Matrix (8 cols on xl) */}
-        <div className="xl:col-span-8 min-w-0 surface-card overflow-hidden">
+        <div id="roll-calculator" className="xl:col-span-8 min-w-0 surface-card overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
               <Percent className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
