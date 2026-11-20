@@ -2,16 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Hexagon, Lock } from 'lucide-react';
 import { SupportedLanguage } from '@/types/tft';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { normalizeEntitySlug } from '@/lib/adapters/entity-resolver';
 import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import {
   TierAugmentRow,
   TierItemRow,
   TierTraitRow,
   TierUnitRow,
+  getTierFrameClasses,
 } from '@/lib/tier-list/tier-data';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
@@ -100,6 +104,8 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
 
   const isEn = language === 'en';
   const displayName = isEn ? item.nameEn : item.nameVi;
+  const tooltipCtx = useOptionalEntityTooltip();
+  const { borderVar, solidVar } = getTierFrameClasses(item.tier);
 
   const [imgError, setImgError] = useState(false);
   const [bisImgError, setBisImgError] = useState(false);
@@ -127,22 +133,48 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       ? getSet19EmblemVisual(props.item.id, displayName)
       : null;
 
-  let frameClassName = 'w-full h-full rounded-[8px] overflow-hidden bg-[var(--bg-slot)] flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]';
+  const unitSlug = isUnit
+    ? normalizeEntitySlug(item.id, 'unit') || encodeURIComponent(item.id)
+    : '';
+  const unitHref = isUnit ? `/units/${unitSlug}` : '';
+
+  let frameClassName =
+    'w-full h-full rounded-xl overflow-hidden bg-[var(--bg-slot)] flex items-center justify-center transition-shadow duration-150';
   let frameStyle: React.CSSProperties | undefined;
+  let hoverRingColor = solidVar;
+  let hoverGlowColor = borderVar;
 
   if (props.entityType === 'unit') {
+    const costColor = getCostBorderColor(props.item.cost);
     if (isCost7) {
-      frameClassName = cn(frameClassName, 'border-2 cost-7-prismatic');
+      frameClassName = cn(
+        frameClassName,
+        'border-2 cost-7-prismatic champion-cost-7'
+      );
+      hoverRingColor = 'var(--cost-7)';
+      hoverGlowColor = 'var(--cost-7-glow)';
     } else {
       frameClassName = cn(frameClassName, 'border-2');
-      frameStyle = { borderColor: getCostBorderColor(props.item.cost) };
+      frameStyle = {
+        borderColor: costColor,
+        boxShadow: `0 0 10px ${costColor}38`,
+      };
+      hoverRingColor = costColor;
+      hoverGlowColor = `${costColor}66`;
     }
   } else if (props.entityType === 'item') {
-    frameClassName = cn(frameClassName, getItemBorderClass(props.item.filterCategory));
+    frameClassName = cn(
+      frameClassName,
+      getItemBorderClass(props.item.filterCategory)
+    );
   } else if (props.entityType === 'trait') {
     frameClassName = cn(frameClassName, 'border border-[var(--border-strong)]');
+    frameStyle = { borderColor: borderVar };
   } else if (props.entityType === 'augment') {
-    frameClassName = cn(frameClassName, getAugmentBorderClass(props.item.category));
+    frameClassName = cn(
+      frameClassName,
+      getAugmentBorderClass(props.item.category)
+    );
   }
 
   const bisName = unitTopBis
@@ -167,15 +199,23 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
 
   const tileBody = (
     <>
-      <div className="relative w-12 h-12 shrink-0">
+      <div className="relative w-[52px] h-[52px] sm:w-14 sm:h-14 shrink-0 transition-transform duration-150 ease-out group-hover:scale-[1.07] motion-reduce:group-hover:scale-100">
+        {/* Luminous Tier / Cost Hover Ring */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[2px] z-[2] rounded-[14px] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+          style={{
+            boxShadow: `0 0 0 2px ${hoverRingColor}, 0 0 12px ${hoverGlowColor}`,
+          }}
+        />
         {emblemVisual ? (
           <EmblemCompositeIcon
             emblemIdOrName={emblemVisual.id}
             fallbackName={displayName}
             iconUrl={item.iconUrl}
-            size={48}
-            roundedClassName="rounded-[8px]"
-            className="transition-transform duration-150 group-hover:scale-[1.03]"
+            size={56}
+            roundedClassName="rounded-xl"
+            className="!w-full !h-full"
           />
         ) : (
           <div className={frameClassName} style={frameStyle}>
@@ -184,9 +224,9 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
                 <Image
                   src={item.iconUrl}
                   alt={displayName}
-                  width={28}
-                  height={28}
-                  className="w-7 h-7 object-contain invert dark:invert-0"
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 object-contain invert dark:invert-0"
                   unoptimized
                   onError={() => setImgError(true)}
                 />
@@ -194,15 +234,15 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
                 <Image
                   src={item.iconUrl}
                   alt={displayName}
-                  width={48}
-                  height={48}
+                  width={56}
+                  height={56}
                   className="w-full h-full object-cover"
                   unoptimized
                   onError={() => setImgError(true)}
                 />
               )
             ) : isTrait ? (
-              <Hexagon className="w-5 h-5 text-[var(--text-secondary)]" />
+              <Hexagon className="w-6 h-6 text-[var(--text-secondary)]" />
             ) : (
               <span className="text-[11px] font-bold uppercase tracking-tight text-[var(--text-secondary)] select-none">
                 {getMonogram(displayName)}
@@ -302,9 +342,12 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
     <EntityTrigger
       type={entityType}
       id={item.id}
-      focusable={!adminMode}
+      focusable={!adminMode && !isUnit}
       ariaLabel={displayName}
-      className={cn('w-[68px] shrink-0', className)}
+      className={cn(
+        'w-[72px] sm:w-[76px] shrink-0 relative hover:z-20 focus-within:z-20',
+        className
+      )}
     >
       {adminMode ? (
         <button
@@ -312,15 +355,24 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           onClick={onAdminSelect}
           aria-pressed={isSelectedForAdmin}
           className={cn(
-            'w-full flex flex-col items-center gap-1 group rounded-[8px] border border-transparent p-1 cursor-pointer surface-interactive hover:bg-[var(--bg-elevated)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
+            'w-full flex flex-col items-center gap-1 group rounded-xl border border-transparent p-1 cursor-pointer hover:bg-[var(--bg-elevated)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]',
             isSelectedForAdmin &&
               'ring-2 ring-[var(--accent-primary)] bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
           )}
         >
           {tileBody}
         </button>
+      ) : isUnit ? (
+        <Link
+          href={unitHref}
+          prefetch={true}
+          onClick={() => tooltipCtx?.closeImmediately()}
+          className="w-full flex flex-col items-center gap-1 group rounded-xl border border-transparent p-1 cursor-pointer hover:bg-[var(--bg-elevated)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+        >
+          {tileBody}
+        </Link>
       ) : (
-        <div className="w-full flex flex-col items-center gap-1 group rounded-[8px] border border-transparent p-1 hover:bg-[var(--bg-elevated)]/75 surface-interactive">
+        <div className="w-full flex flex-col items-center gap-1 group rounded-xl border border-transparent p-1 hover:bg-[var(--bg-elevated)]/75">
           {tileBody}
         </div>
       )}

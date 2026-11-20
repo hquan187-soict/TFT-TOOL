@@ -15,8 +15,272 @@ export interface ItemMeta {
   icon_url: string;
   recipe?: [string, string]; // [component1Name, component2Name]
   description?: string;
+  statBonuses?: string[];
   category?: 'standard' | 'emblem' | 'artifact' | 'special';
 }
+
+function extractLeadingItemStats(desc?: string): string[] {
+  if (!desc) return [];
+  const trimmed = desc.trim();
+  if (!trimmed.startsWith('+')) return [];
+  const dotIdx = trimmed.indexOf('.');
+  const firstSentence = dotIdx > 0 ? trimmed.slice(0, dotIdx) : trimmed;
+  return firstSentence
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith('+'));
+}
+
+export const ITEM_EN_FALLBACK_BY_KEY: Record<string, { nameEn: string; descEn: string }> = {
+  infinityedge: {
+    nameEn: 'Infinity Edge',
+    descEn: '+35% AD, +35% Crit Chance. Abilities can critically strike.',
+  },
+  lastwhisper: {
+    nameEn: 'Last Whisper',
+    descEn: '+15% AD, +20% AS, +20% Crit Chance. Attacks Sunder 30% Armor.',
+  },
+  bloodthirster: {
+    nameEn: 'Bloodthirster',
+    descEn: '+20% AD, +20 MR, +20% Omnivamp. Gain a 25% max Health shield below 40% Health.',
+  },
+  madredsbloodrazor: {
+    nameEn: 'Giant Slayer',
+    descEn: '+30% AD, +10% AS, +20 AP. Deal 25% bonus damage to enemies over 1750 Health.',
+  },
+  deathblade: {
+    nameEn: 'Deathblade',
+    descEn: '+50% AD, +8% Damage Amp.',
+  },
+  guardianangel: {
+    nameEn: 'Edge of Night',
+    descEn: '+10% AD, +10 AP, +15% AS, +20 Armor. At 60% Health, briefly become untargetable, shed negative effects, and heal 20% missing health.',
+  },
+  steraksgage: {
+    nameEn: "Sterak's Gage",
+    descEn: '+15% AD, +200 Health. Below 60% Health, gain 35% AD and a shield.',
+  },
+  spearofshojin: {
+    nameEn: 'Spear of Shojin',
+    descEn: '+20% AD, +20 AP, +15 Mana. Attacks restore 5 additional Mana.',
+  },
+  bluebuff: {
+    nameEn: 'Blue Buff',
+    descEn: SET19_REWORKED_ITEMS.TFT_Item_BlueBuff.descriptionEn,
+  },
+  jeweledgauntlet: {
+    nameEn: 'Jeweled Gauntlet',
+    descEn: '+35 AP, +35% Crit Chance. Abilities can critically strike.',
+  },
+  rabadonsdeathcap: {
+    nameEn: "Rabadon's Deathcap",
+    descEn: SET19_REWORKED_ITEMS.TFT_Item_RabadonsDeathcap.descriptionEn,
+  },
+  archangelsstaff: {
+    nameEn: "Archangel's Staff",
+    descEn: '+20 AP, +15 Mana. Gain 30 AP every 5 seconds in combat.',
+  },
+  leviathan: {
+    nameEn: "Nashor's Tooth",
+    descEn: '+30 AP, +10% AS, +150 Health. After casting, gain 40% Attack Speed for 5s.',
+  },
+  morellonomicon: {
+    nameEn: 'Morellonomicon',
+    descEn: '+25 AP, +150 Health, +10% AS. Abilities Burn 1% max Health/s and apply Wound.',
+  },
+  guinsoosrageblade: {
+    nameEn: "Guinsoo's Rageblade",
+    descEn: '+10% AS, +10 AP. Attacks grant 5% stacking Attack Speed indefinitely.',
+  },
+  unstableconcoction: {
+    nameEn: 'Hand of Justice',
+    descEn: '+15 Mana, +20% Crit Chance. Gain 15% Omnivamp or +15% AD/AP.',
+  },
+  titansresolve: {
+    nameEn: "Titan's Resolve",
+    descEn: '+10% AS, +20 Armor. Attacks or taking damage grant 2% AD/AP up to 25 stacks.',
+  },
+  rapidfirecannon: {
+    nameEn: 'Red Buff',
+    descEn: '+40% AS, +6% Damage Amp. Attacks Burn 1% max Health and apply 33% Wound.',
+  },
+  warmogsarmor: {
+    nameEn: "Warmog's Armor",
+    descEn: '+600 Health, +12% Max Health.',
+  },
+  dragonsclaw: {
+    nameEn: "Dragon's Claw",
+    descEn: '+75 MR. Regenerate 5% max Health every 2 seconds.',
+  },
+  bramblevest: {
+    nameEn: 'Bramble Vest',
+    descEn: '+70 Armor. Reduce attack damage taken by 8% and reflect magic damage when struck.',
+  },
+  gargoylestoneplate: {
+    nameEn: 'Gargoyle Stoneplate',
+    descEn: '+30 Armor, +30 MR, +100 Health. Gain +10 Armor & MR per enemy targeting the holder.',
+  },
+  nightharvester: {
+    nameEn: 'Steadfast Heart',
+    descEn: '+250 Health, +20 Armor, +20% Crit. Reduce damage taken by 8% (15% below 50% Health).',
+  },
+  frozenheart: {
+    nameEn: "Protector's Vow",
+    descEn: '+20 Armor, +30 Mana. Below 40% Health, gain a shield and grant 20 Armor/MR to nearby allies.',
+  },
+  crownguard: {
+    nameEn: 'Crownguard',
+    descEn: SET19_REWORKED_ITEMS.TFT_Item_Crownguard.descriptionEn,
+  },
+  redemption: {
+    nameEn: 'Spirit Visage',
+    descEn: '+300 Health. Restore 2% missing Health every second.',
+  },
+  ionicspark: {
+    nameEn: 'Ionic Spark',
+    descEn: '+15 AP, +25 MR, +150 Health. Shreds 30% MR of enemies within 2 hexes.',
+  },
+  quicksilver: {
+    nameEn: 'Quicksilver',
+    descEn: '+30 MR, +20% Crit Chance. Crowd control immunity for the first 14s of combat.',
+  },
+  redbuff: {
+    nameEn: 'Sunfire Cape',
+    descEn: '+20 Armor, +150 Health. Every 2s, Burn an enemy within 2 hexes for true damage.',
+  },
+  spectralgauntlet: {
+    nameEn: 'Evenshroud',
+    descEn: '+150 Health, +20 MR. Sunder 30% Armor of enemies within 2 hexes.',
+  },
+  adaptivehelm: {
+    nameEn: 'Adaptive Helm',
+    descEn: '+15 Mana, +20 MR, +15 AP. Frontline gains Armor/MR; backline gains AP.',
+  },
+  hextechgunblade: {
+    nameEn: 'Hextech Gunblade',
+    descEn: '+10% AD, +10 AP. Gain 22% Omnivamp and heal the lowest-Health ally.',
+  },
+  powergauntlet: {
+    nameEn: "Striker's Flail",
+    descEn: '+150 Health, +20% Crit, +10 AP, +10% AS. Hitting shielded enemies grants +25% Damage Amp.',
+  },
+  thiefsgloves: {
+    nameEn: "Thief's Gloves",
+    descEn: '+150 Health, +20% Crit Chance. Equip 2 random temporary items each round.',
+  },
+  runaanshurricane: {
+    nameEn: "Kraken's Fury",
+    descEn: '+10% AD, +10% AS, +20 MR. Attacks grant 3.5% stacking AD (max 15) and +15% AS at full stacks.',
+  },
+  statikkshiv: {
+    nameEn: 'Void Staff',
+    descEn: '+35 AP, +15% AS. Attacks and abilities Shred 30% MR for 5 seconds.',
+  },
+  forceofnature: {
+    nameEn: "Tactician's Crown",
+    descEn: '+1 Team Size. Increases your maximum team size by +1.',
+  },
+  tacticiansring: {
+    nameEn: "Tactician's Cape",
+    descEn: '+1 team size. 10% chance to drop 1 gold after each round.',
+  },
+  tacticiansscepter: {
+    nameEn: "Tactician's Shield",
+    descEn: '+1 team size. Your team gains +10% maximum Health.',
+  },
+  ornnmuramana: {
+    nameEn: 'Manazane',
+    descEn: '+15% AD, +15% AS, +15 Mana. After first cast, restore 120 Mana over 5 seconds.',
+  },
+  ornninfinityforce: {
+    nameEn: 'Trinity Force',
+    descEn: '+25% AD, +25 AP, +25% AS, +25 Armor, +25 MR, +250 Health, +25 Mana.',
+  },
+  ornnzhonyasparadox: {
+    nameEn: "Zhonya's Paradox",
+    descEn: '+45 AP, +30 Armor, +30 MR. At 40% Health, enter stasis for 3s.',
+  },
+  ornntrickstersglass: {
+    nameEn: "Trickster's Glass",
+    descEn: '+15 Armor, +15 MR, +15% AS, +15% Crit. Summon a clone with 70% max Health.',
+  },
+  ornneternalwinter: {
+    nameEn: 'Eternal Winter',
+    descEn: '+200 Health, +20 Armor, +20 MR. Attackers are Chilled by 20% AS and Frozen after 7 hits.',
+  },
+  ornnhullbreaker: {
+    nameEn: 'Hullcrusher',
+    descEn: '+30% AS, +35 Armor, +35 MR. If no adjacent allies at combat start, gain +550 Health.',
+  },
+  artifactstatikkshiv: {
+    nameEn: 'Statikk Shiv (Artifact)',
+    descEn: '+30% AS, +30 AP. Attacks launch chain lightning across 4 enemies.',
+  },
+  artifactwitheringrelic: {
+    nameEn: 'Withering Relic',
+    descEn: '+250 Health, +25 AP. Damage dealt applies Burn and Wound.',
+  },
+  artifacttheindomitable: {
+    nameEn: 'The Indomitable',
+    descEn: '+400 Health, +30 Armor, +30 MR. Crowd control immunity for the first 10 seconds.',
+  },
+  artifactinnervatinglocket: {
+    nameEn: 'Innervating Locket',
+    descEn: '+150 Health, +15 Mana. On cast, heal 2% max Health and restore Mana.',
+  },
+  supportlocket: {
+    nameEn: 'Locket of the Iron Solari',
+    descEn: '+250 Health. Combat start: Shield the holder and allies within 2 hexes for 15 seconds.',
+  },
+  supportzzrotportal: {
+    nameEn: "Zz'Rot Portal",
+    descEn: '+150 Health, +15% AS. On death, summon a Voidspawn that taunts nearby foes.',
+  },
+  supportchalice: {
+    nameEn: 'Chalice of Power',
+    descEn: '+200 Health, +20 Mana. Combat start: Grant 30 AP to the holder and 2 adjacent allies.',
+  },
+  supportzephyr: {
+    nameEn: 'Zephyr',
+    descEn: '+150 Health, +15% AS. Combat start: Banish the opposite-hex enemy for 5 seconds.',
+  },
+  supportzekesherald: {
+    nameEn: "Zeke's Herald",
+    descEn: '+150 Health, +15% AD. Grant 30% Attack Speed to the holder and 2 adjacent allies.',
+  },
+  supportaegisofthelegion: {
+    nameEn: 'Aegis of the Legion',
+    descEn: '+250 Health. Combat start: Grant 30 Armor and MR to all allies in the same row.',
+  },
+  infinityedgeradiant: {
+    nameEn: 'Zenith Edge (Radiant)',
+    descEn: '+65% AD, +75% Crit Chance. Abilities can crit and gain +10% Crit Damage.',
+  },
+  rabadonsdeathcapradiant: {
+    nameEn: "Rabadon's Ascended Deathcap",
+    descEn: '+90 AP, +50% Magic Damage Amplification.',
+  },
+  warmogsarmorradiant: {
+    nameEn: "Warmog's Pride (Radiant)",
+    descEn: '+1200 Health, +20% Max Health. Regenerate 1% max Health per second.',
+  },
+  bluebuffradiant: {
+    nameEn: 'Blue Blessing (Radiant)',
+    descEn: '+40 Mana, +30% AD, +30 AP. Reduce max Mana by 10 and gain 20% Damage Amp.',
+  },
+  bloodthirsterradiant: {
+    nameEn: 'Blessed Bloodthirster',
+    descEn: '+40% AD, +40 MR, +40% Omnivamp. Gain a 40% max Health shield.',
+  },
+  spearofshojinradiant: {
+    nameEn: 'Spear of Hirana (Radiant)',
+    descEn: '+35% AD, +35 AP, +20 Mana. Attacks restore 10 additional Mana.',
+  },
+  guinsoosragebladeradiant: {
+    nameEn: "Guinsoo's Reckoning (Radiant)",
+    descEn: '+20% AS, +20 AP. Attacks grant +10% stacking Attack Speed indefinitely.',
+  },
+};
 
 export interface BaseComponent {
   id: string;
@@ -186,7 +450,8 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     name: 'Áo Choàng Bóng Tối',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_guardianangel.png',
     recipe: ['Kiếm B.F', 'Giáp Lưới'],
-    description: 'Khi tụt dưới 60% Máu, giải trừ hiệu ứng bất lợi và trở nên không thể bị chọn làm mục tiêu.',
+    description: '+10% SMCK, +10 SMPT, +15% Tốc Đánh, +20 Giáp. Khi còn 60% Máu, trở nên không thể bị nhắm tới trong thoáng chốc, loại bỏ mọi hiệu ứng bất lợi và hồi lại 20% Máu đã mất.',
+    statBonuses: ['+10% SMCK', '+10 SMPT', '+15% Tốc Đánh', '+20 Giáp'],
     category: 'standard',
   },
   steraks_gage: {
@@ -213,6 +478,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
     recipe: ['Nước Mắt Nữ Thần', 'Nước Mắt Nữ Thần'],
     description: SET19_REWORKED_ITEMS.TFT_Item_BlueBuff.descriptionVi,
+    statBonuses: SET19_REWORKED_ITEMS.TFT_Item_BlueBuff.statBonusesVi,
     category: 'standard',
   },
   jeweled_gauntlet: {
@@ -229,6 +495,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rabadonsdeathcap.png',
     recipe: ['Gậy Quá Khổ', 'Gậy Quá Khổ'],
     description: SET19_REWORKED_ITEMS.TFT_Item_RabadonsDeathcap.descriptionVi,
+    statBonuses: SET19_REWORKED_ITEMS.TFT_Item_RabadonsDeathcap.statBonusesVi,
     category: 'standard',
   },
   archangels_staff: {
@@ -345,6 +612,7 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_crownguard.png',
     recipe: ['Gậy Quá Khổ', 'Giáp Lưới'],
     description: SET19_REWORKED_ITEMS.TFT_Item_Crownguard.descriptionVi,
+    statBonuses: SET19_REWORKED_ITEMS.TFT_Item_Crownguard.statBonusesVi,
     category: 'standard',
   },
   redemption: {
@@ -442,12 +710,14 @@ export const TFT_STANDARD_ITEMS: Record<string, ItemMeta> = {
 const SET19_EMBLEM_MAP: Record<string, ItemMeta> = (() => {
   const rec: Record<string, ItemMeta> = {};
   for (const emb of SET19_EMBLEMS) {
+    const statBonuses = extractLeadingItemStats(emb.descriptionVi);
     rec[emb.key] = {
       id: emb.id,
       name: emb.name,
       icon_url: emb.iconUrl,
       recipe: emb.recipeVi,
       description: emb.descriptionVi,
+      ...(statBonuses.length > 0 ? { statBonuses } : {}),
       category: 'emblem',
     };
   }
@@ -463,7 +733,8 @@ export const TFT_EMBLEM_ITEMS: Record<string, ItemMeta> = {
     name: 'Vương Miện Chiến Thuật',
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_forceofnature.png',
     recipe: ['Xẻng Vàng', 'Xẻng Vàng'],
-    description: 'Tăng quy mô tối đa của đội hình thêm +1 vị trí tướng.',
+    description: '+1 Quy mô đội hình. Tăng quy mô tối đa của đội hình thêm +1 vị trí tướng.',
+    statBonuses: ['+1 Quy mô đội hình'],
     category: 'emblem',
   },
   tacticians_cape: {
@@ -472,6 +743,7 @@ export const TFT_EMBLEM_ITEMS: Record<string, ItemMeta> = {
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansring.png',
     recipe: ['Xẻng Vàng', 'Chảo Vàng'],
     description: '+1 quy mô đội hình. Tăng 10% cơ hội rơi 1 vàng sau mỗi vòng đấu.',
+    statBonuses: ['+1 Quy mô đội hình'],
     category: 'emblem',
   },
   tacticians_shield: {
@@ -480,6 +752,7 @@ export const TFT_EMBLEM_ITEMS: Record<string, ItemMeta> = {
     icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_tacticiansscepter.png',
     recipe: ['Chảo Vàng', 'Chảo Vàng'],
     description: '+1 quy mô đội hình. Toàn đội nhận thêm 10% Máu tối đa.',
+    statBonuses: ['+1 Quy mô đội hình'],
     category: 'emblem',
   },
 };

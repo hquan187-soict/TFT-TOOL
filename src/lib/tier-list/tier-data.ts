@@ -28,6 +28,7 @@ import {
   SET19_TRAITS,
   Set19AugmentDef,
   Set19ChampionDef,
+  Set19ReworkedItemDef,
   Set19TraitDef,
 } from '@/lib/adapters/set19-ground-truth';
 import {
@@ -63,6 +64,8 @@ import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT18_BASELINE_TELEMETRY_UNITS } from '@/lib/data/baseline-telemetry';
 import {
   COMPONENT_NAME_TO_ID,
+  ITEM_EN_FALLBACK_BY_KEY,
+  TFT_ALL_ITEMS,
   TFT_ARTIFACT_ITEMS,
   TFT_BASE_COMPONENTS,
   TFT_EMBLEM_ITEMS,
@@ -280,6 +283,68 @@ export function getTierColorVars(tier: TierRank): { color: string; bg: string } 
     color: `var(--tier-${lower})`,
     bg: `var(--tier-${lower}-bg)`,
   };
+}
+
+export interface TierFrameClasses {
+  frameClass: string;
+  bannerClass: string;
+  badgeClass: string;
+  solidVar: string;
+  borderVar: string;
+  headerTextVar: string;
+  glowVar: string;
+}
+
+const TIER_FRAME_CLASSES_MAP: Record<TierRank, TierFrameClasses> = {
+  S: {
+    frameClass: 'tier-frame-s',
+    bannerClass: 'tier-banner-s',
+    badgeClass: 'tier-badge-s',
+    solidVar: 'var(--tier-frame-s-solid)',
+    borderVar: 'var(--tier-frame-s-border)',
+    headerTextVar: 'var(--tier-frame-s-header-text)',
+    glowVar: 'var(--tier-frame-s-glow)',
+  },
+  A: {
+    frameClass: 'tier-frame-a',
+    bannerClass: 'tier-banner-a',
+    badgeClass: 'tier-badge-a',
+    solidVar: 'var(--tier-frame-a-solid)',
+    borderVar: 'var(--tier-frame-a-border)',
+    headerTextVar: 'var(--tier-frame-a-header-text)',
+    glowVar: 'var(--tier-frame-a-glow)',
+  },
+  B: {
+    frameClass: 'tier-frame-b',
+    bannerClass: 'tier-banner-b',
+    badgeClass: 'tier-badge-b',
+    solidVar: 'var(--tier-frame-b-solid)',
+    borderVar: 'var(--tier-frame-b-border)',
+    headerTextVar: 'var(--tier-frame-b-header-text)',
+    glowVar: 'var(--tier-frame-b-glow)',
+  },
+  C: {
+    frameClass: 'tier-frame-c',
+    bannerClass: 'tier-banner-c',
+    badgeClass: 'tier-badge-c',
+    solidVar: 'var(--tier-frame-c-solid)',
+    borderVar: 'var(--tier-frame-c-border)',
+    headerTextVar: 'var(--tier-frame-c-header-text)',
+    glowVar: 'var(--tier-frame-c-glow)',
+  },
+  D: {
+    frameClass: 'tier-frame-d',
+    bannerClass: 'tier-banner-d',
+    badgeClass: 'tier-badge-d',
+    solidVar: 'var(--tier-frame-d-solid)',
+    borderVar: 'var(--tier-frame-d-border)',
+    headerTextVar: 'var(--tier-frame-d-header-text)',
+    glowVar: 'var(--tier-frame-d-glow)',
+  },
+};
+
+export function getTierFrameClasses(tier: TierRank): TierFrameClasses {
+  return TIER_FRAME_CLASSES_MAP[tier] ?? TIER_FRAME_CLASSES_MAP.D;
 }
 
 export function tierRankOrder(tier: TierRank): number {
@@ -688,6 +753,39 @@ function lookupLiveTelemetry(
 // 4. MERGED ENTITY BUILDERS (SET 19 GROUND TRUTH + LIVE DB OVERLAY)
 // ============================================================================
 
+function extractLeadingStatBonuses(descVi?: string): string[] {
+  if (!descVi) return [];
+  const trimmed = descVi.trim();
+  if (!trimmed.startsWith('+')) return [];
+  const firstSentence = trimmed.split('.')[0] || trimmed;
+  return firstSentence
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith('+'));
+}
+
+function getReworkedItemDef(
+  itemId: string,
+  isSet19: boolean
+): Set19ReworkedItemDef | undefined {
+  if (!isSet19) return undefined;
+  const direct = SET19_REWORKED_ITEMS[itemId];
+  if (direct) return direct;
+  const norm = normalizeItemKey(itemId);
+  const canon = ITEM_ALIASES[norm] || norm;
+  for (const def of Object.values(SET19_REWORKED_ITEMS)) {
+    const defNorm = normalizeItemKey(def.id);
+    if (defNorm === norm || defNorm === canon) return def;
+  }
+  return undefined;
+}
+
+function getItemEnFallback(itemId: string): { nameEn: string; descEn: string } | undefined {
+  const norm = normalizeItemKey(itemId);
+  const canon = ITEM_ALIASES[norm] || norm;
+  return ITEM_EN_FALLBACK_BY_KEY[norm] || ITEM_EN_FALLBACK_BY_KEY[canon];
+}
+
 function mergeStaticEntitiesForTooltip(
   dbEntities: StaticEntity[],
   resolvedSetId: string,
@@ -695,6 +793,25 @@ function mergeStaticEntitiesForTooltip(
 ): StaticEntity[] {
   const merged: StaticEntity[] = [];
   const seen = new Set<string>();
+  const seenCanonItems = new Set<string>();
+
+  const set19ChampById = new Map(
+    SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c])
+  );
+  const set19ChampBySlug = new Map<string, Set19ChampionDef>();
+  for (const c of SET19_CHAMPIONS) {
+    const slug = normalizeEntitySlug(c.id, 'unit');
+    if (slug && !set19ChampBySlug.has(slug)) set19ChampBySlug.set(slug, c);
+  }
+
+  const set19EmblemByNorm = new Map(
+    SET19_EMBLEMS.map((e) => [normalizeItemKey(e.id), e])
+  );
+  const legacyMetaByNorm = new Map<string, ItemMeta>();
+  for (const meta of Object.values(TFT_ALL_ITEMS)) {
+    const norm = normalizeItemKey(meta.id);
+    if (norm && !legacyMetaByNorm.has(norm)) legacyMetaByNorm.set(norm, meta);
+  }
 
   for (const ent of dbEntities) {
     if (!ent || !ent.id) continue;
@@ -705,6 +822,134 @@ function mergeStaticEntitiesForTooltip(
     const key = `${ent.entity_type}:${ent.id.toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);
+
+    if (ent.entity_type === 'champion' && isSet19) {
+      const slug = normalizeEntitySlug(ent.id, 'unit');
+      const gt =
+        set19ChampById.get(ent.id.toLowerCase()) ??
+        (slug ? set19ChampBySlug.get(slug) : undefined);
+      if (gt) {
+        const existingUnlock =
+          ent.mechanics && ent.mechanics.type === 'unlockable'
+            ? ent.mechanics
+            : undefined;
+        const mergedStats =
+          ent.stats?.range === undefined && gt.range !== undefined
+            ? { ...ent.stats, range: gt.range }
+            : ent.stats;
+        const mergedMechanics: ChampionMechanic = gt.isLocked
+          ? {
+              ...(ent.mechanics || {}),
+              type: 'unlockable',
+              name_en: ent.mechanics?.name_en || gt.nameEn,
+              traits_en:
+                ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
+                  ? ent.mechanics.traits_en
+                  : gt.traitsEn,
+              isLocked: true,
+              unlockCategory:
+                existingUnlock?.unlockCategory || gt.unlockCategory,
+              unlockCondition_vi:
+                existingUnlock?.unlockCondition_vi ||
+                existingUnlock?.unlockConditionVi ||
+                gt.unlockCondition_vi,
+              unlockCondition_en:
+                existingUnlock?.unlockCondition_en ||
+                existingUnlock?.unlockCondition ||
+                gt.unlockCondition_en,
+              slotsRequired:
+                existingUnlock?.slotsRequired ?? gt.slotsRequired,
+            }
+          : {
+              ...(ent.mechanics || { type: 'standard' }),
+              name_en: ent.mechanics?.name_en || gt.nameEn,
+              traits_en:
+                ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
+                  ? ent.mechanics.traits_en
+                  : gt.traitsEn,
+            };
+        merged.push({
+          ...ent,
+          name: ent.name?.trim() || gt.name,
+          name_en: ent.name_en?.trim() || ent.mechanics?.name_en?.trim() || gt.nameEn,
+          stats: mergedStats,
+          mechanics: mergedMechanics,
+        });
+        continue;
+      }
+    }
+
+    if (ent.entity_type === 'item') {
+      const norm = normalizeItemKey(ent.id);
+      const canon = canonicalItemSlug(ent.id);
+      if (canon) seenCanonItems.add(canon);
+      const reworked = getReworkedItemDef(ent.id, isSet19);
+      const fallbackEn = getItemEnFallback(ent.id);
+      const legacyMeta =
+        legacyMetaByNorm.get(norm) ?? legacyMetaByNorm.get(canon);
+      const embDef = set19EmblemByNorm.get(norm);
+
+      const nameVi = reworked?.nameVi || ent.name;
+      const nameEn =
+        reworked?.nameEn ||
+        ent.name_en?.trim() ||
+        ent.mechanics?.name_en?.trim() ||
+        fallbackEn?.nameEn ||
+        nameVi;
+      const descVi =
+        reworked?.descriptionVi ||
+        ent.mechanics?.desc_vi ||
+        ent.stats?.descriptionVi ||
+        legacyMeta?.description ||
+        '';
+      const descEn =
+        reworked?.descriptionEn ||
+        ent.mechanics?.desc_en ||
+        ent.stats?.descriptionEn ||
+        fallbackEn?.descEn ||
+        descVi;
+
+      const existingStatBonuses = ent.stats?.statBonuses;
+      let statBonuses =
+        reworked?.statBonusesVi && reworked.statBonusesVi.length > 0
+          ? reworked.statBonusesVi
+          : Array.isArray(existingStatBonuses) && existingStatBonuses.length > 0
+          ? existingStatBonuses
+          : legacyMeta?.statBonuses && legacyMeta.statBonuses.length > 0
+          ? legacyMeta.statBonuses
+          : extractLeadingStatBonuses(descVi);
+
+      if (statBonuses.length === 0 && embDef) {
+        statBonuses = extractLeadingStatBonuses(embDef.descriptionVi);
+      }
+      if (statBonuses.length === 0 && (TACTICIAN_SLUGS.has(norm) || TACTICIAN_SLUGS.has(canon))) {
+        statBonuses = ['+1 Quy mô đội hình'];
+      }
+      if (statBonuses.length === 0 && (canon === 'guardianangel' || norm === 'guardianangel' || norm === 'edgeofnight')) {
+        statBonuses = ['+10% SMCK', '+10 SMPT', '+15% Tốc Đánh', '+20 Giáp'];
+      }
+
+      merged.push({
+        ...ent,
+        name: nameVi,
+        name_en: nameEn,
+        icon_url: reworked?.iconUrl || ent.icon_url,
+        stats: {
+          ...ent.stats,
+          descriptionVi: descVi || ent.stats?.descriptionVi,
+          descriptionEn: descEn || ent.stats?.descriptionEn,
+          ...(statBonuses.length > 0 ? { statBonuses } : {}),
+        },
+        mechanics: {
+          ...ent.mechanics,
+          name_en: nameEn,
+          desc_vi: descVi || ent.mechanics?.desc_vi,
+          desc_en: descEn || ent.mechanics?.desc_en,
+        },
+      });
+      continue;
+    }
+
     merged.push(ent);
   }
 
@@ -722,7 +967,7 @@ function mergeStaticEntitiesForTooltip(
         icon_url: c.icon,
         cost: c.cost,
         traits: c.traits,
-        stats: {},
+        stats: c.range !== undefined ? { range: c.range } : {},
         mechanics: c.isLocked
           ? {
               type: 'unlockable',
@@ -771,8 +1016,11 @@ function mergeStaticEntitiesForTooltip(
 
     for (const emb of SET19_EMBLEMS) {
       const key = `item:${emb.id.toLowerCase()}`;
-      if (seen.has(key)) continue;
+      const canon = canonicalItemSlug(emb.id);
+      if (seen.has(key) || (canon && seenCanonItems.has(canon))) continue;
       seen.add(key);
+      if (canon) seenCanonItems.add(canon);
+      const embStats = extractLeadingStatBonuses(emb.descriptionVi);
       merged.push({
         id: emb.id,
         set_id: resolvedSetId,
@@ -785,6 +1033,7 @@ function mergeStaticEntitiesForTooltip(
         stats: {
           descriptionVi: emb.descriptionVi,
           descriptionEn: emb.descriptionEn,
+          ...(embStats.length > 0 ? { statBonuses: embStats } : {}),
         },
         mechanics: {
           type: 'standard',
@@ -794,6 +1043,75 @@ function mergeStaticEntitiesForTooltip(
           category: 'emblem',
           composition: emb.composition,
           associated_traits: [emb.traitId],
+        },
+      });
+    }
+
+    for (const meta of Object.values(TFT_ALL_ITEMS)) {
+      if (isExcludedSet18OrDummy(meta.id, meta.icon_url, isSet19)) continue;
+      const key = `item:${meta.id.toLowerCase()}`;
+      const norm = normalizeItemKey(meta.id);
+      const canon = canonicalItemSlug(meta.id);
+      if (seen.has(key) || (canon && seenCanonItems.has(canon))) continue;
+      seen.add(key);
+      if (canon) seenCanonItems.add(canon);
+
+      const reworked = getReworkedItemDef(meta.id, isSet19);
+      const fallbackEn = getItemEnFallback(meta.id);
+      const nameVi = reworked?.nameVi || meta.name;
+      const nameEn =
+        reworked?.nameEn ||
+        fallbackEn?.nameEn ||
+        STATIC_ITEM_NAMES_EN[norm] ||
+        STATIC_ITEM_NAMES_EN[canon] ||
+        nameVi;
+      const descVi = reworked?.descriptionVi || meta.description || '';
+      const descEn = reworked?.descriptionEn || fallbackEn?.descEn || descVi;
+      const statBonuses =
+        reworked?.statBonusesVi && reworked.statBonusesVi.length > 0
+          ? reworked.statBonusesVi
+          : meta.statBonuses && meta.statBonuses.length > 0
+          ? meta.statBonuses
+          : extractLeadingStatBonuses(descVi);
+      const composition = meta.recipe
+        ? meta.recipe.map((cName) => {
+            const cId = COMPONENT_NAME_TO_ID[cName];
+            return cId ? `TFT_Item_${cId}` : cName;
+          })
+        : [];
+      const category: ItemCategory = TACTICIAN_SLUGS.has(canon)
+        ? 'support'
+        : meta.category === 'emblem'
+        ? 'emblem'
+        : meta.category === 'artifact'
+        ? 'artifact'
+        : meta.id.toLowerCase().includes('radiant') || nameVi.includes('Ánh Sáng')
+        ? 'radiant'
+        : meta.category === 'standard'
+        ? 'craftable'
+        : 'support';
+
+      merged.push({
+        id: meta.id,
+        set_id: resolvedSetId,
+        entity_type: 'item',
+        name: nameVi,
+        name_en: nameEn,
+        icon_url: reworked?.iconUrl || meta.icon_url,
+        cost: 0,
+        traits: [],
+        stats: {
+          descriptionVi: descVi || undefined,
+          descriptionEn: descEn || undefined,
+          ...(statBonuses.length > 0 ? { statBonuses } : {}),
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: nameEn,
+          desc_vi: descVi || undefined,
+          desc_en: descEn || undefined,
+          category,
+          ...(composition.length > 0 ? { composition } : {}),
         },
       });
     }
@@ -1592,7 +1910,8 @@ function buildItemRows(
 
     const nameVi = sanitizeCleanText(ent.name) || ent.name;
     if (!nameVi || nameVi.toLowerCase() === 'null') continue;
-    const reworked = isSet19 ? SET19_REWORKED_ITEMS[ent.id] : undefined;
+    const reworked = getReworkedItemDef(ent.id, isSet19);
+    const fallbackEn = getItemEnFallback(ent.id);
 
     const inferredCat: ItemCategory = TACTICIAN_SLUGS.has(canon)
       ? 'support'
@@ -1612,6 +1931,7 @@ function buildItemRows(
       reworked?.nameEn ||
       ent.name_en?.trim() ||
       ent.mechanics?.name_en?.trim() ||
+      fallbackEn?.nameEn ||
       STATIC_ITEM_NAMES_EN[norm] ||
       STATIC_ITEM_NAMES_EN[canon] ||
       nameVi;
@@ -1621,7 +1941,10 @@ function buildItemRows(
     );
     const descEn =
       sanitizeCleanText(
-        reworked?.descriptionEn || ent.mechanics?.desc_en || ent.stats?.descriptionEn
+        reworked?.descriptionEn ||
+          ent.mechanics?.desc_en ||
+          ent.stats?.descriptionEn ||
+          fallbackEn?.descEn
       ) || descVi;
 
     registerCandidate(
@@ -1647,18 +1970,28 @@ function buildItemRows(
   for (const meta of Object.values(TFT_STANDARD_ITEMS)) {
     const canon = canonicalItemSlug(meta.id);
     const norm = normalizeItemKey(meta.id);
-    const reworked = isSet19 ? SET19_REWORKED_ITEMS[meta.id] : undefined;
+    const reworked = getReworkedItemDef(meta.id, isSet19);
+    const fallbackEn = getItemEnFallback(meta.id);
     const existing = itemMap.get(canon);
 
     if (existing) {
       if (existing.recipeRaw.length === 0 && meta.recipe) {
         existing.recipeRaw = [...meta.recipe];
       }
-      if (!existing.descVi && meta.description) {
-        existing.descVi = sanitizeCleanText(reworked?.descriptionVi || meta.description);
-      }
-      if (!existing.descEn) {
-        existing.descEn = sanitizeCleanText(reworked?.descriptionEn || existing.descVi);
+      if (reworked) {
+        existing.nameVi = reworked.nameVi;
+        existing.nameEn = reworked.nameEn;
+        existing.iconUrl = reworked.iconUrl;
+        existing.descVi = sanitizeCleanText(reworked.descriptionVi);
+        existing.descEn = sanitizeCleanText(reworked.descriptionEn);
+      } else {
+        if (!existing.descVi && meta.description) {
+          existing.descVi = sanitizeCleanText(meta.description);
+        }
+        if (!existing.descEn || existing.descEn === existing.descVi) {
+          existing.descEn =
+            sanitizeCleanText(fallbackEn?.descEn) || existing.descVi;
+        }
       }
       continue;
     }
@@ -1666,11 +1999,13 @@ function buildItemRows(
     const nameVi = reworked?.nameVi || meta.name;
     const nameEn =
       reworked?.nameEn ||
+      fallbackEn?.nameEn ||
       STATIC_ITEM_NAMES_EN[norm] ||
       STATIC_ITEM_NAMES_EN[canon] ||
       nameVi;
     const descVi = sanitizeCleanText(reworked?.descriptionVi || meta.description);
-    const descEn = sanitizeCleanText(reworked?.descriptionEn) || descVi;
+    const descEn =
+      sanitizeCleanText(reworked?.descriptionEn || fallbackEn?.descEn) || descVi;
 
     registerCandidate({
       id: meta.id,
@@ -1715,23 +2050,28 @@ function buildItemRows(
     const norm = normalizeItemKey(meta.id);
     const isTactician = TACTICIAN_SLUGS.has(canon) || TACTICIAN_SLUGS.has(norm);
     if (!isTactician && isSet19) continue; // Set 19 emblems already loaded from SET19_EMBLEMS
+    const fallbackEn = getItemEnFallback(meta.id);
     const existing = itemMap.get(canon);
     if (existing) {
       if (existing.recipeRaw.length === 0 && meta.recipe) {
         existing.recipeRaw = [...meta.recipe];
       }
+      if ((!existing.descEn || existing.descEn === existing.descVi) && fallbackEn?.descEn) {
+        existing.descEn = sanitizeCleanText(fallbackEn.descEn);
+      }
       continue;
     }
+    const descVi = sanitizeCleanText(meta.description);
     registerCandidate({
       id: meta.id,
       canonicalSlug: canon,
       nameVi: meta.name,
-      nameEn: STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
+      nameEn: fallbackEn?.nameEn || STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
       iconUrl: meta.icon_url,
       rawCategory: isTactician ? 'support' : 'emblem',
       recipeRaw: meta.recipe ? [...meta.recipe] : [],
-      descVi: sanitizeCleanText(meta.description),
-      descEn: sanitizeCleanText(meta.description),
+      descVi,
+      descEn: sanitizeCleanText(fallbackEn?.descEn) || descVi,
     });
   }
 
@@ -1754,16 +2094,18 @@ function buildItemRows(
       const groupNameKey = `${finalCat}:${meta.name.trim().toLowerCase()}`;
       if (seenItemNamesByGroup.has(groupNameKey)) continue;
       seenItemNamesByGroup.add(groupNameKey);
+      const fallbackEn = getItemEnFallback(meta.id);
+      const descVi = sanitizeCleanText(meta.description);
       registerCandidate({
         id: meta.id,
         canonicalSlug: canon,
         nameVi: meta.name,
-        nameEn: STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
+        nameEn: fallbackEn?.nameEn || STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
         iconUrl: meta.icon_url,
         rawCategory: finalCat,
         recipeRaw: meta.recipe ? [...meta.recipe] : [],
-        descVi: sanitizeCleanText(meta.description),
-        descEn: sanitizeCleanText(meta.description),
+        descVi,
+        descEn: sanitizeCleanText(fallbackEn?.descEn) || descVi,
       });
     }
   };

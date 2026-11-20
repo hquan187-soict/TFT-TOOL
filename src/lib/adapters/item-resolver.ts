@@ -745,10 +745,23 @@ export function buildItemEntityMap(entities: StaticEntity[]): Map<string, Static
 const DEFAULT_ITEM_SET_ID =
   (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_ACTIVE_SET_ID) || 'TFT19';
 
+function extractEmblemStatBonuses(descVi?: string): string[] {
+  if (!descVi) return [];
+  const trimmed = descVi.trim();
+  if (!trimmed.startsWith('+')) return [];
+  const dotIdx = trimmed.indexOf('.');
+  const firstSentence = dotIdx > 0 ? trimmed.slice(0, dotIdx) : trimmed;
+  return firstSentence
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith('+'));
+}
+
 function toCanonicalEmblemEntity(
   emblemVisual: Set19EmblemVisual,
   itemMap: Map<string, StaticEntity>
 ): StaticEntity {
+  const derivedStatBonuses = extractEmblemStatBonuses(emblemVisual.emblemDef.descriptionVi);
   const fromMap =
     itemMap.get(emblemVisual.id) ?? itemMap.get(emblemVisual.id.toLowerCase());
   if (fromMap) {
@@ -759,11 +772,22 @@ function toCanonicalEmblemEntity(
       isProxySet18EmblemUrl(fromMap.icon_url)
         ? emblemVisual.traitIconUrl || emblemVisual.iconUrl
         : fromMap.icon_url;
+    const existingStats = fromMap.stats || {};
+    const existingStatBonuses =
+      Array.isArray(existingStats.statBonuses) && existingStats.statBonuses.length > 0
+        ? existingStats.statBonuses
+        : derivedStatBonuses;
     return {
       ...fromMap,
       name: fromMap.name || emblemVisual.nameVi,
       name_en: fromMap.name_en || fromMap.mechanics?.name_en || emblemVisual.nameEn,
       icon_url: safeIcon,
+      stats: {
+        ...existingStats,
+        descriptionVi: existingStats.descriptionVi || emblemVisual.emblemDef.descriptionVi,
+        descriptionEn: existingStats.descriptionEn || emblemVisual.emblemDef.descriptionEn,
+        ...(existingStatBonuses.length > 0 ? { statBonuses: existingStatBonuses } : {}),
+      },
     };
   }
   return {
@@ -778,6 +802,7 @@ function toCanonicalEmblemEntity(
     stats: {
       descriptionVi: emblemVisual.emblemDef.descriptionVi,
       descriptionEn: emblemVisual.emblemDef.descriptionEn,
+      ...(derivedStatBonuses.length > 0 ? { statBonuses: derivedStatBonuses } : {}),
     },
     mechanics: {
       type: 'standard',
@@ -1265,7 +1290,7 @@ function getEmblemComponentRole(compId?: string): ItemHolderRole {
 }
 
 /**
- * Computes up to 3 deterministic best Set 19 champion holders (`top_relations`)
+ * Computes up to `limit` (default 3) deterministic best Set 19 champion holders (`top_relations`)
  * for any Set 19 Emblem (strictly non-native-trait synergistic holders) or item.
  */
 export function computeSet19ItemTopHolders(
@@ -1277,8 +1302,10 @@ export function computeSet19ItemTopHolders(
     nameVi?: string;
     nameEn?: string;
     descVi?: string;
+    limit?: number;
   }
 ): EntityTelemetryRelation[] {
+  const limit = Math.max(1, options?.limit ?? 3);
   const comps = options?.metaComps && options.metaComps.length > 0 ? options.metaComps : SET19_BASELINE_COMPS;
   const normTarget = normalizeItemKey(itemIdOrSlug);
   const emblemVisual = getSet19EmblemVisual(itemIdOrSlug, options?.nameVi || options?.nameEn);
@@ -1371,7 +1398,7 @@ export function computeSet19ItemTopHolders(
           a.champ.name.localeCompare(b.champ.name, 'en')
       );
 
-      return scored.slice(0, 3).map(({ champ }) => ({
+      return scored.slice(0, limit).map(({ champ }) => ({
         id: champ.id,
         name: champ.name,
         name_en: champ.nameEn,
@@ -1382,7 +1409,7 @@ export function computeSet19ItemTopHolders(
     }
   }
 
-  // 2. Non-emblem items (and Tactician items): check meta_comps BiS matches first, then role-fill to 3
+  // 2. Non-emblem items (and Tactician items): check meta_comps BiS matches first, then role-fill to limit
   const compScores = new Map<string, { champ: (typeof SET19_CHAMPIONS)[number]; score: number }>();
   const champById = new Map(SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c]));
 
@@ -1405,10 +1432,10 @@ export function computeSet19ItemTopHolders(
 
   const chosen: Array<(typeof SET19_CHAMPIONS)[number]> = Array.from(compScores.values())
     .sort((a, b) => b.score - a.score || b.champ.cost - a.champ.cost)
-    .slice(0, 3)
+    .slice(0, limit)
     .map((x) => x.champ);
 
-  if (chosen.length < 3) {
+  if (chosen.length < limit) {
     const chosenIds = new Set(chosen.map((c) => c.id));
     const role = classifyItemHolderRole(itemIdOrSlug, options?.nameEn, options?.nameVi, options?.descVi);
 
@@ -1444,13 +1471,13 @@ export function computeSet19ItemTopHolders(
       );
 
     for (const candidate of rankedRoleFill) {
-      if (chosen.length >= 3) break;
+      if (chosen.length >= limit) break;
       chosen.push(candidate.champ);
       chosenIds.add(candidate.champ.id);
     }
   }
 
-  return chosen.slice(0, 3).map((champ) => ({
+  return chosen.slice(0, limit).map((champ) => ({
     id: champ.id,
     name: champ.name,
     name_en: champ.nameEn,

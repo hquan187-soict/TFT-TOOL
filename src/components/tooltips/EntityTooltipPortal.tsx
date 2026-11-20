@@ -20,9 +20,9 @@ const FALLBACK_CARD_DIMENSIONS: Record<
   TooltipEntityType,
   { width: number; height: number }
 > = {
-  unit: { width: 324, height: 320 },
-  item: { width: 290, height: 220 },
-  trait: { width: 300, height: 260 },
+  unit: { width: 325, height: 390 },
+  item: { width: 315, height: 350 },
+  trait: { width: 300, height: 280 },
   augment: { width: 280, height: 180 },
   info: { width: 310, height: 220 },
 };
@@ -152,7 +152,7 @@ export const EntityTooltipPortal: React.FC = () => {
               position.placement === 'top' ? 'bottom center' : 'top center',
           }}
           className={cn(
-            'pointer-events-none rounded-[12px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] tooltip-portal-surface overflow-hidden',
+            'pointer-events-none rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] tooltip-portal-surface overflow-hidden',
             'transition-[opacity,transform] duration-[120ms] ease-out',
             isVisible && entered
               ? 'opacity-100 translate-y-0'

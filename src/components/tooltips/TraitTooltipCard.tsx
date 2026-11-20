@@ -88,7 +88,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
   if (!resolved) {
     return (
-      <div className="w-[300px] p-3 text-xs text-[var(--text-secondary)]">
+      <div className="w-[300px] rounded-2xl p-3.5 text-xs text-[var(--text-secondary)]">
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
@@ -178,9 +178,9 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
     resolvedSlug.includes('gufeng');
 
   return (
-    <div className="w-[300px] p-3 space-y-2.5 text-[var(--text-primary)]">
+    <div className="w-[300px] rounded-2xl p-3.5 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: Icon + Name + Active Count + Optional Avg Place */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
             <TraitThumb
@@ -222,7 +222,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
       {/* Set 19 Special Mechanics Callouts */}
       {isKda && (
-        <div className="p-2 rounded bg-purple-500/10 border border-purple-500/30 text-[11px] flex items-center gap-1.5 text-purple-600 dark:text-purple-300 font-semibold">
+        <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-[11px] flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-semibold">
           <span>★</span>
           <span>
             {language === 'vi'
@@ -233,8 +233,8 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       )}
 
       {isPrismaticQuestTrait && (
-        <div className="p-2 rounded bg-cyan-500/10 border border-cyan-500/30 text-[11px] space-y-0.5">
-          <div className="font-bold text-cyan-600 dark:text-cyan-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+        <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] space-y-0.5">
+          <div className="font-bold text-cyan-700 dark:text-cyan-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
             <span>✦</span>
             <span>
               {language === 'vi'
@@ -251,8 +251,8 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       )}
 
       {isGuFeng && (
-        <div className="p-2 rounded bg-emerald-500/10 border border-emerald-500/30 text-[11px] space-y-0.5">
-          <div className="font-bold text-emerald-600 dark:text-emerald-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] space-y-0.5">
+          <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
             <ScrollText className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>
               {language === 'vi'

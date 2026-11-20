@@ -5,7 +5,7 @@ import { SupportedLanguage } from '@/types/tft';
 import {
   TIER_RANKS,
   TierRank,
-  getTierColorVars,
+  getTierFrameClasses,
 } from '@/lib/tier-list/tier-data';
 import { cn } from '@/lib/utils';
 
@@ -62,57 +62,72 @@ export function TierRowBoard<T>({
   }
 
   return (
-    <div className={cn('space-y-2', className)}>
+    <div className={cn('pt-2 pl-2 space-y-4', className)}>
       {TIER_RANKS.map((tier) => {
         const items = groupedItems[tier] ?? [];
         if (hideEmptyTiers && items.length === 0) {
           return null;
         }
 
-        const { color, bg } = getTierColorVars(tier);
+        const { frameClass, bannerClass, badgeClass } =
+          getTierFrameClasses(tier);
 
         return (
           <section
             key={tier}
             aria-label={isEn ? `Tier ${tier}` : `Hạng ${tier}`}
-            className="surface-card overflow-hidden flex items-stretch min-h-[68px]"
+            className="relative"
           >
-            {/* Left Pastel Tier Rail */}
+            {/* Overlapping Top-Left Circular Tier Badge (outside overflow-hidden) */}
             <div
-              className="w-14 sm:w-16 shrink-0 flex flex-col items-center justify-center gap-0.5 border-r border-[var(--border-subtle)] select-none py-2"
-              style={{ backgroundColor: bg }}
+              aria-hidden="true"
+              className={cn(
+                'absolute -top-2 -left-2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-black text-sm sm:text-base leading-none tracking-tight border-2 border-[var(--bg-page)] select-none pointer-events-none',
+                badgeClass
+              )}
             >
-              <span
-                className="text-xl font-black leading-none tracking-tight"
-                style={{ color }}
-              >
-                {tier}
-              </span>
-              <span className="text-[11px] font-semibold tabular-nums leading-none text-[var(--text-secondary)]">
-                {items.length}
-              </span>
+              {tier}
             </div>
 
-            {/* Right Dense Track */}
-            <div
-              className={cn(
-                'flex-1 min-w-0 p-2.5 sm:p-3',
-                items.length === 0
-                  ? 'flex items-center'
-                  : trackClassName || 'flex flex-wrap gap-2 items-start content-start'
-              )}
-            >
-              {items.length === 0 ? (
-                <div className="w-full min-h-[44px] flex items-center text-xs text-[var(--text-muted)] px-1">
-                  {emptyText}
-                </div>
-              ) : (
-                items.map((item, idx) => (
-                  <React.Fragment key={getRowItemKey(item, idx)}>
-                    {renderItem(item)}
-                  </React.Fragment>
-                ))
-              )}
+            {/* Clipped 1.5px Glowing Rounded-2xl Frame */}
+            <div className={cn('rounded-2xl overflow-hidden', frameClass)}>
+              {/* Top Gradient Banner Header */}
+              <div
+                className={cn(
+                  'flex items-center justify-between gap-2 pl-8 sm:pl-9 pr-3.5 py-2',
+                  bannerClass
+                )}
+              >
+                <span className="text-xs sm:text-[13px] font-black uppercase tracking-wider leading-none">
+                  {`${tier} TIER`}
+                </span>
+                <span className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums leading-tight bg-[var(--bg-slot)]/90 text-[var(--text-primary)] border border-[var(--border-subtle)] shrink-0">
+                  {items.length}
+                </span>
+              </div>
+
+              {/* Content Track */}
+              <div
+                className={cn(
+                  'p-3.5',
+                  items.length === 0
+                    ? 'flex items-center'
+                    : trackClassName ||
+                        'flex flex-wrap gap-3 items-start content-start'
+                )}
+              >
+                {items.length === 0 ? (
+                  <div className="w-full min-h-[44px] flex items-center text-xs text-[var(--text-muted)] px-1">
+                    {emptyText}
+                  </div>
+                ) : (
+                  items.map((item, idx) => (
+                    <React.Fragment key={getRowItemKey(item, idx)}>
+                      {renderItem(item)}
+                    </React.Fragment>
+                  ))
+                )}
+              </div>
             </div>
           </section>
         );
