@@ -330,7 +330,7 @@ function ItemThumb({
 }
 
 export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) => {
-  const { resolverIndex, getTelemetry, resolveItemByIconUrl } = useEntityTooltip();
+  const { resolverIndex, metaComps, getTelemetry, resolveItemByIconUrl } = useEntityTooltip();
   const { language } = usePreferences();
 
   const resolvedDirect = resolveItem(entityId, {
@@ -461,6 +461,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
           nameVi: resolved.nameVi,
           nameEn: resolved.nameEn,
           descVi: resolved.descVi,
+          metaComps,
           limit: HOLDER_LIMIT,
         })
       : [];
@@ -541,7 +542,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
       </div>
 
       {/* Hairline Accent Divider */}
-      <div className="border-b border-sky-400/20" />
+      <div className="border-b border-[var(--border-subtle)]" />
 
       {/* Rework Callout + Passive / Effect Body */}
       {(reworkLabel || bodyText) && (
@@ -562,7 +563,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
       {/* Craft Recipe Strip (directly above Holders box) */}
       {recipeComponents.length === 2 && (
-        <div className="flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-secondary)]">
+        <div className="flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-secondary)]">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center shrink-0">
               <ItemThumb
@@ -595,9 +596,9 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
       {/* Highlighted Recommended Holders / Tướng Phù Hợp Box */}
       {(telemetry || holderRelations.length > 0) && (
-        <div className="rounded-xl border border-amber-400/40 bg-gradient-to-b from-amber-500/[0.08] to-amber-500/[0.02] p-2.5 space-y-2">
+        <div className="rounded-lg border border-[var(--accent-gold)]/45 bg-[var(--accent-subtle)] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
               {language === 'en' ? 'Recommended Holders' : 'Tướng Phù Hợp'}
             </span>
             {telemetry && (

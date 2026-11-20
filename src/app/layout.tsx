@@ -160,6 +160,7 @@ export default async function RootLayout({
       data-theme="dark"
       data-font-scale="md"
       data-font-family="be-vietnam-pro"
+      data-surface-clarity="frosted"
       suppressHydrationWarning
     >
       <head>
@@ -183,6 +184,7 @@ export default async function RootLayout({
                     if (p.fontScale) document.documentElement.setAttribute('data-font-scale', p.fontScale);
                     if (p.fontFamily) document.documentElement.setAttribute('data-font-family', p.fontFamily);
                     if (p.language) document.documentElement.setAttribute('lang', p.language);
+                    if (p.surfaceClarity) document.documentElement.setAttribute('data-surface-clarity', p.surfaceClarity);
                   }
                 } catch (e) {}
               })();

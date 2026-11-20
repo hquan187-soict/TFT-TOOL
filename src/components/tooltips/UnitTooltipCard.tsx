@@ -14,7 +14,7 @@ import {
 import { getSet19EmblemVisual, normalizeItemKey } from '@/lib/adapters/item-resolver';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import { getCostBorderColor } from '@/lib/utils';
-import { Coins, Lock, Shield, Sparkles, Swords } from 'lucide-react';
+import { Coins, Shield, Sparkles, Swords } from 'lucide-react';
 import {
   getAvgPlaceColorClass,
   sanitizeTooltipText,
@@ -305,7 +305,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
       </div>
 
       {/* Hairline Accent Divider */}
-      <div className="border-b border-sky-400/20" />
+      <div className="border-b border-[var(--border-subtle)]" />
 
       {/* Stat Strip (2-row layout preventing HP/AD/Mana truncation) */}
       <div className="p-2 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-1.5">
@@ -343,9 +343,8 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
           <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-[11px] space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
-                <Lock className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
                 <span>
-                  {language === 'vi' ? 'Điều Kiện Mở Khóa' : 'Unlock Condition'}
+                  {language === 'vi' ? '🔒 Điều Kiện Mở Khóa' : '🔒 Unlock Condition'}
                 </span>
               </span>
               {unit.entity.mechanics.unlockCategory && (
@@ -405,9 +404,9 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
 
       {/* Shared Set 19 BiS Footer + Optional Challenger Avg Place */}
       {(bisItems.length > 0 || telemetry) && (
-        <div className="rounded-xl border border-amber-400/40 bg-gradient-to-b from-amber-500/[0.08] to-amber-500/[0.02] p-2.5 space-y-2">
+        <div className="rounded-lg border border-[var(--accent-gold)]/45 bg-[var(--accent-subtle)] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
               {language === 'en' ? 'Recommended BiS' : 'Trang Bị Khuyên Dùng'}
             </span>
 
@@ -462,6 +461,10 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
           )}
         </div>
       )}
+
+      <div className="text-[10px] text-right text-[var(--text-muted)]">
+        {language === 'en' ? 'Click for details →' : 'Nhấp để xem chi tiết →'}
+      </div>
     </div>
   );
 };

@@ -8,11 +8,6 @@ import {
   BookOpen,
   Coins,
   Crosshair,
-  Layers,
-  Shield,
-  Sparkles,
-  Sword,
-  Wrench,
   Zap,
 } from 'lucide-react';
 import type { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
@@ -20,6 +15,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import {
   createEntityResolverIndex,
+  normalizeEntitySlug,
   resolveItem,
   type ResolvedUnit,
 } from '@/lib/adapters/entity-resolver';
@@ -44,6 +40,12 @@ import {
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { cn, getCostBorderColor } from '@/lib/utils';
+import {
+  deriveUnitHexHeatmap,
+  deriveUnitTopItems,
+  selectCompsFeaturingUnit,
+} from '@/lib/units/unit-analytics';
+import { UnitPositioningMap } from './UnitPositioningMap';
 
 export interface ResolvedUnitTraitPill {
   id: string;
@@ -65,8 +67,6 @@ export interface UnitDetailClientProps {
   setNumber: string;
   patchLabel: string;
 }
-
-type BuildSectionKey = 'standard' | 'artifact' | 'emblem' | 'special' | 'all';
 
 function isUsableImageUrl(url?: string): url is string {
   return Boolean(
@@ -136,70 +136,181 @@ function DamageTypeBadge({
   }
 }
 
-function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
+type ExplorerTab = 'builds' | 'items' | 'positioning' | 'comps';
+type BuildSection = 'standard' | 'artifact' | 'emblem' | 'special';
+type BuildSortKey = 'tier' | 'avg' | 'delta' | 'win' | 'play';
+type ItemSortKey = 'play' | 'avg' | 'count';
+type SortDir = 'asc' | 'desc';
+type BuildItem = RecommendedBuildRow['items'][number];
+
+interface BuildTableRow {
+  id: string;
+  section: BuildSection;
+  items: BuildItem[];
+  avg: number | null;
+  delta: number | null;
+  win: number | null; // estimated: unit win rate shifted by build delta
+  play: number | null; // lower bound: min play-rate of the combo's items
+}
+
+interface ItemTableRow {
+  itemId: string;
+  name: string;
+  count: number;
+  playRate: number;
+  avgPlace: number;
+}
+
+function tierFromAvg(avg: number): 'S' | 'A' | 'B' | 'C' | 'D' {
+  if (avg < 3.9) return 'S';
+  if (avg < 4.2) return 'A';
+  if (avg < 4.5) return 'B';
+  if (avg < 4.8) return 'C';
+  return 'D';
+}
+
+function itemKey(id: string): string {
+  return normalizeItemKey(id) || id.trim().toLowerCase();
+}
+
+function useSort<K extends string>(initial: K, descKeys: readonly K[]) {
+  const [sort, setSort] = useState<{ key: K; dir: SortDir }>({
+    key: initial,
+    dir: descKeys.includes(initial) ? 'desc' : 'asc',
+  });
+  const toggle = (key: K) =>
+    setSort((p) =>
+      p.key === key
+        ? { key, dir: p.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: descKeys.includes(key) ? 'desc' : 'asc' }
+    );
+  return [sort, toggle] as const;
+}
+
+function sortRows<T>(
+  rows: T[],
+  get: (row: T) => number | null,
+  dir: SortDir
+): T[] {
+  const sign = dir === 'asc' ? 1 : -1;
+  return rows.slice().sort((a, b) => {
+    const x = get(a);
+    const y = get(b);
+    if (x === null && y === null) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return (x - y) * sign;
+  });
+}
+
+function SortTh<K extends string>({
+  label,
+  k,
+  sort,
+  onSort,
+  align = 'right',
+}: {
+  label: string;
+  k: K;
+  sort: { key: K; dir: SortDir };
+  onSort: (k: K) => void;
+  align?: 'left' | 'right';
+}) {
+  const active = sort.key === k;
   return (
-    <div className="p-3 rounded-xl bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-2">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)] shrink-0">
-            {row.stageTagVi}
+    <th
+      scope="col"
+      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={cn('px-2 py-1.5 font-semibold', align === 'right' ? 'text-right' : 'text-left')}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(k)}
+        className={cn(
+          'inline-flex items-center gap-0.5 uppercase tracking-wider text-[10px] transition-colors cursor-pointer',
+          active
+            ? 'text-[var(--accent-gold)]'
+            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+        )}
+      >
+        {label}
+        {active && (
+          <span aria-hidden="true">{sort.dir === 'asc' ? '▲' : '▼'}</span>
+        )}
+      </button>
+    </th>
+  );
+}
+
+function TierChip({ avg }: { avg: number | null }) {
+  if (avg === null) return <span className="text-[var(--text-muted)]">—</span>;
+  const tier = tierFromAvg(avg);
+  const c = getTierColorVars(tier);
+  return (
+    <span
+      className="inline-flex w-5 h-5 items-center justify-center rounded-[5px] text-[10px] font-black border"
+      style={{
+        color: c.color,
+        backgroundColor: c.bg,
+        borderColor: `color-mix(in srgb, ${c.color} 36%, transparent)`,
+      }}
+    >
+      {tier}
+    </span>
+  );
+}
+
+function ItemStack({ items }: { items: BuildItem[] }) {
+  return (
+    <div className="flex items-center gap-1">
+      {items.map((item, idx) => (
+        <EntityTrigger
+          key={`${item.id}-${idx}`}
+          type="item"
+          id={item.id}
+          ariaLabel={item.name}
+        >
+          <span className="block rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-0.5">
+            <ItemIcon item={item.id} name={item.name} size={24} showTooltip={false} />
           </span>
-          <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-            {row.labelVi}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {row.subBadgeVi && (
-            <span
-              className="text-[10px] font-mono font-semibold bg-[var(--tier-a-bg)] border border-[var(--border-strong)] px-1.5 py-0.5 rounded-[6px] tabular-nums"
-              style={{ color: 'var(--tier-a)' }}
-            >
-              {row.subBadgeVi}
-            </span>
-          )}
-          {row.avgPlacement !== undefined &&
-            !row.subBadgeVi?.includes('Hạng TB') &&
-            !row.subBadgeVi?.includes('Avg #') && (
-              <span
-                className="text-[10px] font-mono font-bold bg-[var(--tier-c-bg)] border border-[var(--border-strong)] px-1.5 py-0.5 rounded-[6px] tabular-nums"
-                style={{ color: 'var(--tier-c)' }}
-              >
-                #{row.avgPlacement.toFixed(2)}
-              </span>
-            )}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 flex-wrap">
-        {row.items.map((item, idx) => (
-          <EntityTrigger key={`${item.id}-${idx}`} type="item" id={item.id}>
-            <div className="flex items-center gap-1.5 px-2 py-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
-              <ItemIcon
-                item={item.id}
-                name={item.name}
-                size={24}
-                showTooltip={false}
-              />
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-[var(--text-primary)] leading-tight">
-                  {item.name}
-                </div>
-                {item.recipe && (
-                  <div className="text-[9px] text-[var(--text-muted)] leading-tight">
-                    {item.recipe[0]} + {item.recipe[1]}
-                  </div>
-                )}
-              </div>
-            </div>
-          </EntityTrigger>
-        ))}
-      </div>
-
-      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-        {row.noteVi}
-      </p>
+        </EntityTrigger>
+      ))}
     </div>
+  );
+}
+
+function DeltaCell({ delta }: { delta: number | null }) {
+  if (delta === null) return <span className="text-[var(--text-muted)]">—</span>;
+  const d = formatDelta(delta);
+  return <span className={d.className}>{d.label}</span>;
+}
+
+const pct = (v: number | null, digits = 0) =>
+  v === null ? '—' : `${(v * 100).toFixed(digits)}%`;
+
+const NUM_CELL = 'px-2 py-1.5 text-right font-mono tabular-nums text-xs';
+
+function InsightCardShell({
+  title,
+  insight,
+  children,
+}: {
+  title: string;
+  insight: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="surface-card rounded-[12px] p-3.5 space-y-2.5 min-w-0">
+      <div>
+        <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
+          {title}
+        </h2>
+        <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+          {insight}
+        </p>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -221,7 +332,6 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
   const tooltipCtx = useOptionalEntityTooltip();
   const syncStaticData = tooltipCtx?.syncStaticData;
 
-  const [buildSection, setBuildSection] = useState<BuildSectionKey>('standard');
   const [avatarErr, setAvatarErr] = useState(false);
   const [abilityImgErr, setAbilityImgErr] = useState(false);
 
@@ -255,54 +365,6 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
     [unit.entity, metaComps, staticItems, language]
   );
 
-  const topBisItems = useMemo(() => {
-    const result: Array<{ id: string; name: string; iconUrl: string }> = [];
-    const seenKeys = new Set<string>();
-
-    const pushItem = (id: string, name: string, iconUrl: string) => {
-      const key = normalizeItemKey(id) || id.trim().toLowerCase();
-      if (!key || seenKeys.has(key)) return;
-      seenKeys.add(key);
-      result.push({ id, name, iconUrl });
-    };
-
-    if (unitTelemetry?.top_relations && unitTelemetry.top_relations.length > 0) {
-      for (const rel of unitTelemetry.top_relations) {
-        if (result.length >= 3) break;
-        const resolved = resolveItem(rel.id, {
-          index: resolverIndex,
-          lang: language,
-        });
-        const itemName =
-          resolved?.name ||
-          (isEn ? rel.name_en || rel.name : rel.name);
-        if (itemName) {
-          pushItem(
-            resolved?.id || rel.id,
-            itemName,
-            resolved?.iconUrl || rel.icon_url || ''
-          );
-        }
-      }
-    }
-
-    if (result.length < 3) {
-      for (const item of builds.standard.threeItems.items) {
-        if (result.length >= 3) break;
-        const resolved = resolveItem(item.id, {
-          index: resolverIndex,
-          lang: language,
-        });
-        pushItem(
-          resolved?.id || item.id,
-          item.name || resolved?.name || item.id,
-          resolved?.iconUrl || item.icon_url || ''
-        );
-      }
-    }
-
-    return result.slice(0, 3);
-  }, [unitTelemetry, resolverIndex, language, isEn, builds]);
 
   const displayName = isEn ? unit.nameEn : unit.nameVi;
   const secondaryName = !isEn && unit.nameEn && unit.nameEn !== unit.nameVi
@@ -374,37 +436,154 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
 
   const tierFrame = tierRow ? getTierFrameClasses(tierRow.tier) : null;
 
-  const BUILD_TABS: Array<{
-    id: BuildSectionKey;
-    label: string;
-    icon: React.ReactNode;
-  }> = [
-    {
-      id: 'standard',
-      label: t('db_drawer_build_tab_standard'),
-      icon: <Sword className="w-3 h-3 text-sky-700 dark:text-sky-400" />,
-    },
-    {
-      id: 'artifact',
-      label: t('db_drawer_build_tab_artifact'),
-      icon: <Wrench className="w-3 h-3 text-emerald-800 dark:text-emerald-400" />,
-    },
-    {
-      id: 'emblem',
-      label: t('db_drawer_build_tab_emblem'),
-      icon: <Shield className="w-3 h-3 text-amber-800 dark:text-amber-400" />,
-    },
-    {
-      id: 'special',
-      label: t('db_drawer_build_tab_special'),
-      icon: <Sparkles className="w-3 h-3 text-purple-700 dark:text-purple-400" />,
-    },
-    {
-      id: 'all',
-      label: t('db_drawer_build_tab_all'),
-      icon: <Layers className="w-3 h-3 text-[var(--text-secondary)]" />,
-    },
+  // ---- Analytics explorer data (all derived from live metaComps) ----
+  const isUnit = useMemo(() => {
+    const id = unit.id.toLowerCase();
+    const norm = normalizeEntitySlug(unit.id, 'unit');
+    return (championId: string) =>
+      championId.toLowerCase() === id ||
+      normalizeEntitySlug(championId, 'unit') === norm;
+  }, [unit.id]);
+
+  const relatedComps = useMemo(
+    () => selectCompsFeaturingUnit(isUnit, metaComps),
+    [isUnit, metaComps]
+  );
+  const heatmap = useMemo(
+    () => deriveUnitHexHeatmap(isUnit, metaComps),
+    [isUnit, metaComps]
+  );
+  const topItemsRaw = useMemo(
+    () => deriveUnitTopItems(isUnit, metaComps, 40),
+    [isUnit, metaComps]
+  );
+
+  const itemRows = useMemo<ItemTableRow[]>(
+    () =>
+      topItemsRaw.map((it) => {
+        const r = resolveItem(it.itemId, { index: resolverIndex, lang: language });
+        return {
+          itemId: r?.id || it.itemId,
+          name: r?.name || it.itemId,
+          count: it.count,
+          playRate: it.playRate,
+          avgPlace: it.avgPlace,
+        };
+      }),
+    [topItemsRaw, resolverIndex, language]
+  );
+
+  const buildRows = useMemo<BuildTableRow[]>(() => {
+    const playByKey = new Map(topItemsRaw.map((i) => [itemKey(i.itemId), i.playRate]));
+    const groups: Array<[BuildSection, RecommendedBuildRow[]]> = [
+      [
+        'standard',
+        [
+          builds.standard.oneItem,
+          builds.standard.twoItems,
+          builds.standard.threeItems,
+          builds.standard.threeItemsFlex,
+        ],
+      ],
+      ['artifact', builds.withArtifact],
+      ['emblem', builds.withEmblem],
+      ['special', builds.withSpecial],
+    ];
+    return groups.flatMap(([section, rows]) =>
+      rows.map((row) => {
+        const avg = row.avgPlacement ?? null;
+        const delta = avg !== null && avgPlacement !== null ? avg - avgPlacement : null;
+        const rates = row.items
+          .map((i) => playByKey.get(itemKey(i.id)))
+          .filter((v): v is number => typeof v === 'number');
+        return {
+          id: row.id,
+          section,
+          items: row.items,
+          avg,
+          delta,
+          win:
+            winRate !== null && delta !== null
+              ? Math.max(0, winRate * (1 - delta * 0.3)) / 100
+              : null,
+          play:
+            row.items.length > 0 && rates.length === row.items.length
+              ? Math.min(...rates)
+              : null,
+        };
+      })
+    );
+  }, [builds, topItemsRaw, avgPlacement, winRate]);
+
+  const topBuilds = useMemo(() => {
+    const seen = new Set<string>();
+    return buildRows
+      .filter((r) => r.items.length === 3 && r.avg !== null)
+      .sort((a, b) => (a.avg ?? 9) - (b.avg ?? 9))
+      .filter((r) => {
+        const k = r.items.map((i) => itemKey(i.id)).sort().join('|');
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .slice(0, 5);
+  }, [buildRows]);
+
+  const [explorerTab, setExplorerTab] = useState<ExplorerTab>('builds');
+  const [itemCountFilter, setItemCountFilter] = useState<number[]>([]);
+  const [artifactOnly, setArtifactOnly] = useState(false);
+  const [buildSort, toggleBuildSort] = useSort<BuildSortKey>('avg', ['win', 'play']);
+  const [itemSort, toggleItemSort] = useSort<ItemSortKey>('play', ['play', 'count']);
+
+  const visibleBuilds = useMemo(() => {
+    const filtered = buildRows.filter(
+      (r) =>
+        (itemCountFilter.length === 0 || itemCountFilter.includes(r.items.length)) &&
+        (!artifactOnly || r.section === 'artifact')
+    );
+    const key = buildSort.key === 'tier' ? 'avg' : buildSort.key;
+    return sortRows(filtered, (r) => r[key], buildSort.dir);
+  }, [buildRows, itemCountFilter, artifactOnly, buildSort]);
+
+  const visibleItems = useMemo(() => {
+    const get: Record<ItemSortKey, (r: ItemTableRow) => number> = {
+      play: (r) => r.playRate,
+      avg: (r) => r.avgPlace,
+      count: (r) => r.count,
+    };
+    return sortRows(itemRows, get[itemSort.key], itemSort.dir);
+  }, [itemRows, itemSort]);
+
+  const compName = (c: MetaComp): string => {
+    const own = isEn ? c.guide_notes?.custom_name_en : c.custom_name;
+    if (own) return own;
+    const featured = builds.featuredComps.find((f) => f.comp_signature === c.comp_signature);
+    if (featured) return featured.name;
+    return [...c.core_traits]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 2)
+      .map((tr) => `${tr.count} ${tr.name}`)
+      .join(' · ');
+  };
+
+  const joinNames = (items: BuildItem[]) => items.map((i) => i.name).join(' + ');
+  const bestBuild = topBuilds[0];
+  const bestItem = itemRows[0];
+
+  const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string }> = [
+    { id: 'builds', label: isEn ? 'Builds' : 'Bộ Đồ' },
+    { id: 'items', label: isEn ? 'Items' : 'Trang Bị' },
+    { id: 'positioning', label: isEn ? 'Positioning' : 'Vị Trí' },
+    { id: 'comps', label: isEn ? 'Comps' : 'Đội Hình' },
   ];
+
+  const chipClass = (on: boolean) =>
+    cn(
+      'px-2 py-1 rounded-md text-[11px] font-semibold font-mono border transition-colors cursor-pointer',
+      on
+        ? 'bg-[var(--accent-gold)] text-[var(--accent-gold-text)] border-[var(--accent-gold)]'
+        : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+    );
 
   return (
     <div className="space-y-4">
@@ -926,218 +1105,290 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
           </section>
         </div>
 
-        {/* Right Column: Top-3 BiS + Conditional Builds + Featured Meta Comps */}
-        <div className="lg:col-span-7 space-y-4">
-          {/* Top-3 Recommended BiS Box (matching UnitTooltipCard parity) */}
-          {topBisItems.length > 0 && (
-            <section className="rounded-2xl border border-amber-400/40 bg-gradient-to-b from-amber-500/[0.08] to-amber-500/[0.02] p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                  {isEn ? 'Recommended BiS' : 'Trang Bị Khuyên Dùng'}
-                </h2>
-                <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                  {isEn ? 'Top 3 Core Items' : 'Top 3 Đồ Chuẩn'}
-                </span>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {topBisItems.map((item) => (
-                  <EntityTrigger
-                    key={item.id}
-                    type="item"
-                    id={item.id}
-                    ariaLabel={item.name}
-                    className="w-full"
-                  >
-                    <div className="w-full rounded-xl bg-[var(--bg-surface)]/95 border border-amber-400/30 hover:border-amber-400/60 px-2.5 py-2 flex items-center gap-2.5 min-w-0 transition-colors cursor-default">
-                      <ItemIcon
-                        item={item.id}
-                        name={item.name}
-                        size={32}
-                        showTooltip={false}
-                      />
-                      <span className="text-xs font-semibold leading-snug text-[var(--text-primary)] line-clamp-2 min-w-0">
-                        {item.name}
+        {/* Right Column: Twin Summary Cards + Deep Explorer */}
+        <div className="lg:col-span-7 space-y-4 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <InsightCardShell
+              title={isEn ? 'Recommended Builds' : 'Bộ Trang Bị Chuẩn'}
+              insight={
+                bestBuild
+                  ? isEn
+                    ? `Best 3-item set: ${joinNames(bestBuild.items)} at #${(bestBuild.avg ?? 0).toFixed(2)} avg.`
+                    : `Bộ 3 đồ tốt nhất: ${joinNames(bestBuild.items)}, hạng TB #${(bestBuild.avg ?? 0).toFixed(2)}.`
+                  : isEn
+                  ? 'No 3-item build data yet.'
+                  : 'Chưa có dữ liệu bộ 3 đồ.'
+              }
+            >
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {topBuilds.map((b) => (
+                  <li key={b.id} className="flex items-center justify-between gap-2 py-1.5">
+                    <ItemStack items={b.items} />
+                    <div className="flex items-center gap-2.5 font-mono tabular-nums text-[11px] shrink-0">
+                      <span className="text-[var(--text-primary)] font-bold">
+                        #{(b.avg ?? 0).toFixed(2)}
+                      </span>
+                      <span className="w-10 text-right">
+                        <DeltaCell delta={b.delta} />
+                      </span>
+                      <span className="w-8 text-right text-[var(--text-secondary)]">
+                        {pct(b.play)}
                       </span>
                     </div>
-                  </EntityTrigger>
+                  </li>
                 ))}
-              </div>
-            </section>
-          )}
+              </ul>
+            </InsightCardShell>
 
-          {/* Conditional Recommended Builds Tabs */}
-          <section className="surface-card rounded-2xl p-4 space-y-3">
-            <div>
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {t('db_drawer_builds_title')}
-              </h2>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                {t('db_drawer_builds_subtitle')}
-              </p>
-            </div>
+            <InsightCardShell
+              title={isEn ? 'Top Items' : 'Trang Bị Hàng Đầu'}
+              insight={
+                bestItem
+                  ? isEn
+                    ? `${bestItem.name} is on ${pct(bestItem.playRate)} of comps featuring ${displayName}.`
+                    : `${bestItem.name} xuất hiện trong ${pct(bestItem.playRate)} đội hình có ${displayName}.`
+                  : isEn
+                  ? 'No item data yet.'
+                  : 'Chưa có dữ liệu trang bị.'
+              }
+            >
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {itemRows.slice(0, 5).map((it) => (
+                  <li key={it.itemId} className="flex items-center justify-between gap-2 py-1.5">
+                    <EntityTrigger type="item" id={it.itemId} ariaLabel={it.name}>
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className="block rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-0.5 shrink-0">
+                          <ItemIcon item={it.itemId} name={it.name} size={24} showTooltip={false} />
+                        </span>
+                        <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                          {it.name}
+                        </span>
+                      </span>
+                    </EntityTrigger>
+                    <div className="flex items-center gap-2.5 font-mono tabular-nums text-[11px] shrink-0">
+                      <span className="text-[var(--text-primary)] font-bold">
+                        #{it.avgPlace.toFixed(2)}
+                      </span>
+                      <span className="w-8 text-right text-[var(--text-secondary)]">
+                        {pct(it.playRate)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </InsightCardShell>
+          </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {BUILD_TABS.map((tab) => (
+          {/* Deep Explorer */}
+          <section className="surface-card rounded-[12px] p-3.5 space-y-3 min-w-0">
+            <div
+              role="tablist"
+              aria-label={isEn ? 'Champion analytics' : 'Phân tích tướng'}
+              className="flex items-center gap-1.5 flex-wrap"
+            >
+              {EXPLORER_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setBuildSection(tab.id)}
+                  role="tab"
+                  aria-selected={explorerTab === tab.id}
+                  onClick={() => setExplorerTab(tab.id)}
                   className={cn(
-                    'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold border transition-colors cursor-pointer',
-                    buildSection === tab.id
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                    'px-3 py-1.5 rounded-md text-xs font-bold border transition-colors cursor-pointer',
+                    explorerTab === tab.id
+                      ? 'bg-[var(--accent-gold)] text-[var(--accent-gold-text)] border-[var(--accent-gold)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                   )}
                 >
-                  {tab.icon}
-                  <span>{tab.label}</span>
+                  {tab.label}
                 </button>
               ))}
             </div>
 
-            <div className="space-y-2.5">
-              {(buildSection === 'standard' || buildSection === 'all') && (
-                <div className="space-y-2">
-                  {buildSection === 'all' && (
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)] pt-1">
-                      1. {t('db_drawer_build_tab_standard')}
-                    </div>
-                  )}
-                  <BuildRowCard row={builds.standard.oneItem} />
-                  <BuildRowCard row={builds.standard.twoItems} />
-                  <BuildRowCard row={builds.standard.threeItems} />
-                  <BuildRowCard row={builds.standard.threeItemsFlex} />
-                </div>
-              )}
-
-              {(buildSection === 'artifact' || buildSection === 'all') && (
-                <div className="space-y-2">
-                  {buildSection === 'all' && (
-                    <div
-                      className="text-[10px] font-bold uppercase tracking-wider pt-2"
-                      style={{ color: 'var(--tier-c)' }}
+            {explorerTab === 'builds' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[1, 2, 3].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={itemCountFilter.includes(n)}
+                      onClick={() =>
+                        setItemCountFilter((p) =>
+                          p.includes(n) ? p.filter((x) => x !== n) : [...p, n]
+                        )
+                      }
+                      className={chipClass(itemCountFilter.includes(n))}
                     >
-                      2. {t('db_drawer_build_tab_artifact')} (Ornn Artifacts)
-                    </div>
-                  )}
-                  {builds.withArtifact.map((row) => (
-                    <BuildRowCard key={row.id} row={row} />
+                      {n} {isEn ? (n === 1 ? 'Item' : 'Items') : 'Đồ'}
+                    </button>
                   ))}
+                  <button
+                    type="button"
+                    aria-pressed={artifactOnly}
+                    onClick={() => setArtifactOnly((v) => !v)}
+                    className={chipClass(artifactOnly)}
+                  >
+                    {isEn ? 'Artifact' : 'Cổ Vật'}
+                  </button>
                 </div>
-              )}
 
-              {(buildSection === 'emblem' || buildSection === 'all') && (
-                <div className="space-y-2">
-                  {buildSection === 'all' && (
-                    <div
-                      className="text-[10px] font-bold uppercase tracking-wider pt-2"
-                      style={{ color: 'var(--tier-a)' }}
-                    >
-                      3. {t('db_drawer_build_tab_emblem')} (Emblem Holder)
-                    </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="border-b border-[var(--border-subtle)]">
+                      <tr>
+                        <th scope="col" className="px-2 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+                          {isEn ? 'Build' : 'Bộ Đồ'}
+                        </th>
+                        <SortTh label={isEn ? 'Tier' : 'Hạng'} k="tier" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Avg' : 'Hạng TB'} k="avg" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Delta' : 'Độ Lệch'} k="delta" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Win %' : 'Tỉ Lệ Thắng'} k="win" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Play %' : 'Tần Suất'} k="play" sort={buildSort} onSort={toggleBuildSort} />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {visibleBuilds.map((r) => (
+                        <tr key={r.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                          <td className="px-2 py-1.5">
+                            <ItemStack items={r.items} />
+                          </td>
+                          <td className="px-2 py-1.5 text-right">
+                            <TierChip avg={r.avg} />
+                          </td>
+                          <td className={cn(NUM_CELL, 'font-bold text-[var(--text-primary)]')}>
+                            {r.avg === null ? '—' : `#${r.avg.toFixed(2)}`}
+                          </td>
+                          <td className={NUM_CELL}>
+                            <DeltaCell delta={r.delta} />
+                          </td>
+                          <td
+                            className={cn(NUM_CELL, 'text-[var(--text-secondary)]')}
+                            title={isEn ? 'Estimated from build delta' : 'Ước tính theo độ lệch bộ đồ'}
+                          >
+                            {r.win === null ? '—' : `~${(r.win * 100).toFixed(1)}%`}
+                          </td>
+                          <td className={cn(NUM_CELL, 'text-[var(--text-secondary)]')}>
+                            {pct(r.play)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {visibleBuilds.length === 0 && (
+                    <p className="text-xs text-[var(--text-muted)] py-6 text-center">
+                      {isEn ? 'No builds match these filters.' : 'Không có bộ đồ phù hợp bộ lọc.'}
+                    </p>
                   )}
-                  {builds.withEmblem.map((row) => (
-                    <BuildRowCard key={row.id} row={row} />
-                  ))}
                 </div>
-              )}
+              </div>
+            )}
 
-              {(buildSection === 'special' || buildSection === 'all') && (
-                <div className="space-y-2">
-                  {buildSection === 'all' && (
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 pt-2">
-                      4. {t('db_drawer_build_tab_special')}
-                    </div>
-                  )}
-                  {builds.withSpecial.map((row) => (
-                    <BuildRowCard key={row.id} row={row} />
-                  ))}
+            {explorerTab === 'items' && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="border-b border-[var(--border-subtle)]">
+                    <tr>
+                      <th scope="col" className="px-2 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
+                        {isEn ? 'Item' : 'Trang Bị'}
+                      </th>
+                      <SortTh label={isEn ? 'Avg' : 'Hạng TB'} k="avg" sort={itemSort} onSort={toggleItemSort} />
+                      <SortTh label={isEn ? 'Play %' : 'Tần Suất'} k="play" sort={itemSort} onSort={toggleItemSort} />
+                      <SortTh label={isEn ? 'Comps' : 'Đội Hình'} k="count" sort={itemSort} onSort={toggleItemSort} />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {visibleItems.slice(0, 10).map((it) => (
+                      <tr key={it.itemId} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                        <td className="px-2 py-1.5">
+                          <EntityTrigger type="item" id={it.itemId} ariaLabel={it.name}>
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className="block rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-0.5 shrink-0">
+                                <ItemIcon item={it.itemId} name={it.name} size={24} showTooltip={false} />
+                              </span>
+                              <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                {it.name}
+                              </span>
+                            </span>
+                          </EntityTrigger>
+                        </td>
+                        <td className={cn(NUM_CELL, 'font-bold', getAvgPlacementClass(it.avgPlace))}>
+                          #{it.avgPlace.toFixed(2)}
+                        </td>
+                        <td className={cn(NUM_CELL, 'text-[var(--text-secondary)]')}>
+                          {pct(it.playRate)}
+                        </td>
+                        <td className={cn(NUM_CELL, 'text-[var(--text-secondary)]')}>
+                          {it.count}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {visibleItems.length === 0 && (
+                  <p className="text-xs text-[var(--text-muted)] py-6 text-center">
+                    {isEn ? 'No item data yet.' : 'Chưa có dữ liệu trang bị.'}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {explorerTab === 'positioning' && (
+              <UnitPositioningMap heatmap={heatmap} isEn={isEn} />
+            )}
+
+            {explorerTab === 'comps' && (
+              <div className="space-y-2">
+                {relatedComps.length === 0 && (
+                  <p className="text-xs text-[var(--text-muted)] py-6 text-center">
+                    {isEn ? 'No comps feature this champion yet.' : 'Chưa có đội hình nào có tướng này.'}
+                  </p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {relatedComps.slice(0, 12).map((c) => {
+                    const name = compName(c);
+                    const tc = getTierColorVars(tierFromAvg(c.avg_placement));
+                    return (
+                      <Link
+                        key={c.comp_signature}
+                        href={`/?search=${encodeURIComponent(name)}`}
+                        className="p-2.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2.5 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <TierChip avg={c.avg_placement} />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                              {name}
+                            </div>
+                            <div className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                              {c.games_count.toLocaleString()} {isEn ? 'games' : 'trận'}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 font-mono tabular-nums">
+                          <div className="text-xs font-bold" style={{ color: tc.color }}>
+                            #{c.avg_placement.toFixed(2)}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-secondary)]">
+                            {c.top4_rate.toFixed(1)}% Top 4
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
+                <div className="text-right">
+                  <Link
+                    href="/tier-list?tab=comps"
+                    className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline"
+                  >
+                    {t('db_drawer_view_meta')}
+                  </Link>
+                </div>
+              </div>
+            )}
           </section>
-
-          {/* Featured Meta Comps */}
-          {builds.featuredComps.length > 0 && (
-            <section className="surface-card rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  {t('db_drawer_featured_title', { name: displayName })}
-                </h2>
-                <Link
-                  href="/tier-list?tab=comps"
-                  className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline transition-colors shrink-0"
-                >
-                  {t('db_drawer_view_meta')}
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {builds.featuredComps.map((fc) => {
-                  const tierKey =
-                    fc.tier === 'S' ||
-                    fc.tier === 'A' ||
-                    fc.tier === 'B' ||
-                    fc.tier === 'C' ||
-                    fc.tier === 'D'
-                      ? fc.tier
-                      : null;
-                  const fcColors = tierKey ? getTierColorVars(tierKey) : null;
-
-                  return (
-                    <Link
-                      key={fc.comp_signature}
-                      href={`/?search=${encodeURIComponent(fc.name)}`}
-                      className="p-3 rounded-xl bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center justify-between gap-2.5 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-6 h-6 rounded-[6px] flex items-center justify-center text-[11px] font-black border shrink-0"
-                          style={
-                            fcColors
-                              ? {
-                                  color: fcColors.color,
-                                  backgroundColor: fcColors.bg,
-                                  borderColor: `color-mix(in srgb, ${fcColors.color} 36%, transparent)`,
-                                }
-                              : {
-                                  color: 'var(--accent-primary)',
-                                  backgroundColor: 'var(--accent-subtle)',
-                                  borderColor:
-                                    'color-mix(in srgb, var(--accent-primary) 36%, transparent)',
-                                }
-                          }
-                        >
-                          {fc.tier === 'Spicy' ? (isEn ? 'SP' : 'DỊ') : fc.tier}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-[var(--text-primary)] truncate">
-                            {fc.name}
-                          </div>
-                          <div className="text-[10px] text-[var(--text-muted)] truncate">
-                            {fc.playstyle}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0 font-mono tabular-nums">
-                        <div className="text-xs font-bold text-[var(--text-primary)]">
-                          #{fc.avg_placement.toFixed(2)}
-                        </div>
-                        <div
-                          className="text-[10px]"
-                          style={{ color: 'var(--tier-c)' }}
-                        >
-                          {fc.top4_rate.toFixed(1)}% Top 4
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          )}
         </div>
       </div>
     </div>

@@ -22,9 +22,30 @@ interface ConstellationEdge {
   tint: 0 | 1 | 2;
 }
 
+/** A luminous spark gliding along one constellation edge from star A to star B. */
+interface LightPulse {
+  edge: number; // index into edges[]
+  reversed: boolean; // travelling b->a instead of a->b
+  t: number; // 0..1 progress along the segment
+  duration: number; // seconds for this hop
+  tint: 0 | 1 | 2;
+}
+
 interface StarfieldData {
   stars: StarNode[];
   edges: ConstellationEdge[];
+  adjacency: number[][]; // star index -> edge indices touching it (for relay)
+  pulses: LightPulse[];
+  bloom: Float32Array; // transient arrival-flare strength per star (decays each frame)
+}
+
+const MIN_PULSES = 7;
+const MAX_PULSES = 12;
+const PULSE_MIN_DURATION = 1.4;
+const PULSE_MAX_DURATION = 2.6;
+
+function easeInOutSine(x: number): number {
+  return -(Math.cos(Math.PI * x) - 1) / 2;
 }
 
 const DARK_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
@@ -163,7 +184,97 @@ function buildStarfieldData(): StarfieldData {
     }
   }
 
-  return { stars, edges };
+  // Adjacency: which edges touch each star (used to relay a pulse onward)
+  const adjacency: number[][] = stars.map(() => []);
+  edges.forEach((edge, idx) => {
+    adjacency[edge.a].push(idx);
+    adjacency[edge.b].push(idx);
+  });
+
+  const bloom = new Float32Array(stars.length);
+
+  // Seed the initial roster of travelling light pulses on distinct edges
+  const pulses: LightPulse[] = [];
+  const edgeOrder = edges.map((_, i) => i);
+  for (let i = edgeOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [edgeOrder[i], edgeOrder[j]] = [edgeOrder[j], edgeOrder[i]];
+  }
+  const seedCount = Math.min(MIN_PULSES + 2, edgeOrder.length);
+  for (let i = 0; i < seedCount; i++) {
+    const edgeIdx = edgeOrder[i];
+    pulses.push({
+      edge: edgeIdx,
+      reversed: rand() < 0.5,
+      t: rand(), // stagger so they don't all arrive together
+      duration: PULSE_MIN_DURATION + rand() * (PULSE_MAX_DURATION - PULSE_MIN_DURATION),
+      tint: edges[edgeIdx].tint,
+    });
+  }
+
+  return { stars, edges, adjacency, pulses, bloom };
+}
+
+/** Spawn a fresh pulse on a random edge (used to top the roster back up). */
+function spawnRandomPulse(data: StarfieldData): void {
+  if (data.edges.length === 0) return;
+  const edgeIdx = Math.floor(Math.random() * data.edges.length);
+  data.pulses.push({
+    edge: edgeIdx,
+    reversed: Math.random() < 0.5,
+    t: 0,
+    duration:
+      PULSE_MIN_DURATION + Math.random() * (PULSE_MAX_DURATION - PULSE_MIN_DURATION),
+    tint: data.edges[edgeIdx].tint,
+  });
+}
+
+/**
+ * Advance pulses, fire an arrival flare + relay onto a neighbouring edge when a
+ * pulse reaches its destination star, and decay all blooms. Mutates `data`.
+ */
+function advancePulses(data: StarfieldData, dtSec: number): void {
+  // Decay arrival-flare blooms (~1s half-life)
+  const decay = Math.exp(-dtSec * 2.4);
+  for (let i = 0; i < data.bloom.length; i++) {
+    if (data.bloom[i] > 0.001) data.bloom[i] *= decay;
+    else data.bloom[i] = 0;
+  }
+
+  for (let p = data.pulses.length - 1; p >= 0; p--) {
+    const pulse = data.pulses[p];
+    pulse.t += dtSec / pulse.duration;
+    if (pulse.t < 1) continue;
+
+    // Arrival: flare the destination star, then relay onward (or retire)
+    const edge = data.edges[pulse.edge];
+    const arriveStar = pulse.reversed ? edge.a : edge.b;
+    data.bloom[arriveStar] = Math.min(1.6, data.bloom[arriveStar] + 1);
+
+    const neighbourEdges = data.adjacency[arriveStar];
+    const relayCandidates = neighbourEdges.filter((e) => e !== pulse.edge);
+    const pickFrom = relayCandidates.length > 0 ? relayCandidates : neighbourEdges;
+
+    if (pickFrom.length > 0 && data.pulses.length <= MAX_PULSES) {
+      const nextEdgeIdx = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+      const nextEdge = data.edges[nextEdgeIdx];
+      data.pulses[p] = {
+        edge: nextEdgeIdx,
+        reversed: nextEdge.b === arriveStar, // leave FROM the arrival star
+        t: pulse.t - 1,
+        duration:
+          PULSE_MIN_DURATION +
+          Math.random() * (PULSE_MAX_DURATION - PULSE_MIN_DURATION),
+        tint: nextEdge.tint,
+      };
+    } else {
+      data.pulses.splice(p, 1);
+    }
+  }
+
+  // Keep the roster within [MIN_PULSES, MAX_PULSES]
+  while (data.pulses.length < MIN_PULSES) spawnRandomPulse(data);
+  if (data.pulses.length > MAX_PULSES) data.pulses.length = MAX_PULSES;
 }
 
 function renderStarfieldFrame(
@@ -172,7 +283,8 @@ function renderStarfieldFrame(
   width: number,
   height: number,
   theme: Theme,
-  elapsedSec: number
+  elapsedSec: number,
+  dynamic: boolean
 ): void {
   const isLight = theme === 'light';
   const palette = isLight ? LIGHT_PALETTE : DARK_PALETTE;
@@ -215,31 +327,101 @@ function renderStarfieldFrame(
     ctx.stroke();
   }
 
-  // 2. Twinkling stars & gentle ambient motes
+  // 2. Twinkling stars & gentle ambient motes (anchor/constellation stars shine brighter)
   for (let i = 0; i < data.stars.length; i++) {
     const s = data.stars[i];
     const x = s.nx * width;
     const y = s.ny * height;
+    const isAnchor = s.clusterId >= 0;
     const wave = 0.5 + 0.5 * Math.sin(elapsedSec * s.twinkleSpeed + s.phase);
+    const bloom = dynamic ? data.bloom[i] : 0;
 
-    const alpha = isLight
-      ? (0.08 + wave * 0.12) * s.depth
-      : (0.18 + wave * 0.54) * s.depth;
+    // Anchor stars pulse brighter (0.55..1.0); field motes stay subtle
+    const baseAlpha = isAnchor
+      ? isLight
+        ? (0.3 + wave * 0.32) * s.depth
+        : (0.55 + wave * 0.45) * s.depth
+      : isLight
+        ? (0.08 + wave * 0.12) * s.depth
+        : (0.18 + wave * 0.5) * s.depth;
+    const alpha = Math.min(1, baseAlpha + bloom * 0.5);
 
     const rgb = palette[s.colorIndex];
+    const coreRadius = s.radius * (isAnchor ? 1.25 : 1) + bloom * 1.6;
 
-    // Subtle soft halo on larger gold/jade accent stars in dark mode (zero shadowBlur cost)
-    if (!isLight && s.radius > 1.35 && s.colorIndex !== 0) {
-      ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(alpha * 0.16).toFixed(3)})`;
+    // Soft multi-stop bloom halo on anchor stars (lightweight radial gradient, no shadowBlur)
+    if (isAnchor || bloom > 0.02) {
+      const haloR = coreRadius * (2.6 + bloom * 4);
+      const haloAlpha = (isLight ? 0.1 : 0.2) * (0.5 + wave * 0.5) + bloom * 0.45;
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+      halo.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.min(0.8, haloAlpha).toFixed(3)})`);
+      halo.addColorStop(0.5, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(haloAlpha * 0.3).toFixed(3)})`);
+      halo.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(x, y, s.radius * 2.5, 0, Math.PI * 2);
+      ctx.arc(x, y, haloR, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`;
+    // Crisp bright core
+    if (isAnchor && !isLight) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, alpha * 0.85).toFixed(3)})`;
+    } else {
+      ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`;
+    }
     ctx.beginPath();
-    ctx.arc(x, y, s.radius, 0, Math.PI * 2);
+    ctx.arc(x, y, coreRadius, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // 3. Travelling light pulses gliding star-to-star along constellation edges
+  if (dynamic && data.pulses.length > 0) {
+    const headRgb = isLight ? [180, 83, 9] : [255, 255, 255];
+    for (let i = 0; i < data.pulses.length; i++) {
+      const pulse = data.pulses[i];
+      const edge = data.edges[pulse.edge];
+      const from = pulse.reversed ? data.stars[edge.b] : data.stars[edge.a];
+      const to = pulse.reversed ? data.stars[edge.a] : data.stars[edge.b];
+
+      const fx = from.nx * width;
+      const fy = from.ny * height;
+      const tx = to.nx * width;
+      const ty = to.ny * height;
+
+      // Skip wrap-around segments (star drifted across the screen edge)
+      if (Math.abs(fx - tx) > width * 0.4 || Math.abs(fy - ty) > height * 0.4) continue;
+
+      const e = easeInOutSine(Math.max(0, Math.min(1, pulse.t)));
+      const hx = fx + (tx - fx) * e;
+      const hy = fy + (ty - fy) * e;
+
+      // Tapered fading tail tracing the segment behind the head
+      const tailE = Math.max(0, e - 0.2);
+      const txail = fx + (tx - fx) * tailE;
+      const tyail = fy + (ty - fy) * tailE;
+      const tint = palette[pulse.tint];
+      const tail = ctx.createLinearGradient(txail, tyail, hx, hy);
+      tail.addColorStop(0, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, 0)`);
+      tail.addColorStop(1, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${isLight ? 0.5 : 0.7})`);
+      ctx.strokeStyle = tail;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(txail, tyail);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+
+      // Glowing spark head
+      const headR = 2.6;
+      const head = ctx.createRadialGradient(hx, hy, 0, hx, hy, headR * 2.4);
+      head.addColorStop(0, `rgba(${headRgb[0]}, ${headRgb[1]}, ${headRgb[2]}, ${isLight ? 0.9 : 1})`);
+      head.addColorStop(0.4, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${isLight ? 0.55 : 0.8})`);
+      head.addColorStop(1, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, 0)`);
+      ctx.fillStyle = head;
+      ctx.beginPath();
+      ctx.arc(hx, hy, headR * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
 
@@ -300,8 +482,9 @@ export const StarfieldBackground: React.FC = () => {
           s.nx = (s.nx + s.vx * dtSec + 1) % 1;
           s.ny = (s.ny + s.vy * dtSec + 1) % 1;
         }
+        advancePulses(data, dtSec);
       }
-      renderStarfieldFrame(ctx, data, width, height, themeRef.current, elapsedRef.current);
+      renderStarfieldFrame(ctx, data, width, height, themeRef.current, elapsedRef.current, animate);
     };
 
     const stopLoop = () => {
@@ -404,7 +587,8 @@ export const StarfieldBackground: React.FC = () => {
       window.innerWidth,
       window.innerHeight,
       theme,
-      elapsedRef.current
+      elapsedRef.current,
+      false
     );
   }, [theme, starfieldEnabled]);
 
