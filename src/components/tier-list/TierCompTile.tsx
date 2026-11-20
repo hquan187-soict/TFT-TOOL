@@ -7,7 +7,7 @@ import { Check, Copy, Lock, Pin } from 'lucide-react';
 import { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
-import { TierCompRow } from '@/lib/tier-list/tier-data';
+import { TierCompRow, getTierFrameClasses } from '@/lib/tier-list/tier-data';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
 export interface TierCompTileProps {
@@ -86,6 +86,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
   const isEn = language === 'en';
   const displayName = isEn ? comp.nameEn : comp.nameVi;
   const unlockChainTag = isEn ? comp.unlockChainTagEn : comp.unlockChainTagVi;
+  const { borderVar, glowVar } = getTierFrameClasses(comp.tier);
 
   const { togglePinComp, isPinned } = usePinnedComps();
   const compSignature = comp.metaComp.comp_signature || comp.id;
@@ -152,8 +153,16 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
   return (
     <article
       onClick={adminMode ? onAdminSelect : undefined}
+      style={
+        adminMode && isSelectedForAdmin
+          ? undefined
+          : ({
+              '--accent-border': borderVar,
+              '--accent-glow': glowVar,
+            } as React.CSSProperties)
+      }
       className={cn(
-        'w-full min-w-0 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2.5 flex flex-col gap-2 group relative surface-interactive',
+        'w-full min-w-0 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2.5 flex flex-col gap-2 group relative surface-interactive',
         adminMode && 'cursor-pointer',
         adminMode &&
           isSelectedForAdmin &&

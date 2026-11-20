@@ -74,6 +74,61 @@
   --cost-7-glow: rgba(45, 212, 191, 0.30);
 }
 
+:root,
+[data-theme="dark"],
+.dark {
+  /* Vibrant TFTAcademy Tier Frame Tokens (S–D) — Dark Mode ("Đá Bazan Khói") */
+  --tier-frame-s-solid: #EF4444;
+  --tier-frame-s-badge: #EF4444;
+  --tier-frame-s-badge-text: #111317;
+  --tier-frame-s-border: rgba(239, 68, 68, 0.88);
+  --tier-frame-s-banner-from: rgba(239, 68, 68, 0.80);
+  --tier-frame-s-banner-via: rgba(239, 68, 68, 0.25);
+  --tier-frame-s-tint: rgba(239, 68, 68, 0.05);
+  --tier-frame-s-glow: 0 0 22px rgba(239, 68, 68, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --tier-frame-s-header-text: #FFFFFF;
+
+  --tier-frame-a-solid: #F97316;
+  --tier-frame-a-badge: #FB923C;
+  --tier-frame-a-badge-text: #111317;
+  --tier-frame-a-border: rgba(249, 115, 22, 0.85);
+  --tier-frame-a-banner-from: rgba(234, 88, 12, 0.68);
+  --tier-frame-a-banner-via: rgba(249, 115, 22, 0.25);
+  --tier-frame-a-tint: rgba(249, 115, 22, 0.05);
+  --tier-frame-a-glow: 0 0 20px rgba(249, 115, 22, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --tier-frame-a-header-text: #FFFFFF;
+
+  --tier-frame-b-solid: #EAB308;
+  --tier-frame-b-badge: #FACC15;
+  --tier-frame-b-badge-text: #111317;
+  --tier-frame-b-border: rgba(234, 179, 8, 0.85);
+  --tier-frame-b-banner-from: rgba(202, 138, 4, 0.58);
+  --tier-frame-b-banner-via: rgba(234, 179, 8, 0.25);
+  --tier-frame-b-tint: rgba(234, 179, 8, 0.04);
+  --tier-frame-b-glow: 0 0 18px rgba(234, 179, 8, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --tier-frame-b-header-text: #FFFFFF;
+
+  --tier-frame-c-solid: #22C55E;
+  --tier-frame-c-badge: #4ADE80;
+  --tier-frame-c-badge-text: #111317;
+  --tier-frame-c-border: rgba(34, 197, 94, 0.82);
+  --tier-frame-c-banner-from: rgba(22, 163, 74, 0.60);
+  --tier-frame-c-banner-via: rgba(34, 197, 94, 0.22);
+  --tier-frame-c-tint: rgba(34, 197, 94, 0.04);
+  --tier-frame-c-glow: 0 0 18px rgba(34, 197, 94, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --tier-frame-c-header-text: #FFFFFF;
+
+  --tier-frame-d-solid: #60A5FA;
+  --tier-frame-d-badge: #60A5FA;
+  --tier-frame-d-badge-text: #111317;
+  --tier-frame-d-border: rgba(96, 165, 250, 0.78);
+  --tier-frame-d-banner-from: rgba(59, 130, 246, 0.66);
+  --tier-frame-d-banner-via: rgba(96, 165, 250, 0.20);
+  --tier-frame-d-tint: rgba(96, 165, 250, 0.04);
+  --tier-frame-d-glow: 0 0 16px rgba(96, 165, 250, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --tier-frame-d-header-text: #FFFFFF;
+}
+
 [data-theme="light"],
 .light {
   /* Light Theme: "Xám Đá Kem" (Cream Stone) + Readable Amber Gold */
@@ -110,6 +165,57 @@
   --cost-7: #0F766E;
   --cost-7-bg: rgba(15, 118, 110, 0.14);
   --cost-7-glow: rgba(15, 118, 110, 0.26);
+
+  /* Vibrant TFTAcademy Tier Frame Tokens (S–D) — Light Mode ("Xám Đá Kem") */
+  --tier-frame-s-solid: #DC2626;
+  --tier-frame-s-badge: #EF4444;
+  --tier-frame-s-badge-text: #111317;
+  --tier-frame-s-border: rgba(220, 38, 38, 0.78);
+  --tier-frame-s-banner-from: rgba(239, 68, 68, 0.24);
+  --tier-frame-s-banner-via: rgba(239, 68, 68, 0.09);
+  --tier-frame-s-tint: rgba(239, 68, 68, 0.06);
+  --tier-frame-s-glow: 0 4px 14px -4px rgba(220, 38, 38, 0.18), 0 1px 3px rgba(24, 24, 27, 0.06);
+  --tier-frame-s-header-text: #991B1B;
+
+  --tier-frame-a-solid: #EA580C;
+  --tier-frame-a-badge: #FB923C;
+  --tier-frame-a-badge-text: #111317;
+  --tier-frame-a-border: rgba(234, 88, 12, 0.78);
+  --tier-frame-a-banner-from: rgba(249, 115, 22, 0.24);
+  --tier-frame-a-banner-via: rgba(249, 115, 22, 0.09);
+  --tier-frame-a-tint: rgba(249, 115, 22, 0.06);
+  --tier-frame-a-glow: 0 4px 14px -4px rgba(234, 88, 12, 0.16), 0 1px 3px rgba(24, 24, 27, 0.06);
+  --tier-frame-a-header-text: #9A3412;
+
+  --tier-frame-b-solid: #CA8A04;
+  --tier-frame-b-badge: #FACC15;
+  --tier-frame-b-badge-text: #111317;
+  --tier-frame-b-border: rgba(202, 138, 4, 0.80);
+  --tier-frame-b-banner-from: rgba(234, 179, 8, 0.26);
+  --tier-frame-b-banner-via: rgba(234, 179, 8, 0.10);
+  --tier-frame-b-tint: rgba(234, 179, 8, 0.06);
+  --tier-frame-b-glow: 0 4px 14px -4px rgba(202, 138, 4, 0.16), 0 1px 3px rgba(24, 24, 27, 0.06);
+  --tier-frame-b-header-text: #713F12;
+
+  --tier-frame-c-solid: #16A34A;
+  --tier-frame-c-badge: #4ADE80;
+  --tier-frame-c-badge-text: #111317;
+  --tier-frame-c-border: rgba(22, 163, 74, 0.76);
+  --tier-frame-c-banner-from: rgba(34, 197, 94, 0.24);
+  --tier-frame-c-banner-via: rgba(34, 197, 94, 0.09);
+  --tier-frame-c-tint: rgba(34, 197, 94, 0.055);
+  --tier-frame-c-glow: 0 4px 14px -4px rgba(22, 163, 74, 0.15), 0 1px 3px rgba(24, 24, 27, 0.06);
+  --tier-frame-c-header-text: #166534;
+
+  --tier-frame-d-solid: #2563EB;
+  --tier-frame-d-badge: #60A5FA;
+  --tier-frame-d-badge-text: #111317;
+  --tier-frame-d-border: rgba(37, 99, 235, 0.74);
+  --tier-frame-d-banner-from: rgba(59, 130, 246, 0.24);
+  --tier-frame-d-banner-via: rgba(59, 130, 246, 0.09);
+  --tier-frame-d-tint: rgba(59, 130, 246, 0.055);
+  --tier-frame-d-glow: 0 4px 14px -4px rgba(37, 99, 235, 0.14), 0 1px 3px rgba(24, 24, 27, 0.06);
+  --tier-frame-d-header-text: #1E40AF;
 }
 
 /* Font Scales */
@@ -298,7 +404,7 @@ body {
 
 /* Tooltip Portal elevated surface specular highlight */
 .tooltip-portal-surface {
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.55);
 }
 
@@ -323,6 +429,94 @@ body {
 [data-theme="light"] .tooltip-portal-surface,
 .light .tooltip-portal-surface {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 12px 28px -8px rgba(24, 24, 27, 0.14), 0 2px 6px -1px rgba(24, 24, 27, 0.08);
+}
+
+/* Vibrant TFTAcademy Tier Row Frames, Gradient Banners & Badges */
+.tier-frame-s,
+.tier-frame-a,
+.tier-frame-b,
+.tier-frame-c,
+.tier-frame-d {
+  background-color: var(--bg-surface);
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.tier-frame-s {
+  border: 1.5px solid var(--tier-frame-s-border);
+  background-image: linear-gradient(180deg, var(--tier-frame-s-tint) 0%, var(--tier-frame-s-tint) 100%);
+  box-shadow: var(--tier-frame-s-glow);
+}
+.tier-frame-a {
+  border: 1.5px solid var(--tier-frame-a-border);
+  background-image: linear-gradient(180deg, var(--tier-frame-a-tint) 0%, var(--tier-frame-a-tint) 100%);
+  box-shadow: var(--tier-frame-a-glow);
+}
+.tier-frame-b {
+  border: 1.5px solid var(--tier-frame-b-border);
+  background-image: linear-gradient(180deg, var(--tier-frame-b-tint) 0%, var(--tier-frame-b-tint) 100%);
+  box-shadow: var(--tier-frame-b-glow);
+}
+.tier-frame-c {
+  border: 1.5px solid var(--tier-frame-c-border);
+  background-image: linear-gradient(180deg, var(--tier-frame-c-tint) 0%, var(--tier-frame-c-tint) 100%);
+  box-shadow: var(--tier-frame-c-glow);
+}
+.tier-frame-d {
+  border: 1.5px solid var(--tier-frame-d-border);
+  background-image: linear-gradient(180deg, var(--tier-frame-d-tint) 0%, var(--tier-frame-d-tint) 100%);
+  box-shadow: var(--tier-frame-d-glow);
+}
+
+.tier-banner-s {
+  background: linear-gradient(90deg, var(--tier-frame-s-banner-from) 0%, var(--tier-frame-s-banner-from) 22%, var(--tier-frame-s-banner-via) 58%, transparent 100%);
+  border-bottom: 1px solid var(--tier-frame-s-banner-via);
+  color: var(--tier-frame-s-header-text);
+}
+.tier-banner-a {
+  background: linear-gradient(90deg, var(--tier-frame-a-banner-from) 0%, var(--tier-frame-a-banner-from) 22%, var(--tier-frame-a-banner-via) 58%, transparent 100%);
+  border-bottom: 1px solid var(--tier-frame-a-banner-via);
+  color: var(--tier-frame-a-header-text);
+}
+.tier-banner-b {
+  background: linear-gradient(90deg, var(--tier-frame-b-banner-from) 0%, var(--tier-frame-b-banner-from) 22%, var(--tier-frame-b-banner-via) 58%, transparent 100%);
+  border-bottom: 1px solid var(--tier-frame-b-banner-via);
+  color: var(--tier-frame-b-header-text);
+}
+.tier-banner-c {
+  background: linear-gradient(90deg, var(--tier-frame-c-banner-from) 0%, var(--tier-frame-c-banner-from) 22%, var(--tier-frame-c-banner-via) 58%, transparent 100%);
+  border-bottom: 1px solid var(--tier-frame-c-banner-via);
+  color: var(--tier-frame-c-header-text);
+}
+.tier-banner-d {
+  background: linear-gradient(90deg, var(--tier-frame-d-banner-from) 0%, var(--tier-frame-d-banner-from) 22%, var(--tier-frame-d-banner-via) 58%, transparent 100%);
+  border-bottom: 1px solid var(--tier-frame-d-banner-via);
+  color: var(--tier-frame-d-header-text);
+}
+
+.tier-badge-s {
+  background-color: var(--tier-frame-s-badge);
+  color: var(--tier-frame-s-badge-text);
+  box-shadow: 0 2px 10px var(--tier-frame-s-banner-via);
+}
+.tier-badge-a {
+  background-color: var(--tier-frame-a-badge);
+  color: var(--tier-frame-a-badge-text);
+  box-shadow: 0 2px 10px var(--tier-frame-a-banner-via);
+}
+.tier-badge-b {
+  background-color: var(--tier-frame-b-badge);
+  color: var(--tier-frame-b-badge-text);
+  box-shadow: 0 2px 10px var(--tier-frame-b-banner-via);
+}
+.tier-badge-c {
+  background-color: var(--tier-frame-c-badge);
+  color: var(--tier-frame-c-badge-text);
+  box-shadow: 0 2px 10px var(--tier-frame-c-banner-via);
+}
+.tier-badge-d {
+  background-color: var(--tier-frame-d-badge);
+  color: var(--tier-frame-d-badge-text);
+  box-shadow: 0 2px 10px var(--tier-frame-d-banner-via);
 }
 
 /* 7-Gold Prismatic Border & Iridescent Shimmer */
@@ -405,7 +599,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .surface-card,
   .surface-interactive,
-  .btn-gold-solid {
+  .btn-gold-solid,
+  .tier-frame-s,
+  .tier-frame-a,
+  .tier-frame-b,
+  .tier-frame-c,
+  .tier-frame-d {
     transition: none;
   }
 

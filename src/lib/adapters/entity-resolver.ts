@@ -32,6 +32,7 @@ import {
 } from './item-resolver';
 import {
   COMPONENT_NAME_TO_ID,
+  ITEM_EN_FALLBACK_BY_KEY,
   ItemMeta,
   TFT_ALL_ITEMS,
   TFT_BASE_COMPONENTS,
@@ -42,7 +43,10 @@ import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
   SET19_EMBLEMS,
+  SET19_REWORKED_ITEMS,
   SET19_TRAITS,
+  type Set19ChampionDef,
+  type Set19ReworkedItemDef,
 } from './set19-ground-truth';
 
 // ============================================================================
@@ -671,6 +675,37 @@ const LEGACY_ITEM_BY_KEY: Map<string, ItemMeta> = (() => {
   return map;
 })();
 
+const TACTICIAN_ITEM_SLUGS = new Set<string>([
+  'forceofnature',
+  'tacticianscrown',
+  'tacticiansring',
+  'tacticianscape',
+  'tacticiansscepter',
+  'tacticiansshield',
+]);
+
+const SET19_REWORKED_BY_NORM: Map<string, Set19ReworkedItemDef> = (() => {
+  const map = new Map<string, Set19ReworkedItemDef>();
+  for (const def of Object.values(SET19_REWORKED_ITEMS)) {
+    const norm = normalizeItemKey(def.id);
+    if (norm) map.set(norm, def);
+  }
+  return map;
+})();
+
+const SET19_CHAMPION_BY_ID: Map<string, Set19ChampionDef> = new Map(
+  SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c])
+);
+
+const SET19_CHAMPION_BY_SLUG: Map<string, Set19ChampionDef> = (() => {
+  const map = new Map<string, Set19ChampionDef>();
+  for (const c of SET19_CHAMPIONS) {
+    const slug = normalizeEntitySlug(c.id, 'unit');
+    if (slug && !map.has(slug)) map.set(slug, c);
+  }
+  return map;
+})();
+
 function extractFallbackStatBonuses(descVi?: string): string[] {
   if (!descVi) return [];
   const trimmed = descVi.trim();
@@ -679,7 +714,51 @@ function extractFallbackStatBonuses(descVi?: string): string[] {
   return firstSentence
     .split(',')
     .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+    .filter((part) => part.startsWith('+'));
+}
+
+function resolveBackfilledStatBonuses(options: {
+  existing?: string[];
+  reworked?: Set19ReworkedItemDef;
+  legacyMeta?: ItemMeta;
+  legacyBaseComp?: BaseComponent;
+  descVi?: string;
+  lookupKey: string;
+  aliased?: string;
+  emblemDescVi?: string;
+}): string[] {
+  if (options.reworked?.statBonusesVi && options.reworked.statBonusesVi.length > 0) {
+    return options.reworked.statBonusesVi;
+  }
+  if (Array.isArray(options.existing) && options.existing.length > 0) {
+    return options.existing;
+  }
+  if (options.legacyBaseComp?.statSummary) {
+    return [options.legacyBaseComp.statSummary];
+  }
+  if (options.legacyMeta?.statBonuses && options.legacyMeta.statBonuses.length > 0) {
+    return options.legacyMeta.statBonuses;
+  }
+  const fromDesc = extractFallbackStatBonuses(options.descVi);
+  if (fromDesc.length > 0) return fromDesc;
+  if (options.emblemDescVi) {
+    const fromEmb = extractFallbackStatBonuses(options.emblemDescVi);
+    if (fromEmb.length > 0) return fromEmb;
+  }
+  if (
+    TACTICIAN_ITEM_SLUGS.has(options.lookupKey) ||
+    (options.aliased ? TACTICIAN_ITEM_SLUGS.has(options.aliased) : false)
+  ) {
+    return ['+1 Quy mô đội hình'];
+  }
+  if (
+    options.lookupKey === 'guardianangel' ||
+    options.lookupKey === 'edgeofnight' ||
+    options.aliased === 'guardianangel'
+  ) {
+    return ['+10% SMCK', '+10 SMPT', '+15% Tốc Đánh', '+20 Giáp'];
+  }
+  return [];
 }
 
 function resolveItemNameEn(
@@ -1067,6 +1146,7 @@ export function createEntityResolverIndex(
     }
 
     for (const emb of SET19_EMBLEMS) {
+      const embStats = extractFallbackStatBonuses(emb.descriptionVi);
       const seedEmbEntity: StaticEntity = {
         id: emb.id,
         set_id: activeSetId,
@@ -1079,6 +1159,7 @@ export function createEntityResolverIndex(
         stats: {
           descriptionVi: emb.descriptionVi,
           descriptionEn: emb.descriptionEn,
+          ...(embStats.length > 0 ? { statBonuses: embStats } : {}),
         },
         mechanics: {
           type: 'standard',
@@ -1119,6 +1200,11 @@ export function createEntityResolverIndex(
         }
         const slug = normalizeEntitySlug(ent.id, 'unit');
         const seed = seedUnitBySlug.get(slug);
+        const isSet19 = activeSetId.toUpperCase().includes('19');
+        const gtChamp = isSet19
+          ? SET19_CHAMPION_BY_ID.get(ent.id.toLowerCase()) ??
+            (slug ? SET19_CHAMPION_BY_SLUG.get(slug) : undefined)
+          : undefined;
         const nameVi = ent.name?.trim() || seed?.vi || ent.id;
         const nameEn =
           ent.name_en?.trim() ||
@@ -1132,6 +1218,56 @@ export function createEntityResolverIndex(
             ? ent.icon_url
             : seed?.icon || ent.icon_url;
 
+        const existingUnlockMech =
+          ent.mechanics && ent.mechanics.type === 'unlockable' ? ent.mechanics : undefined;
+        const mergedStats =
+          ent.stats?.range === undefined && gtChamp?.range !== undefined
+            ? { ...ent.stats, range: gtChamp.range }
+            : ent.stats;
+        const mergedMechanics = gtChamp
+          ? gtChamp.isLocked
+            ? {
+                ...(ent.mechanics || {}),
+                type: 'unlockable' as const,
+                name_en: ent.mechanics?.name_en || gtChamp.nameEn,
+                traits_en:
+                  ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
+                    ? ent.mechanics.traits_en
+                    : gtChamp.traitsEn,
+                isLocked: true,
+                unlockCategory:
+                  existingUnlockMech?.unlockCategory || gtChamp.unlockCategory,
+                unlockCondition_vi:
+                  existingUnlockMech?.unlockCondition_vi ||
+                  existingUnlockMech?.unlockConditionVi ||
+                  gtChamp.unlockCondition_vi,
+                unlockCondition_en:
+                  existingUnlockMech?.unlockCondition_en ||
+                  existingUnlockMech?.unlockCondition ||
+                  gtChamp.unlockCondition_en,
+                slotsRequired:
+                  existingUnlockMech?.slotsRequired ?? gtChamp.slotsRequired,
+              }
+            : {
+                ...(ent.mechanics || { type: 'standard' as const }),
+                name_en: ent.mechanics?.name_en || gtChamp.nameEn,
+                traits_en:
+                  ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
+                    ? ent.mechanics.traits_en
+                    : gtChamp.traitsEn,
+              }
+          : ent.mechanics;
+        const mergedEntity: StaticEntity = gtChamp
+          ? {
+              ...ent,
+              name: nameVi,
+              name_en: nameEn,
+              icon_url: iconUrl,
+              stats: mergedStats,
+              mechanics: mergedMechanics,
+            }
+          : ent;
+
         registerUnitKeys(units, {
           id: ent.id,
           name: nameVi,
@@ -1142,7 +1278,7 @@ export function createEntityResolverIndex(
           traits: traitsVi,
           traitsVi,
           traitsEn,
-          entity: ent,
+          entity: mergedEntity,
         });
       } else if (ent.entity_type === 'trait') {
         const slug = normalizeEntitySlug(ent.id, 'trait');
@@ -1192,13 +1328,39 @@ export function createEntityResolverIndex(
         const legacyMetaKey = legacyMeta ? normalizeItemKey(legacyMeta.id) : '';
         const legacyBaseSlug = legacyBaseComp ? normalizeEntitySlug(legacyBaseComp.id, 'item') : '';
 
+        const isSet19 = activeSetId.toUpperCase().includes('19');
+        const reworked = isSet19
+          ? SET19_REWORKED_ITEMS[ent.id] ??
+            SET19_REWORKED_BY_NORM.get(lookupKey) ??
+            (aliased ? SET19_REWORKED_BY_NORM.get(aliased) : undefined)
+          : undefined;
+        const fallbackEn =
+          ITEM_EN_FALLBACK_BY_KEY[lookupKey] ||
+          (itemSlug ? ITEM_EN_FALLBACK_BY_KEY[itemSlug] : undefined) ||
+          (aliased ? ITEM_EN_FALLBACK_BY_KEY[aliased] : undefined) ||
+          (legacyMetaKey ? ITEM_EN_FALLBACK_BY_KEY[legacyMetaKey] : undefined);
+
+        const resolvedNameVi = reworked?.nameVi || nameVi;
         const nameEn =
+          reworked?.nameEn ||
           ent.name_en?.trim() ||
           ent.mechanics?.name_en?.trim() ||
+          fallbackEn?.nameEn ||
           resolveItemNameEn(lookupKey, itemSlug, aliased, legacyMetaKey, legacyBaseSlug) ||
-          nameVi;
-        const descVi = ent.mechanics?.desc_vi || ent.stats?.descriptionVi || '';
-        const descEn = ent.mechanics?.desc_en || ent.stats?.descriptionEn || descVi;
+          resolvedNameVi;
+        const descVi =
+          reworked?.descriptionVi ||
+          ent.mechanics?.desc_vi ||
+          ent.stats?.descriptionVi ||
+          legacyMeta?.description ||
+          legacyBaseComp?.description ||
+          '';
+        const descEn =
+          reworked?.descriptionEn ||
+          ent.mechanics?.desc_en ||
+          ent.stats?.descriptionEn ||
+          fallbackEn?.descEn ||
+          descVi;
 
         const dbComposition = Array.isArray(ent.mechanics?.composition)
           ? ent.mechanics.composition
@@ -1214,20 +1376,54 @@ export function createEntityResolverIndex(
               : [];
         const category = inferItemCategory(ent, composition, legacyMeta, legacyBaseComp);
         const emblemVis =
-          activeSetId.toUpperCase().includes('19') &&
+          isSet19 &&
           (category === 'emblem' || isProxySet18EmblemUrl(ent.icon_url))
-            ? getSet19EmblemVisual(ent.id, nameVi)
+            ? getSet19EmblemVisual(ent.id, resolvedNameVi)
             : null;
-        const safeIconUrl = emblemVis
+        const safeIconUrl = reworked?.iconUrl
+          ? reworked.iconUrl
+          : emblemVis
           ? emblemVis.iconUrl
-          : isProxySet18EmblemUrl(ent.icon_url) && activeSetId.toUpperCase().includes('19')
+          : isProxySet18EmblemUrl(ent.icon_url) && isSet19
             ? ''
             : ent.icon_url;
 
+        const statBonuses = resolveBackfilledStatBonuses({
+          existing: ent.stats?.statBonuses,
+          reworked,
+          legacyMeta,
+          legacyBaseComp,
+          descVi,
+          lookupKey,
+          aliased,
+          emblemDescVi: emblemVis?.emblemDef.descriptionVi,
+        });
+
+        const enrichedEntity: StaticEntity = {
+          ...ent,
+          name: resolvedNameVi,
+          name_en: nameEn,
+          icon_url: safeIconUrl,
+          stats: {
+            ...ent.stats,
+            descriptionVi: descVi || ent.stats?.descriptionVi,
+            descriptionEn: descEn || ent.stats?.descriptionEn,
+            ...(statBonuses.length > 0 ? { statBonuses } : {}),
+          },
+          mechanics: {
+            ...ent.mechanics,
+            name_en: nameEn,
+            desc_vi: descVi || ent.mechanics?.desc_vi,
+            desc_en: descEn || ent.mechanics?.desc_en,
+            category,
+            composition,
+          },
+        };
+
         registerItemKeys(items, {
           id: ent.id,
-          name: nameVi,
-          nameVi,
+          name: resolvedNameVi,
+          nameVi: resolvedNameVi,
           nameEn,
           description: descVi,
           descVi,
@@ -1235,7 +1431,7 @@ export function createEntityResolverIndex(
           iconUrl: safeIconUrl,
           category,
           composition,
-          entity: ent,
+          entity: enrichedEntity,
         });
       } else if (ent.entity_type === 'augment') {
         const nameVi = ent.name?.trim();
@@ -1422,8 +1618,19 @@ export function resolveItem(
 
   const legacyBaseSlug = legacyBaseComp ? normalizeEntitySlug(legacyBaseComp.id, 'item') : '';
   const legacyMetaKey = legacyMeta ? normalizeItemKey(legacyMeta.id) : '';
+  const reworked = isSet19Index
+    ? SET19_REWORKED_ITEMS[trimmed] ??
+      SET19_REWORKED_BY_NORM.get(lookupKey) ??
+      (aliased ? SET19_REWORKED_BY_NORM.get(aliased) : undefined)
+    : undefined;
+  const fallbackEn =
+    ITEM_EN_FALLBACK_BY_KEY[lookupKey] ||
+    (slug ? ITEM_EN_FALLBACK_BY_KEY[slug] : undefined) ||
+    (aliased ? ITEM_EN_FALLBACK_BY_KEY[aliased] : undefined) ||
+    (legacyMetaKey ? ITEM_EN_FALLBACK_BY_KEY[legacyMetaKey] : undefined);
 
   const nameVi =
+    reworked?.nameVi ||
     ITEM_NAMES_VI[lookupKey] ||
     (slug ? ITEM_NAMES_VI[slug] : undefined) ||
     (aliased ? ITEM_NAMES_VI[aliased] : undefined) ||
@@ -1431,9 +1638,13 @@ export function resolveItem(
     legacyMeta?.name ||
     trimmed;
   const nameEn =
+    reworked?.nameEn ||
+    fallbackEn?.nameEn ||
     resolveItemNameEn(lookupKey, slug, aliased, legacyMetaKey, legacyBaseSlug) ||
     nameVi;
-  const iconUrl = canonicalUrl
+  const iconUrl = reworked?.iconUrl
+    ? reworked.iconUrl
+    : canonicalUrl
     ? canonicalUrl
     : canonicalFile
       ? `https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/${canonicalFile}`
@@ -1477,11 +1688,20 @@ export function resolveItem(
   const composition: string[] =
     category === 'craftable' || category === 'emblem' ? fallbackComposition : [];
 
-  const descVi = legacyBaseComp?.description || legacyMeta?.description || '';
-  const descEn = descVi;
-  const statBonuses = legacyBaseComp?.statSummary
-    ? [legacyBaseComp.statSummary]
-    : extractFallbackStatBonuses(descVi);
+  const descVi =
+    reworked?.descriptionVi ||
+    legacyBaseComp?.description ||
+    legacyMeta?.description ||
+    '';
+  const descEn = reworked?.descriptionEn || fallbackEn?.descEn || descVi;
+  const statBonuses = resolveBackfilledStatBonuses({
+    reworked,
+    legacyMeta,
+    legacyBaseComp,
+    descVi,
+    lookupKey,
+    aliased,
+  });
 
   const fallbackEntity: StaticEntity = {
     id: trimmed,
@@ -1494,12 +1714,14 @@ export function resolveItem(
     traits: [],
     stats: {
       descriptionVi: descVi || undefined,
+      descriptionEn: descEn || undefined,
       statBonuses: statBonuses.length > 0 ? statBonuses : undefined,
     },
     mechanics: {
       type: 'standard',
       name_en: nameEn,
       desc_vi: descVi || undefined,
+      desc_en: descEn || undefined,
       category,
       composition,
     },

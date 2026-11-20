@@ -21,7 +21,7 @@ import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
 import {
   CuratedEntityType,
-  getTierColorVars,
+  getTierFrameClasses,
   TierAugmentRow,
   TierCompRow,
   TierItemRow,
@@ -351,7 +351,7 @@ function getAugmentCategoryMeta(
           backgroundColor: 'var(--tier-b-bg)',
           borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
         },
-        iconBorderClass: 'border-2 border-[var(--tier-b)]/75',
+        iconBorderClass: 'border-2 border-[color-mix(in_srgb,var(--tier-b)_75%,transparent)]',
         sortOrder: 3,
       };
     case 'silver':
@@ -424,15 +424,14 @@ const TierRankBadge: React.FC<{ tier: TierRank; isCurated?: boolean }> = ({
   tier,
   isCurated,
 }) => {
-  const { color, bg } = getTierColorVars(tier);
+  const { badgeClass, borderVar } = getTierFrameClasses(tier);
   return (
     <span
-      className="relative w-7 h-7 rounded-md font-black text-xs inline-flex items-center justify-center border tabular-nums select-none mx-auto"
-      style={{
-        color,
-        backgroundColor: bg,
-        borderColor: `color-mix(in srgb, ${color} 38%, transparent)`,
-      }}
+      className={cn(
+        'relative w-7 h-7 rounded-md font-black text-xs inline-flex items-center justify-center border tabular-nums select-none mx-auto',
+        badgeClass
+      )}
+      style={{ borderColor: borderVar }}
       title={isCurated ? `Tier ${tier} (Curated)` : `Tier ${tier}`}
       aria-label={`Tier ${tier}`}
     >
@@ -812,12 +811,12 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       tabIndex: adminMode ? 0 : undefined,
       'aria-selected': adminMode ? isSelected : undefined,
       className: cn(
-        'border-b border-[var(--border-subtle)] last:border-b-0 transition-colors',
-        adminMode
-          ? 'cursor-pointer hover:bg-[var(--bg-elevated)]/75 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]'
-          : 'hover:bg-[var(--bg-elevated)]/45',
-        isSelected &&
-          'bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]'
+        'border-b border-[var(--border-subtle)] last:border-b-0 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none',
+        adminMode &&
+          'cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]',
+        isSelected
+          ? 'bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]'
+          : 'hover:bg-[color-mix(in_srgb,var(--bg-elevated)_82%,transparent)] hover:shadow-[inset_2px_0_0_var(--accent-gold),inset_0_-1px_0_var(--border-strong)]'
       ),
     };
   };
@@ -986,9 +985,9 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                               className={cn(
                                 'inline-flex items-center justify-center gap-1 h-7 min-w-[66px] px-2 rounded border text-[11px] font-semibold transition-colors whitespace-nowrap',
                                 pinned
-                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[color-mix(in_srgb,var(--accent-primary)_40%,transparent)]'
                                   : isPinLimit
-                                  ? 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border-[var(--tier-a)]/40'
+                                  ? 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border-[color-mix(in_srgb,var(--tier-a)_40%,transparent)]'
                                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                               )}
                             >
@@ -1022,7 +1021,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                               className={cn(
                                 'inline-flex items-center justify-center gap-1 h-7 min-w-[74px] px-2 rounded border text-[11px] font-semibold transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed',
                                 isCopied
-                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[color-mix(in_srgb,var(--accent-primary)_40%,transparent)]'
                                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                               )}
                             >
