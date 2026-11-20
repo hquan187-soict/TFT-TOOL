@@ -57,6 +57,10 @@ export const translations = {
     orb_right_wing: 'Ma Trận Đồ & Roll',
     orb_starfield: 'Nền động (Chùm sao)',
     orb_starfield_alt: 'Nền động chùm sao',
+    orb_clarity: 'Độ trong suốt nền',
+    orb_clarity_solid: 'Đặc',
+    orb_clarity_frosted: 'Kính Mờ',
+    orb_clarity_translucent: 'Trong Suốt',
     orb_admin_link: 'Quản Trị',
 
     // Left Wing (W1 Pinned Comps + W5 VN2 Friends)
@@ -445,6 +449,10 @@ export const translations = {
     orb_right_wing: 'Matrix, Augments & Odds',
     orb_starfield: 'Animated Starfield',
     orb_starfield_alt: 'Animated Starfield',
+    orb_clarity: 'Surface Clarity',
+    orb_clarity_solid: 'Solid',
+    orb_clarity_frosted: 'Frosted',
+    orb_clarity_translucent: 'Clear',
     orb_admin_link: 'Admin',
 
     // Left Wing (W1 Pinned Comps + W5 VN2 Friends)

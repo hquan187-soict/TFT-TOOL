@@ -7,6 +7,7 @@ import {
   Moon,
   Sun,
   Sparkles,
+  Layers,
   Lock,
   RotateCcw,
   PanelLeft,
@@ -34,12 +35,20 @@ export const FloatingSettingsOrb: React.FC = () => {
     leftWingOpen,
     rightWingOpen,
     starfieldEnabled,
+    surfaceClarity,
+    setSurfaceClarity,
     toggleLeftWing,
     toggleRightWing,
     toggleStarfield,
     resetPreferences,
     t,
   } = usePreferences();
+
+  const CLARITY_OPTIONS = [
+    { value: 'solid', labelKey: 'orb_clarity_solid' },
+    { value: 'frosted', labelKey: 'orb_clarity_frosted' },
+    { value: 'translucent', labelKey: 'orb_clarity_translucent' },
+  ] as const;
 
   const [isHoverOpen, setIsHoverOpen] = useState(false);
   const [isPinnedOpen, setIsPinnedOpen] = useState(false);
@@ -226,6 +235,39 @@ export const FloatingSettingsOrb: React.FC = () => {
                   />
                 </span>
               </button>
+
+              {/* 2b. Surface Clarity (glass transparency) segmented selector */}
+              <div className="w-full px-2.5 py-2 rounded-[10px] bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
+                <div className="flex items-center gap-2 mb-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
+                  <Layers className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
+                  <span className="truncate">{t('orb_clarity')}</span>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label={t('orb_clarity')}
+                  className="grid grid-cols-3 gap-1 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-1"
+                >
+                  {CLARITY_OPTIONS.map((opt) => {
+                    const active = surfaceClarity === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSurfaceClarity(opt.value)}
+                        className={`px-1 py-1 rounded-[6px] text-[10.5px] font-bold tracking-tight transition-colors ${
+                          active
+                            ? 'bg-[var(--accent-gold)] text-[var(--accent-gold-text)]'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                        }`}
+                      >
+                        {t(opt.labelKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* 3. Quick Wing Visibility Switches */}
               <div className="space-y-1.5 pt-1 border-t border-[var(--border-subtle)]">

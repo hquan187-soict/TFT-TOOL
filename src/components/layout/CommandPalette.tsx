@@ -412,7 +412,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         matchedChampions.push({
           id: `champ:${unit.id}`,
           group: 'champions',
-          href: `/database?tab=champions&q=${encodeURIComponent(displayName)}`,
+          href: `/units/${normalizeEntitySlug(unit.id, 'unit') || encodeURIComponent(unit.id)}`,
           label: displayName,
           sublabel: displayTraits.join(' · '),
           iconUrl: unit.iconUrl,

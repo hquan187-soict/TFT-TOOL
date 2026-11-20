@@ -17,6 +17,7 @@ import {
 export type Theme = 'dark' | 'light';
 export type FontScale = 'sm' | 'md' | 'lg';
 export type FontFamily = 'be-vietnam-pro' | 'plus-jakarta-sans' | 'jetbrains-mono';
+export type SurfaceClarity = 'solid' | 'frosted' | 'translucent';
 
 export interface PreferencesState {
   theme: Theme;
@@ -26,6 +27,7 @@ export interface PreferencesState {
   leftWingOpen: boolean;
   rightWingOpen: boolean;
   starfieldEnabled: boolean;
+  surfaceClarity: SurfaceClarity;
 }
 
 export interface PreferencesContextValue extends PreferencesState {
@@ -36,6 +38,7 @@ export interface PreferencesContextValue extends PreferencesState {
   setLeftWingOpen: (open: boolean) => void;
   setRightWingOpen: (open: boolean) => void;
   setStarfieldEnabled: (enabled: boolean) => void;
+  setSurfaceClarity: (clarity: SurfaceClarity) => void;
   toggleTheme: () => void;
   toggleLanguage: () => void;
   toggleLeftWing: () => void;
@@ -56,6 +59,7 @@ const DEFAULT_PREFERENCES: PreferencesState = {
   leftWingOpen: true,
   rightWingOpen: true,
   starfieldEnabled: true,
+  surfaceClarity: 'frosted',
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -93,6 +97,9 @@ function applyDocumentAttributes(state: PreferencesState): void {
 
   // Starfield
   root.setAttribute('data-starfield', state.starfieldEnabled ? 'on' : 'off');
+
+  // Surface Clarity (glass transparency)
+  root.setAttribute('data-surface-clarity', state.surfaceClarity);
 }
 
 export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -132,6 +139,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
             typeof parsed.starfieldEnabled === 'boolean'
               ? parsed.starfieldEnabled
               : defaultStarfield,
+          surfaceClarity:
+            parsed.surfaceClarity === 'solid' ||
+            parsed.surfaceClarity === 'frosted' ||
+            parsed.surfaceClarity === 'translucent'
+              ? parsed.surfaceClarity
+              : 'frosted',
         };
         setPreferences(resolved);
         applyDocumentAttributes(resolved);
@@ -203,6 +216,11 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setStarfieldEnabled = useCallback(
     (enabled: boolean) => updatePreference('starfieldEnabled', enabled),
+    [updatePreference]
+  );
+
+  const setSurfaceClarity = useCallback(
+    (clarity: SurfaceClarity) => updatePreference('surfaceClarity', clarity),
     [updatePreference]
   );
 
@@ -287,6 +305,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setLeftWingOpen,
       setRightWingOpen,
       setStarfieldEnabled,
+      setSurfaceClarity,
       toggleTheme,
       toggleLanguage,
       toggleLeftWing,
@@ -305,6 +324,7 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       setLeftWingOpen,
       setRightWingOpen,
       setStarfieldEnabled,
+      setSurfaceClarity,
       toggleTheme,
       toggleLanguage,
       toggleLeftWing,

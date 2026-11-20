@@ -18,6 +18,7 @@ import {
   computeChampionConditionalBuilds,
   RecommendedBuildRow,
 } from '@/lib/adapters/champion-builds';
+import { normalizeEntitySlug } from '@/lib/adapters/entity-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -360,6 +361,13 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     {t('db_champ_2slots_full')}
                   </span>
                 )}
+                <Link
+                  prefetch
+                  href={`/units/${normalizeEntitySlug(champion.id, 'unit') || encodeURIComponent(champion.id)}`}
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[var(--accent-gold)]/40 text-[var(--accent-gold)] hover:bg-[var(--accent-subtle)] transition-colors"
+                >
+                  {isEn ? 'View details' : 'Xem chi tiết'} →
+                </Link>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                   {isEn ? builds.archetypeLabelEn : builds.archetypeLabelVi}
                 </span>
