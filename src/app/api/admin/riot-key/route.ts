@@ -1,10 +1,14 @@
-import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   maskApiKey,
   primeRiotApiKeyCache,
   recordRiotKeyStatus,
 } from '@/lib/riot/riot-key-resolver';
+import {
+  parseBoundedJsonBody,
+  verifyAdminRequest,
+} from '@/lib/security/admin-auth';
+import { MAX_ADMIN_BODY_BYTES } from '@/lib/security/validators';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
@@ -13,38 +17,11 @@ const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
 };
 
-const RIOT_KEY_REGEX = /^RGAPI-[A-Za-z0-9-]{16,}$/;
+const RIOT_KEY_REGEX = /^RGAPI-[A-Za-z0-9-]{16,128}$/;
 const RIOT_VN2_STATUS_URL = 'https://vn2.api.riotgames.com/tft/status/v1/platform-data';
 
 interface PostRiotKeyBody {
   apiKey?: unknown;
-}
-
-function verifyAdminHeader(request: NextRequest): NextResponse | null {
-  const serverKey = process.env.ADMIN_SECRET_KEY;
-  if (!serverKey || serverKey.trim().length === 0) {
-    return NextResponse.json(
-      { ok: false, error: 'Server chưa cấu hình ADMIN_SECRET_KEY.' },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  const providedKey = request.headers.get('x-admin-key') || '';
-  const inputBuf = Buffer.from(providedKey.trim(), 'utf8');
-  const serverBuf = Buffer.from(serverKey.trim(), 'utf8');
-
-  if (
-    inputBuf.length === 0 ||
-    inputBuf.length !== serverBuf.length ||
-    !crypto.timingSafeEqual(inputBuf, serverBuf)
-  ) {
-    return NextResponse.json(
-      { ok: false, error: 'Mật khẩu admin không đúng hoặc thiếu xác thực.' },
-      { status: 401, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  return null;
 }
 
 function isMissingAdminSecretsTableError(err: { code?: string; message?: string } | null): boolean {
@@ -63,19 +40,18 @@ function isMissingAdminSecretsTableError(err: { code?: string; message?: string 
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const authError = verifyAdminHeader(request);
+  const authError = await verifyAdminRequest(request, {
+    maxBodyBytes: MAX_ADMIN_BODY_BYTES,
+  });
   if (authError) return authError;
 
-  let body: PostRiotKeyBody;
-  try {
-    body = (await request.json()) as PostRiotKeyBody;
-  } catch {
-    return NextResponse.json(
-      { ok: false, error: 'Payload JSON không hợp lệ.' },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
-  }
+  const parsedBody = await parseBoundedJsonBody<PostRiotKeyBody>(
+    request,
+    MAX_ADMIN_BODY_BYTES
+  );
+  if (!parsedBody.ok) return parsedBody.response;
 
+  const body = parsedBody.data;
   const rawApiKey = typeof body.apiKey === 'string' ? body.apiKey : '';
   const trimmedKey = rawApiKey.trim();
 

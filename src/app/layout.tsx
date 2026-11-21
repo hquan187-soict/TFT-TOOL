@@ -156,19 +156,29 @@ export default async function RootLayout({
                   var saved = localStorage.getItem('tft_user_preferences');
                   if (saved) {
                     var p = JSON.parse(saved);
-                    if (p.theme === 'light') {
-                      document.documentElement.setAttribute('data-theme', 'light');
-                      document.documentElement.classList.add('light');
-                      document.documentElement.classList.remove('dark');
-                    } else {
-                      document.documentElement.setAttribute('data-theme', 'dark');
-                      document.documentElement.classList.add('dark');
-                      document.documentElement.classList.remove('light');
+                    if (p && typeof p === 'object') {
+                      if (p.theme === 'light') {
+                        document.documentElement.setAttribute('data-theme', 'light');
+                        document.documentElement.classList.add('light');
+                        document.documentElement.classList.remove('dark');
+                      } else {
+                        document.documentElement.setAttribute('data-theme', 'dark');
+                        document.documentElement.classList.add('dark');
+                        document.documentElement.classList.remove('light');
+                      }
+                      if (p.fontScale === 'sm' || p.fontScale === 'md' || p.fontScale === 'lg') {
+                        document.documentElement.setAttribute('data-font-scale', p.fontScale);
+                      }
+                      if (p.fontFamily === 'be-vietnam-pro' || p.fontFamily === 'plus-jakarta-sans' || p.fontFamily === 'jetbrains-mono') {
+                        document.documentElement.setAttribute('data-font-family', p.fontFamily);
+                      }
+                      if (p.language === 'vi' || p.language === 'en') {
+                        document.documentElement.setAttribute('lang', p.language);
+                      }
+                      if (p.surfaceClarity === 'frosted' || p.surfaceClarity === 'matte' || p.surfaceClarity === 'solid') {
+                        document.documentElement.setAttribute('data-surface-clarity', p.surfaceClarity);
+                      }
                     }
-                    if (p.fontScale) document.documentElement.setAttribute('data-font-scale', p.fontScale);
-                    if (p.fontFamily) document.documentElement.setAttribute('data-font-family', p.fontFamily);
-                    if (p.language) document.documentElement.setAttribute('lang', p.language);
-                    if (p.surfaceClarity) document.documentElement.setAttribute('data-surface-clarity', p.surfaceClarity);
                   }
                 } catch (e) {}
               })();
