@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
-import { Be_Vietnam_Pro, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
@@ -118,27 +117,6 @@ const getCachedShellData = unstable_cache(
   { revalidate: 300 }
 );
 
-const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800', '900'],
-  variable: '--font-be-vietnam-pro',
-  display: 'swap',
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-plus-jakarta-sans',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-jetbrains-mono',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
   title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
   description:
@@ -164,6 +142,12 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -193,7 +177,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${beVietnamPro.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent-primary)] transition-colors duration-150`}
+        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent-primary)] transition-colors duration-150"
       >
         <PreferencesProvider>
           <PinnedCompsProvider>
