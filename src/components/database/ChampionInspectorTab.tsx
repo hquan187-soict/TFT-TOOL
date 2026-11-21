@@ -12,19 +12,30 @@ import {
   isTwoSlotUnit,
   ChampionUnlockConditionInfo,
 } from '@/lib/adapters/set-mechanic';
-import { parseChampionTelemetry } from '@/lib/adapters/champion-ability';
+import { parseChampionTelemetry, ParsedChampionTelemetry } from '@/lib/adapters/champion-ability';
 import { computeChampionConditionalBuilds } from '@/lib/adapters/champion-builds';
 import { SET19_CHAMPIONS, SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import {
+  ADIcon,
+  HPIcon,
+  ManaIcon,
+  ArmorIcon,
+  MRIcon,
+  ASIcon,
+  RangeIcon,
+  CoinIcon,
+  UnlockCrestIcon,
+  renderRichAbilityText,
+} from '@/components/ui/StatIcons';
 import {
   Search,
   X,
-  ChevronDown,
   ArrowUpRight,
   AlertTriangle,
-  Lock,
   Users,
 } from 'lucide-react';
 
@@ -213,7 +224,7 @@ function AkaliPairCallout({
               </div>
               <div className="leading-tight">
                 <div className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-primary)]">
-                  <Lock className="w-3 h-3 shrink-0 text-[var(--tier-a)]" strokeWidth={2.2} aria-hidden="true" />
+                  <UnlockCrestIcon size={12} />
                   <span>Akali K/DA</span>
                 </div>
                 <div className="text-[10px] font-mono text-[var(--text-muted)]">
@@ -269,7 +280,7 @@ function AkaliPairCallout({
               </div>
               <div className="leading-tight">
                 <div className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-primary)]">
-                  <Lock className="w-3 h-3 shrink-0 text-[var(--tier-a)]" strokeWidth={2.2} aria-hidden="true" />
+                  <UnlockCrestIcon size={12} />
                   <span>Akali True Damage</span>
                 </div>
                 <div className="text-[10px] font-mono text-[var(--text-muted)]">
@@ -359,25 +370,24 @@ function UnlockableGuideCard({
               className="flex items-center gap-1.5 flex-wrap"
             >
               <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors min-w-0">
-                <Lock className="w-3 h-3 shrink-0 text-[var(--tier-a)]" strokeWidth={2.2} aria-hidden="true" />
+                <UnlockCrestIcon size={12} />
                 <span className="truncate">{displayName}</span>
               </span>
               <span
-                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[6px] border tabular-nums shrink-0"
+                className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[6px] tabular-nums shrink-0"
                 style={{
                   color: borderColor,
-                  borderColor: `${borderColor}55`,
                   backgroundColor: `${borderColor}18`,
                 }}
               >
+                <CoinIcon size={10} />
                 {item.cost}g
               </span>
               {item.slotsRequired === 2 && (
                 <span
-                  className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-[6px] border shrink-0"
+                  className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-[6px] shrink-0"
                   style={{
                     color: 'var(--cost-7)',
-                    borderColor: 'color-mix(in srgb, var(--cost-7) 45%, transparent)',
                     backgroundColor: 'var(--cost-7-bg)',
                   }}
                 >
@@ -389,7 +399,7 @@ function UnlockableGuideCard({
             <div className="flex items-center gap-1 flex-wrap mt-1">
               {displayTraits.map((tr, idx) => (
                 <EntityTrigger key={`${tr}-${idx}`} type="trait" id={item.traits[idx] || tr} focusable={false}>
-                  <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded-[6px]">
+                  <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-[6px]">
                     {tr}
                   </span>
                 </EntityTrigger>
@@ -406,10 +416,10 @@ function UnlockableGuideCard({
       </div>
 
       <div
-        className={`px-2.5 py-2 rounded-[8px] border text-[11px] leading-snug ${
+        className={`border-l-2 px-2.5 py-1.5 text-[11px] leading-snug ${
           isAkali
-            ? 'bg-[var(--tier-s-bg)] border-[var(--tier-s)]/30 text-[var(--text-primary)]'
-            : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+            ? 'border-[var(--tier-s)] bg-[var(--tier-s-bg)] text-[var(--text-primary)]'
+            : 'border-[var(--accent-primary)] bg-[var(--bg-slot)]/70 text-[var(--text-secondary)]'
         }`}
       >
         <span className="font-semibold text-[var(--text-primary)]">{t('db_champ_condition_label')} </span>
@@ -417,6 +427,73 @@ function UnlockableGuideCard({
       </div>
     </div>
   );
+}
+
+const ASSASSIN_ROLE_TRAITS = new Set([
+  'sát thủ', 'đồ tể', 'tự do', 'slayer', 'freestyle', 'assassin', 'crowd diver',
+]);
+const MARKSMAN_ROLE_TRAITS = new Set([
+  'thợ săn', 'xạ thủ', 'tốc kích', 'xạ thuật sư', '8-bit', 'swiftstriker', 'trickshot', 'rapidfire', 'marksman',
+]);
+const MAGE_ROLE_TRAITS = new Set([
+  'thuật sư', 'pháp sư', 'thuật sĩ', 'thần đồng', 'arcanist', 'prodigy', 'spellweaver', 'tái diễn', 'encore',
+]);
+const TANK_ROLE_TRAITS = new Set([
+  'tiên phong', 'vệ quân', 'dũng sĩ', 'hộ vệ', 'cự thạch', 'chủ xướng', 'vệ sĩ', 'guardian', 'warden', 'sentinel', 'juggernaut', 'frontman', 'bodyguard', 'cổ thụ',
+]);
+const FIGHTER_ROLE_TRAITS = new Set([
+  'đấu sĩ', 'liên kích', 'song đấu', 'pentakill', 'bruiser', 'edgelord', 'duelist',
+]);
+
+function deriveChampionRole(
+  champion: StaticEntity,
+  telemetry: ParsedChampionTelemetry,
+  isEn: boolean
+): string {
+  const traitsLower = [
+    ...(champion.traits || []),
+    ...resolveChampionTraitsEn(champion),
+  ].map((tr) => tr.trim().toLowerCase());
+  const range = telemetry.range;
+  const ad = telemetry.adByStar[0];
+  const dmgType = telemetry.ability.damageType;
+
+  if (traitsLower.some((tr) => ASSASSIN_ROLE_TRAITS.has(tr)) && range <= 2) {
+    return isEn ? 'Assassin' : 'Sát Thủ';
+  }
+  if (
+    range >= 3 &&
+    (traitsLower.some((tr) => MARKSMAN_ROLE_TRAITS.has(tr)) || dmgType === 'physical' || ad >= 55)
+  ) {
+    return isEn ? 'Marksman' : 'Xạ Thủ';
+  }
+  if (
+    range >= 2 &&
+    (traitsLower.some((tr) => MAGE_ROLE_TRAITS.has(tr)) || dmgType === 'magic')
+  ) {
+    return isEn ? 'Magic Caster' : 'Thuật Sư Phép';
+  }
+  if (
+    range <= 2 &&
+    (traitsLower.some((tr) => TANK_ROLE_TRAITS.has(tr)) ||
+      (telemetry.armor >= 45 && dmgType !== 'physical') ||
+      telemetry.hpByStar[0] >= 850)
+  ) {
+    return isEn ? 'Tank' : 'Chống Chịu';
+  }
+  if (
+    range <= 2 &&
+    (traitsLower.some((tr) => FIGHTER_ROLE_TRAITS.has(tr)) || dmgType === 'physical' || ad >= 55)
+  ) {
+    return isEn ? 'Physical Fighter' : 'Đấu Sĩ Vật Lý';
+  }
+  return range >= 3
+    ? isEn
+      ? 'Magic Caster'
+      : 'Thuật Sư Phép'
+    : isEn
+    ? 'Frontline Bruiser'
+    : 'Đấu Sĩ';
 }
 
 function ChampionGridTile({
@@ -433,6 +510,9 @@ function ChampionGridTile({
   const { language, t } = usePreferences();
   const isEn = language === 'en';
   const [imgErr, setImgErr] = useState(false);
+  const [abilityImgErr, setAbilityImgErr] = useState(false);
+  const [cardMode, setCardMode] = useState<'ability' | 'stats'>('ability');
+
   const borderColor = getCostBorderColor(champion.cost);
   const isCost7 = champion.cost === 7;
   const mechanic = parseMechanicBadge(champion.mechanics, language);
@@ -455,189 +535,389 @@ function ChampionGridTile({
     ? resolveChampionTraitsEn(champion)
     : champion.traits || [];
   const rawTraits = champion.traits || [];
+  const roleLabel = deriveChampionRole(champion, telemetry, isEn);
+
+  const abilityIconUrl =
+    telemetry.ability.icon_url &&
+    telemetry.ability.icon_url !== champion.icon_url &&
+    !telemetry.ability.icon_url.includes('placeholder') &&
+    !/\.(tex|dds)$/i.test(telemetry.ability.icon_url)
+      ? telemetry.ability.icon_url
+      : '';
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      className={`w-full text-left p-3 surface-card surface-interactive group flex flex-col justify-between gap-2.5 cursor-pointer ${
+    <article
+      className={`surface-card rounded-[12px] overflow-hidden flex flex-col transition-colors ${
         isSelected
-          ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] shadow-sm'
-          : 'hover:bg-[var(--bg-elevated)]'
+          ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)]'
+          : ''
       }`}
     >
-      {/* Top Row: Avatar + Name + Cost + Open Indicator */}
-      <div className="flex items-start gap-3">
-        <EntityTrigger type="unit" id={champion.id} focusable={false}>
+      {/* ── Splash-Art Banner Header (116px) ── */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onSelect}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelect();
+          }
+        }}
+        className={`relative h-[116px] w-full overflow-hidden cursor-pointer group select-none ${
+          isCost7 ? 'cost-7-prismatic' : ''
+        }`}
+        style={{
+          backgroundColor: '#11141D',
+          borderBottom: `2px solid ${borderColor}`,
+        }}
+      >
+        {!imgErr && champion.icon_url ? (
+          <Image
+            src={champion.icon_url}
+            alt={displayName}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            className="object-cover object-[center_20%] transition-transform duration-300 group-hover:scale-[1.04]"
+            unoptimized
+            onError={() => setImgErr(true)}
+          />
+        ) : (
           <div
-            className={`relative w-12 h-12 rounded-[8px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border group-hover:scale-105 transition-transform ${
-              isCost7 ? 'cost-7-prismatic' : ''
-            }`}
-            style={
-              isCost7
-                ? { border: `2px solid ${borderColor}` }
-                : {
-                    border: `2px solid ${borderColor}`,
-                    boxShadow: `0 0 8px ${borderColor}22`,
-                  }
-            }
+            className="absolute inset-0 flex items-center justify-center text-2xl font-black tracking-tight"
+            style={{
+              background: `radial-gradient(circle at 70% 35%, ${borderColor}26, #11141D 72%)`,
+              color: `${borderColor}88`,
+            }}
           >
-            {!imgErr && champion.icon_url ? (
-              <Image
-                src={champion.icon_url}
-                alt={displayName}
-                width={48}
-                height={48}
-                className="w-full h-full object-cover"
-                unoptimized
-                onError={() => setImgErr(true)}
-              />
-            ) : (
-              <div
-                className="w-full h-full flex items-center justify-center text-xs font-black bg-[var(--bg-slot)]"
-                style={{ color: borderColor }}
-              >
-                {displayName.slice(0, 2).toUpperCase()}
-              </div>
-            )}
-
-            {unlockable && (
-              <div className="absolute bottom-0 inset-x-0 bg-amber-500/95 text-neutral-950 text-[7px] font-black uppercase tracking-tight py-0.5 flex items-center justify-center gap-0.5">
-                <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-                <span>{t('db_champ_locked_badge')}</span>
-              </div>
-            )}
+            {displayName.slice(0, 2).toUpperCase()}
           </div>
-        </EntityTrigger>
+        )}
 
-        <div className="flex-1 min-w-0">
-          <EntityTrigger
-            type="unit"
-            id={champion.id}
-            focusable={false}
-            className="flex items-center justify-between gap-1.5 w-full"
-          >
-            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <span className="text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
-                {displayName}
-              </span>
-              {!isEn && nameEn && nameEn !== champion.name && (
-                <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
-                  ({nameEn})
-                </span>
-              )}
-              <span
-                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[6px] border tabular-nums shrink-0"
-                style={{
-                  color: borderColor,
-                  borderColor: `${borderColor}55`,
-                  backgroundColor: `${borderColor}18`,
-                }}
-              >
-                {champion.cost}g
-              </span>
+        {/* Smooth dark bottom vignette gradient for crisp white text in Dark & Light modes */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0d1017]/95 via-[#0d1017]/60 to-[#0d1017]/30"
+        />
+
+        {/* Banner Overlay Content */}
+        <div className="relative z-10 h-full p-3 flex flex-col justify-between">
+          {/* Top Row: Name (left) + Cost / Unlock / 2Ô Pills (right) */}
+          <div className="flex items-start justify-between gap-2">
+            <EntityTrigger
+              type="unit"
+              id={champion.id}
+              focusable={false}
+              className="min-w-0 max-w-[65%]"
+            >
+              <div className="min-w-0">
+                <h3 className="font-semibold text-[15px] text-white leading-tight drop-shadow-sm truncate group-hover:text-[#F5C518] transition-colors">
+                  {displayName}
+                </h3>
+                {!isEn && nameEn && nameEn !== champion.name && (
+                  <span className="block text-[10px] font-mono text-white/70 leading-tight truncate">
+                    {nameEn}
+                  </span>
+                )}
+              </div>
+            </EntityTrigger>
+
+            <div className="flex items-center gap-1 shrink-0">
               {twoSlot && (
                 <span
-                  className="text-[9px] font-mono font-black px-1 py-0.5 rounded-[6px] border shrink-0"
-                  style={{
-                    color: 'var(--cost-7)',
-                    borderColor: 'color-mix(in srgb, var(--cost-7) 45%, transparent)',
-                    backgroundColor: 'var(--cost-7-bg)',
-                  }}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono font-bold border border-teal-300/40 text-teal-200 tabular-nums"
+                  style={{ backgroundColor: 'rgba(13, 16, 23, 0.80)' }}
+                  title={t('db_champ_2slots_full')}
                 >
                   {t('db_champ_2slots')}
                 </span>
               )}
-              {mechanic && mechanic.type === 'unlockable' && !unlockable && (
+              {unlockable && (
                 <span
-                  className={`text-[8px] font-bold px-1 py-0.5 rounded-[6px] border shrink-0 ${mechanic.badgeClass}`}
+                  className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-[6px] border border-[#F5C451]/45"
+                  style={{ backgroundColor: 'rgba(13, 16, 23, 0.82)' }}
+                  title={mechanic?.tooltip || t('db_champ_locked_badge')}
                 >
-                  {mechanic.label}
+                  <UnlockCrestIcon size={13} />
                 </span>
               )}
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[11px] font-mono font-bold tabular-nums border"
+                style={{
+                  backgroundColor: 'rgba(13, 16, 23, 0.82)',
+                  borderColor: `${borderColor}88`,
+                  color: isCost7 ? '#5EEAD4' : '#FFFFFF',
+                }}
+              >
+                <CoinIcon size={11} />
+                <span>{champion.cost}g</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Bottom Row: Trait Pills (left) + Range & Role (right) */}
+          <div className="flex items-end justify-between gap-2">
+            <div className="flex items-center gap-1 flex-wrap min-w-0">
+              {displayTraits.slice(0, 3).map((traitLabel, tIdx) => {
+                const rawTrait = rawTraits[tIdx] || traitLabel;
+                return (
+                  <EntityTrigger
+                    key={`${rawTrait}-${tIdx}`}
+                    type="trait"
+                    id={rawTrait}
+                    focusable={false}
+                  >
+                    <span
+                      className="text-[10px] font-medium px-1.5 py-0.5 rounded-[6px] border border-white/15 text-white/95 whitespace-nowrap"
+                      style={{ backgroundColor: 'rgba(13, 16, 23, 0.78)' }}
+                    >
+                      {traitLabel}
+                    </span>
+                  </EntityTrigger>
+                );
+              })}
             </div>
 
-            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] shrink-0 transition-colors" />
-          </EntityTrigger>
-
-          {/* Traits wrapped in EntityTrigger */}
-          <div className="flex items-center gap-1 flex-wrap mt-1">
-            {displayTraits.slice(0, 3).map((traitLabel, tIdx) => {
-              const rawTrait = rawTraits[tIdx] || traitLabel;
-              return (
-                <EntityTrigger
-                  key={`${rawTrait}-${tIdx}`}
-                  type="trait"
-                  id={rawTrait}
-                  focusable={false}
-                >
-                  <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded-[6px]">
-                    {traitLabel}
-                  </span>
-                </EntityTrigger>
-              );
-            })}
+            <div className="text-right shrink-0 leading-tight">
+              <div className="inline-flex items-center gap-1 text-[10px] font-mono text-white/80 tabular-nums">
+                <RangeIcon size={11} />
+                <span>
+                  {isEn ? `Range ${telemetry.range}` : `Tầm đánh ${telemetry.range}`}
+                </span>
+              </div>
+              <div className="text-[10px] font-semibold text-white/95 truncate max-w-[118px]">
+                {roleLabel}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Ability or Unlock Condition Snippet */}
-      <div className="px-2 py-1.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-0.5">
-        <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
-          {telemetry.ability.name}
-        </div>
-        <p className="text-[10px] text-[var(--text-muted)] line-clamp-1">
-          {unlockable && mechanic?.tooltip ? (
-            <span className="inline-flex items-center gap-1 max-w-full align-bottom">
-              <Lock className="w-2.5 h-2.5 shrink-0 text-[var(--tier-a)]" strokeWidth={2.2} aria-hidden="true" />
-              <span className="truncate">{mechanic.tooltip}</span>
-            </span>
-          ) : (
-            telemetry.ability.description
-          )}
-        </p>
-      </div>
-
-      {/* Bottom Strip: Base Telemetry + Top 3 BiS Items */}
-      <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
-          <span title={isEn ? '1-Star Health' : 'Máu 1 Sao'}>
-            {telemetry.hpByStar[0]} {t('db_champ_hp_short')}
-          </span>
-          <span>•</span>
-          <span
-            title={isEn ? 'Starting / Max Mana' : 'Năng lượng khởi đầu / tối đa'}
-            className="text-[var(--accent-primary)]"
+      {/* ── In-Card Segmented Toggle (Kỹ năng | Chỉ số) ── */}
+      <div className="px-3 py-2 flex items-center justify-between gap-2 border-b border-[var(--divider-hairline)]">
+        <div
+          className="inline-flex items-center rounded-[8px] bg-[var(--bg-slot)] p-0.5"
+          role="tablist"
+          aria-label={isEn ? 'Champion card view' : 'Chế độ xem thẻ tướng'}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={cardMode === 'ability'}
+            onClick={(e) => {
+              e.stopPropagation();
+              setCardMode('ability');
+            }}
+            className={`px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors ${
+              cardMode === 'ability'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
           >
-            {telemetry.manaStart}/{telemetry.manaMax} {t('db_champ_mana_short')}
-          </span>
-          <span>•</span>
-          <span title={isEn ? 'Attack Range' : 'Tầm đánh'}>
-            {telemetry.range} {t('db_champ_range_unit')}
-          </span>
+            {isEn ? 'Ability' : 'Kỹ năng'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={cardMode === 'stats'}
+            onClick={(e) => {
+              e.stopPropagation();
+              setCardMode('stats');
+            }}
+            className={`px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors ${
+              cardMode === 'stats'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {isEn ? 'Stats' : 'Chỉ số'}
+          </button>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-          {previewItems.slice(0, 3).map((itemId, idx) => (
-            <EntityTrigger
-              key={`${itemId}-${idx}`}
-              type="item"
-              id={itemId}
-              focusable={false}
-            >
-              <ItemIcon item={itemId} size={18} showTooltip={false} />
-            </EntityTrigger>
-          ))}
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold tabular-nums text-[var(--text-secondary)]">
+          <ManaIcon size={12} />
+          <span>
+            {telemetry.manaMax > 0
+              ? `${telemetry.manaStart}/${telemetry.manaMax}`
+              : isEn
+              ? 'Passive'
+              : 'Nội tại'}
+          </span>
+        </span>
+      </div>
+
+      {/* ── Card Body (Kỹ năng or Chỉ số) ── */}
+      <div className="p-3 flex-1 flex flex-col justify-between gap-2.5">
+        {cardMode === 'ability' ? (
+          <div className="space-y-2">
+            {/* Ability Header Row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {abilityIconUrl && !abilityImgErr ? (
+                  <div className="w-7 h-7 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0">
+                    <Image
+                      src={abilityIconUrl}
+                      alt={telemetry.ability.name}
+                      width={28}
+                      height={28}
+                      className="w-full h-full object-cover"
+                      unoptimized
+                      onError={() => setAbilityImgErr(true)}
+                    />
+                  </div>
+                ) : null}
+                <h4 className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+                  {telemetry.ability.name}
+                </h4>
+              </div>
+
+              <span className="shrink-0 text-[10px] font-mono text-[var(--text-muted)] uppercase">
+                {telemetry.ability.damageType === 'physical'
+                  ? isEn
+                    ? 'AD'
+                    : 'VL'
+                  : telemetry.ability.damageType === 'true'
+                  ? isEn
+                    ? 'True'
+                    : 'Chuẩn'
+                  : telemetry.ability.damageType === 'utility'
+                  ? isEn
+                    ? 'Util'
+                    : 'Hỗ trợ'
+                  : isEn
+                  ? 'AP'
+                  : 'Phép'}
+              </span>
+            </div>
+
+            {/* Rich Ability Description */}
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              {renderRichAbilityText(telemetry.ability.description)}
+            </p>
+
+            {/* Compact Unlockable Condition Hairline Strip */}
+            {unlockable && mechanic?.tooltip && (
+              <div className="pt-2 border-t border-[var(--divider-hairline)] flex items-start gap-1.5 text-[11px] leading-snug text-[var(--text-secondary)]">
+                <UnlockCrestIcon size={13} className="mt-0.5 shrink-0" />
+                <span>
+                  <strong className="font-semibold text-[var(--text-primary)]">
+                    {t('db_champ_condition_label')}{' '}
+                  </strong>
+                  {mechanic.tooltip}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* ── Chỉ số View (Clean Tabular 2-Column Stat Table) ── */
+          <div className="divide-y divide-[var(--divider-hairline)] text-xs tabular-nums">
+            <div className="py-1.5 first:pt-0 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <HPIcon size={13} />
+                <span>{isEn ? 'Health (1★/2★/3★)' : 'Máu (1★/2★/3★)'}</span>
+              </span>
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {telemetry.hpByStar[0]} / {telemetry.hpByStar[1]} / {telemetry.hpByStar[2]}
+              </span>
+            </div>
+
+            <div className="py-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <ADIcon size={13} />
+                <span>{isEn ? 'Attack Damage' : 'SMCK (1★/2★/3★)'}</span>
+              </span>
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {telemetry.adByStar[0]} / {telemetry.adByStar[1]} / {telemetry.adByStar[2]}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--divider-hairline)]">
+              <div className="py-1.5 pr-2.5 flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                  <ASIcon size={13} />
+                  <span>{isEn ? 'Atk Speed' : 'Tốc Đánh'}</span>
+                </span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {telemetry.attackSpeed.toFixed(2)}
+                </span>
+              </div>
+              <div className="py-1.5 pl-2.5 flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                  <ManaIcon size={13} />
+                  <span>Mana</span>
+                </span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {telemetry.manaStart}/{telemetry.manaMax}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-[var(--divider-hairline)]">
+              <div className="py-1.5 pr-2.5 flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                  <ArmorIcon size={13} />
+                  <span>{isEn ? 'Armor' : 'Giáp'}</span>
+                </span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {telemetry.armor}
+                </span>
+              </div>
+              <div className="py-1.5 pl-2.5 flex items-center justify-between gap-1">
+                <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                  <MRIcon size={13} />
+                  <span>{isEn ? 'MR' : 'Kháng Phép'}</span>
+                </span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {telemetry.magicResist}
+                </span>
+              </div>
+            </div>
+
+            <div className="py-1.5 last:pb-0 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <RangeIcon size={13} />
+                <span>{isEn ? 'Attack Range' : 'Tầm Đánh'}</span>
+              </span>
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {telemetry.range} {t('db_champ_range_unit')}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Footer Strip: Top 3 BiS Mini-Icons + Details Button */}
+        <div className="pt-2.5 border-t border-[var(--divider-hairline)] flex items-center justify-between gap-2">
+          <div
+            className="flex items-center gap-1.5 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mr-0.5">
+              BiS
+            </span>
+            {previewItems.slice(0, 3).map((itemId, idx) => (
+              <EntityTrigger
+                key={`${itemId}-${idx}`}
+                type="item"
+                id={itemId}
+                focusable={false}
+              >
+                <ItemIcon item={itemId} size={20} showTooltip={false} />
+              </EntityTrigger>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onSelect}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-primary)] hover:underline transition-colors"
+          >
+            <span>{isEn ? 'Details' : 'Chi tiết'}</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -837,7 +1117,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Lock className="w-3.5 h-3.5" />
+              <UnlockCrestIcon size={14} />
               <span>{t('db_champ_subview_unlocks')}</span>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--bg-surface)] tabular-nums">
                 {unlockConditions.length}
@@ -884,22 +1164,18 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             )}
           </div>
 
-          {/* Trait Select */}
-          <div className="relative shrink-0">
-            <select
-              value={traitFilter}
-              onChange={(e) => setTraitFilter(e.target.value)}
-              className="appearance-none h-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-3 pr-8 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
-            >
-              <option value="">{t('db_champ_all_traits')}</option>
-              {allTraitOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
-          </div>
+          {/* Trait Select (Unified CustomSelect) */}
+          <CustomSelect
+            value={traitFilter}
+            onChange={setTraitFilter}
+            options={[
+              { value: '', label: t('db_champ_all_traits') },
+              ...allTraitOptions,
+            ]}
+            ariaLabel={t('db_champ_all_traits')}
+            fixedWidthClass="w-full md:w-[196px]"
+            size="sm"
+          />
 
           {/* Unlockable / Strategic Tier Pills */}
           {subView === 'encyclopedia' ? (
@@ -917,7 +1193,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Lock className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                <UnlockCrestIcon size={12} />
                 <span>{t('db_champ_filter_unlockable', { count: unlockConditions.length })}</span>
               </button>
               <button
@@ -1102,7 +1378,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {filteredChampions.map((champ) => (
                 <ChampionGridTile
                   key={champ.id}

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Hexagon, Lock } from 'lucide-react';
+import { Hexagon } from 'lucide-react';
 import { SupportedLanguage } from '@/types/tft';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -24,6 +24,7 @@ interface TierEntityTileBaseProps {
   adminMode?: boolean;
   isSelectedForAdmin?: boolean;
   onAdminSelect?: () => void;
+  showItemCategoryPip?: boolean;
   className?: string;
 }
 
@@ -99,6 +100,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
     adminMode = false,
     isSelectedForAdmin = false,
     onAdminSelect,
+    showItemCategoryPip = false,
     className,
   } = props;
 
@@ -199,7 +201,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
 
   const tileBody = (
     <>
-      <div className="relative w-[52px] h-[52px] sm:w-14 sm:h-14 shrink-0 transition-transform duration-150 ease-out group-hover:scale-[1.07] motion-reduce:group-hover:scale-100">
+      <div className="relative w-12 h-12 sm:w-[52px] sm:h-[52px] shrink-0 transition-transform duration-150 ease-out group-hover:scale-[1.07] motion-reduce:group-hover:scale-100">
         {/* Luminous Tier / Cost Hover Ring */}
         <span
           aria-hidden="true"
@@ -213,7 +215,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
             emblemIdOrName={emblemVisual.id}
             fallbackName={displayName}
             iconUrl={item.iconUrl}
-            size={56}
+            size={52}
             roundedClassName="rounded-xl"
             className="!w-full !h-full"
           />
@@ -224,9 +226,9 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
                 <Image
                   src={item.iconUrl}
                   alt={displayName}
-                  width={32}
-                  height={32}
-                  className="w-8 h-8 object-contain invert dark:invert-0"
+                  width={30}
+                  height={30}
+                  className="w-7 h-7 object-contain invert dark:invert-0"
                   unoptimized
                   onError={() => setImgError(true)}
                 />
@@ -234,8 +236,8 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
                 <Image
                   src={item.iconUrl}
                   alt={displayName}
-                  width={56}
-                  height={56}
+                  width={52}
+                  height={52}
                   className="w-full h-full object-cover"
                   unoptimized
                   onError={() => setImgError(true)}
@@ -251,19 +253,98 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           </div>
         )}
 
-        {/* Unlockable Champion Lock Badge */}
+        {/* Unlockable Champion Lock Crest */}
         {isLockedUnit && (
           <span
-            className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-[6px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center shadow-sm pointer-events-none"
+            className={cn(
+              'absolute -top-1 z-10 w-[14px] h-[14px] rounded-full bg-[#111318]/85 border border-[#F5C451]/45 flex items-center justify-center shadow-sm pointer-events-none',
+              isCost7 ? '-left-1' : '-right-1'
+            )}
             aria-label={isEn ? 'Unlockable champion' : 'Tướng mở khóa'}
           >
-            <Lock
-              className="w-2.5 h-2.5 text-[var(--tier-a)]"
-              strokeWidth={2.25}
+            <svg
+              viewBox="0 0 14 14"
+              width={10}
+              height={10}
+              fill="none"
               aria-hidden="true"
-            />
+              className="w-[10px] h-[10px]"
+            >
+              <path
+                d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
+                stroke="#F5C451"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+              />
+              <rect
+                x="3.25"
+                y="6"
+                width="7.5"
+                height="5.5"
+                rx="1.5"
+                stroke="#F5C451"
+                strokeWidth="1.35"
+              />
+              <circle cx="7" cy="8.75" r="0.75" fill="#F5C451" />
+            </svg>
           </span>
         )}
+
+        {/* Item Category Micro-Badge when "All" filter is active */}
+        {showItemCategoryPip &&
+          props.entityType === 'item' &&
+          props.item.filterCategory !== 'craftable' && (
+            <span
+              className={cn(
+                'absolute -top-1 -right-1 z-10 w-[14px] h-[14px] rounded-full bg-[#111318]/85 border flex items-center justify-center shadow-sm pointer-events-none',
+                props.item.filterCategory === 'radiant_special' && 'border-[#F5C451]/50',
+                props.item.filterCategory === 'artifact' && 'border-[#D98A46]/55',
+                props.item.filterCategory === 'emblem' && 'border-[#2DD4BF]/55'
+              )}
+              aria-label={
+                props.item.filterCategory === 'radiant_special'
+                  ? isEn
+                    ? 'Radiant or Special Item'
+                    : 'Ánh Sáng & Đặc Biệt'
+                  : props.item.filterCategory === 'artifact'
+                  ? isEn
+                    ? 'Artifact Item'
+                    : 'Trang Bị Tạo Tác'
+                  : isEn
+                  ? 'Trait Emblem'
+                  : 'Ấn Tộc Hệ'
+              }
+            >
+              {props.item.filterCategory === 'radiant_special' ? (
+                <svg
+                  viewBox="0 0 12 12"
+                  width={8}
+                  height={8}
+                  fill="none"
+                  aria-hidden="true"
+                  className="w-2 h-2"
+                >
+                  <path
+                    d="M6 1L7.35 4.65L11 6L7.35 7.35L6 11L4.65 7.35L1 6L4.65 4.65L6 1Z"
+                    fill="#F5C451"
+                  />
+                </svg>
+              ) : props.item.filterCategory === 'artifact' ? (
+                <svg
+                  viewBox="0 0 12 12"
+                  width={8}
+                  height={8}
+                  fill="none"
+                  aria-hidden="true"
+                  className="w-2 h-2"
+                >
+                  <path d="M6 1.5L10.5 6L6 10.5L1.5 6L6 1.5Z" fill="#D98A46" />
+                </svg>
+              ) : (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]" aria-hidden="true" />
+              )}
+            </span>
+          )}
 
         {/* 7-Cost Prismatic Diamond Pip */}
         {isCost7 && (
@@ -331,8 +412,8 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
         )}
       </div>
 
-      {/* Single-Line Truncated Localized Name */}
-      <span className="w-full text-[11px] leading-tight truncate text-center text-[var(--text-primary)] font-medium transition-colors duration-150 group-hover:text-[var(--accent-primary)]">
+      {/* 2-Line Clamped Localized Name */}
+      <span className="line-clamp-2 min-h-[28px] w-full text-[11px] leading-[1.25] text-center text-[var(--text-primary)] font-medium transition-colors duration-150 group-hover:text-[var(--accent-primary)]">
         {displayName}
       </span>
     </>
@@ -345,7 +426,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       focusable={!adminMode && !isUnit}
       ariaLabel={displayName}
       className={cn(
-        'w-[72px] sm:w-[76px] shrink-0 relative hover:z-20 focus-within:z-20',
+        'w-[80px] sm:w-[86px] shrink-0 relative hover:z-20 focus-within:z-20',
         className
       )}
     >

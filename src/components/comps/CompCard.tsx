@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   CaretDown,
@@ -9,20 +8,18 @@ import {
   Check,
   ClipboardText,
   Lightning,
-  Lock,
   PushPin,
   TrendUp,
   Wrench,
 } from '@phosphor-icons/react';
 import {
-  ChampionCost,
   CompUnit,
   MetaComp,
   PlaystyleTag,
   RegionCode,
   SupportedLanguage,
 } from '@/types/tft';
-import { cn, getCostBorderColor } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import {
   createEntityResolverIndex,
   enrichResolvedTraits,
@@ -39,9 +36,9 @@ import { BuilderHexUnit, encodeBoardState } from '@/lib/builder-codec';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { usePreferences } from '@/context/PreferencesContext';
-import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
+import { CompUnitPortrait } from '@/components/comps/CompUnitPortrait';
 import { CompExpandedPanel } from '@/components/comps/CompExpandedPanel';
 
 export interface CompCardProps {
@@ -296,203 +293,6 @@ function getAvgPlacementColorClass(avg: number): string {
   if (avg <= 4.30) return 'text-[var(--text-primary)]';
   return 'text-[var(--tier-a)]';
 }
-
-interface UnitSlotProps {
-  unit: CompUnit;
-  index: EntityResolverIndex;
-  language: SupportedLanguage;
-  resolveByIconUrl?: (url: string) => ResolvedItem | null;
-}
-
-const UnitPortraitSlot: React.FC<UnitSlotProps> = ({
-  unit,
-  index,
-  language,
-  resolveByIconUrl,
-}) => {
-  const [imgErr, setImgErr] = useState(false);
-
-  const resolvedUnit = useMemo(
-    () =>
-      resolveUnit(unit.champion_id, { index, lang: language }) ??
-      (unit.name ? resolveUnit(unit.name, { index, lang: language }) : null),
-    [unit.champion_id, unit.name, index, language]
-  );
-
-  const canonicalId = resolvedUnit?.id ?? unit.champion_id;
-  const displayName = resolvedUnit?.name ?? unit.name;
-  const cost: ChampionCost = resolvedUnit?.cost ?? unit.cost ?? 1;
-  const iconUrl = resolvedUnit?.iconUrl || unit.icon_url;
-  const borderColor = getCostBorderColor(cost);
-  const isCost7 = cost === 7;
-
-  const isLocked =
-    unit.is_locked ||
-    Boolean(
-      resolvedUnit?.entity?.mechanics &&
-        'isLocked' in resolvedUnit.entity.mechanics &&
-        resolvedUnit.entity.mechanics.isLocked
-    );
-  const slotsRequired =
-    unit.slots_required ||
-    (resolvedUnit?.entity?.mechanics &&
-    'slotsRequired' in resolvedUnit.entity.mechanics &&
-    typeof resolvedUnit.entity.mechanics.slotsRequired === 'number'
-      ? resolvedUnit.entity.mechanics.slotsRequired
-      : 1);
-
-  const dockedItems = useMemo(() => {
-    return (unit.bis_items ?? []).slice(0, 3).map((raw) => {
-      const resolved =
-        resolveItem(raw, { index, lang: language }) ??
-        resolveByIconUrl?.(raw) ??
-        null;
-      return {
-        id: resolved?.id ?? raw,
-        name: resolved?.name ?? raw,
-        iconUrl: resolved?.iconUrl || (raw.startsWith('http') ? raw : ''),
-      };
-    });
-  }, [unit.bis_items, index, language, resolveByIconUrl]);
-
-  return (
-    <div className="flex flex-col items-center shrink-0 select-none">
-      {/* Role Micro-Indicator (Aligned Baseline Across All Portraits) */}
-      <div className="h-3.5 flex items-center justify-center mb-0.5">
-        {unit.is_carry && (
-          <span className="text-[7.5px] font-black uppercase tracking-wider px-1 py-[1px] rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 leading-none">
-            CARRY
-          </span>
-        )}
-        {unit.is_main_tank && !unit.is_carry && (
-          <span className="text-[7.5px] font-black uppercase tracking-wider px-1 py-[1px] rounded bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/40 leading-none">
-            TANK
-          </span>
-        )}
-      </div>
-
-      {/* Relative Portrait + Docked Sibling Items */}
-      <div className="relative">
-        <EntityTrigger
-          type="unit"
-          id={canonicalId}
-          ariaLabel={`${displayName} (${cost}g)`}
-          className="block"
-        >
-          <div
-            className={cn(
-              'relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 hover:scale-105',
-              isCost7 && 'cost-7-prismatic'
-            )}
-            style={{
-              border: isCost7 ? '2px solid var(--cost-7)' : `2px solid ${borderColor}`,
-            }}
-          >
-            {!imgErr && iconUrl ? (
-              <Image
-                src={iconUrl}
-                alt={displayName}
-                width={48}
-                height={48}
-                className="w-full h-full object-cover"
-                unoptimized
-                onError={() => setImgErr(true)}
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-bold text-[var(--text-primary)]">
-                {displayName.slice(0, 3)}
-              </div>
-            )}
-
-            {/* Subtle ★★★★ Cyan Crown on 4-Star Units (Set 19 K/DA) */}
-            {unit.star_level === 4 && (
-              <span
-                className="absolute top-0.5 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-black leading-tight text-cyan-400 whitespace-nowrap z-10"
-                style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
-              >
-                ★★★★
-              </span>
-            )}
-
-            {/* Subtle ★★★ Gold Crown on 3-Star Units */}
-            {unit.star_level === 3 && (
-              <span
-                className="absolute top-0.5 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-extrabold leading-tight text-[#eab308] whitespace-nowrap z-10"
-                style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
-              >
-                ★★★
-              </span>
-            )}
-
-            {/* Lock Badge (Top Right) */}
-            {isLocked && (
-              <div
-                className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-[4px] bg-amber-500/95 text-neutral-950 flex items-center justify-center shadow z-10"
-                title={
-                  language === 'en'
-                    ? 'Unlockable unit — requires in-game unlock condition'
-                    : 'Tướng yêu cầu điều kiện mở khóa trong trận'
-                }
-                aria-label={
-                  language === 'en' ? 'Unlockable unit' : 'Tướng mở khóa'
-                }
-              >
-                <Lock className="w-2.5 h-2.5" weight="bold" aria-hidden="true" />
-              </div>
-            )}
-
-            {/* 2-Slot Unit Badge */}
-            {slotsRequired === 2 && (
-              <div
-                className="absolute top-0.5 px-1 py-0.2 rounded bg-teal-500/90 text-neutral-950 font-black text-[7px] leading-tight uppercase tracking-tighter shadow z-10"
-                style={{ right: isLocked ? '18px' : '2px' }}
-                title="Tướng chiếm 2 ô bàn cờ"
-              >
-                2Ô
-              </div>
-            )}
-          </div>
-        </EntityTrigger>
-
-        {/* Up to 3 15x15px BiS Item Icons Docked Along Bottom Edge (Siblings for 0ms Tooltip Swap) */}
-        {dockedItems.length > 0 && (
-          <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-[1px] z-10">
-            {dockedItems.map((it, idx) => (
-              <EntityTrigger
-                key={`${it.id}-${idx}`}
-                type="item"
-                id={it.id}
-                ariaLabel={it.name}
-              >
-                <span className="w-[15px] h-[15px] rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shadow-xs">
-                  {it.iconUrl ? (
-                    <Image
-                      src={it.iconUrl}
-                      alt={it.name}
-                      width={15}
-                      height={15}
-                      className="w-full h-full object-cover"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="text-[7px] font-bold text-[var(--text-secondary)]">
-                      {it.name.slice(0, 1)}
-                    </span>
-                  )}
-                </span>
-              </EntityTrigger>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Compact Truncated Name (Locked Width -> Zero Layout Shift) */}
-      <span className="mt-2 w-[44px] xl:w-[48px] text-[10px] leading-tight font-medium text-[var(--text-secondary)] truncate text-center">
-        {displayName}
-      </span>
-    </div>
-  );
-};
 
 // ─── Main CompCard ───────────────────────────────────────────────────────────
 
@@ -767,10 +567,10 @@ export const CompCard: React.FC<CompCardProps> = ({
           )}
 
           {/* Bottom Strip: Left-aligned 8-9 Champions (overflow-x-auto ONLY below 768px) */}
-          <div className="w-full overflow-x-auto md:overflow-visible pb-0.5 md:pb-0 scrollbar-none">
+          <div className="w-full overflow-x-auto md:overflow-visible py-1 md:py-0 scrollbar-none">
             <div className="flex flex-nowrap md:flex-wrap items-start justify-start gap-1 xl:gap-1.5 px-0.5 md:px-0">
               {(comp.core_units ?? []).map((unit, idx) => (
-                <UnitPortraitSlot
+                <CompUnitPortrait
                   key={`${unit.champion_id}-${idx}`}
                   unit={unit}
                   index={resolverIndex}

@@ -101,7 +101,7 @@ const TAB_COLUMNS: Record<TierListTabKey, readonly ColumnDef[]> = {
     { key: 'category', labelVi: 'Phân Loại', labelEn: 'Category', widthClass: 'w-[148px]', align: 'left', defaultDir: 'asc' },
     { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
-    { key: 'topHolders', labelVi: 'Top 3 Tướng', labelEn: 'Top 3 Holders', widthClass: 'w-[128px]', align: 'left', defaultDir: 'desc' },
+    { key: 'topHolders', labelVi: 'Tướng Phù Hợp', labelEn: 'Popular Holders', widthClass: 'w-[164px]', align: 'left', defaultDir: 'desc' },
   ],
   traits: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-[68px]', align: 'center', defaultDir: 'asc' },
@@ -791,12 +791,12 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       tabIndex: adminMode ? 0 : undefined,
       'aria-selected': adminMode ? isSelected : undefined,
       className: cn(
-        'border-b border-[var(--divider-hairline)] last:border-b-0 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none',
+        'border-b border-[var(--divider-hairline)] last:border-b-0 transition-colors duration-150 motion-reduce:transition-none',
         adminMode &&
           'cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]',
         isSelected
           ? 'bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]'
-          : 'hover:bg-[var(--bg-elevated)] hover:shadow-[inset_2px_0_0_var(--accent-primary)]'
+          : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
       ),
     };
   };
@@ -1128,7 +1128,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                               —
                             </span>
                           ) : (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5">
                               {row.topBisItems.slice(0, 3).map((bis, idx) => {
                                 const bisName = getLocalizedName(bis, language);
                                 return (
@@ -1139,13 +1139,13 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                     focusable={!adminMode}
                                   >
                                     <div
-                                      className="w-[22px] h-[22px] rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0"
+                                      className="w-6 h-6 rounded-[4px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0"
                                       title={bisName}
                                     >
                                       <FallbackThumb
                                         src={bis.iconUrl}
                                         alt={bisName}
-                                        size={22}
+                                        size={24}
                                         monogramText={bisName}
                                       />
                                     </div>
@@ -1265,8 +1265,8 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                               —
                             </span>
                           ) : (
-                            <div className="flex items-center gap-1.5">
-                              {row.topHolders.slice(0, 3).map((holder, idx) => {
+                            <div className="flex items-center gap-1">
+                              {row.topHolders.slice(0, 5).map((holder, idx) => {
                                 const holderName = getLocalizedName(holder, language);
                                 return (
                                   <EntityTrigger
