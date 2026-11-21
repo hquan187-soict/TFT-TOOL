@@ -1,13 +1,25 @@
-import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import {
+  parseBoundedJsonBody,
+  verifyAdminRequest,
+} from '@/lib/security/admin-auth';
+import {
+  MAX_ADMIN_BODY_BYTES,
+  stripControlChars,
+  validateSetId,
+} from '@/lib/security/validators';
 import type {
   CuratedEntityType,
   CuratedTierRecord,
   TierRank,
 } from '@/lib/tier-list/tier-data';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, max-age=0',
+};
 
 const VALID_ENTITY_TYPES = new Set<CuratedEntityType>([
   'comp',
@@ -40,39 +52,21 @@ function isMissingCuratedTableError(error: {
   return msg.includes('curated_tiers') && (msg.includes('does not exist') || msg.includes('schema cache'));
 }
 
-function verifyAdminHeader(request: NextRequest): NextResponse | null {
-  const serverKey = process.env.ADMIN_SECRET_KEY;
-  if (!serverKey || serverKey.trim().length === 0) {
-    return NextResponse.json(
-      { ok: false, error: 'Server chưa cấu hình ADMIN_SECRET_KEY.' },
-      { status: 500 }
-    );
-  }
-
-  const providedKey = request.headers.get('x-admin-key') || '';
-  const inputBuf = Buffer.from(providedKey.trim(), 'utf8');
-  const serverBuf = Buffer.from(serverKey.trim(), 'utf8');
-
-  if (
-    inputBuf.length === 0 ||
-    inputBuf.length !== serverBuf.length ||
-    !crypto.timingSafeEqual(inputBuf, serverBuf)
-  ) {
-    return NextResponse.json(
-      { ok: false, error: 'Mật khẩu admin không đúng hoặc thiếu xác thực.' },
-      { status: 401 }
-    );
-  }
-
-  return null;
-}
-
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = new URL(request.url);
+  const rawSetId = searchParams.get('set_id');
+  const defaultSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const setId =
-    searchParams.get('set_id')?.trim() ||
-    process.env.NEXT_PUBLIC_ACTIVE_SET_ID ||
-    'TFT19';
+    rawSetId && rawSetId.trim().length > 0
+      ? validateSetId(rawSetId)
+      : defaultSetId;
+
+  if (!setId) {
+    return NextResponse.json(
+      { ok: false, error: 'Tham số set_id không hợp lệ.' },
+      { status: 400 }
+    );
+  }
 
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -113,29 +107,38 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const authError = verifyAdminHeader(request);
+  const authError = await verifyAdminRequest(request, {
+    maxBodyBytes: MAX_ADMIN_BODY_BYTES,
+  });
   if (authError) return authError;
 
-  let body: PostTierBody;
-  try {
-    body = (await request.json()) as PostTierBody;
-  } catch {
+  const parsedBody = await parseBoundedJsonBody<PostTierBody>(
+    request,
+    MAX_ADMIN_BODY_BYTES
+  );
+  if (!parsedBody.ok) return parsedBody.response;
+
+  const body = parsedBody.data;
+
+  if (body.verifyOnly === true) {
     return NextResponse.json(
-      { ok: false, error: 'Payload JSON không hợp lệ.' },
-      { status: 400 }
+      { ok: true, verified: true },
+      { headers: NO_STORE_HEADERS }
     );
   }
 
-  if (body.verifyOnly === true) {
-    return NextResponse.json({ ok: true, verified: true });
-  }
+  const rawEntityId =
+    typeof body.entity_id === 'string'
+      ? stripControlChars(body.entity_id).trim()
+      : '';
+  const entityId = rawEntityId.slice(0, 128);
 
-  const entityId =
-    typeof body.entity_id === 'string' ? body.entity_id.trim() : '';
+  const defaultSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const setId =
     typeof body.set_id === 'string' && body.set_id.trim().length > 0
-      ? body.set_id.trim()
-      : process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
+      ? validateSetId(body.set_id)
+      : defaultSetId;
+
   const entityType =
     typeof body.entity_type === 'string'
       ? (body.entity_type.trim() as CuratedEntityType)
@@ -145,49 +148,47 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ? (body.tier.trim().toUpperCase() as TierRank)
       : ('' as TierRank);
 
-  if (!entityId) {
+  if (!entityId || rawEntityId.length > 128) {
     return NextResponse.json(
-      { ok: false, error: 'Thiếu entity_id hợp lệ.' },
-      { status: 400 }
+      { ok: false, error: 'Thiếu hoặc vượt quá độ dài entity_id hợp lệ (tối đa 128 ký tự).' },
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
   if (!setId) {
     return NextResponse.json(
-      { ok: false, error: 'Thiếu set_id hợp lệ.' },
-      { status: 400 }
+      { ok: false, error: 'Thiếu hoặc sai định dạng set_id hợp lệ.' },
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
   if (!VALID_ENTITY_TYPES.has(entityType)) {
     return NextResponse.json(
       { ok: false, error: 'entity_type phải là comp, unit, item, trait hoặc augment.' },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
   if (!VALID_TIERS.has(tier)) {
     return NextResponse.json(
       { ok: false, error: 'tier phải là S, A, B, C hoặc D.' },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
   const stageTags: string[] = Array.isArray(body.stage_tags)
     ? body.stage_tags
-        .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
-        .map((s) => s.trim())
+        .filter((s): s is string => typeof s === 'string')
+        .map((s) => stripControlChars(s).trim().slice(0, 32))
+        .filter((s) => s.length > 0)
+        .slice(0, 10)
     : [];
 
   const notesVi =
     typeof body.notes_vi === 'string'
-      ? body.notes_vi.trim() || null
-      : body.notes_vi === null
-      ? null
+      ? stripControlChars(body.notes_vi).trim().slice(0, 1000) || null
       : null;
 
   const notesEn =
     typeof body.notes_en === 'string'
-      ? body.notes_en.trim() || null
-      : body.notes_en === null
-      ? null
+      ? stripControlChars(body.notes_en).trim().slice(0, 1000) || null
       : null;
 
   const nowIso = new Date().toISOString();
@@ -206,15 +207,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     admin = getSupabaseAdmin();
   } catch (err) {
+    console.error('[api/admin/tiers] Failed to init Supabase admin client:', err);
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Không thể khởi tạo Supabase Admin client.',
-      },
-      { status: 500 }
+      { ok: false, error: 'Không thể khởi tạo kết nối cơ sở dữ liệu quản trị.' },
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -229,9 +225,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (isMissingCuratedTableError(upsertError)) {
         migrationPending = true;
       } else {
+        console.error('[api/admin/tiers] Upsert error:', upsertError);
         return NextResponse.json(
-          { ok: false, error: `Lỗi lưu curated_tiers: ${upsertError.message}` },
-          { status: 500 }
+          { ok: false, error: 'Không thể lưu hạng vào cơ sở dữ liệu.' },
+          { status: 500, headers: NO_STORE_HEADERS }
         );
       }
     }
@@ -240,9 +237,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (msg.toLowerCase().includes('curated_tiers')) {
       migrationPending = true;
     } else {
+      console.error('[api/admin/tiers] Unexpected upsert error:', err);
       return NextResponse.json(
-        { ok: false, error: msg || 'Lỗi máy chủ khi lưu hạng.' },
-        { status: 500 }
+        { ok: false, error: 'Lỗi máy chủ khi lưu hạng.' },
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
   }
@@ -299,9 +297,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Non-request context fallback
   }
 
-  return NextResponse.json({
-    ok: true,
-    migrationPending,
-    data: record,
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      migrationPending,
+      data: record,
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 }

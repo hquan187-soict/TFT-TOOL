@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { RegionCode } from '@/types/tft';
 import { RiotApiError } from '@/lib/riot/client';
 import {
   DEFAULT_LEADERBOARD_LIMIT,
   getCachedChallengerLeaderboard,
 } from '@/lib/riot/leaderboard';
+import {
+  checkRateLimit,
+  createRateLimitResponse,
+  RATE_LIMIT_PRESETS,
+} from '@/lib/security/rate-limit';
+import { validateRegion } from '@/lib/security/validators';
 
 export const dynamic = 'force-dynamic';
-
-const VALID_REGIONS = new Set<RegionCode>(['vn2', 'kr', 'na1', 'euw1']);
-
-function resolveRegion(raw?: string | null): RegionCode | null {
-  if (!raw || !raw.trim()) return 'vn2';
-  const normalized = raw.trim().toLowerCase() as RegionCode;
-  return VALID_REGIONS.has(normalized) ? normalized : null;
-}
 
 /**
  * GET /api/leaderboard
@@ -25,8 +22,16 @@ function resolveRegion(raw?: string | null): RegionCode | null {
  * - `refresh`: optional `1` / `true` to bypass 30-minute cache
  */
 export async function GET(request: NextRequest) {
+  const rateLimit = await checkRateLimit(request, RATE_LIMIT_PRESETS.leaderboard);
+  if (!rateLimit.allowed) {
+    return createRateLimitResponse(
+      rateLimit.retryAfterSeconds,
+      'Bạn đang tải bảng xếp hạng quá nhanh. Vui lòng thử lại sau ít giây.'
+    );
+  }
+
   const { searchParams } = request.nextUrl;
-  const region = resolveRegion(searchParams.get('region'));
+  const region = validateRegion(searchParams.get('region'), true);
 
   if (!region) {
     return NextResponse.json(
@@ -101,14 +106,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const message =
-      (err as Error).message || 'Không thể tải Bảng Xếp Hạng Thách Đấu từ Riot API.';
+    console.error('[api/leaderboard] Unexpected error:', err);
 
     return NextResponse.json(
       {
         success: false,
         code: 'UPSTREAM_ERROR',
-        error: message,
+        error: 'Không thể tải Bảng Xếp Hạng Thách Đấu từ Riot API. Vui lòng thử lại sau.',
       },
       { status: 500 }
     );

@@ -6,6 +6,12 @@
  * Base64 URL parameter (?code=...).
  */
 
+import {
+  isWithinByteLimit,
+  MAX_BUILDER_PAYLOAD_BYTES,
+  stripControlChars,
+} from '@/lib/security/validators';
+
 export interface BuilderHexUnit {
   champion_id: string;
   name: string;
@@ -80,8 +86,13 @@ export function decodeBoardState(
 ): { title: string; rawUnits: { champion_id: string; row: number; col: number; star_level: 1 | 2 | 3; items: string[] }[] } | null {
   if (!code || !code.trim()) return null;
 
+  const trimmedCode = code.trim();
+  if (!isWithinByteLimit(trimmedCode, MAX_BUILDER_PAYLOAD_BYTES)) {
+    return null;
+  }
+
   try {
-    let b64 = code.trim().replace(/-/g, '+').replace(/_/g, '/');
+    let b64 = trimmedCode.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
 
     let jsonStr = '';
@@ -96,15 +107,53 @@ export function decodeBoardState(
       jsonStr = Buffer.from(b64, 'base64').toString('utf-8');
     }
 
-    const payload = JSON.parse(jsonStr) as CompactBoardPayload;
-    const title = payload.t || 'Đội Hình Mới';
-    const rawUnits = (payload.u || []).map((u) => ({
-      champion_id: u.c,
-      row: Math.min(Math.max(u.r, 0), 3),
-      col: Math.min(Math.max(u.k, 0), 6),
-      star_level: (u.s === 1 || u.s === 3 ? u.s : 2) as 1 | 2 | 3,
-      items: Array.isArray(u.i) ? u.i.slice(0, 3) : [],
-    }));
+    if (!isWithinByteLimit(jsonStr, MAX_BUILDER_PAYLOAD_BYTES * 2)) {
+      return null;
+    }
+
+    const parsed: unknown = JSON.parse(jsonStr);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
+    }
+
+    const payload = parsed as Partial<CompactBoardPayload>;
+    if (payload.u !== undefined && !Array.isArray(payload.u)) {
+      return null;
+    }
+
+    const rawTitle =
+      typeof payload.t === 'string'
+        ? stripControlChars(payload.t).trim().slice(0, 80)
+        : '';
+    const title = rawTitle || 'Đội Hình Mới';
+
+    const rawUnits: { champion_id: string; row: number; col: number; star_level: 1 | 2 | 3; items: string[] }[] = [];
+    for (const entry of (payload.u || []).slice(0, 28)) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+      const u = entry as Partial<CompactUnitPayload>;
+      if (typeof u.c !== 'string') continue;
+      const champId = stripControlChars(u.c).trim().slice(0, 64);
+      if (!champId) continue;
+
+      const rowNum = typeof u.r === 'number' && Number.isFinite(u.r) ? Math.trunc(u.r) : 0;
+      const colNum = typeof u.k === 'number' && Number.isFinite(u.k) ? Math.trunc(u.k) : 0;
+      const star: 1 | 2 | 3 = u.s === 1 || u.s === 3 ? u.s : 2;
+      const items = Array.isArray(u.i)
+        ? u.i
+            .filter((it): it is string => typeof it === 'string')
+            .map((it) => stripControlChars(it).trim().slice(0, 64))
+            .filter((it) => it.length > 0)
+            .slice(0, 3)
+        : [];
+
+      rawUnits.push({
+        champion_id: champId,
+        row: Math.min(Math.max(rowNum, 0), 3),
+        col: Math.min(Math.max(colNum, 0), 6),
+        star_level: star,
+        items,
+      });
+    }
 
     return { title, rawUnits };
   } catch (err) {

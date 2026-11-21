@@ -1,11 +1,22 @@
 'use server';
 
-import crypto from 'crypto';
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
 import { isNonPlayableUnit } from '@/lib/adapters/entity-resolver';
+import {
+  ADMIN_SESSION_TTL_SECONDS,
+  createAdminSessionToken,
+  getConfiguredAdminSecret,
+  verifyAdminKeyConstantTime,
+  verifyAdminSessionToken,
+} from '@/lib/security/admin-auth';
+import {
+  checkRateLimit,
+  isRateLimitBlocked,
+  RATE_LIMIT_PRESETS,
+} from '@/lib/security/rate-limit';
 import type {
   MetaComp,
   StaticEntity,
@@ -18,44 +29,71 @@ import type {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const ADMIN_COOKIE_NAME = 'tft_admin_session';
-const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+const ADMIN_COOKIE_MAX_AGE = ADMIN_SESSION_TTL_SECONDS; // 24 hours
 
 // ─── Auth Actions ────────────────────────────────────────────────────────────
 
 /**
- * Verifies the admin secret key against the server env var using timingSafeEqual.
- * On success, sets an HTTP-only cookie so the user stays logged in for 7 days.
- * Returns { success: boolean; error?: string }.
+ * Verifies the admin secret key against the server env var using SHA-256 + timingSafeEqual
+ * with 5-strike / 15-minute IP brute-force lockout.
+ * On success, issues an HMAC-SHA256 signed HTTP-only cookie valid for 24 hours.
  */
 export async function verifyAdminKey(inputKey: string): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const serverKey = process.env.ADMIN_SECRET_KEY;
-
+  const serverKey = getConfiguredAdminSecret();
   if (!serverKey) {
-    return { success: false, error: 'Server chưa cấu hình ADMIN_SECRET_KEY.' };
+    return {
+      success: false,
+      error: 'Server chưa cấu hình ADMIN_SECRET_KEY hợp lệ.',
+    };
+  }
+
+  let reqLike: { headers: Pick<Headers, 'get'> } = { headers: new Headers() };
+  try {
+    const reqHeaders = await headers();
+    reqLike = { headers: reqHeaders };
+  } catch {
+    // Non-request context fallback
+  }
+
+  const lockoutCheck = await isRateLimitBlocked(
+    reqLike,
+    RATE_LIMIT_PRESETS.adminAuthFail
+  );
+  if (!lockoutCheck.allowed) {
+    return {
+      success: false,
+      error: `Quá nhiều lần đăng nhập admin sai. Vui lòng thử lại sau ${lockoutCheck.retryAfterSeconds} giây.`,
+    };
   }
 
   if (!inputKey || inputKey.trim().length === 0) {
     return { success: false, error: 'Vui lòng nhập mật khẩu admin.' };
   }
 
-  // Constant-time comparison using crypto.timingSafeEqual
-  const inputBuf = Buffer.from(inputKey.trim());
-  const serverBuf = Buffer.from(serverKey.trim());
+  if (!verifyAdminKeyConstantTime(inputKey, serverKey)) {
+    const failRecord = await checkRateLimit(
+      reqLike,
+      RATE_LIMIT_PRESETS.adminAuthFail
+    );
+    if (!failRecord.allowed) {
+      return {
+        success: false,
+        error: `Quá nhiều lần đăng nhập admin sai. Vui lòng thử lại sau ${failRecord.retryAfterSeconds} giây.`,
+      };
+    }
 
-  if (
-    inputBuf.length !== serverBuf.length ||
-    !crypto.timingSafeEqual(inputBuf, serverBuf)
-  ) {
     return { success: false, error: 'Mật khẩu admin không đúng.' };
   }
 
-  // Set HTTP-only session cookie
+  const signedToken = createAdminSessionToken(serverKey, ADMIN_COOKIE_MAX_AGE);
+
+  // Set HMAC-signed HTTP-only session cookie
   try {
     const cookieStore = await cookies();
-    cookieStore.set(ADMIN_COOKIE_NAME, 'authenticated', {
+    cookieStore.set(ADMIN_COOKIE_NAME, signedToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -63,23 +101,27 @@ export async function verifyAdminKey(inputKey: string): Promise<{
       path: '/',
     });
   } catch {
-    // Non-request context fallback (e.g. CLI tests)
+    // Non-request context fallback
   }
 
   return { success: true };
 }
 
 /**
- * Checks if the current request has a valid admin session cookie.
+ * Checks if the current request has a valid, non-expired HMAC-signed admin session cookie.
  */
 export async function checkAdminSession(): Promise<boolean> {
+  const serverKey = getConfiguredAdminSecret();
+  if (!serverKey) {
+    return false;
+  }
+
   try {
     const cookieStore = await cookies();
     const session = cookieStore.get(ADMIN_COOKIE_NAME);
-    return session?.value === 'authenticated';
+    return verifyAdminSessionToken(session?.value, serverKey);
   } catch {
-    // Non-request context fallback (e.g. CLI tests)
-    return process.env.TEST_ADMIN_AUTH === 'true';
+    return false;
   }
 }
 
