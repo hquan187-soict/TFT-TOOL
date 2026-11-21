@@ -16,6 +16,7 @@ import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { TranslationKey } from '@/lib/i18n';
 import { CommandPalette } from './CommandPalette';
 import { NavbarSettingsPopover } from './FloatingSettingsOrb';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export interface NavbarProps {
   patchLabel?: string;
@@ -387,20 +388,20 @@ export const Navbar: React.FC<NavbarProps> = ({
     <>
       <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors">
         <div className="max-w-[1684px] w-full mx-auto h-14 px-3 sm:px-5 flex items-center justify-between gap-2 xl:gap-3">
-          {/* Left: TFT.VN Wordmark & Dynamic Set/Patch Pill */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Left: Pengu Brand Lockup, 1px Hairline Divider & Dynamic Set/Patch Pill */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               href="/"
               prefetch={true}
-              className="flex items-center tracking-tight select-none group rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
+              className="inline-flex items-center shrink-0 select-none group rounded-[8px] py-0.5 pr-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
             >
-              <span className="text-base font-black text-[var(--text-primary)] transition-colors">
-                TFT
-              </span>
-              <span className="text-base font-black text-[var(--accent-primary)] transition-colors">
-                .VN
-              </span>
+              <BrandLogo size="md" />
             </Link>
+
+            <span
+              aria-hidden="true"
+              className="hidden sm:block h-4 w-px bg-[var(--border-subtle)] shrink-0"
+            />
 
             <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
               {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}

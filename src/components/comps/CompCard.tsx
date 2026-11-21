@@ -327,7 +327,16 @@ export const CompCard: React.FC<CompCardProps> = ({
   );
 
   const tier = deriveCompTier(comp);
-  const crestTier = comp.tier_override === 'Spicy' ? 'Spicy' : tier;
+  const hasExplicitStandardOverride =
+    comp.tier_override === 'S' ||
+    comp.tier_override === 'A' ||
+    comp.tier_override === 'B' ||
+    comp.tier_override === 'C' ||
+    comp.tier_override === 'D';
+  const isSpecialCrest =
+    comp.tier_override === 'Spicy' ||
+    (effectiveSpicy && !hasExplicitStandardOverride);
+  const crestTier = isSpecialCrest ? 'SPECIAL' : tier;
 
   const displayTitle = useMemo(
     () => resolveCompDisplayTitle(comp, resolverIndex, language),
@@ -496,18 +505,18 @@ export const CompCard: React.FC<CompCardProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* COLLAPSED GRID: lg:grid-cols-[224px_minmax(0,1fr)_296px]           */}
+      {/* COLLAPSED GRID: lg:grid-cols-[228px_minmax(0,1fr)_296px]           */}
       {/* ================================================================= */}
       <div
         onClick={() => setExpanded((prev) => !prev)}
         className={cn(
-          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[224px_minmax(0,1fr)_296px] items-center gap-3',
+          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[228px_minmax(0,1fr)_296px] items-center gap-3',
           expanded ? 'rounded-t-[11px]' : 'rounded-[11px]'
         )}
       >
-        {/* ── COL 1: Identity (224px) ──────────────────────────────────── */}
+        {/* ── COL 1: Identity (228px) ──────────────────────────────────── */}
         <div className="flex items-start gap-2.5 min-w-0">
-          {/* Bespoke SVG Tier Crest (36x36px) */}
+          {/* Bespoke Tier Crest (40x40px) */}
           <TierCrest
             tier={crestTier}
             size="md"
