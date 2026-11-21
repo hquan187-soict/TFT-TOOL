@@ -60,6 +60,11 @@
 }
 
 :root {
+  /* Font Family Variables (served via Google Fonts stylesheet in layout.tsx) */
+  --font-be-vietnam-pro: 'Be Vietnam Pro';
+  --font-plus-jakarta-sans: 'Plus Jakarta Sans';
+  --font-jetbrains-mono: 'JetBrains Mono';
+
   /* Desaturated Pastel Tier Tokens (S–D) */
   --tier-s: #D95C5C;
   --tier-s-bg: rgba(217, 92, 92, 0.14);
