@@ -10,6 +10,8 @@ import { RegionCode } from '@/types/tft';
 import {
   ChallengerLeaderboardData,
   ChallengerLeaderboardEntry,
+  RankCutoffTierInfo,
+  RegionalRankCutoffs,
   RiotAccountDto,
   RiotChallengerLeagueItemDto,
   RiotChallengerLeagueListDto,
@@ -18,6 +20,7 @@ import {
 import {
   getAccountByPuuidUrl,
   getChallengerLeagueUrl,
+  getGrandmasterLeagueUrl,
   getSummonerByIdUrl,
   RiotApiError,
   riotApiRequest,
@@ -113,18 +116,77 @@ async function resolveAccountIdentity(
   }
 }
 
+const CHALLENGER_MIN_LP_THRESHOLD = 500;
+const GRANDMASTER_MIN_LP_THRESHOLD = 200;
+
+function computeTierCutoff(
+  entries: RiotChallengerLeagueItemDto[],
+  minThreshold: number,
+  isEstimated = false
+): RankCutoffTierInfo {
+  if (entries.length === 0) {
+    return {
+      cutoffLp: minThreshold,
+      totalPlayers: 0,
+      minThreshold,
+      isEstimated: true,
+    };
+  }
+  let lowestLp = Infinity;
+  for (const entry of entries) {
+    const lp = typeof entry.leaguePoints === 'number' ? entry.leaguePoints : 0;
+    if (lp < lowestLp) {
+      lowestLp = lp;
+    }
+  }
+  const safeLowest = Number.isFinite(lowestLp) ? lowestLp : minThreshold;
+  return {
+    cutoffLp: Math.max(minThreshold, safeLowest),
+    totalPlayers: entries.length,
+    minThreshold,
+    isEstimated,
+  };
+}
+
 export async function fetchRawChallengerLeaderboard(
   region: RegionCode,
   limit: number = DEFAULT_LEADERBOARD_LIMIT
 ): Promise<ChallengerLeaderboardData> {
   const safeLimit = Math.min(Math.max(1, Math.round(limit)), DEFAULT_LEADERBOARD_LIMIT);
-  const leagueUrl = getChallengerLeagueUrl(region);
-  const league = await riotApiRequest<RiotChallengerLeagueListDto>(leagueUrl);
+  const challengerUrl = getChallengerLeagueUrl(region);
+  const grandmasterUrl = getGrandmasterLeagueUrl(region);
+
+  // Serverless-safe: fetch ONLY /challenger and /grandmaster in parallel (never /master)
+  const [league, gmResult] = await Promise.all([
+    riotApiRequest<RiotChallengerLeagueListDto>(challengerUrl),
+    riotApiRequest<RiotChallengerLeagueListDto>(grandmasterUrl, {
+      retries: 1,
+      maxRetryWaitSeconds: 2,
+    }).catch((err: unknown) => {
+      if (err instanceof RiotApiError && (err.status === 401 || err.status === 403)) {
+        throw err;
+      }
+      return null;
+    }),
+  ]);
 
   const rawEntries = Array.isArray(league.entries) ? league.entries : [];
-  const sortedTop = [...rawEntries]
-    .sort((a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0))
-    .slice(0, safeLimit);
+  const gmEntries = gmResult && Array.isArray(gmResult.entries) ? gmResult.entries : [];
+  const sortedAll = [...rawEntries].sort(
+    (a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
+  );
+  const sortedTop = sortedAll.slice(0, safeLimit);
+
+  const now = Date.now();
+  const cutoffs: RegionalRankCutoffs = {
+    challenger: computeTierCutoff(rawEntries, CHALLENGER_MIN_LP_THRESHOLD, false),
+    grandmaster: computeTierCutoff(
+      gmEntries,
+      GRANDMASTER_MIN_LP_THRESHOLD,
+      gmResult === null
+    ),
+    updatedAt: now,
+  };
 
   const resolvedEntries: ChallengerLeaderboardEntry[] = [];
 
@@ -166,12 +228,12 @@ export async function fetchRawChallengerLeaderboard(
     }
   }
 
-  const now = Date.now();
   return {
     region,
     tier: league.tier || 'CHALLENGER',
     leagueName: league.name || `${region.toUpperCase()} Challenger`,
     totalChallengers: rawEntries.length,
+    cutoffs,
     entries: resolvedEntries,
     cachedAt: now,
     expiresAt: now + LEADERBOARD_CACHE_TTL_SECONDS * 1000,
@@ -199,7 +261,7 @@ export async function getCachedChallengerLeaderboard(
     const cached = await getRiotCache<ChallengerLeaderboardData>(cacheKey, {
       supabaseClient: options.supabaseClient,
     });
-    if (cached.hit) {
+    if (cached.hit && cached.payload.cutoffs) {
       return {
         ...cached.payload,
         expiresAt: cached.expiresAt,

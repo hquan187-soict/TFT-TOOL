@@ -59,6 +59,7 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         data,
+        cutoffs: data.cutoffs ?? null,
       },
       {
         status: 200,

@@ -10,7 +10,9 @@ import {
 } from '@/lib/adapters/set-mechanic';
 import { isNonPlayableUnit } from '@/lib/adapters/entity-resolver';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { Search } from 'lucide-react';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { UnlockCrestIcon } from '@/components/ui/StatIcons';
+import { Lock, Search } from 'lucide-react';
 
 interface RosterPickerProps {
   champions: StaticEntity[];
@@ -168,27 +170,25 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
             }`}
             title="Lọc các tướng Mở Khóa (Unlockables)"
           >
-            <span aria-hidden="true">🔒</span>
+            <UnlockCrestIcon size={12} />
             <span>Mở Khóa</span>
             <span className="text-[10px] font-mono opacity-80">({lockedCount})</span>
           </button>
         </div>
 
-        {/* Trait Dropdown, Search & Count */}
+        {/* Trait Dropdown (<CustomSelect>), Search & Count */}
         <div className="flex items-center gap-2 flex-wrap">
-          <select
+          <CustomSelect
+            options={[
+              { value: 'all', label: 'Tất cả tộc/hệ' },
+              ...allTraits.map((t) => ({ value: t, label: t })),
+            ]}
             value={selectedTrait}
-            onChange={(e) => setSelectedTrait(e.target.value)}
-            aria-label="Lọc theo Tộc/Hệ"
-            className="h-8 px-2 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded text-[11px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
-          >
-            <option value="all">Tất cả tộc/hệ</option>
-            {allTraits.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedTrait}
+            ariaLabel="Lọc theo Tộc/Hệ"
+            fixedWidthClass="w-[152px]"
+            size="sm"
+          />
 
           <div className="relative w-40 sm:w-48">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -291,10 +291,10 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
           {/* Corner Lock Badge for Unlockable Champions */}
           {locked && (
             <span
-              className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[9px] leading-none shadow-sm"
+              className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)] shadow-sm"
               aria-label="Tướng Mở Khóa"
             >
-              🔒
+              <Lock className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
           )}
 
