@@ -31,6 +31,7 @@ import {
   setRiotCache,
   SupabaseCacheClient,
 } from './cache';
+import { getActiveRiotApiKey, recordRiotKeyStatus } from './riot-key-resolver';
 import { analyzePlaystyle } from '@/lib/player/playstyle-analyzer';
 import { resolveItemEntity, buildItemEntityMap } from '@/lib/adapters/item-resolver';
 import { buildTraitEntityMap, resolveTraitEntity } from '@/lib/adapters/trait-resolver';
@@ -320,13 +321,16 @@ export interface RiotRequestOptions {
   maxRetryWaitSeconds?: number;
 }
 
+const RIOT_HEALTH_200_THROTTLE_MS = 60_000;
+let lastRecorded200At = 0;
+
 export async function riotApiRequest<T>(
   url: string,
   options: RiotRequestOptions = {}
 ): Promise<T> {
   const retries = options.retries ?? 2;
   const maxRetryWaitSeconds = options.maxRetryWaitSeconds ?? 3;
-  const apiKey = getSanitizedRiotApiKey();
+  const apiKey = await getActiveRiotApiKey();
 
   if (!isValidHeaderApiKey(apiKey)) {
     throw new RiotApiError(
@@ -355,6 +359,7 @@ export async function riotApiRequest<T>(
     }
 
     if (res.status === 401) {
+      await recordRiotKeyStatus(401, 'Riot API key expired');
       throw new RiotApiError(
         401,
         'INVALID_API_KEY',
@@ -365,6 +370,7 @@ export async function riotApiRequest<T>(
 
     if (res.status === 403) {
       console.error(`[RiotAPI] HTTP 403 Forbidden on URL: ${url}`);
+      await recordRiotKeyStatus(403, 'Riot API key expired');
       throw new RiotApiError(
         403,
         'FORBIDDEN_API_KEY',
@@ -413,7 +419,14 @@ export async function riotApiRequest<T>(
     );
   }
 
-  return (await res.json()) as T;
+  const parsed = (await res.json()) as T;
+  const nowMs = Date.now();
+  if (nowMs - lastRecorded200At >= RIOT_HEALTH_200_THROTTLE_MS) {
+    lastRecorded200At = nowMs;
+    await recordRiotKeyStatus(200);
+  }
+
+  return parsed;
 }
 
 // ── Set & Patch Extraction + Cache Staleness Validation ─────────────────────
@@ -1462,19 +1475,30 @@ export interface CachedPlayerLookupOptions {
   supabaseClient?: SupabaseCacheClient | null;
 }
 
+export type CachedPlayerProfileResult = PlayerProfileData & {
+  stale?: boolean;
+  notice?: string;
+};
+
+const STALE_RIOT_KEY_NOTICE =
+  'Riot API Key đã hết hạn (403) — đang hiển thị dữ liệu cache gần nhất.';
+const EXPIRED_RIOT_KEY_NO_CACHE_ERROR =
+  'Riot API Key đã hết hạn (403) và chưa có dữ liệu cache. Vui lòng cập nhật key mới trong /admin.';
+
 export async function getCachedPlayerProfile(
   region: RegionCode,
   gameName: string,
   tagLine: string,
   options: CachedPlayerLookupOptions = {}
-): Promise<PlayerProfileData> {
+): Promise<CachedPlayerProfileResult> {
   const cacheKey = buildPlayerCacheKey(region, gameName, tagLine);
 
   if (!options.bypassCache) {
     const cached = await getRiotCache<PlayerProfileData>(cacheKey, {
+      allowExpired: true,
       supabaseClient: options.supabaseClient,
     });
-    if (cached.hit && !isCachedPlayerProfileStale(cached.payload)) {
+    if (cached.hit && !cached.isExpired && !isCachedPlayerProfileStale(cached.payload)) {
       const payload = cached.payload;
       const playstyle = payload.playstyle || analyzePlaystyle(payload.matches || []);
       return {
@@ -1486,17 +1510,53 @@ export async function getCachedPlayerProfile(
     }
   }
 
-  const freshData = await fetchRawPlayerProfile(region, gameName, tagLine);
-  const { expiresAt } = await setRiotCache(
-    cacheKey,
-    freshData,
-    PLAYER_CACHE_TTL_SECONDS,
-    { supabaseClient: options.supabaseClient }
-  );
+  try {
+    const freshData = await fetchRawPlayerProfile(region, gameName, tagLine);
+    const { expiresAt } = await setRiotCache(
+      cacheKey,
+      freshData,
+      PLAYER_CACHE_TTL_SECONDS,
+      { supabaseClient: options.supabaseClient }
+    );
 
-  return {
-    ...freshData,
-    expiresAt,
-    cacheSource: 'live',
-  };
+    return {
+      ...freshData,
+      expiresAt,
+      cacheSource: 'live',
+    };
+  } catch (err: unknown) {
+    if (err instanceof RiotApiError && (err.status === 401 || err.status === 403)) {
+      const staleCached = await getRiotCache<PlayerProfileData>(cacheKey, {
+        allowExpired: true,
+        supabaseClient: options.supabaseClient,
+      });
+
+      if (
+        staleCached.hit &&
+        staleCached.payload &&
+        Array.isArray(staleCached.payload.matches)
+      ) {
+        const payload = staleCached.payload;
+        const playstyle = payload.playstyle || analyzePlaystyle(payload.matches || []);
+        return {
+          ...payload,
+          playstyle,
+          expiresAt: staleCached.expiresAt,
+          cacheSource: staleCached.source,
+          stale: true,
+          notice: STALE_RIOT_KEY_NOTICE,
+        };
+      }
+
+      throw new RiotApiError(
+        err.status,
+        err.code,
+        EXPIRED_RIOT_KEY_NO_CACHE_ERROR,
+        err.url,
+        err.retryAfterSeconds
+      );
+    }
+
+    throw err;
+  }
 }

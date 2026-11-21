@@ -65,6 +65,7 @@ export interface SupabaseCacheClient {
 
 export interface RiotCacheOptions {
   bypass?: boolean;
+  allowExpired?: boolean;
   supabaseClient?: SupabaseCacheClient | null;
 }
 
@@ -74,6 +75,7 @@ export type RiotCacheReadResult<T> =
       payload: T;
       expiresAt: number;
       source: 'supabase' | 'memory';
+      isExpired?: boolean;
     }
   | {
       hit: false;
@@ -148,6 +150,8 @@ export async function getRiotCache<T>(
   }
 
   const now = Date.now();
+  const allowExpired = Boolean(options.allowExpired);
+  let expiredMemoryFallback: MemoryCacheEntry | undefined;
 
   // 1. Check warm in-memory cache first for fast repeat hits
   const memHit = memoryCache.get(cacheKey);
@@ -158,14 +162,28 @@ export async function getRiotCache<T>(
         payload: memHit.payload as T,
         expiresAt: memHit.expiresAt,
         source: 'memory',
+        isExpired: false,
       };
     }
-    memoryCache.delete(cacheKey);
+    if (allowExpired) {
+      expiredMemoryFallback = memHit;
+    } else {
+      memoryCache.delete(cacheKey);
+    }
   }
 
   // 2. Check shared Supabase `riot_api_cache` table
   const supabase = resolveSupabaseAdminSafe(options.supabaseClient);
   if (!supabase) {
+    if (expiredMemoryFallback) {
+      return {
+        hit: true,
+        payload: expiredMemoryFallback.payload as T,
+        expiresAt: expiredMemoryFallback.expiresAt,
+        source: 'memory',
+        isExpired: true,
+      };
+    }
     return { hit: false };
   }
 
@@ -180,29 +198,60 @@ export async function getRiotCache<T>(
       if (!isMissingTableError(error)) {
         console.warn('[RiotCache] Supabase read fallback to memory:', error.message || error.code);
       }
+      if (expiredMemoryFallback) {
+        return {
+          hit: true,
+          payload: expiredMemoryFallback.payload as T,
+          expiresAt: expiredMemoryFallback.expiresAt,
+          source: 'memory',
+          isExpired: true,
+        };
+      }
       return { hit: false };
     }
 
     if (!data || data.payload === undefined || data.payload === null) {
+      if (expiredMemoryFallback) {
+        return {
+          hit: true,
+          payload: expiredMemoryFallback.payload as T,
+          expiresAt: expiredMemoryFallback.expiresAt,
+          source: 'memory',
+          isExpired: true,
+        };
+      }
       return { hit: false };
     }
 
     const expiresAtMs = new Date(data.expires_at).getTime();
-    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) {
+    const isExpired = !Number.isFinite(expiresAtMs) || expiresAtMs <= now;
+    if (isExpired && !allowExpired) {
       return { hit: false };
     }
 
-    // Warm in-memory map for subsequent hits in the same instance
-    setMemoryEntry(cacheKey, data.payload, expiresAtMs);
+    if (!isExpired) {
+      // Warm in-memory map for subsequent hits in the same instance
+      setMemoryEntry(cacheKey, data.payload, expiresAtMs);
+    }
 
     return {
       hit: true,
       payload: data.payload as T,
-      expiresAt: expiresAtMs,
+      expiresAt: Number.isFinite(expiresAtMs) ? expiresAtMs : 0,
       source: 'supabase',
+      isExpired,
     };
   } catch (err) {
     console.warn('[RiotCache] Unexpected read error, falling back to memory:', err);
+    if (expiredMemoryFallback) {
+      return {
+        hit: true,
+        payload: expiredMemoryFallback.payload as T,
+        expiresAt: expiredMemoryFallback.expiresAt,
+        source: 'memory',
+        isExpired: true,
+      };
+    }
     return { hit: false };
   }
 }

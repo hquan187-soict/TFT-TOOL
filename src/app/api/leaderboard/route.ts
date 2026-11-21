@@ -50,29 +50,43 @@ export async function GET(request: NextRequest) {
     searchParams.get('refresh') === 'true';
 
   try {
-    const data = await getCachedChallengerLeaderboard(region, {
+    const leaderboard = await getCachedChallengerLeaderboard(region, {
       limit,
       bypassCache,
     });
+    const { stale, notice, ...data } = leaderboard;
 
     return NextResponse.json(
       {
         success: true,
         data,
         cutoffs: data.cutoffs ?? null,
+        ...(stale
+          ? {
+              stale: true,
+              notice:
+                notice ||
+                'Riot API Key đã hết hạn (403) — đang hiển thị dữ liệu cache gần nhất.',
+            }
+          : {}),
       },
       {
         status: 200,
         headers: {
-          'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=120',
+          'Cache-Control': stale
+            ? 'no-store'
+            : 'public, s-maxage=1800, stale-while-revalidate=120',
         },
       }
     );
   } catch (err: unknown) {
     if (err instanceof RiotApiError) {
-      const headers: HeadersInit = {};
+      const headers: Record<string, string> = {};
       if (err.status === 429 && err.retryAfterSeconds) {
         headers['Retry-After'] = String(err.retryAfterSeconds);
+      }
+      if (err.status === 401 || err.status === 403) {
+        headers['Cache-Control'] = 'no-store';
       }
 
       return NextResponse.json(
@@ -81,6 +95,7 @@ export async function GET(request: NextRequest) {
           code: err.code,
           retryAfterSeconds: err.retryAfterSeconds,
           error: err.message,
+          ...(err.status === 401 || err.status === 403 ? { notice: err.message } : {}),
         },
         { status: err.status, headers }
       );

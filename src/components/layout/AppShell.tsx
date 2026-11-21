@@ -6,6 +6,7 @@ import { Pin, Wrench, X } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { Navbar } from './Navbar';
+import { Footer } from './Footer';
 import { CommandPalette } from './CommandPalette';
 import { StarfieldBackground } from './StarfieldBackground';
 import { LeftWing } from '@/components/wings/LeftWing';
@@ -263,17 +264,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       )}
 
-      {/* Compact Footer */}
-      <footer className="relative z-10 w-full bg-[var(--header-bg)] backdrop-blur-md border-t border-[var(--border-subtle)] py-3.5 text-xs text-[var(--text-muted)]">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span className="font-medium tabular-nums">
-            TFT.VN — {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}
-          </span>
-          <span className="text-[11px]">
-            Riot Games API &amp; CommunityDragon
-          </span>
-        </div>
-      </footer>
+      {/* Compact Footer with Riot Legal Notice */}
+      <Footer setNumber={setNumber} cleanPatch={cleanPatch} />
       </div>
 
       {/* Singleton 60fps Global Rich Tooltip Portal */}

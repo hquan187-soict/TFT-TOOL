@@ -1,0 +1,34 @@
+name: CDragon PBE Static Sync
+
+on:
+  schedule:
+    # Run every 12 hours (zero Riot API key required)
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-cdragon:
+    name: Sync CommunityDragon Static Entities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run CDragon Static Entity Sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19' }}
+        run: npx tsx scripts/sync-cdragon.ts

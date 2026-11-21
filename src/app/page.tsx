@@ -7,6 +7,7 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { getSystemSyncStatuses, SystemSyncStatusResult } from '@/lib/sync/sync-status';
 import {
   CompDataSource,
   CompListClient,
@@ -227,6 +228,40 @@ function enrichCompsWithEntities(
   return sortComps(enriched);
 }
 
+function pickLatestIso(
+  ...candidates: Array<string | null | undefined>
+): string | null {
+  let maxMs = 0;
+  let latestIso: string | null = null;
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const ms = Date.parse(candidate);
+    if (!Number.isNaN(ms) && ms > maxMs) {
+      maxMs = ms;
+      latestIso = candidate;
+    }
+  }
+
+  return latestIso;
+}
+
+function computeMaxCompUpdatedAt(comps: MetaComp[]): string | null {
+  let maxMs = 0;
+  let latestIso: string | null = null;
+
+  for (const comp of comps) {
+    if (!comp.updated_at) continue;
+    const ms = Date.parse(comp.updated_at);
+    if (!Number.isNaN(ms) && ms > maxMs) {
+      maxMs = ms;
+      latestIso = comp.updated_at;
+    }
+  }
+
+  return latestIso;
+}
+
 function computeLastUpdated(
   comps: MetaComp[],
   telemetry: EntityTelemetry[]
@@ -255,6 +290,34 @@ function computeLastUpdated(
   return latestIso;
 }
 
+function computeHonestLastUpdated(
+  dataSource: CompDataSource,
+  comps: MetaComp[],
+  telemetry: EntityTelemetry[],
+  syncStatus: SystemSyncStatusResult | null
+): string | null {
+  const fallbackUpdated = computeLastUpdated(comps, telemetry);
+  if (!syncStatus?.available) {
+    return fallbackUpdated;
+  }
+
+  if (dataSource === 'live_crawler') {
+    const crawlerSuccessAt = syncStatus.byJob.riot_meta_crawler?.last_success_at ?? null;
+    if (crawlerSuccessAt && !Number.isNaN(Date.parse(crawlerSuccessAt))) {
+      return crawlerSuccessAt;
+    }
+    return fallbackUpdated;
+  }
+
+  const cdragonSuccessAt = syncStatus.byJob.cdragon_pbe_sync?.last_success_at ?? null;
+  if (cdragonSuccessAt && !Number.isNaN(Date.parse(cdragonSuccessAt))) {
+    const maxCompUpdated = computeMaxCompUpdatedAt(comps);
+    return pickLatestIso(cdragonSuccessAt, maxCompUpdated);
+  }
+
+  return fallbackUpdated;
+}
+
 // ─── Server-side data fetching ───────────────────────────────────────────────
 
 interface HomePageData {
@@ -272,6 +335,9 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   let entityTelemetry: EntityTelemetry[] = [];
   let rawComps: MetaComp[] = [];
   let processedMatchesCount = 0;
+
+  const syncStatusPromise: Promise<SystemSyncStatusResult | null> =
+    getSystemSyncStatuses().catch(() => null);
 
   try {
     const supabase = getSupabaseClient();
@@ -347,10 +413,10 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     // Gracefully fall back to baseline comps while keeping any resolved data
   }
 
+  const syncStatus = await syncStatusPromise;
   const usedBaselineFallback = rawComps.length === 0;
   const sourceComps = usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps;
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId);
-  const lastUpdated = computeLastUpdated(comps, entityTelemetry);
   const allPbeEditorialComps =
     sourceComps.length > 0 &&
     sourceComps.every((comp) => (comp.patch || '').toLowerCase().includes('pbe'));
@@ -360,15 +426,30 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     !allPbeEditorialComps
       ? 'live_crawler'
       : 'pbe_curated';
+  const lastUpdated = computeHonestLastUpdated(
+    dataSource,
+    comps,
+    entityTelemetry,
+    syncStatus
+  );
   const totalGamesAnalyzed =
     dataSource === 'live_crawler'
       ? comps.reduce((acc, comp) => acc + (Number(comp.games_count) || 0), 0)
       : 0;
   const rawPatch = comps[0]?.patch?.trim();
+  const syncedPatch =
+    dataSource === 'pbe_curated' && syncStatus?.available
+      ? syncStatus.byJob.cdragon_pbe_sync?.detected_patch?.trim()
+      : undefined;
   const defaultPatch = activeSetId.toUpperCase().includes('19')
     ? (process.env.CURRENT_PATCH || '19.1 PBE')
     : '18.1';
-  const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
+  const patchLabel =
+    rawPatch && rawPatch !== '14.23'
+      ? rawPatch
+      : syncedPatch && syncedPatch !== '14.23'
+        ? syncedPatch
+        : defaultPatch;
 
   return {
     comps,

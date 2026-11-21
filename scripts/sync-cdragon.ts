@@ -58,6 +58,7 @@ import {
   getAugmentIdPriority,
   normalizeAugmentApiName,
 } from '../src/lib/adapters/entity-resolver';
+import { upsertSystemSyncStatus } from '../src/lib/sync/sync-status';
 
 // Auto-load `.env` so `npx tsx scripts/sync-cdragon.ts` works with or without `--env-file=.env`
 function loadDotEnvIfNeeded(): void {
@@ -189,6 +190,9 @@ interface CDragonRoot {
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 const SET_NUM = ACTIVE_SET_ID.replace(/\D/g, '') || '19';
 const CDRAGON_BRANCH = process.env.CDRAGON_BRANCH || (SET_NUM === '19' ? 'pbe' : 'latest');
+const DETECTED_PATCH = (
+  process.env.CURRENT_PATCH || (CDRAGON_BRANCH === 'pbe' ? `${SET_NUM}.1 PBE` : `${SET_NUM}.1`)
+).trim();
 const CDRAGON_VI_VN_URL = `https://raw.communitydragon.org/${CDRAGON_BRANCH}/cdragon/tft/vi_vn.json`;
 const CDRAGON_EN_US_URL = `https://raw.communitydragon.org/${CDRAGON_BRANCH}/cdragon/tft/en_us.json`;
 const CDRAGON_FALLBACK_VI_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json';
@@ -2145,9 +2149,45 @@ async function main(): Promise<void> {
     .eq('set_id', ACTIVE_SET_ID);
 
   console.log(`[CDragon Sync] COMPLETE: ${finalCount ?? upsertedCount} clean rows live in public.static_entities for ${ACTIVE_SET_ID}.`);
+
+  const nowIso = new Date().toISOString();
+  await upsertSystemSyncStatus({
+    job_name: 'cdragon_pbe_sync',
+    active_set_id: ACTIVE_SET_ID,
+    detected_patch: DETECTED_PATCH,
+    status: 'ok',
+    last_success_at: nowIso,
+    last_run_at: nowIso,
+    summary: {
+      champions: champsCount,
+      items: itemsList.length,
+      traits: traitsCount,
+      augments: augsCount,
+    },
+  });
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
   console.error('[CDragon Sync Fatal Error]', err);
+  const hasSupabaseCreds = Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
+  );
+  if (hasSupabaseCreds) {
+    try {
+      await upsertSystemSyncStatus({
+        job_name: 'cdragon_pbe_sync',
+        active_set_id: ACTIVE_SET_ID,
+        detected_patch: DETECTED_PATCH,
+        status: 'error',
+        last_run_at: new Date().toISOString(),
+        summary: {
+          error: err instanceof Error ? err.message : String(err),
+        },
+      });
+    } catch {
+      // Best-effort status reporting only
+    }
+  }
   process.exit(1);
 });

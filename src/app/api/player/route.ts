@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { RegionCode } from '@/types/tft';
 import {
+  CachedPlayerProfileResult,
   getCachedPlayerProfile,
   parseRiotIdInput,
   PLAYER_PROFILE_SCHEMA_VERSION,
@@ -81,36 +82,74 @@ export async function GET(request: NextRequest) {
       : refreshResult.status ??
         (refreshResult.isCooldown ? 429 : 500);
 
-    const headers: HeadersInit = {};
+    const headers: Record<string, string> = {};
     if (status === 429 && (refreshResult.retryAfterSeconds || refreshResult.remainingCooldownSeconds)) {
       headers['Retry-After'] = String(
         refreshResult.retryAfterSeconds ?? refreshResult.remainingCooldownSeconds
       );
     }
 
+    if (refreshResult.success && refreshResult.data) {
+      const payloadWithStale = refreshResult.data as CachedPlayerProfileResult;
+      if (payloadWithStale.stale) {
+        const { stale, notice, ...cleanData } = payloadWithStale;
+        headers['Cache-Control'] = 'no-store';
+        return NextResponse.json(
+          {
+            success: true,
+            data: cleanData,
+            stale: Boolean(stale),
+            notice:
+              notice ||
+              'Riot API Key đã hết hạn (403) — đang hiển thị dữ liệu cache gần nhất.',
+          },
+          { status: 200, headers }
+        );
+      }
+    }
+
+    if (!refreshResult.success && (status === 401 || status === 403)) {
+      headers['Cache-Control'] = 'no-store';
+    }
+
     return NextResponse.json(refreshResult, { status, headers });
   }
 
   try {
-    const data = await getCachedPlayerProfile(region, gameName, tagLine);
+    const profile = await getCachedPlayerProfile(region, gameName, tagLine);
+    const { stale, notice, ...data } = profile;
+
     return NextResponse.json(
       {
         success: true,
         data,
+        ...(stale
+          ? {
+              stale: true,
+              notice:
+                notice ||
+                'Riot API Key đã hết hạn (403) — đang hiển thị dữ liệu cache gần nhất.',
+            }
+          : {}),
       },
       {
         status: 200,
         headers: {
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
+          'Cache-Control': stale
+            ? 'no-store'
+            : 'public, s-maxage=300, stale-while-revalidate=60',
           'X-Player-Schema-Version': String(PLAYER_PROFILE_SCHEMA_VERSION),
         },
       }
     );
   } catch (err: unknown) {
     if (err instanceof RiotApiError) {
-      const headers: HeadersInit = {};
+      const headers: Record<string, string> = {};
       if (err.status === 429 && err.retryAfterSeconds) {
         headers['Retry-After'] = String(err.retryAfterSeconds);
+      }
+      if (err.status === 401 || err.status === 403) {
+        headers['Cache-Control'] = 'no-store';
       }
 
       return NextResponse.json(
@@ -119,6 +158,7 @@ export async function GET(request: NextRequest) {
           code: err.code,
           retryAfterSeconds: err.retryAfterSeconds,
           error: err.message,
+          ...(err.status === 401 || err.status === 403 ? { notice: err.message } : {}),
         },
         { status: err.status, headers }
       );
