@@ -40,6 +40,7 @@ import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
 import { CompExpandedPanel } from '@/components/comps/CompExpandedPanel';
 
@@ -290,15 +291,6 @@ export function buildBuilderHref(
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
-function getTierSquareStyle(tier: DerivedTier): React.CSSProperties {
-  const key = tier.toLowerCase();
-  return {
-    color: `var(--tier-${key})`,
-    backgroundColor: `var(--tier-${key}-bg)`,
-    borderColor: `color-mix(in srgb, var(--tier-${key}) 34%, transparent)`,
-  };
-}
-
 function getAvgPlacementColorClass(avg: number): string {
   if (avg <= 3.80) return 'text-[#10b981]';
   if (avg <= 4.30) return 'text-[var(--text-primary)]';
@@ -535,6 +527,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   );
 
   const tier = deriveCompTier(comp);
+  const crestTier = comp.tier_override === 'Spicy' ? 'Spicy' : tier;
 
   const displayTitle = useMemo(
     () => resolveCompDisplayTitle(comp, resolverIndex, language),
@@ -660,13 +653,15 @@ export const CompCard: React.FC<CompCardProps> = ({
   return (
     <article
       className={cn(
-        'w-full surface-card',
-        expanded ? 'border-[var(--border-strong)]' : 'surface-interactive'
+        'w-full surface-card transition-[background-color,border-color] duration-150',
+        expanded
+          ? 'border-[var(--border-strong)]'
+          : 'hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
       )}
     >
       {/* Inline Copy Confirmation Banner */}
       {copiedCodeToast && (
-        <div className="bg-[var(--accent-subtle)] border-b border-[var(--border-strong)] rounded-t-[13px] px-4 py-1.5 flex items-center justify-between text-xs text-[var(--accent-primary)]">
+        <div className="bg-[var(--accent-subtle)] border-b border-[var(--divider-hairline)] rounded-t-[11px] px-4 py-1.5 flex items-center justify-between text-xs text-[var(--accent-primary)]">
           <div className="flex items-center gap-2 font-medium">
             <Check className="w-3.5 h-3.5 shrink-0" weight="bold" />
             <span>{t('copied_team_planner')}</span>
@@ -680,7 +675,7 @@ export const CompCard: React.FC<CompCardProps> = ({
       {/* Inline Pin Limit Feedback Banner */}
       {pinLimitToast && (
         <div
-          className="bg-[var(--tier-a-bg)] border-b border-[var(--border-subtle)] rounded-t-[13px] px-4 py-1.5 flex items-center justify-between text-xs"
+          className="bg-[var(--tier-a-bg)] border-b border-[var(--divider-hairline)] rounded-t-[11px] px-4 py-1.5 flex items-center justify-between text-xs"
           style={{ color: 'var(--tier-a)' }}
         >
           <div className="flex items-center gap-2 font-medium">
@@ -706,22 +701,18 @@ export const CompCard: React.FC<CompCardProps> = ({
       <div
         onClick={() => setExpanded((prev) => !prev)}
         className={cn(
-          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[224px_minmax(0,1fr)_296px] items-center gap-3 transition-colors',
-          expanded
-            ? 'rounded-t-[13px] bg-[var(--bg-elevated)]/30'
-            : 'rounded-[13px] hover:bg-[var(--bg-elevated)]/40'
+          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[224px_minmax(0,1fr)_296px] items-center gap-3',
+          expanded ? 'rounded-t-[11px]' : 'rounded-[11px]'
         )}
       >
         {/* ── COL 1: Identity (224px) ──────────────────────────────────── */}
         <div className="flex items-start gap-2.5 min-w-0">
-          {/* Pastel Tier Square (36x36px) */}
-          <div
-            className="w-9 h-9 rounded-[8px] font-black text-base flex items-center justify-center shrink-0 border select-none tracking-tight mt-0.5"
-            style={getTierSquareStyle(tier)}
-            aria-label={`Tier ${tier}`}
-          >
-            {tier}
-          </div>
+          {/* Bespoke SVG Tier Crest (36x36px) */}
+          <TierCrest
+            tier={crestTier}
+            size="md"
+            className="mt-0.5 shrink-0"
+          />
 
           <div className="flex-1 min-w-0">
             {/* Clean Localized Comp Title (max 2 lines) */}
@@ -792,7 +783,7 @@ export const CompCard: React.FC<CompCardProps> = ({
         </div>
 
         {/* ── COL 3: Micro-Actions + 4 Fixed-Width Stats (296px) ──────── */}
-        <div className="flex flex-col gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--border-subtle)] shrink-0">
+        <div className="flex flex-col gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--divider-hairline)] shrink-0">
           {/* Top-Right Micro-Action Bar */}
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
             <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden whitespace-nowrap">
@@ -809,10 +800,10 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleTogglePin}
                 className={cn(
-                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   isUserPinned
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border),var(--accent-glow)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
                 )}
                 title={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
                 aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
@@ -839,10 +830,10 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleCopyTeamPlanner}
                 className={cn(
-                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   copiedCodeToast
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border),var(--accent-glow)]'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
                 )}
                 title={t('copy_team_planner')}
                 aria-label={t('copy_team_planner')}
@@ -867,7 +858,7 @@ export const CompCard: React.FC<CompCardProps> = ({
               <Link
                 href={builderHref}
                 onClick={(e) => e.stopPropagation()}
-                className="h-7 px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border),var(--accent-glow)] transition-all duration-150 active:scale-[0.985] text-[10px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+                className="h-7 px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] transition-colors duration-150 active:scale-[0.985] text-[10px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
                 title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
                 aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
               >
@@ -899,10 +890,10 @@ export const CompCard: React.FC<CompCardProps> = ({
                     : 'Xem chi tiết đội hình'
                 }
                 className={cn(
-                  'h-7 w-7 inline-flex items-center justify-center rounded-[8px] border transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-7 w-7 inline-flex items-center justify-center rounded-[8px] border transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   expanded
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] hover:shadow-[0_0_0_1px_var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
                 )}
               >
                 {expanded ? (

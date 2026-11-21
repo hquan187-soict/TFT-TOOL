@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
   AugmentCategoryKey,
   AugmentStageTag,
@@ -63,9 +64,11 @@ const VALID_TABS = new Set<TierListTabKey>([
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const ACTIVE_PILL_CLASS = 'btn-gold-solid border-transparent';
+const ACTIVE_VIEW_PILL_CLASS = 'btn-gold-solid border-transparent';
+const ACTIVE_SUBFILTER_CLASS =
+  'rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold';
 const INACTIVE_PILL_CLASS =
-  'rounded-full border-transparent font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--bg-elevated)_65%,transparent)]';
+  'rounded-full border-transparent font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-subtle)]';
 
 const UNIT_COST_PILLS: readonly UnitCostFilter[] = ['all', 1, 2, 3, 4, 5, 7];
 const AUGMENT_STAGE_PILLS: readonly ('all' | AugmentStageTag)[] = [
@@ -808,7 +811,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
 
       {/* 2. Strict 2-Row Control Bar: Row 1 (5 Full-Width Tabs) + Row 2 (Sub-Filters, View Switcher & Instant Search) */}
       <section
-        className="surface-card p-3 space-y-2.5"
+        className="surface-card-flat p-3 space-y-2.5"
         aria-label={
           language === 'vi'
             ? 'Điều hướng và bộ lọc bảng xếp hạng'
@@ -824,10 +827,10 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           }
           className="relative grid grid-cols-2 sm:flex sm:flex-wrap md:flex-nowrap items-stretch gap-1 w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[10px] p-1"
         >
-          {/* Gliding & Glowing Golden Active Tab Indicator */}
+          {/* Gliding Warm Gold Active Tab Indicator */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute top-0 left-0 z-10 h-[2.5px] rounded-full bg-[var(--accent-gold)] motion-reduce:transition-none ${
+            className={`pointer-events-none absolute top-0 left-0 z-10 h-[2px] rounded-full bg-[var(--accent-primary)] motion-reduce:transition-none ${
               canAnimateTabIndicator
                 ? 'transition-[transform,width,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
                 : 'transition-none'
@@ -836,7 +839,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               transform: `translate3d(${tabIndicator.left}px, ${tabIndicator.top}px, 0)`,
               width: `${tabIndicator.width}px`,
               opacity: tabIndicator.visible ? 1 : 0,
-              boxShadow: 'var(--accent-gold-glow)',
+              boxShadow: 'var(--accent-indicator-glow)',
             }}
           />
 
@@ -854,23 +857,13 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleTabChange(tab.key)}
-                className={`relative inline-flex items-center justify-center gap-2 sm:flex-auto min-w-0 px-3 sm:px-4 py-2 rounded-[8px] text-xs font-semibold border transition-all duration-200 active:scale-[0.985] ${
+                className={`relative inline-flex items-center justify-center gap-2 sm:flex-auto min-w-0 px-3 sm:px-4 py-2 rounded-[8px] text-xs font-semibold border transition-colors duration-150 active:scale-[0.985] ${
                   idx === tabItems.length - 1 ? 'col-span-2 sm:col-span-1' : ''
                 } ${
                   isActive
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--bg-elevated)_65%,transparent)]'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--accent-primary)] border-[var(--border-subtle)]'
+                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-subtle)]'
                 }`}
-                style={
-                  isActive
-                    ? {
-                        borderColor:
-                          'color-mix(in srgb, var(--accent-gold) 45%, var(--border-strong))',
-                        boxShadow:
-                          'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px color-mix(in srgb, var(--accent-gold) 18%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--accent-gold) 24%, transparent)',
-                      }
-                    : undefined
-                }
               >
                 <span className="truncate">{label}</span>
                 <span
@@ -898,7 +891,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
         </div>
 
         {/* Row 2: Contextual Sub-Filters (Left) + View Switcher & Instant Search (Right) */}
-        <div className="pt-2.5 border-t border-[var(--border-subtle)] flex flex-col gap-2">
+        <div className="pt-2.5 border-t border-[var(--divider-hairline)] flex flex-col gap-2">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
             {/* Left: Contextual Sub-Filters per Tab */}
             <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
@@ -939,20 +932,15 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setCompModeFilter(pill.key)}
-                        style={
-                          active
-                            ? { boxShadow: 'var(--accent-gold-glow)' }
-                            : undefined
-                        }
-                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                          active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
+                          active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
                         }`}
                       >
                         {pill.hasLock && (
                           <Lock
                             className={`w-3 h-3 shrink-0 ${
                               active
-                                ? 'text-[var(--accent-gold-text)]'
+                                ? 'text-[var(--accent-primary)]'
                                 : 'text-[var(--tier-a)]'
                             }`}
                             strokeWidth={2}
@@ -986,16 +974,11 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setUnitCostFilter(cost)}
-                          style={
-                            active
-                              ? { boxShadow: 'var(--accent-gold-glow)' }
-                              : undefined
-                          }
-                          className={`inline-flex items-center justify-center rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap tabular-nums py-1 ${
+                          className={`inline-flex items-center justify-center rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap tabular-nums py-1 ${
                             cost === 'all'
                               ? 'min-w-[54px] px-2.5'
                               : 'min-w-[34px] px-2'
-                          } ${active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS}`}
+                          } ${active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS}`}
                         >
                           {cost === 'all' ? allLabel : `${cost}g`}
                         </button>
@@ -1008,21 +991,16 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     type="button"
                     aria-pressed={unitUnlockOnly}
                     onClick={() => setUnitUnlockOnly((prev) => !prev)}
-                    style={
+                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
                       unitUnlockOnly
-                        ? { boxShadow: 'var(--accent-gold-glow)' }
-                        : undefined
-                    }
-                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                      unitUnlockOnly
-                        ? ACTIVE_PILL_CLASS
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--bg-elevated)_65%,transparent)]'
+                        ? ACTIVE_SUBFILTER_CLASS
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-subtle)]'
                     }`}
                   >
                     <Lock
                       className={`w-3 h-3 shrink-0 ${
                         unitUnlockOnly
-                          ? 'text-[var(--accent-gold-text)]'
+                          ? 'text-[var(--accent-primary)]'
                           : 'text-[var(--tier-a)]'
                       }`}
                       strokeWidth={2}
@@ -1033,24 +1011,27 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     </span>
                   </button>
 
-                  {/* Trait Filter Dropdown */}
-                  <select
+                  {/* Trait Filter Dropdown (Unified CustomSelect) */}
+                  <CustomSelect
+                    options={[
+                      {
+                        value: 'all',
+                        label: language === 'vi' ? 'Tất cả Tộc/Hệ' : 'All Traits',
+                      },
+                      ...initialData.availableTraits.map((tr) => ({
+                        value: tr.id,
+                        label: language === 'en' ? tr.nameEn : tr.nameVi,
+                      })),
+                    ]}
                     value={unitTraitFilter}
-                    onChange={(e) => setUnitTraitFilter(e.target.value)}
-                    aria-label={
+                    onChange={setUnitTraitFilter}
+                    ariaLabel={
                       language === 'vi' ? 'Lọc theo tộc hệ' : 'Filter by trait'
                     }
-                    className="h-7 w-40 sm:w-44 px-3 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] truncate transition-colors"
-                  >
-                    <option value="all">
-                      {language === 'vi' ? 'Tất cả Tộc/Hệ' : 'All Traits'}
-                    </option>
-                    {initialData.availableTraits.map((tr) => (
-                      <option key={tr.id} value={tr.id}>
-                        {language === 'en' ? tr.nameEn : tr.nameVi}
-                      </option>
-                    ))}
-                  </select>
+                    fixedWidthClass="w-40 sm:w-44"
+                    triggerClassName="rounded-full"
+                    size="sm"
+                  />
                 </>
               )}
 
@@ -1098,13 +1079,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setItemCategoryFilter(pill.key)}
-                        style={
-                          active
-                            ? { boxShadow: 'var(--accent-gold-glow)' }
-                            : undefined
-                        }
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                          active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS
+                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
+                          active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
                         }`}
                       >
                         <span className="truncate">
@@ -1155,13 +1131,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setTraitTypeFilter(pill.key)}
-                        style={
-                          active
-                            ? { boxShadow: 'var(--accent-gold-glow)' }
-                            : undefined
-                        }
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                          active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS
+                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
+                          active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
                         }`}
                       >
                         <span className="truncate">
@@ -1193,16 +1164,11 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setAugmentStageFilter(stage)}
-                          style={
-                            active
-                              ? { boxShadow: 'var(--accent-gold-glow)' }
-                              : undefined
-                          }
-                          className={`inline-flex items-center justify-center rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap tabular-nums py-1 ${
+                          className={`inline-flex items-center justify-center rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap tabular-nums py-1 ${
                             stage === 'all'
                               ? 'min-w-[54px] px-2.5'
                               : 'min-w-[42px] px-2.5'
-                          } ${active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS}`}
+                          } ${active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS}`}
                         >
                           {stage === 'all' ? allLabel : stage}
                         </button>
@@ -1261,13 +1227,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setAugmentCategoryFilter(pill.key)}
-                          style={
-                            active
-                              ? { boxShadow: 'var(--accent-gold-glow)' }
-                              : undefined
-                          }
-                          className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                            active ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS
+                          className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
+                            active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
                           }`}
                         >
                           <span className="truncate">
@@ -1283,7 +1244,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
 
             {/* Right: View Switcher (Lưới S-D | Bảng Số Liệu) + Instant Search */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto justify-between sm:justify-end">
-              {/* View Switcher */}
+              {/* View Switcher (Primary Active View Toggle -> .btn-gold-solid) */}
               <div
                 role="group"
                 aria-label={
@@ -1295,13 +1256,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   type="button"
                   aria-pressed={viewMode === 'grid'}
                   onClick={() => handleViewChange('grid')}
-                  style={
-                    viewMode === 'grid'
-                      ? { boxShadow: 'var(--accent-gold-glow)' }
-                      : undefined
-                  }
                   className={`inline-flex items-center justify-center gap-1.5 min-w-[94px] px-3 py-1.5 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                    viewMode === 'grid' ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS
+                    viewMode === 'grid' ? ACTIVE_VIEW_PILL_CLASS : INACTIVE_PILL_CLASS
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
@@ -1313,13 +1269,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   type="button"
                   aria-pressed={viewMode === 'table'}
                   onClick={() => handleViewChange('table')}
-                  style={
-                    viewMode === 'table'
-                      ? { boxShadow: 'var(--accent-gold-glow)' }
-                      : undefined
-                  }
                   className={`inline-flex items-center justify-center gap-1.5 min-w-[110px] px-3 py-1.5 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                    viewMode === 'table' ? ACTIVE_PILL_CLASS : INACTIVE_PILL_CLASS
+                    viewMode === 'table' ? ACTIVE_VIEW_PILL_CLASS : INACTIVE_PILL_CLASS
                   }`}
                 >
                   <Table2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />

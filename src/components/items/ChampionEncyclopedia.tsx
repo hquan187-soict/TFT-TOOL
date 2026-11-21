@@ -19,6 +19,7 @@ import {
 import { isNonPlayableUnit } from '@/lib/adapters/entity-resolver';
 import { SET19_CHAMPIONS, SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { ItemMeta } from '@/lib/items';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -87,10 +88,10 @@ function ChampionCard({
 
   return (
     <div
-      className={`border rounded-md overflow-hidden transition-colors duration-150 ${
+      className={`surface-card-flat overflow-hidden transition-colors duration-150 ${
         isOpen
-          ? 'border-[var(--accent-primary)]/50 bg-[var(--bg-surface)]'
-          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+          ? 'border-[var(--accent-border)]'
+          : 'hover:border-[var(--border-strong)]'
       }`}
     >
       {/* ── Collapsed Row Button ── */}
@@ -98,7 +99,7 @@ function ChampionCard({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className="w-full text-left flex items-center gap-2.5 p-2.5 select-none cursor-pointer"
+        className="w-full text-left flex items-center gap-2.5 p-2.5 surface-row-hover select-none cursor-pointer"
       >
         {/* Avatar */}
         <EntityTrigger
@@ -249,9 +250,9 @@ function ChampionCard({
         />
       </button>
 
-      {/* ── Expanded Detail Panel ── */}
+      {/* ── Expanded Detail Panel (1-layer flat, hairline dividers, zero nested card boxes) ── */}
       {isOpen && (
-        <div className="border-t border-[var(--border-subtle)] p-3 bg-[var(--bg-slot)] space-y-3">
+        <div className="border-t border-[var(--divider-hairline)] p-3 bg-[var(--bg-slot)]/55 space-y-3">
           {/* Archetype + Slot Size */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
@@ -259,11 +260,10 @@ function ChampionCard({
             </span>
             {isTwoSlot && (
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded border"
+                className="text-[10px] font-bold px-2 py-0.5 rounded"
                 style={{
                   color: 'var(--cost-7)',
                   backgroundColor: 'var(--cost-7-bg)',
-                  borderColor: 'color-mix(in srgb, var(--cost-7) 40%, transparent)',
                 }}
               >
                 {isEn ? '2 Ô · Occupies 2 Hex Slots' : '2 Ô · Chiếm 2 ô bàn cờ'}
@@ -274,10 +274,9 @@ function ChampionCard({
           {/* Unlockable condition callout */}
           {isUnlockable && unlockCondition && (
             <div
-              className="border rounded p-2.5 space-y-1"
+              className="rounded-[8px] p-2.5 space-y-1"
               style={{
                 backgroundColor: 'var(--tier-a-bg)',
-                borderColor: 'color-mix(in srgb, var(--tier-a) 35%, transparent)',
               }}
             >
               <div className="flex items-center justify-between gap-2">
@@ -353,7 +352,7 @@ function ChampionCard({
                       focusable={false}
                       ariaLabel={trait}
                     >
-                      <span className="text-[11px] font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 py-1 rounded">
+                      <span className="text-[11px] font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1 rounded-[6px]">
                         {trait}
                       </span>
                     </EntityTrigger>
@@ -363,13 +362,13 @@ function ChampionCard({
             </div>
           )}
 
-          {/* Recommended BiS & Flex Builds */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-2 space-y-1.5">
+          {/* Recommended BiS & Flex Builds (hairline-separated columns, zero nested sub-cards) */}
+          <div className="hairline-divider pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
               <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--accent-primary)] block">
                 {isEn ? '3 Core BiS Items' : '3 Đồ Chuẩn (BiS)'}
               </span>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {bisItems.map((item, i) => (
                   <EntityTrigger
                     key={`${champion.id}-bis-full-${item.id}-${i}`}
@@ -378,7 +377,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={item.name}
                   >
-                    <div className="flex items-center gap-1.5 pr-1.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-1.5 pr-1.5 rounded-[6px] bg-[var(--bg-surface)]">
                       <ItemIcon
                         item={item.id}
                         name={item.name}
@@ -394,7 +393,7 @@ function ChampionCard({
               </div>
             </div>
 
-            <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-2 space-y-1.5">
+            <div className="space-y-1.5 pt-2.5 sm:pt-0 sm:pl-3 border-t sm:border-t-0 sm:border-l border-[var(--divider-hairline)]">
               <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] block">
                 {isEn ? 'Flex & Conditional' : 'Đồ Linh Hoạt & Tạo Tác / Ấn'}
               </span>
@@ -422,7 +421,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={topArtifact.name}
                   >
-                    <div className="p-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-slot)]">
+                    <div className="p-0.5 rounded-[6px] bg-[var(--bg-surface)]">
                       <ItemIcon
                         item={topArtifact.id}
                         name={topArtifact.name}
@@ -439,7 +438,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={topEmblem.name}
                   >
-                    <div className="p-0.5 rounded border border-[var(--border-strong)] bg-[var(--tier-a-bg)]">
+                    <div className="p-0.5 rounded-[6px] bg-[var(--tier-a-bg)]">
                       <ItemIcon
                         item={topEmblem.id}
                         name={topEmblem.name}
@@ -479,7 +478,7 @@ function StatCell({
       : value;
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-1.5 text-center">
+    <div className="bg-[var(--bg-surface)] rounded-[6px] p-1.5 text-center">
       <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--text-primary)]">
         {displayValue}
       </div>
@@ -720,7 +719,7 @@ export function ChampionEncyclopedia({
   return (
     <div className="space-y-4">
       {/* ── Filter Bar ── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-3">
+      <div className="surface-card-flat p-3 space-y-3">
         {/* Search + Trait + Unlock Toggle + Count */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="relative flex-1 min-w-[200px]">
@@ -737,7 +736,7 @@ export function ChampionEncyclopedia({
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-7 pr-8 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] pl-7 pr-8 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)] transition-colors"
             />
             {search && (
               <button
@@ -751,28 +750,21 @@ export function ChampionEncyclopedia({
             )}
           </div>
 
-          {/* Trait select */}
-          <div className="relative">
-            <select
-              value={traitFilter}
-              onChange={(e) => setTraitFilter(e.target.value)}
-              aria-label={isEn ? 'Filter by trait' : 'Lọc theo tộc/hệ'}
-              className="appearance-none bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md pl-2.5 pr-7 py-1.5 text-[11px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors cursor-pointer"
-            >
-              <option value="">
-                {isEn ? 'All Traits' : 'Tất Cả Tộc/Hệ'}
-              </option>
-              {traitOptions.map((opt) => (
-                <option key={opt.key} value={opt.key}>
-                  {isEn ? opt.labelEn : opt.labelVi}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={11}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
-            />
-          </div>
+          {/* Trait <CustomSelect> */}
+          <CustomSelect
+            options={[
+              { value: '', label: isEn ? 'All Traits' : 'Tất Cả Tộc/Hệ' },
+              ...traitOptions.map((opt) => ({
+                value: opt.key,
+                label: isEn ? opt.labelEn : opt.labelVi,
+              })),
+            ]}
+            value={traitFilter}
+            onChange={setTraitFilter}
+            ariaLabel={isEn ? 'Filter by trait' : 'Lọc theo tộc/hệ'}
+            fixedWidthClass="w-[176px]"
+            size="sm"
+          />
 
           {/* Unlockable toggle */}
           <button

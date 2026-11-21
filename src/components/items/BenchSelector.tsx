@@ -36,10 +36,10 @@ function ComponentButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={isEn ? `Add ${comp.name}` : `Thêm ${comp.name}`}
-      className={`group flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors duration-150 select-none ${
+      className={`group flex flex-col items-center gap-1 p-1.5 rounded-[8px] border transition-colors duration-150 select-none ${
         disabled
-          ? 'border-[var(--border-subtle)] bg-[var(--bg-slot)] opacity-45 cursor-not-allowed'
-          : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-primary)] cursor-pointer'
+          ? 'border-transparent bg-[var(--bg-slot)] opacity-45 cursor-not-allowed'
+          : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-border)] cursor-pointer'
       }`}
     >
       <EntityTrigger
@@ -48,7 +48,7 @@ function ComponentButton({
         focusable={false}
         ariaLabel={comp.name}
       >
-        <div className="rounded-[4px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] transition-transform duration-150 group-hover:scale-105">
+        <div className="rounded-[6px] overflow-hidden bg-[var(--bg-surface)] transition-transform duration-150 group-hover:scale-105">
           <ItemIcon
             item={itemEntityId}
             name={comp.name}
@@ -81,7 +81,7 @@ function BenchSlot({
     return (
       <div
         aria-label={isEn ? `Empty bench slot ${index + 1}` : `Ô chờ trống ${index + 1}`}
-        className="h-12 rounded-md border border-dashed border-[var(--border-subtle)] bg-[var(--bg-slot)] flex items-center justify-center select-none"
+        className="h-12 rounded-[8px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-slot)] flex items-center justify-center select-none"
       >
         <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] opacity-60">
           {index + 1}
@@ -101,7 +101,7 @@ function BenchSlot({
         onRemove(index);
       }}
       aria-label={isEn ? `Remove ${comp.name}` : `Bỏ ${comp.name}`}
-      className="relative group h-12 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--tier-s)]/60 flex items-center justify-center transition-colors cursor-pointer select-none"
+      className="relative group h-12 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--tier-s)]/60 flex items-center justify-center transition-colors cursor-pointer select-none"
     >
       <EntityTrigger
         type="item"
@@ -109,7 +109,7 @@ function BenchSlot({
         focusable={false}
         ariaLabel={comp.name}
       >
-        <div className="rounded-[4px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] transition-transform duration-150 group-hover:scale-105">
+        <div className="rounded-[6px] overflow-hidden bg-[var(--bg-surface)] transition-transform duration-150 group-hover:scale-105">
           <ItemIcon
             item={itemEntityId}
             name={comp.name}
@@ -145,7 +145,7 @@ export function BenchSelector({
   const isFull = bench.length >= MAX_BENCH_SLOTS;
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-4">
+    <div className="surface-card-flat p-4 space-y-4">
       {/* ── Section Label ── */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -159,10 +159,10 @@ export function BenchSelector({
           </p>
         </div>
         <div
-          className={`text-[11px] font-mono tabular-nums font-semibold px-2.5 py-0.5 rounded border ${
+          className={`text-[11px] font-mono tabular-nums font-semibold px-2.5 py-0.5 rounded-[6px] ${
             isFull
-              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35'
-              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)]'
           }`}
         >
           {isEn
@@ -185,7 +185,7 @@ export function BenchSelector({
       </div>
 
       {/* ── 8-Slot Bench Strip (Hàng Chờ Mảnh Đồ) ── */}
-      <div className="space-y-2">
+      <div className="hairline-divider pt-3.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">
@@ -209,7 +209,7 @@ export function BenchSelector({
           )}
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 p-2.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md">
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 p-2.5 bg-[var(--bg-slot)] rounded-[10px]">
           {Array.from({ length: MAX_BENCH_SLOTS }, (_, idx) => (
             <BenchSlot
               key={`bench-slot-${idx}`}

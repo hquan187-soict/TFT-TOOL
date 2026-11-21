@@ -15,6 +15,7 @@ import {
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { resolveUnit } from '@/lib/adapters/entity-resolver';
@@ -200,7 +201,7 @@ export function CompMatcher({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-3 flex flex-col">
+    <div className="surface-card-flat p-4 space-y-3 flex flex-col">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -244,7 +245,7 @@ export function CompMatcher({
           </p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[580px] overflow-y-auto pr-0.5">
+        <div className="hairline-divider hairline-divide-y max-h-[580px] overflow-y-auto pr-0.5">
           {topComps.map(
             (
               {
@@ -292,39 +293,24 @@ export function CompMatcher({
               return (
                 <div
                   key={comp.comp_signature}
-                  className="border border-[var(--border-subtle)] bg-[var(--bg-slot)] rounded-md p-3 hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] transition-colors duration-150 space-y-2.5"
+                  className="py-3.5 px-1.5 surface-row-hover space-y-2.5"
                 >
-                  {/* Row 1: Rank + Name + Tier + Telemetry + Score */}
+                  {/* Row 1: Rank + TierCrest + Name + Telemetry + Score */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-[11px] font-black text-[var(--text-muted)] tabular-nums shrink-0">
                           #{rank + 1}
                         </span>
+                        <TierCrest
+                          tier={tierInfo.isSpicy ? 'Spicy' : tierInfo.rank}
+                          size="sm"
+                        />
                         <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">
                           {compName}
                         </span>
-                        <span
-                          className="text-[9px] font-black px-1.5 py-0.5 rounded border shrink-0 leading-none"
-                          style={
-                            tierInfo.isSpicy
-                              ? {
-                                  color: 'var(--accent-primary)',
-                                  backgroundColor: 'var(--accent-subtle)',
-                                  borderColor:
-                                    'color-mix(in srgb, var(--accent-primary) 35%, transparent)',
-                                }
-                              : getTierBadgeStyle(tierInfo.rank)
-                          }
-                        >
-                          {tierInfo.isSpicy
-                            ? isEn
-                              ? 'Spicy'
-                              : 'Bài Dị'
-                            : tierInfo.label}
-                        </span>
                         {comp.guide_notes?.playstyle && (
-                          <span className="hidden sm:inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none">
+                          <span className="hidden sm:inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none">
                             {comp.guide_notes.playstyle}
                           </span>
                         )}
@@ -433,7 +419,7 @@ export function CompMatcher({
                   </div>
 
                   {/* Row 3: Actionable Insights (Slam Ngay & Ưu Tiên Đi Chợ) */}
-                  <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+                  <div className="space-y-2 pt-2 text-[11px]">
                     {/* Slam Ngay (displays ALL matched craftable BiS / Emblem / Flex items) */}
                     <div className="flex items-start gap-1.5 min-w-0 flex-wrap">
                       <span className="inline-flex items-center gap-1 pt-0.5 shrink-0">
@@ -471,7 +457,7 @@ export function CompMatcher({
                                 id={entityId}
                                 ariaLabel={slamName}
                               >
-                                <div className="inline-flex items-center gap-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/50 transition-colors">
+                                <div className="inline-flex items-center gap-1 min-w-0 px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
                                   <ItemIcon
                                     item={entityId}
                                     name={slamName}
@@ -483,12 +469,7 @@ export function CompMatcher({
                                   </span>
                                   <MatchKindTag kind={slam.matchKind} isEn={isEn} />
                                   {slamTel && (
-                                    <span
-                                      className="text-[9px] font-black px-1 rounded border leading-tight tabular-nums"
-                                      style={getTierBadgeStyle(slamTel.tier)}
-                                    >
-                                      {slamTel.tier}
-                                    </span>
+                                    <TierCrest tier={slamTel.tier} size="xs" />
                                   )}
                                 </div>
                               </EntityTrigger>
@@ -528,7 +509,7 @@ export function CompMatcher({
                                 id={compEntityId}
                                 ariaLabel={carouselPriority.componentName}
                               >
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--accent-primary)]/35">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)]">
                                   <ItemIcon
                                     item={compEntityId}
                                     name={carouselPriority.componentName}
@@ -608,7 +589,7 @@ export function CompMatcher({
                               id={entityId}
                               ariaLabel={label}
                             >
-                              <div className="inline-flex items-center gap-1 bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
+                              <div className="inline-flex items-center gap-1 bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-[6px]">
                                 <ItemIcon
                                   item={entityId}
                                   name={label}
@@ -635,13 +616,13 @@ export function CompMatcher({
                   )}
 
                   {/* Row 5: Ghim, Copy Mã & Mở Builder */}
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center justify-between gap-2 pt-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => handleTogglePin(comp)}
                         aria-pressed={pinned}
-                        className="h-7 px-2 rounded border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 rounded-[6px] border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isLimitToast
                             ? getTierBadgeStyle('S')
@@ -654,7 +635,7 @@ export function CompMatcher({
                               }
                             : {
                                 color: 'var(--text-secondary)',
-                                backgroundColor: 'var(--bg-surface)',
+                                backgroundColor: 'var(--bg-slot)',
                                 borderColor: 'var(--border-subtle)',
                               }
                         }
@@ -678,7 +659,7 @@ export function CompMatcher({
                       <button
                         type="button"
                         onClick={() => void handleCopyPlannerCode(comp)}
-                        className="h-7 px-2 rounded border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 rounded-[6px] border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isCopied
                             ? {
@@ -689,7 +670,7 @@ export function CompMatcher({
                               }
                             : {
                                 color: 'var(--text-secondary)',
-                                backgroundColor: 'var(--bg-surface)',
+                                backgroundColor: 'var(--bg-slot)',
                                 borderColor: 'var(--border-subtle)',
                               }
                         }
@@ -711,7 +692,7 @@ export function CompMatcher({
                       href={`/builder?comp=${encodeURIComponent(
                         comp.comp_signature
                       )}`}
-                      className="h-7 px-2.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] text-[11px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
+                      className="h-7 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)] text-[11px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
                     >
                       <span>{isEn ? 'Open Builder' : 'Mở Builder'}</span>
                       <ExternalLink size={11} />

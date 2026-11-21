@@ -9,17 +9,25 @@ import React, {
 } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Pin, Search, Wrench } from 'lucide-react';
 import { MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
+import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { TranslationKey } from '@/lib/i18n';
 import { CommandPalette } from './CommandPalette';
+import { NavbarSettingsPopover } from './FloatingSettingsOrb';
 
 export interface NavbarProps {
   patchLabel?: string;
   staticEntities?: StaticEntity[];
   metaComps?: MetaComp[];
   onOpenSearch?: () => void;
+  activeDrawer?: 'left' | 'right' | null;
+  onToggleLeftWing?: () => void;
+  onToggleRightWing?: () => void;
+  isLeftWingInlineOpen?: boolean;
+  isRightWingInlineOpen?: boolean;
+  isFullWidthRoute?: boolean;
 }
 
 type NavKey = 'comps' | 'tier-list' | 'tools' | 'set19' | 'player';
@@ -115,12 +123,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   staticEntities,
   metaComps,
   onOpenSearch,
+  activeDrawer = null,
+  onToggleLeftWing,
+  onToggleRightWing,
+  isLeftWingInlineOpen = true,
+  isRightWingInlineOpen = true,
+  isFullWidthRoute = false,
 }) => {
   const pathname = usePathname();
-  const { t, language, fontScale, fontFamily } = usePreferences();
+  const { t, language, fontScale, fontFamily, isMounted: prefsMounted } = usePreferences();
+  const { pinnedComps, isMounted: pinnedMounted } = usePinnedComps();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState<'Ctrl+K' | '⌘K'>('Ctrl+K');
+  const [isUltraWide, setIsUltraWide] = useState(false);
 
   const [hoveredKey, setHoveredKey] = useState<NavKey | null>(null);
   const [openMenuKey, setOpenMenuKey] = useState<NavKey | null>(null);
@@ -130,15 +146,31 @@ export const Navbar: React.FC<NavbarProps> = ({
   const tabRefs = useRef<Partial<Record<NavKey, HTMLDivElement | null>>>({});
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [pillMetrics, setPillMetrics] = useState<{
+  const [indicatorMetrics, setIndicatorMetrics] = useState<{
     left: number;
     width: number;
     visible: boolean;
   }>({ left: 0, width: 0, visible: false });
-  const [canAnimatePill, setCanAnimatePill] = useState(false);
+  const [canAnimateIndicator, setCanAnimateIndicator] = useState(false);
 
   const activeKey = resolveActiveKey(pathname);
-  const targetKey: NavKey | null = hoveredKey ?? openMenuKey ?? activeKey;
+  const pinnedCount = pinnedMounted ? pinnedComps.length : 0;
+  const isHydrated = prefsMounted && pinnedMounted;
+
+  const isLeftTriggerActive =
+    isHydrated &&
+    (isUltraWide && !isFullWidthRoute
+      ? isLeftWingInlineOpen
+      : activeDrawer === 'left');
+
+  const isRightTriggerActive =
+    isHydrated &&
+    (isUltraWide && !isFullWidthRoute
+      ? isRightWingInlineOpen
+      : activeDrawer === 'right');
+
+  const pinnedTriggerLabel = language === 'en' ? 'Pinned' : 'Ghim';
+  const toolsWingTriggerLabel = language === 'en' ? 'Items & Roll' : 'Đồ & Roll';
 
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
@@ -155,6 +187,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform)) {
       setShortcutLabel('⌘K');
     }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(min-width: 1680px)');
+    const update = () => setIsUltraWide(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
   }, []);
 
   const clearCloseTimer = useCallback(() => {
@@ -206,18 +249,18 @@ export const Navbar: React.FC<NavbarProps> = ({
     };
   }, [openMenuKey, pinnedMenuKey, closeAllMenus]);
 
-  const measurePill = useCallback(() => {
-    if (!targetKey) {
-      setPillMetrics((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+  const measureIndicator = useCallback(() => {
+    if (!activeKey) {
+      setIndicatorMetrics((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       return;
     }
-    const tabEl = tabRefs.current[targetKey];
+    const tabEl = tabRefs.current[activeKey];
     if (!tabEl) return;
 
-    const nextLeft = tabEl.offsetLeft;
-    const nextWidth = tabEl.offsetWidth;
+    const nextLeft = tabEl.offsetLeft + 6;
+    const nextWidth = Math.max(0, tabEl.offsetWidth - 12);
 
-    setPillMetrics((prev) => {
+    setIndicatorMetrics((prev) => {
       if (prev.left === nextLeft && prev.width === nextWidth && prev.visible) {
         return prev;
       }
@@ -227,21 +270,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         visible: nextWidth > 0,
       };
     });
-  }, [targetKey]);
+  }, [activeKey]);
 
-  // Re-measure on route, hover/menu target, language, font scale, or font family changes
+  // Re-measure on route, language, font scale, or font family changes
   useIsomorphicLayoutEffect(() => {
-    measurePill();
-  }, [measurePill, language, fontScale, fontFamily]);
+    measureIndicator();
+  }, [measureIndicator, language, fontScale, fontFamily]);
 
   // Enable smooth glide transitions only after initial measurement lands
   useEffect(() => {
-    if (!pillMetrics.visible || canAnimatePill) return;
+    if (!indicatorMetrics.visible || canAnimateIndicator) return;
     const rafId = requestAnimationFrame(() => {
-      setCanAnimatePill(true);
+      setCanAnimateIndicator(true);
     });
     return () => cancelAnimationFrame(rafId);
-  }, [pillMetrics.visible, canAnimatePill]);
+  }, [indicatorMetrics.visible, canAnimateIndicator]);
 
   // Observe rail & tab size changes + font readiness
   useEffect(() => {
@@ -250,7 +293,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     const observer =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
-            if (!cancelled) measurePill();
+            if (!cancelled) measureIndicator();
           })
         : null;
 
@@ -262,12 +305,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       });
     }
 
-    const handleResize = () => measurePill();
+    const handleResize = () => measureIndicator();
     window.addEventListener('resize', handleResize);
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) measurePill();
+        if (!cancelled) measureIndicator();
       });
     }
 
@@ -276,7 +319,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       observer?.disconnect();
       window.removeEventListener('resize', handleResize);
     };
-  }, [measurePill]);
+  }, [measureIndicator]);
 
   const handleItemMouseEnter = useCallback(
     (item: DesktopNavItem) => {
@@ -343,7 +386,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors">
-        <div className="max-w-[1640px] w-full mx-auto h-14 px-3 sm:px-5 flex items-center justify-between gap-2 xl:gap-4">
+        <div className="max-w-[1684px] w-full mx-auto h-14 px-3 sm:px-5 flex items-center justify-between gap-2 xl:gap-3">
           {/* Left: TFT.VN Wordmark & Dynamic Set/Patch Pill */}
           <div className="flex items-center gap-2 shrink-0">
             <Link
@@ -359,12 +402,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </Link>
 
-            <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
               {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}
             </span>
           </div>
 
-          {/* Center: TFTAcademy-Style Pill Rail with Smooth Gliding Gold Highlight & Dropdowns */}
+          {/* Center: Restrained Warm Gold Bottom-Indicator Rail & Opaque Dropdowns */}
           <nav
             aria-label="Primary Navigation"
             className="hidden lg:flex items-center justify-center min-w-0 flex-1"
@@ -373,36 +416,37 @@ export const Navbar: React.FC<NavbarProps> = ({
               ref={railRef}
               onMouseEnter={clearCloseTimer}
               onMouseLeave={handleRailMouseLeave}
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-slot) 82%, transparent)',
-              }}
-              className="relative inline-flex items-center gap-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-1"
+              className="relative h-14 inline-flex items-center gap-0.5 xl:gap-1"
             >
-              {/* Gliding Solid Gold Highlight Pill */}
+              {/* Gliding 2px Warm Gold Bottom Hairline Indicator */}
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full bg-[var(--accent-gold)] motion-reduce:transition-none ${
-                  canAnimatePill
-                    ? 'transition-[transform,width] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                className={`nav-tab-indicator pointer-events-none absolute bottom-0 left-0 z-20 rounded-t-full motion-reduce:transition-none ${
+                  canAnimateIndicator
+                    ? 'transition-[transform,width,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
                     : 'transition-none'
                 }`}
                 style={{
-                  transform: `translate3d(${pillMetrics.left}px, 0, 0)`,
-                  width: `${pillMetrics.width}px`,
-                  opacity: pillMetrics.visible ? 1 : 0,
-                  boxShadow: 'var(--accent-gold-glow)',
+                  transform: `translate3d(${indicatorMetrics.left}px, 0, 0)`,
+                  width: `${indicatorMetrics.width}px`,
+                  opacity: indicatorMetrics.visible ? 1 : 0,
                 }}
               />
 
               {DESKTOP_NAV_ITEMS.map((item) => {
                 const hasDropdown = Boolean(item.items && item.items.length > 0);
                 const isOpen = openMenuKey === item.key;
-                const isHighlighted = targetKey === item.key;
+                const isActive = activeKey === item.key;
+                const isHoveredOrOpen = hoveredKey === item.key || isOpen;
 
-                const triggerClassName = `relative z-10 inline-flex items-center justify-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full text-[13px] whitespace-nowrap transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
-                  isHighlighted
-                    ? 'text-[var(--accent-gold-text)] font-bold'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-semibold'
+                const triggerClassName = `relative z-10 h-9 min-w-[84px] xl:min-w-[96px] inline-flex items-center justify-center gap-1 px-2.5 xl:px-3 rounded-[8px] text-[13px] whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                  isActive
+                    ? isHoveredOrOpen
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold'
+                      : 'text-[var(--accent-primary)] hover:bg-[var(--accent-subtle)] font-bold'
+                    : isHoveredOrOpen
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)] font-semibold'
                 }`;
 
                 return (
@@ -412,7 +456,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       tabRefs.current[item.key] = el;
                     }}
                     onMouseEnter={() => handleItemMouseEnter(item)}
-                    className="relative flex items-center"
+                    className="relative h-14 flex items-center"
                   >
                     {item.href ? (
                       <Link
@@ -431,7 +475,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         aria-expanded={hasDropdown ? isOpen : undefined}
                         className={triggerClassName}
                       >
-                        <span>{t(item.labelKey)}</span>
+                        <span className="truncate">{t(item.labelKey)}</span>
                         {hasDropdown && (
                           <ChevronDown
                             className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
@@ -457,7 +501,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         aria-expanded={isOpen}
                         className={triggerClassName}
                       >
-                        <span>{t(item.labelKey)}</span>
+                        <span className="truncate">{t(item.labelKey)}</span>
                         <ChevronDown
                           className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
                             isOpen ? 'rotate-180' : ''
@@ -467,10 +511,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </button>
                     )}
 
-                    {/* Opaque Crisp TFTAcademy-Style Dropdown Menu (ZERO bleed-through, edge-to-edge items) */}
+                    {/* Opaque Crisp Dropdown Menu (ZERO bleed-through) */}
                     {hasDropdown && item.items && (
                       <div
-                        className={`absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50 ${
+                        className={`absolute left-1/2 -translate-x-1/2 top-full pt-1.5 z-50 ${
                           isOpen ? 'pointer-events-auto' : 'pointer-events-none'
                         }`}
                         aria-hidden={!isOpen}
@@ -478,7 +522,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div
                           role="menu"
                           aria-label={t(item.labelKey)}
-                          className={`min-w-[210px] rounded-[10px] p-0 overflow-hidden bg-[#FAF9F6] dark:bg-[#0E1014] border border-zinc-900/[0.15] dark:border-white/[0.15] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+                          className={`min-w-[216px] rounded-[10px] p-1 overflow-hidden bg-[var(--dropdown-bg)] border border-[var(--border-strong)] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
                             isOpen
                               ? 'opacity-100 translate-y-0'
                               : 'opacity-0 -translate-y-1.5'
@@ -498,10 +542,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 role="menuitem"
                                 tabIndex={isOpen ? 0 : -1}
                                 onClick={closeAllMenus}
-                                className={`block w-full px-5 py-3 text-[14px] font-semibold tracking-tight whitespace-nowrap transition-colors focus:outline-none focus-visible:outline-none ${
+                                className={`block w-full px-3.5 py-2.5 rounded-[7px] text-[13.5px] font-semibold tracking-tight whitespace-nowrap transition-colors focus:outline-none focus-visible:outline-none ${
                                   isDirectSubMatch
-                                    ? 'bg-amber-500/[0.10] dark:bg-white/[0.08] text-[#B45309] dark:text-[#F5C518]'
-                                    : 'text-[#18181B] dark:text-[#F4F4F5] hover:bg-amber-500/[0.10] dark:hover:bg-white/[0.08] hover:text-[#B45309] dark:hover:text-[#F5C518] focus-visible:bg-amber-500/[0.10] dark:focus-visible:bg-white/[0.08] focus-visible:text-[#B45309] dark:focus-visible:text-[#F5C518]'
+                                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+                                    : 'text-[var(--text-primary)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary)]'
                                 }`}
                               >
                                 {t(subItem.labelKey)}
@@ -517,35 +561,84 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </nav>
 
-          {/* Right: Compact Ctrl+K / ⌘K Global Search Trigger (zero right-edge clipping) */}
-          <div className="flex items-center shrink-0">
+          {/* Right Utility Cluster: Search + Docked Wing Triggers (Ghim (N), Đồ & Roll) + Settings Gear */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={triggerSearch}
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-slot) 82%, transparent)',
-              }}
-              className="h-8 px-2.5 xl:px-3 rounded-full bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
+              className="h-8 px-2 xl:px-2.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
               aria-label={t('search_trigger')}
+              title={t('search_trigger')}
             >
               <Search
-                className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]"
+                className="w-3.5 h-3.5 shrink-0"
                 strokeWidth={1.75}
               />
-              <span className="hidden sm:inline text-left whitespace-nowrap">
+              <span className="hidden xl:inline text-left whitespace-nowrap">
                 {t('search_trigger')}
               </span>
-              <kbd className="px-1.5 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold text-[var(--text-muted)] tabular-nums">
+              <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded-[5px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold text-[var(--text-muted)] tabular-nums">
                 {shortcutLabel}
               </kbd>
             </button>
+
+            {onToggleLeftWing && (
+              <button
+                type="button"
+                onClick={onToggleLeftWing}
+                aria-expanded={isLeftTriggerActive}
+                aria-label={`${t('wing_left_trigger')} (${pinnedCount})`}
+                title={t('wing_left_trigger')}
+                className={`h-8 px-2 sm:px-2.5 sm:min-w-[90px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                  isLeftTriggerActive
+                    ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                    : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
+                }`}
+              >
+                <Pin
+                  className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]"
+                  strokeWidth={1.75}
+                />
+                <span className="hidden sm:inline whitespace-nowrap">
+                  {pinnedTriggerLabel}
+                </span>
+                <span className="tabular-nums whitespace-nowrap">
+                  ({pinnedCount})
+                </span>
+              </button>
+            )}
+
+            {onToggleRightWing && (
+              <button
+                type="button"
+                onClick={onToggleRightWing}
+                aria-expanded={isRightTriggerActive}
+                aria-label={t('wing_right_trigger')}
+                title={t('wing_right_trigger')}
+                className={`h-8 px-2 sm:px-2.5 sm:min-w-[106px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                  isRightTriggerActive
+                    ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                    : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
+                }`}
+              >
+                <Wrench
+                  className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]"
+                  strokeWidth={1.75}
+                />
+                <span className="hidden sm:inline whitespace-nowrap">
+                  {toolsWingTriggerLabel}
+                </span>
+              </button>
+            )}
+
+            <NavbarSettingsPopover />
           </div>
         </div>
 
         {/* Mobile Horizontal Navigation Strip */}
         <nav
           aria-label="Mobile Navigation"
-          className="lg:hidden flex items-center gap-1.5 px-3 py-2 border-t border-[var(--border-subtle)] overflow-x-auto"
+          className="lg:hidden flex items-center gap-1 px-3 py-1.5 border-t border-[var(--divider-hairline)] overflow-x-auto"
         >
           {MOBILE_NAV_TABS.map((tab) => {
             const isActive =
@@ -558,14 +651,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={tab.href}
                 href={tab.href}
                 prefetch={true}
-                className={`min-w-[76px] px-3 py-1.5 rounded-full text-xs whitespace-nowrap text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                className={`relative min-w-[74px] px-3 py-1.5 rounded-[8px] text-xs whitespace-nowrap text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                   isActive
-                    ? 'bg-[var(--accent-gold)] text-[var(--accent-gold-text)] font-bold'
-                    : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60'
+                    ? 'text-[var(--accent-primary)] font-bold bg-[var(--accent-subtle)]'
+                    : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]'
                 }`}
-                style={isActive ? { boxShadow: 'var(--accent-gold-glow)' } : undefined}
               >
                 <span>{t(tab.labelKey)}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="nav-tab-indicator pointer-events-none absolute bottom-0 left-2 right-2 rounded-t-full"
+                  />
+                )}
               </Link>
             );
           })}

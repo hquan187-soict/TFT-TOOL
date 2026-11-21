@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { RefreshCw, Clock, ShieldCheck, Trophy, Award } from 'lucide-react';
+import { RefreshCw, Clock, ShieldCheck, Trophy } from 'lucide-react';
 import { PlayerProfileData, PlayerRankedInfo } from '@/lib/riot/types';
 import { refreshPlayerAction } from '@/lib/riot/actions';
+import { RankCrest } from '@/components/ui/RankCrest';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getLocalizedRiotErrorMessage } from './player-i18n';
 
@@ -85,11 +86,9 @@ function RankedTelemetryBanner({
 }) {
   if (!ranked) {
     return (
-      <div className="p-3.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg flex items-center justify-between gap-3">
+      <div className="p-3.5 surface-card-flat flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
-            <Award className="w-4 h-4" />
-          </div>
+          <RankCrest tier="UNRANKED" size="md" />
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               {isEn ? 'Current Season Rank (RANKED_TFT)' : 'Xếp Hạng Mùa Hiện Tại (RANKED_TFT)'}
@@ -111,14 +110,10 @@ function RankedTelemetryBanner({
   const fullTierLabel = ranked.rank ? `${tierName} ${ranked.rank}` : tierName;
 
   return (
-    <div className="p-3.5 sm:p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+    <div className="p-3.5 sm:p-4 surface-card-flat flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
       {/* Left: Tier + LP */}
       <div className="flex items-center gap-3">
-        <div
-          className={`w-10 h-10 rounded-md border flex items-center justify-center shrink-0 ${accent.badgeCls}`}
-        >
-          <Award className="w-5 h-5" />
-        </div>
+        <RankCrest tier={ranked.tier} size="lg" title={fullTierLabel} />
 
         <div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -126,7 +121,7 @@ function RankedTelemetryBanner({
               {isEn ? 'TFT Ranked Solo' : 'Xếp Hạng Đơn TFT'}
             </span>
             {ranked.hotStreak && (
-              <span className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-strong)] text-[9px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--tier-a)' }}>
+              <span className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-[9px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--tier-a)' }}>
                 {isEn ? 'HOT STREAK' : 'CHUỖI THẮNG'}
               </span>
             )}
@@ -148,7 +143,7 @@ function RankedTelemetryBanner({
       </div>
 
       {/* Right: Season W/L & Top 4 Rate */}
-      <div className="flex items-center gap-4 sm:text-right font-mono tabular-nums border-t sm:border-t-0 border-[var(--border-subtle)] pt-2.5 sm:pt-0">
+      <div className="flex items-center gap-4 sm:text-right font-mono tabular-nums border-t sm:border-t-0 border-[var(--divider-hairline)] pt-2.5 sm:pt-0">
         <div>
           <div className="text-[10px] font-sans font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {isEn ? `Season Record (${ranked.totalGames} Games)` : `Thành Tích Mùa (${ranked.totalGames} Trận)`}
@@ -164,7 +159,7 @@ function RankedTelemetryBanner({
           </div>
         </div>
 
-        <div className="pl-3 border-l border-[var(--border-subtle)]">
+        <div className="pl-3 border-l border-[var(--divider-hairline)]">
           <div className="text-[10px] font-sans font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {isEn ? 'Top 4 Rate' : 'Tỉ Lệ Vào Top 4'}
           </div>
@@ -362,9 +357,9 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
       {/* Ranked Tier, LP & Season W/L Banner (`tft-league-v1`) */}
       <RankedTelemetryBanner ranked={profile.ranked} isEn={isEn} />
 
-      {/* 20-Match Telemetry Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
+      {/* 20-Match Telemetry Strip (1-layer container with hairline dividers) */}
+      <div className="surface-card-flat p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-y-3 sm:gap-y-0 sm:hairline-divide-x">
+        <div className="px-2 sm:px-3 sm:first:pl-0">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
             {isEn ? 'Avg Place' : 'Hạng Trung Bình'}
           </div>
@@ -381,7 +376,7 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
           </div>
         </div>
 
-        <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
+        <div className="px-2 sm:px-3 border-l border-[var(--divider-hairline)] sm:border-l-0">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
             {isEn ? 'Top 4 Rate' : 'Tỉ Lệ Top 4'}
           </div>
@@ -400,7 +395,7 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
           </div>
         </div>
 
-        <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
+        <div className="px-2 sm:px-3">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider flex items-center gap-1">
             <Trophy className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />
             <span>{isEn ? 'Win Rate (Top 1)' : 'Tỉ Lệ Thắng (Top 1)'}</span>
@@ -420,7 +415,7 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
           </div>
         </div>
 
-        <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
+        <div className="px-2 sm:px-3 sm:last:pr-0 border-l border-[var(--divider-hairline)] sm:border-l-0">
           <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
             {isEn ? 'Sample Size' : 'Mẫu Phân Tích'}
           </div>
@@ -439,7 +434,7 @@ export const PlayerSummary: React.FC<PlayerSummaryProps> = ({
       </div>
 
       {/* Placement Trend Strip (Up to 20 Matches) */}
-      <div className="p-3 sm:p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg">
+      <div className="p-3 sm:p-4 surface-card-flat">
         <div className="flex items-center justify-between mb-2.5">
           <div className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider tabular-nums">
             {isEn

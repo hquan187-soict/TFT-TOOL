@@ -5,6 +5,7 @@ import { Layers, Sparkles, X } from 'lucide-react';
 import { COMPONENT_NAME_TO_ID, ItemMeta, TFT_BASE_COMPONENTS, resolveItem } from '@/lib/items';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { usePreferences } from '@/context/PreferencesContext';
 import {
   ItemTelemetryEntry,
@@ -12,7 +13,6 @@ import {
   formatSignedDelta,
   getDeltaTextStyle,
   getReworkedItemDef,
-  getTierBadgeStyle,
   lookupItemTelemetry,
 } from './item-flex-utils';
 
@@ -94,7 +94,7 @@ export function CraftableItems({
   );
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-3 flex flex-col">
+    <div className="surface-card-flat p-4 space-y-3 flex flex-col">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export function CraftableItems({
             {isEn ? 'Craftable Items' : 'Đồ Có Thể Ghép'}
           </span>
           {rankedItems.length > 0 && (
-            <span className="text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/25">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)]">
               {isEn ? `${rankedItems.length} items` : `${rankedItems.length} món`}
             </span>
           )}
@@ -111,14 +111,14 @@ export function CraftableItems({
 
         {/* Category Filter Pills */}
         {rankedItems.length > 0 && (
-          <div className="flex items-center gap-1 text-[10px] tabular-nums">
+          <div className="flex items-center gap-1 bg-[var(--bg-slot)] rounded-[8px] p-0.5 text-[10px] tabular-nums">
             <button
               type="button"
               onClick={() => setFilter('all')}
-              className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+              className={`px-2 py-1 rounded-[6px] transition-colors cursor-pointer ${
                 filter === 'all'
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold border-[var(--accent-primary)]/35'
-                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] font-bold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {isEn ? `All (${rankedItems.length})` : `Tất cả (${rankedItems.length})`}
@@ -127,10 +127,10 @@ export function CraftableItems({
               <button
                 type="button"
                 onClick={() => setFilter('standard')}
-                className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                className={`px-2 py-1 rounded-[6px] transition-colors cursor-pointer ${
                   filter === 'standard'
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold border-[var(--accent-primary)]/35'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] font-bold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {isEn ? `Items (${standardItems.length})` : `Trang bị (${standardItems.length})`}
@@ -140,10 +140,10 @@ export function CraftableItems({
               <button
                 type="button"
                 onClick={() => setFilter('emblem')}
-                className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                className={`px-2 py-1 rounded-[6px] transition-colors cursor-pointer ${
                   filter === 'emblem'
-                    ? 'bg-[var(--tier-a-bg)] font-bold border-[var(--border-strong)]'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-surface)] font-bold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
                 style={filter === 'emblem' ? { color: 'var(--tier-a)' } : undefined}
               >
@@ -177,7 +177,7 @@ export function CraftableItems({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-0.5">
+          <div className="hairline-divider hairline-divide-y max-h-[380px] overflow-y-auto pr-0.5">
             {displayedItems.map((item) => {
               const isEmblem = item.category === 'emblem';
               const reworkedDef = getReworkedItemDef(item.id) ?? getReworkedItemDef(item.name);
@@ -199,14 +199,8 @@ export function CraftableItems({
                   onClick={() =>
                     setSelectedItemId((prev) => (prev === item.id ? null : item.id))
                   }
-                  className={`group text-left flex items-start gap-2.5 p-2 rounded-md border transition-colors cursor-pointer select-none ${
-                    isSelected
-                      ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)]'
-                      : reworkedDef
-                      ? 'bg-[var(--bg-slot)] border-[var(--accent-primary)]/35 hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]'
-                      : isEmblem
-                      ? 'bg-[var(--tier-a-bg)] border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
-                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+                  className={`group w-full text-left flex items-center gap-3 px-2 py-2.5 surface-row-hover cursor-pointer select-none ${
+                    isSelected ? 'bg-[var(--bg-elevated)]' : ''
                   }`}
                 >
                   <EntityTrigger
@@ -219,70 +213,66 @@ export function CraftableItems({
                     <div
                       className={
                         isEmblem
-                          ? 'transition-transform duration-150 group-hover:scale-105'
-                          : 'rounded-[4px] overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-strong)] transition-transform duration-150 group-hover:scale-105'
+                          ? 'p-0.5 rounded-[6px] bg-[var(--bg-slot)] transition-transform duration-150 group-hover:scale-105'
+                          : 'rounded-[6px] overflow-hidden bg-[var(--bg-slot)] p-0.5 transition-transform duration-150 group-hover:scale-105'
                       }
                     >
                       <ItemIcon
                         item={iconInput}
                         name={item.name}
-                        size={36}
+                        size={34}
                         showTooltip={false}
                       />
                     </div>
                   </EntityTrigger>
 
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                         {item.name}
                       </span>
-
-                      {telemetry && (
-                        <div className="flex items-center gap-1 shrink-0 tabular-nums">
-                          <span
-                            className="text-[9px] font-black px-1.5 py-0.5 rounded border leading-none"
-                            style={getTierBadgeStyle(telemetry.tier)}
-                          >
-                            {telemetry.tier}
-                          </span>
-                          <span
-                            className="text-[10px] font-mono font-bold leading-none"
-                            style={getDeltaTextStyle(telemetry.delta)}
-                          >
-                            {formatSignedDelta(telemetry.delta)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1 flex-wrap">
                       {isEmblem && (
                         <span
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded border leading-none"
-                          style={getTierBadgeStyle('A')}
+                          className="text-[9px] font-bold px-1.5 py-0.5 rounded leading-none"
+                          style={{
+                            color: 'var(--tier-a)',
+                            backgroundColor: 'var(--tier-a-bg)',
+                          }}
                         >
                           {isEn ? 'Emblem' : 'Ấn'}
                         </span>
                       )}
                       {reworkedDef && (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 leading-none">
+                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] leading-none">
                           {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
                         </span>
                       )}
-                      {item.recipe && (
-                        <span className="text-[10px] text-[var(--text-muted)] truncate">
-                          {shortenComponentLabel(item.recipe[0])} + {shortenComponentLabel(item.recipe[1])}
-                        </span>
-                      )}
                     </div>
+
+                    {item.recipe && (
+                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                        {shortenComponentLabel(item.recipe[0])} + {shortenComponentLabel(item.recipe[1])}
+                      </div>
+                    )}
                   </div>
+
+                  {telemetry && (
+                    <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                      <span
+                        className="text-[11px] font-mono font-bold leading-none"
+                        style={getDeltaTextStyle(telemetry.delta)}
+                      >
+                        {formatSignedDelta(telemetry.delta)}
+                      </span>
+                      <TierCrest tier={telemetry.tier} size="sm" />
+                    </div>
+                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* Selected Item / Rework Note Detail Popover Panel */}
+          {/* Selected Item / Rework Note Detail Panel (hairline-separated, --bg-slot recessed) */}
           {selectedItem ? (
             <ItemDetailPanel
               item={selectedItem}
@@ -295,27 +285,29 @@ export function CraftableItems({
             />
           ) : (
             craftableReworked.length > 0 && (
-              <div className="rounded-md border border-[var(--accent-primary)]/30 bg-[var(--accent-subtle)] p-2.5 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                  <Sparkles size={11} />
-                  <span>
-                    {isEn
-                      ? 'Set 19 Reworked Core Items Available'
-                      : 'Trang Bị Làm Lại Mùa 19 Có Thể Ghép'}
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  {craftableReworked.map(({ item, reworked }) => (
-                    <div
-                      key={item.id}
-                      className="text-[11px] text-[var(--text-secondary)] leading-snug"
-                    >
-                      <span className="font-bold text-[var(--text-primary)]">
-                        {isEn ? reworked.nameEn : reworked.nameVi}:
-                      </span>{' '}
-                      <span>{isEn ? reworked.descriptionEn : reworked.descriptionVi}</span>
-                    </div>
-                  ))}
+              <div className="hairline-divider pt-3">
+                <div className="rounded-[8px] bg-[var(--bg-slot)] p-2.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                    <Sparkles size={11} />
+                    <span>
+                      {isEn
+                        ? 'Set 19 Reworked Core Items Available'
+                        : 'Trang Bị Làm Lại Mùa 19 Có Thể Ghép'}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    {craftableReworked.map(({ item, reworked }) => (
+                      <div
+                        key={item.id}
+                        className="text-[11px] text-[var(--text-secondary)] leading-snug"
+                      >
+                        <span className="font-bold text-[var(--text-primary)]">
+                          {isEn ? reworked.nameEn : reworked.nameVi}:
+                        </span>{' '}
+                        <span>{isEn ? reworked.descriptionEn : reworked.descriptionVi}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )
@@ -347,101 +339,103 @@ function ItemDetailPanel({
     : item.icon_url || item.id;
 
   return (
-    <div className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 space-y-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <EntityTrigger type="item" id={item.id} ariaLabel={item.name}>
-            <div
-              className={
-                isEmblem
-                  ? 'shrink-0'
-                  : 'rounded-[4px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)]'
-              }
-            >
-              <ItemIcon item={iconInput} name={item.name} size={32} showTooltip={false} />
-            </div>
-          </EntityTrigger>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                {item.name}
-              </span>
-              {reworkedDef && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25">
-                  {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
-                </span>
-              )}
-              {telemetry && (
-                <span
-                  className="text-[9px] font-black px-1.5 py-0.5 rounded border tabular-nums"
-                  style={getTierBadgeStyle(telemetry.tier)}
-                >
-                  {telemetry.tier} · #{telemetry.avgPlacement.toFixed(2)} ({formatSignedDelta(telemetry.delta)})
-                </span>
-              )}
-            </div>
-
-            {item.recipe && (
-              <div className="flex items-center gap-1.5 mt-1 text-[10px] text-[var(--text-secondary)]">
-                {item.recipe.map((compName, idx) => {
-                  const compId = COMPONENT_NAME_TO_ID[compName];
-                  const compMeta = compId ? COMP_META_BY_ID.get(compId) : undefined;
-                  const entityId = compId ? `TFT_Item_${compId}` : compName;
-                  return (
-                    <React.Fragment key={`${compName}-${idx}`}>
-                      {idx > 0 && <span className="text-[var(--text-muted)]">+</span>}
-                      <EntityTrigger type="item" id={entityId} ariaLabel={compName}>
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
-                          <ItemIcon
-                            item={entityId}
-                            name={compMeta?.name || compName}
-                            size={14}
-                            showTooltip={false}
-                          />
-                          <span>{compName}</span>
-                        </span>
-                      </EntityTrigger>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={isEn ? 'Close details' : 'Đóng chi tiết'}
-          className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-0.5 cursor-pointer"
-        >
-          <X size={13} />
-        </button>
-      </div>
-
-      {reworkedDef ? (
-        <div className="rounded border border-[var(--accent-primary)]/30 bg-[var(--accent-subtle)] p-2 space-y-1.5">
-          <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
-            {isEn ? reworkedDef.descriptionEn : reworkedDef.descriptionVi}
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {reworkedDef.statBonusesVi.map((bonus) => (
-              <span
-                key={bonus}
-                className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 tabular-nums"
+    <div className="hairline-divider pt-3">
+      <div className="rounded-[8px] bg-[var(--bg-slot)] p-3 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <EntityTrigger type="item" id={item.id} ariaLabel={item.name}>
+              <div
+                className={
+                  isEmblem
+                    ? 'shrink-0'
+                    : 'rounded-[6px] overflow-hidden bg-[var(--bg-surface)]'
+                }
               >
-                {bonus}
-              </span>
-            ))}
+                <ItemIcon item={iconInput} name={item.name} size={32} showTooltip={false} />
+              </div>
+            </EntityTrigger>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                  {item.name}
+                </span>
+                {reworkedDef && (
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                    {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
+                  </span>
+                )}
+                {telemetry && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <TierCrest tier={telemetry.tier} size="sm" />
+                    <span className="text-[10px] font-mono font-bold tabular-nums text-[var(--text-secondary)]">
+                      #{telemetry.avgPlacement.toFixed(2)} ({formatSignedDelta(telemetry.delta)})
+                    </span>
+                  </span>
+                )}
+              </div>
+
+              {item.recipe && (
+                <div className="flex items-center gap-1.5 mt-1 text-[10px] text-[var(--text-secondary)]">
+                  {item.recipe.map((compName, idx) => {
+                    const compId = COMPONENT_NAME_TO_ID[compName];
+                    const compMeta = compId ? COMP_META_BY_ID.get(compId) : undefined;
+                    const entityId = compId ? `TFT_Item_${compId}` : compName;
+                    return (
+                      <React.Fragment key={`${compName}-${idx}`}>
+                        {idx > 0 && <span className="text-[var(--text-muted)]">+</span>}
+                        <EntityTrigger type="item" id={entityId} ariaLabel={compName}>
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-surface)]">
+                            <ItemIcon
+                              item={entityId}
+                              name={compMeta?.name || compName}
+                              size={14}
+                              showTooltip={false}
+                            />
+                            <span>{compName}</span>
+                          </span>
+                        </EntityTrigger>
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isEn ? 'Close details' : 'Đóng chi tiết'}
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-0.5 cursor-pointer"
+          >
+            <X size={13} />
+          </button>
         </div>
-      ) : (
-        item.description && (
-          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-            {item.description}
-          </p>
-        )
-      )}
+
+        {reworkedDef ? (
+          <div className="space-y-1.5 pt-1">
+            <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
+              {isEn ? reworkedDef.descriptionEn : reworkedDef.descriptionVi}
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {reworkedDef.statBonusesVi.map((bonus) => (
+                <span
+                  key={bonus}
+                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-primary)] tabular-nums"
+                >
+                  {bonus}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
+          item.description && (
+            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              {item.description}
+            </p>
+          )
+        )}
+      </div>
     </div>
   );
 }

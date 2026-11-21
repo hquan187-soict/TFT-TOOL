@@ -9,6 +9,7 @@ import {
   PlaystyleGrade,
 } from '@/lib/player/playstyle-analyzer';
 import { usePreferences } from '@/context/PreferencesContext';
+import { TierCrest } from '@/components/ui/TierCrest';
 
 export interface PlaystyleRadarCardProps {
   playstyle: PlaystyleAnalysis;
@@ -110,7 +111,6 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
   }, [playstyle]);
 
   const hasData = playstyle.sampleSize > 0;
-  const overallTokens = getGradeTokens(playstyle.overallGrade);
 
   const dataRatios = orderedAxes.map((axis) =>
     hasData ? Math.min(1, Math.max(0, axis.score / 100)) : 0
@@ -120,7 +120,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
   return (
     <section
       aria-label={isEn ? '5-Axis Playstyle Radar' : 'Biểu Đồ Lối Chơi 5 Trục'}
-      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 flex flex-col gap-3.5"
+      className="surface-card-flat p-4 flex flex-col gap-3.5 h-full"
     >
       {/* Header: Title + Archetype + Overall Grade */}
       <div className="flex items-start justify-between gap-3">
@@ -143,7 +143,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <div className="text-right">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {isEn ? 'Index' : 'Tổng Điểm'}
@@ -156,26 +156,29 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             </div>
           </div>
 
-          <span
-            className="w-8 h-8 rounded-md flex items-center justify-center text-sm font-black font-mono border shrink-0"
-            style={{
-              backgroundColor: overallTokens.bgVar,
-              color: overallTokens.colorVar,
-              borderColor: overallTokens.colorVar,
-            }}
-            title={
-              isEn
-                ? `Overall Grade ${playstyle.overallGrade}`
-                : `Xếp hạng tổng ${playstyle.overallGrade}`
-            }
-          >
-            {hasData ? playstyle.overallGrade : '-'}
-          </span>
+          {hasData ? (
+            <TierCrest
+              tier={playstyle.overallGrade}
+              size="md"
+              title={
+                isEn
+                  ? `Overall Grade ${playstyle.overallGrade}`
+                  : `Xếp hạng tổng ${playstyle.overallGrade}`
+              }
+            />
+          ) : (
+            <span
+              className="w-9 h-9 rounded-[8px] flex items-center justify-center text-sm font-black font-mono bg-[var(--bg-slot)] text-[var(--text-muted)] shrink-0"
+              aria-label={isEn ? 'Overall Grade -' : 'Xếp hạng tổng -'}
+            >
+              -
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Zero-dependency 5-Axis SVG Pentagon Radar */}
-      <div className="w-full rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2">
+      {/* Zero-dependency 5-Axis SVG Pentagon Radar (flat recessed surface, zero nested border) */}
+      <div className="w-full rounded-[8px] bg-[var(--bg-slot)]/55 p-2">
         <svg
           viewBox="0 0 420 310"
           className="w-full h-auto max-h-[290px] select-none overflow-visible"
@@ -362,17 +365,16 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
         </svg>
       </div>
 
-      {/* Empty State Banner or 5-Axis Breakdown Rows */}
+      {/* Empty State Banner or 5-Axis Breakdown Rows (1px hairline dividers, zero nested boxes) */}
       {!hasData ? (
-        <div className="p-3 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] text-center">
+        <div className="p-3 rounded-[8px] bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
           {isEn
             ? 'Play at least 1 PvP TFT match to generate your 5-axis playstyle breakdown.'
             : 'Cần ít nhất 1 trận PvP gần đây để phân tích biểu đồ lối chơi 5 trục.'}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="hairline-divider hairline-divide-y">
           {orderedAxes.map((axis) => {
-            const tokens = getGradeTokens(axis.grade);
             const title = isEn ? SHORT_VERTEX_LABELS[axis.key].en : axis.labelVi;
             const desc = isEn
               ? axis.descriptionEn || AXIS_DESCRIPTIONS_EN[axis.key]
@@ -381,21 +383,12 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             return (
               <div
                 key={axis.key}
-                className="px-2.5 py-2 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+                className="px-1.5 py-2.5 surface-row-hover"
                 title={desc}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-5 h-5 rounded text-[11px] font-black font-mono flex items-center justify-center border shrink-0"
-                      style={{
-                        backgroundColor: tokens.bgVar,
-                        color: tokens.colorVar,
-                        borderColor: tokens.colorVar,
-                      }}
-                    >
-                      {axis.grade}
-                    </span>
+                    <TierCrest tier={axis.grade} size="sm" />
                     <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                       {title}
                     </span>

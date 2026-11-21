@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import { RegionCode, SupportedLanguage } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { cn } from '@/lib/utils';
 
 export type TierFilter = 'all' | 'S' | 'A' | 'B' | 'C' | 'D';
@@ -263,7 +264,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   ? 'Tìm kiếm tướng, tộc hệ, trang bị hoặc đội hình'
                   : 'Search unit, trait, item or composition'
               }
-              className="w-full h-[30px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] hover:shadow-[0_0_0_1px_var(--accent-border)] rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-all duration-150"
+              className="w-full h-[30px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150"
             />
             {filters.search && (
               <button
@@ -277,30 +278,17 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             )}
           </div>
 
-          {/* Sort Selector */}
-          <div className="relative inline-flex items-center shrink-0">
-            <ArrowsDownUp
-              className="w-3 h-3 text-[var(--text-muted)] absolute left-2.5 pointer-events-none"
-              aria-hidden="true"
-            />
-            <select
-              value={filters.sort}
-              onChange={(e) => updateFilter('sort', e.target.value as SortOption)}
-              aria-label={language === 'vi' ? 'Sắp xếp đội hình' : 'Sort compositions'}
-              className="h-[30px] w-[132px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:shadow-[0_0_0_1px_var(--accent-border)] focus:border-[var(--accent-primary)] rounded-[8px] pl-7 pr-6 text-[11px] font-semibold text-[var(--text-primary)] focus:outline-none transition-all duration-150 cursor-pointer whitespace-nowrap appearance-none"
-            >
-              {sortOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <CaretDown
-              className="pointer-events-none absolute right-2 w-2.5 h-2.5 text-[var(--text-muted)]"
-              weight="bold"
-              aria-hidden="true"
-            />
-          </div>
+          {/* Sort Selector (Unified CustomSelect) */}
+          <CustomSelect
+            options={sortOptions}
+            value={filters.sort}
+            onChange={(next) => updateFilter('sort', next as SortOption)}
+            ariaLabel={language === 'vi' ? 'Sắp xếp đội hình' : 'Sort compositions'}
+            fixedWidthClass="w-[144px]"
+            size="sm"
+            icon={<ArrowsDownUp className="w-3 h-3" aria-hidden="true" />}
+            align="right"
+          />
 
           {/* Mode / Playstyle Dropdown (Shifted cleanly to right side) */}
           <div ref={modeMenuRef} className="relative shrink-0">
@@ -316,10 +304,10 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : `Mode & Playstyle: ${activeModeLabel}`
               }
               className={cn(
-                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-colors duration-150 active:scale-[0.985]',
                 hasActiveMode
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold shadow-[0_0_0_1px_var(--accent-border)]'
-                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:shadow-[0_0_0_1px_var(--accent-border)]'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-border)]'
               )}
             >
               {hasActiveMode && (
@@ -346,7 +334,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               aria-hidden={!isModeOpen}
               aria-label={language === 'vi' ? 'Chọn chế độ hoặc lối chơi' : 'Select mode or playstyle'}
               className={cn(
-                'absolute right-0 top-full mt-1.5 w-52 z-50 rounded-[10px] border border-zinc-900/[0.15] dark:border-white/[0.15] bg-[#FAF9F6] dark:bg-[#0E1014] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-right transition-all duration-150 ease-out',
+                'absolute right-0 top-full mt-1.5 w-52 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-right transition-all duration-150 ease-out',
                 isModeOpen
                   ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
