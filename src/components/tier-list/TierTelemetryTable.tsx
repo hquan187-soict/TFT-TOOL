@@ -856,7 +856,15 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('comp', row.id, compName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
+                          <TierCrest
+                            tier={
+                              row.metaComp.tier_override === 'Spicy'
+                                ? 'SPECIAL'
+                                : row.tier
+                            }
+                            size="sm"
+                            isCurated={row.isCurated}
+                          />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[230px] max-w-[300px]">
@@ -888,7 +896,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                     'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
                                 }}
                               >
-                                {language === 'en' ? 'SPICY' : 'DỊ'}
+                                {language === 'en' ? 'Spicy' : 'Bài Dị'}
                               </span>
                             )}
                           </div>
@@ -1044,7 +1052,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('unit', row.id, unitName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[260px] max-w-[360px]">
@@ -1172,7 +1180,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('item', row.id, itemName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[230px] max-w-[320px]">
@@ -1305,7 +1313,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('trait', row.id, traitName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[270px]">
@@ -1379,7 +1387,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('augment', row.id, augName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[240px] max-w-[310px]">

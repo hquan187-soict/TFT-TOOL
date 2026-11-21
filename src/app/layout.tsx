@@ -118,10 +118,26 @@ const getCachedShellData = unstable_cache(
 );
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tft.vn'),
   title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
   description:
     'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
   keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT.VN'],
+  icons: {
+    icon: [
+      { url: '/brand/logo-mark.png', type: 'image/png' },
+      { url: '/icon.png', type: 'image/png' },
+    ],
+    shortcut: '/brand/logo-mark.png',
+    apple: '/apple-icon.png',
+  },
+  openGraph: {
+    title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
+    description:
+      'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
+    images: ['/brand/logo-mark.png'],
+    type: 'website',
+  },
 };
 
 export default async function RootLayout({

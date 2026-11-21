@@ -105,7 +105,8 @@ All tier squares and augment tier indicators use 25% desaturated pastel tokens (
 ## 4. Global Chrome, Adaptive 3-Column Shell & Wings
 
 ### Sticky Global Header (`56px`) & Docked Utility Cluster
-- **Top Bar (`56px`):** Crisp `TFT.VN` wordmark + compact dynamic Set/Patch pill on the left; spacious fixed-min-width navigation tabs in the center with crisp warm-gold text, a `2px` glowing bottom indicator bar (`.nav-tab-indicator`), and subtle `8%–10%` warm-gold hover tint (`--accent-subtle`).
+- **Top Bar (`56px`):** Pengu `<BrandLogo size="md" />` (`32×32px` `/brand/logo-mark.png` + `TFT.VN` warm-gold lockup) + `1px` vertical hairline divider + compact dynamic Set/Patch pill on the left; spacious fixed-min-width navigation tabs in the center with crisp warm-gold text, a `2px` glowing bottom indicator bar (`.nav-tab-indicator`), and subtle `8%–10%` warm-gold hover tint (`--accent-subtle`).
+- **Footer Anchor (`Footer.tsx`):** Compact `<BrandLogo size="sm" />` (`22×22px` Pengu mark + `TFT.VN`) seated cleanly beside the Riot Games legal disclaimer.
 - **Docked Right Utility Cluster:** Next to the `Ctrl+K` / `⌘K` Command Palette trigger: compact icon+label triggers for `Ghim (N)` (Left Wing drawer), `Đồ & Roll` (Right Wing drawer), and a compact Settings gear popover (`z-50`) — eliminating overlapping bottom-corner floating pills.
 - **Ultra-Wide Adaptive 3-Column `AppShell`:** Inline 3-column wings auto-visible on ultra-wide viewports (`>= 1680px`), collapsing into clean header-docked drawers below `1680px` and on `/builder*` / `/admin*` routes.
 
@@ -114,10 +115,32 @@ All tier squares and augment tier indicators use 25% desaturated pastel tokens (
 ## 5. Meta Comp Accordion Pattern (`CompCard`)
 
 ### A. High-Density Collapsed Row (`~72px–84px` Height)
-1. **Left (Identification):** Bespoke SVG `<TierCrest />` (`S`–`D`), Comp Name, Playstyle pill (`Fast 8`, `Slow Roll 7`), Region tags (`VN2`, `KR`, `NA1`, `EUW1`), and Match Sample Count.
+1. **Left (Identification):** Bespoke image `<TierCrest size="md" />` (`40×40px` — `S`–`D` or `'SPECIAL'` for spicy/featured comps), Comp Name, Playstyle pill (`Fast 8`, `Slow Roll 7`), Region tags (`VN2`, `KR`, `NA1`, `EUW1`), and Match Sample Count (`lg:grid-cols-[228px_minmax(0,1fr)_296px]`).
 2. **Center (Core Lineup):** Active trait pills above tightly grouped row of 7–8 champion avatars (`44px`–`48px`) with mandatory cost borders, star ratings, and up to 3 `16x16px`–`18x18px` BiS item icons underneath carries and tanks.
 3. **Right (Telemetry & Actions):** Aligned `tabular-nums` stats (`Hạng TB`, `Top 4`, `Top 1`, `Số Trận`), Pin-to-Wing toggle, 1-click Team Planner Code copy button, and expand chevron.
 
 ### B. Deep Tactical Expanded Panel (1-Layer Rule)
 1. **True CSS Hexagon 28-Hex Board (`HexBoard`):** 4 rows $\times$ 7 columns with authentic staggered offsets, `clip-path: polygon(...)`, and `var(--bg-slot)` empty cell fill.
 2. **Tactical Notes & Priority Panel:** Clean column layout separated by `1px` hairline dividers (`--divider-hairline`) and `--bg-slot` shading (zero nested bordered boxes around roll-timing steps or sub-notes).
+
+---
+
+## 6. Brand Identity, Bespoke Tier Medallions & Celestial Filigree Tier Frames
+
+### A. Pengu Brand Logo, Favicon & OpenGraph (`BrandLogo.tsx`, `src/app/layout.tsx`)
+- **Component (`src/components/ui/BrandLogo.tsx`):** Renders `/brand/logo-mark.png` inside a square `px × px` container (`md: 32×32px` in `Navbar.tsx`, `sm: 22×22px` in `Footer.tsx`) with `object-contain select-none` and a subtle warm-gold hover glow, paired with the `TFT.VN` wordmark (`TFT` in `--text-primary` + `.VN` in `#B47D12` light / `#F5C451` dark). Wraps in a non-interactive `<span>` so parent `<Link>` elements avoid nested `<a>` tags, with an inline SVG Pengu + golden crown fallback strictly on `onError`.
+- **Metadata & Icons (`src/app/layout.tsx`):** Configures `metadataBase`, `metadata.icons` (`icon`: `/brand/logo-mark.png` & `/icon.png`, `shortcut`: `/brand/logo-mark.png`, `apple`: `/apple-icon.png` backed by `src/app/icon.png` and `src/app/apple-icon.png`), and `openGraph` (`title`, `description`, `images: ['/brand/logo-mark.png']`) with zero `/favicon.ico` 404s.
+
+### B. Bespoke Image Tier Medallions (`TierCrest.tsx`)
+- **Raster Assets & Sizing (`src/components/ui/TierCrest.tsx`):** Supports `'S' | 'A' | 'B' | 'C' | 'D' | 'SPECIAL'` (normalizing legacy `'Spicy'`, `'PEAK'`, `'NEW'`, `'DI'`, and `'DỊ'` inputs to `'SPECIAL'`) backed by square transparent PNG medallions `/brand/tier-{s,a,b,c,d,special}.png` (`object-contain select-none`, zero aspect-ratio distortion) at preset sizes `xs: 22px`, `sm: 28px`, `md: 40px`, `lg: 54px`.
+- **`'PEAK'` Fallback & `"DỊ"` Deprecation:** Inline metallic SVG crests render strictly on `onError` (`failedSrc === imgSrc`); the `'SPECIAL'` tier uses `'PEAK'` (`PEAK Crest`), permanently replacing legacy `"DỊ"` medallion graphics.
+- **Dual-Theme Contrast Tuning:** Uses hydration-safe CSS/`dark:` classes (`drop-shadow-[0_1px_2px_rgba(24,24,27,0.28)] contrast-[1.04] saturate-[1.04]` in Cream Stone Light Mode `#FAF9F6`; `dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]` in Smoked Basalt Dark Mode `#181C26`).
+
+### C. Celestial Filigree Tier-Row Frames & Component Unification
+- **Tier Swimlanes (`src/components/tier-list/TierRowBoard.tsx`):** Seats each `S / A / B / C / D` row inside a calm matte `bg-[var(--bg-surface)]` `rounded-xl` container framed by a `1px` tier-tinted metallic hairline border (never stretched raster borders), a subtle top specular bevel, a `74px`/`88px` left rail (`3px` tier accent bar + `<TierCrest size="lg" />`), a tapering metallic header strip (`<TIER> TIER · <count>` with `tabular-nums`), and an `18×18px` `CelestialCornerFiligree` SVG ornament tucked into the top-right corner.
+  - **Border Tokens (Light / Dark):** `S` crimson-gold (`rgba(180,118,28,0.42)` / `rgba(229,169,76,0.38)`), `A` muted copper (`0.34` / `0.30`), `B` champagne gold (`0.30` / `0.26`), `C` muted jade (`0.28` / `0.24`), `D` smoked steel (`0.24` / `0.18`).
+- **Consumer Unification:**
+  - `src/components/comps/CompCard.tsx`: `<TierCrest tier={isSpecialCrest ? 'SPECIAL' : tier} size="md" />` (`40×40px`) aligned with the comp title.
+  - `src/components/tier-list/TierTelemetryTable.tsx`: `<TierCrest size="sm" />` (`28×28px`) across all 5 tabs (`comps`, `units`, `items`, `traits`, `augments`), with `'Spicy'` / `'Bài Dị'` text badge replacing literal `'DỊ'`.
+  - `src/components/comps/MetaChangelogStrip.tsx`: `<TierCrest size="xs" />` (`22×22px`) normalizing `'Spicy'` shifts to `'SPECIAL'` / `'PEAK'`.
+- **Optional Asset Notes:** `public/brand/tier-peak.*`, `public/brand/tier-new.*`, and `src/app/favicon.*` are not present on disk; `'PEAK'`/`'NEW'` resolve cleanly to `/brand/tier-special.png` with the `'PEAK'` SVG fallback, and browser favicons resolve via `src/app/icon.png`, `src/app/apple-icon.png`, and `metadata.icons`.

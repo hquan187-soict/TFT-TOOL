@@ -3,7 +3,17 @@
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { SupportedLanguage } from '@/types/tft';
+import { SupportedLanguage, TierRating } from '@/types/tft';
+
+function normalizeShiftCrestTier(
+  tier: TierRating
+): Exclude<TierRating, 'Spicy'> | 'SPECIAL' {
+  return tier === 'Spicy' ? 'SPECIAL' : tier;
+}
+
+function formatShiftTierLabel(tier: TierRating): string {
+  return tier === 'Spicy' ? 'PEAK' : tier;
+}
 import {
   MetaBalanceChange,
   MetaChangelogRelease,
@@ -221,7 +231,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                     {shortTitle}
                   </span>
                   <span className="font-mono text-[10px] font-bold tabular-nums text-[var(--text-secondary)]">
-                    {shift.fromTier}→{shift.toTier}
+                    {formatShiftTierLabel(shift.fromTier)}→{formatShiftTierLabel(shift.toTier)}
                   </span>
                 </button>
               );
@@ -323,12 +333,12 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                     </div>
 
                     <div className="inline-flex items-center gap-1 shrink-0 pt-0.5">
-                      <TierCrest tier={shift.fromTier} size="xs" />
+                      <TierCrest tier={normalizeShiftCrestTier(shift.fromTier)} size="xs" />
                       <ChevronRight
                         className="w-3 h-3 text-[var(--text-muted)]"
                         aria-hidden="true"
                       />
-                      <TierCrest tier={shift.toTier} size="xs" />
+                      <TierCrest tier={normalizeShiftCrestTier(shift.toTier)} size="xs" />
                     </div>
                   </div>
                 );
