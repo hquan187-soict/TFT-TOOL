@@ -123,10 +123,37 @@ function groupByTier<T extends { tier: TierRank }>(
   return groups;
 }
 
+function formatHubLastUpdated(
+  iso: string | null,
+  language: 'vi' | 'en',
+  isMounted: boolean
+): string | null {
+  if (!iso) return null;
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return null;
+  const d = new Date(parsed);
+  if (!isMounted) {
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+    return `${day}/${month}`;
+  }
+  const diffMinutes = Math.max(0, Math.floor((Date.now() - parsed) / 60000));
+  if (diffMinutes < 60) {
+    return language === 'vi' ? `${Math.max(1, diffMinutes)} phút trước` : `${Math.max(1, diffMinutes)}m ago`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return language === 'vi' ? `${diffHours} giờ trước` : `${diffHours}h ago`;
+  }
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}`;
+}
+
 export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   initialData,
 }) => {
-  const { language, fontScale, fontFamily } = usePreferences();
+  const { language, fontScale, fontFamily, isMounted } = usePreferences();
   const tooltipCtx = useOptionalEntityTooltip();
   const router = useRouter();
   const pathname = usePathname();
@@ -639,6 +666,15 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   );
 
   const allLabel = language === 'vi' ? 'Tất Cả' : 'All';
+  const isLiveCrawlerActive =
+    initialData.dataSource === 'live_crawler' &&
+    isActiveTabLive &&
+    initialData.processedMatchesCount > 0;
+  const formattedUpdated = formatHubLastUpdated(
+    initialData.lastUpdated,
+    language,
+    isMounted
+  );
 
   return (
     <div className="space-y-3">
@@ -658,7 +694,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           <span
             className="inline-flex items-center justify-center min-w-[92px] px-2 py-0.5 rounded-[6px] border text-[11px] font-semibold whitespace-nowrap"
             style={
-              isActiveTabLive
+              isLiveCrawlerActive
                 ? {
                     color: 'var(--accent-primary)',
                     backgroundColor: 'var(--accent-subtle)',
@@ -672,8 +708,40 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   }
             }
           >
-            {isActiveTabLive ? 'Live' : 'PBE Curated'}
+            {isLiveCrawlerActive ? 'Live' : 'PBE Curated'}
           </span>
+
+          <div className="hidden md:flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+            {isLiveCrawlerActive ? (
+              <span className="whitespace-nowrap">
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {initialData.processedMatchesCount.toLocaleString('en-US')}
+                </span>{' '}
+                {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
+              </span>
+            ) : activeTab === 'comps' ? (
+              <span className="whitespace-nowrap">
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {effectiveComps.length}
+                </span>{' '}
+                {language === 'vi' ? 'giáo án tuyển chọn' : 'editorial comps'}
+              </span>
+            ) : null}
+
+            {formattedUpdated && (
+              <>
+                {(isLiveCrawlerActive || activeTab === 'comps') && (
+                  <span aria-hidden="true">·</span>
+                )}
+                <span className="whitespace-nowrap">
+                  {language === 'vi' ? 'Cập nhật' : 'Updated'}{' '}
+                  <span className="font-semibold text-[var(--text-secondary)]">
+                    {formattedUpdated}
+                  </span>
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 ml-auto">

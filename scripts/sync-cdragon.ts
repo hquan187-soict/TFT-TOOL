@@ -683,10 +683,12 @@ function buildStructuredAbility(
   fallbackIconUrl: string
 ): ChampionAbility | undefined {
   const viAb = viChamp.ability;
-  if (!viAb || !viAb.name) return undefined;
-
   const enAb = enChamp?.ability;
-  const vars = viAb.variables || [];
+  const hasVi = Boolean(viAb?.name && viAb?.desc);
+  const hasEn = Boolean(enAb?.name && enAb?.desc);
+  if (!hasVi && !hasEn) return undefined;
+
+  const vars = (viAb?.variables && viAb.variables.length > 0 ? viAb.variables : enAb?.variables) || [];
   const varMap = new Map<string, number[]>();
   const scalings: ChampionAbilityScaling[] = [];
 
@@ -724,33 +726,42 @@ function buildStructuredAbility(
     });
   };
 
-  const descVi = interpolateCDragonText(preInterpolateSpellVars(viAb.desc), undefined, 'vi');
   const descEn = interpolateCDragonText(
-    preInterpolateSpellVars(enAb?.desc || viAb.desc),
+    preInterpolateSpellVars(enAb?.desc || viAb?.desc),
     undefined,
     'en'
   );
+  const descViRaw = viAb?.desc
+    ? interpolateCDragonText(preInterpolateSpellVars(viAb.desc), undefined, 'vi')
+    : '';
+  // Zero-hallucination fallback: use official Riot English ability text if VI is missing
+  const descVi = descViRaw || descEn;
 
-  const lowerVi = descVi.toLowerCase();
-  const damageType: ChampionAbility['damageType'] = lowerVi.includes('sát thương vật lý')
-    ? 'physical'
-    : lowerVi.includes('sát thương chuẩn')
-    ? 'true'
-    : lowerVi.includes('sát thương phép')
-    ? 'magic'
-    : 'utility';
+  const lowerDetect = `${descVi} ${descEn}`.toLowerCase();
+  const damageType: ChampionAbility['damageType'] =
+    lowerDetect.includes('sát thương vật lý') || lowerDetect.includes('physical damage')
+      ? 'physical'
+      : lowerDetect.includes('sát thương chuẩn') || lowerDetect.includes('true damage')
+      ? 'true'
+      : lowerDetect.includes('sát thương phép') || lowerDetect.includes('magic damage')
+      ? 'magic'
+      : 'utility';
 
+  const rawIcon = viAb?.icon || enAb?.icon;
   const abilityIcon =
-    viAb.icon && viAb.icon !== 'None' && !viAb.icon.startsWith('{')
-      ? sanitizeIconUrl(viAb.icon)
+    rawIcon && rawIcon !== 'None' && !rawIcon.startsWith('{')
+      ? sanitizeIconUrl(rawIcon)
       : fallbackIconUrl;
 
+  const finalNameEn = (enAb?.name || viAb?.name || '').trim();
+  const finalNameVi = (viAb?.name || finalNameEn).trim();
+
   return {
-    name: viAb.name.trim(),
-    name_en: enAb?.name?.trim() || viAb.name.trim(),
+    name: finalNameVi,
+    name_en: finalNameEn,
     icon_url: abilityIcon,
     description: descVi,
-    description_en: descEn,
+    description_en: descEn || descVi,
     damageType,
     scaling: scalings.length > 0 ? scalings : undefined,
   };
@@ -1391,8 +1402,12 @@ async function main(): Promise<void> {
         traits: u.traits,
       };
       const baseMechanic = resolveChampionMechanic(syntheticChamp, ACTIVE_SET_ID, u);
-      const baseHp = u.cost >= 5 ? 1100 : u.cost === 4 ? 900 : u.cost === 3 ? 750 : 600;
-      const baseAd = u.cost >= 5 ? 70 : u.cost === 4 ? 60 : u.cost === 3 ? 52 : 45;
+      const st = u.stats;
+      const ab = u.ability
+        ? { ...u.ability, icon_url: u.ability.icon_url || u.icon }
+        : undefined;
+      const baseHp = st?.hp ?? 1000;
+      const baseAd = st?.attackDamage ?? 50;
 
       entityMap.set(u.id, {
         id: u.id,
@@ -1405,26 +1420,52 @@ async function main(): Promise<void> {
         traits: u.traits,
         stats: {
           hp: baseHp,
-          armor: 35,
-          magicResist: 35,
+          armor: st?.armor ?? 40,
+          magicResist: st?.magicResist ?? 40,
           attackDamage: baseAd,
-          attackSpeed: 0.75,
-          range: u.range ?? 1,
-          initialMana: 20,
-          maxMana: 80,
-          hpByStar: [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)],
-          adByStar: [baseAd, Math.round(baseAd * 1.5), Math.round(baseAd * 2.25)],
+          attackSpeed: st?.attackSpeed ?? 0.75,
+          range: st?.range ?? u.range ?? 1,
+          initialMana: st?.initialMana ?? 0,
+          maxMana: st?.maxMana ?? 80,
+          ...(st?.critChance !== undefined ? { critChance: st.critChance } : {}),
+          ...(st?.critMultiplier !== undefined
+            ? { critMultiplier: st.critMultiplier }
+            : {}),
+          hpByStar: st?.hpByStar ?? [
+            baseHp,
+            Math.round(baseHp * 1.8),
+            Math.round(baseHp * 3.24),
+          ],
+          adByStar: st?.adByStar ?? [
+            baseAd,
+            Math.round(baseAd * 1.5),
+            Math.round(baseAd * 2.25),
+          ],
+          ...(ab ? { ability: ab } : {}),
+          ...(ab?.description ? { descriptionVi: ab.description } : {}),
+          ...(ab?.description_en || ab?.description
+            ? { descriptionEn: ab.description_en || ab.description }
+            : {}),
         },
         mechanics: {
           ...baseMechanic,
           name_en: u.nameEn,
           traits_en: u.traitsEn,
+          ...(ab?.name_en || ab?.name
+            ? { ability_name_en: ab.name_en || ab.name }
+            : {}),
+          ...(ab?.description ? { desc_vi: ab.description } : {}),
+          ...(ab?.description_en || ab?.description
+            ? { desc_en: ab.description_en || ab.description }
+            : {}),
         },
         updated_at: new Date().toISOString(),
       });
     }
-    if (retainedChamps > 0 && viChampions.length > 0) {
-      console.log(`[CDragon Sync] Retained ${retainedChamps} missing Set 19 champions from set19-ground-truth.ts.`);
+    if (retainedChamps > 0) {
+      console.log(
+        `[CDragon Sync] Populated ${retainedChamps} Set 19 champions with verified PBE stats & bilingual abilities from set19-ground-truth.ts.`
+      );
     }
   }
 
@@ -1911,6 +1952,7 @@ async function main(): Promise<void> {
 
   const leakDiagnostics: string[] = [];
 
+  const seenChampAbilityDescs = new Map<string, string>();
   for (const ent of deduplicatedEntities) {
     const serialized = JSON.stringify(ent);
     if (/@[^@]+@/.test(serialized)) {
@@ -1922,11 +1964,31 @@ async function main(): Promise<void> {
     if (/\{\{[^}]+\}\}/.test(serialized)) {
       leakDiagnostics.push(`[Leaked {{kw}}] ${ent.entity_type}:${ent.id}`);
     }
+    if (/Hộ Thể Tiên Phong|Tuyệt Kỹ Xạ Kích|Bùng Nổ Bí Thuật/i.test(serialized)) {
+      leakDiagnostics.push(`[Fabricated AI Template] ${ent.entity_type}:${ent.id}`);
+    }
     if (/\.(tex|dds)(\?|"|$)/i.test(ent.icon_url)) {
       leakDiagnostics.push(`[Broken .tex/.dds] ${ent.entity_type}:${ent.id} -> ${ent.icon_url}`);
     }
     if (isSet19 && isProxySet18EmblemUrl(ent.icon_url)) {
       leakDiagnostics.push(`[Set 18 Emblem Proxy Leak] ${ent.entity_type}:${ent.id} -> ${ent.icon_url}`);
+    }
+    if (isSet19 && ent.entity_type === 'champion') {
+      const ab = ent.stats?.ability as ChampionAbility | undefined;
+      if (!ab || !ab.name || !ab.description) {
+        leakDiagnostics.push(`[Missing Champion Ability] ${ent.id}`);
+      } else {
+        const keyDesc = (ab.description_en || ab.description).trim().toLowerCase();
+        const prevId = seenChampAbilityDescs.get(keyDesc);
+        if (prevId && prevId !== ent.id) {
+          leakDiagnostics.push(`[Duplicate Champion Ability] ${ent.id} duplicates ${prevId}`);
+        } else {
+          seenChampAbilityDescs.set(keyDesc, ent.id);
+        }
+      }
+      if (!ent.stats?.hp || ent.stats.hp <= 0) {
+        leakDiagnostics.push(`[Missing Champion HP] ${ent.id}`);
+      }
     }
   }
 

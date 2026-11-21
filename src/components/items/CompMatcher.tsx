@@ -43,11 +43,22 @@ export interface CarouselPriority {
   targetItemIconUrl?: string;
 }
 
+export interface MatchedSlamItem {
+  id: string;
+  name: string;
+  matchKind: 'bis' | 'emblem' | 'flex';
+  holderName?: string;
+}
+
 export interface CompMatchScore {
   comp: MetaComp;
   score: number;
   matchedItems: string[];
   slamItem: string | null;
+  slamItems: MatchedSlamItem[];
+  bisMatchCount: number;
+  flexMatchCount: number;
+  allCoreBisCraftable: boolean;
   carouselPriority: CarouselPriority | null;
 }
 
@@ -80,6 +91,47 @@ function ScoreBadge({ score, isEn }: { score: number; isEn: boolean }) {
       style={style}
     >
       {score}% {isEn ? 'Match' : 'Khớp Đồ'}
+    </span>
+  );
+}
+
+function MatchKindTag({
+  kind,
+  isEn,
+}: {
+  kind: MatchedSlamItem['matchKind'];
+  isEn: boolean;
+}) {
+  if (kind === 'bis') {
+    return (
+      <span
+        className="text-[8px] font-black uppercase px-1 py-px rounded border leading-none shrink-0"
+        style={{
+          color: 'var(--accent-primary)',
+          backgroundColor: 'var(--accent-subtle)',
+          borderColor: 'color-mix(in srgb, var(--accent-primary) 35%, transparent)',
+        }}
+      >
+        BiS
+      </span>
+    );
+  }
+  if (kind === 'emblem') {
+    return (
+      <span
+        className="text-[8px] font-black uppercase px-1 py-px rounded border leading-none shrink-0"
+        style={getTierBadgeStyle('A')}
+      >
+        {isEn ? 'Emb' : 'Ấn'}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="text-[8px] font-bold uppercase px-1 py-px rounded border leading-none shrink-0"
+      style={getTierBadgeStyle('C')}
+    >
+      Flex
     </span>
   );
 }
@@ -162,8 +214,8 @@ export function CompMatcher({
         {topComps.length > 0 && (
           <span className="text-[10px] text-[var(--text-muted)] font-medium">
             {isEn
-              ? 'Ranked by BiS match, item tier & avg placement'
-              : 'Xếp hạng theo khớp đồ, hạng trang bị & hạng TB'}
+              ? 'Ranked by BiS/Flex slam, item tier & avg placement'
+              : 'Xếp hạng theo khớp BiS/Flex, hạng trang bị & hạng TB'}
           </span>
         )}
       </div>
@@ -192,9 +244,18 @@ export function CompMatcher({
           </p>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[560px] overflow-y-auto pr-0.5">
+        <div className="space-y-3 max-h-[580px] overflow-y-auto pr-0.5">
           {topComps.map(
-            ({ comp, score, matchedItems, slamItem, carouselPriority }, rank) => {
+            (
+              {
+                comp,
+                score,
+                slamItems,
+                allCoreBisCraftable,
+                carouselPriority,
+              },
+              rank
+            ) => {
               const compName =
                 (isEn ? comp.guide_notes?.custom_name_en : undefined) ||
                 comp.custom_name ||
@@ -225,11 +286,8 @@ export function CompMatcher({
                 .slice(0, 8)
                 .map((entry) => entry.unit);
 
-              const slamResolved = slamItem ? resolveItem(slamItem) : null;
-              const slamTelemetry = slamResolved
-                ? lookupItemTelemetry(itemTelemetryMap, slamResolved.id) ??
-                  lookupItemTelemetry(itemTelemetryMap, slamResolved.name)
-                : null;
+              const primarySlams = slamItems.slice(0, 3);
+              const extraSlams = slamItems.slice(3);
 
               return (
                 <div
@@ -375,62 +433,76 @@ export function CompMatcher({
                   </div>
 
                   {/* Row 3: Actionable Insights (Slam Ngay & Ưu Tiên Đi Chợ) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
-                    {/* Slam Ngay */}
-                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                      <Zap
-                        size={12}
-                        style={{ color: 'var(--tier-a)' }}
-                        className="shrink-0"
-                      />
-                      <span
-                        className="font-semibold shrink-0"
-                        style={{ color: 'var(--tier-a)' }}
-                      >
-                        {isEn ? 'Slam now:' : 'Slam ngay:'}
-                      </span>
-                      {slamResolved && slamItem ? (
-                        <EntityTrigger
-                          type="item"
-                          id={
-                            slamResolved.id !== 'unknown'
-                              ? slamResolved.id
-                              : slamItem
-                          }
-                          ariaLabel={slamResolved.name}
+                  <div className="space-y-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+                    {/* Slam Ngay (displays ALL matched craftable BiS / Emblem / Flex items) */}
+                    <div className="flex items-start gap-1.5 min-w-0 flex-wrap">
+                      <span className="inline-flex items-center gap-1 pt-0.5 shrink-0">
+                        <Zap
+                          size={12}
+                          style={{ color: 'var(--tier-a)' }}
+                          className="shrink-0"
+                        />
+                        <span
+                          className="font-semibold"
+                          style={{ color: 'var(--tier-a)' }}
                         >
-                          <div className="inline-flex items-center gap-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                            <ItemIcon
-                              item={
-                                slamResolved.id !== 'unknown'
-                                  ? slamResolved.id
-                                  : slamItem
-                              }
-                              name={slamResolved.name}
-                              size={16}
-                              showTooltip={false}
-                            />
-                            <span className="text-[var(--text-primary)] font-semibold truncate max-w-[115px]">
-                              {slamResolved.name}
-                            </span>
-                            {slamTelemetry && (
-                              <span
-                                className="text-[9px] font-black px-1 rounded border leading-tight tabular-nums"
-                                style={getTierBadgeStyle(slamTelemetry.tier)}
+                          {isEn ? 'Slam now:' : 'Slam ngay:'}
+                        </span>
+                      </span>
+
+                      {primarySlams.length > 0 ? (
+                        <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+                          {primarySlams.map((slam) => {
+                            const slamResolved = resolveItem(slam.id);
+                            const entityId =
+                              slamResolved.id !== 'unknown'
+                                ? slamResolved.id
+                                : slam.id;
+                            const slamName =
+                              slam.name || slamResolved.name;
+                            const slamTel =
+                              lookupItemTelemetry(itemTelemetryMap, entityId) ??
+                              lookupItemTelemetry(itemTelemetryMap, slamName);
+
+                            return (
+                              <EntityTrigger
+                                key={`${comp.comp_signature}-slam-${entityId}`}
+                                type="item"
+                                id={entityId}
+                                ariaLabel={slamName}
                               >
-                                {slamTelemetry.tier}
-                              </span>
-                            )}
-                          </div>
-                        </EntityTrigger>
+                                <div className="inline-flex items-center gap-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/50 transition-colors">
+                                  <ItemIcon
+                                    item={entityId}
+                                    name={slamName}
+                                    size={16}
+                                    showTooltip={false}
+                                  />
+                                  <span className="text-[var(--text-primary)] font-semibold truncate max-w-[115px]">
+                                    {slamName}
+                                  </span>
+                                  <MatchKindTag kind={slam.matchKind} isEn={isEn} />
+                                  {slamTel && (
+                                    <span
+                                      className="text-[9px] font-black px-1 rounded border leading-tight tabular-nums"
+                                      style={getTierBadgeStyle(slamTel.tier)}
+                                    >
+                                      {slamTel.tier}
+                                    </span>
+                                  )}
+                                </div>
+                              </EntityTrigger>
+                            );
+                          })}
+                        </div>
                       ) : (
-                        <span className="text-[var(--text-muted)] italic">
+                        <span className="text-[var(--text-muted)] italic pt-0.5">
                           {isEn ? 'Need 2nd piece' : 'Chưa đủ mảnh ghép'}
                         </span>
                       )}
                     </div>
 
-                    {/* Carousel Priority */}
+                    {/* Carousel Priority (ONLY exact single missing component for uncrafted BiS) */}
                     <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                       <Compass
                         size={12}
@@ -463,7 +535,7 @@ export function CompMatcher({
                                     size={15}
                                     showTooltip={false}
                                   />
-                                  <span className="text-[var(--text-primary)] font-bold truncate max-w-[95px]">
+                                  <span className="text-[var(--text-primary)] font-bold truncate max-w-[115px]">
                                     {carouselPriority.componentName}
                                   </span>
                                 </span>
@@ -483,7 +555,7 @@ export function CompMatcher({
                                     size={14}
                                     showTooltip={false}
                                   />
-                                  <span className="truncate max-w-[95px]">
+                                  <span className="truncate max-w-[125px]">
                                     {targetResolved.name}
                                   </span>
                                 </span>
@@ -491,16 +563,25 @@ export function CompMatcher({
                             </div>
                           );
                         })()
+                      ) : allCoreBisCraftable ? (
+                        <span
+                          className="font-semibold"
+                          style={{ color: 'var(--tier-c)' }}
+                        >
+                          {isEn ? 'Core BiS ready' : 'Đủ đồ chuẩn'}
+                        </span>
                       ) : (
                         <span className="text-[var(--text-muted)] italic">
-                          {isEn ? 'BiS complete' : 'Đủ đồ chuẩn'}
+                          {isEn
+                            ? 'Pick carry BiS piece'
+                            : 'Ưu tiên mảnh đồ chủ lực'}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Row 4: Matched Items Pills */}
-                  {matchedItems.length > 0 && (
+                  {/* Row 4: Additional Craftable Flex/BiS Options (when >3 slam options match) */}
+                  {extraSlams.length > 0 && (
                     <div className="flex items-center gap-1.5 pt-0.5 text-[10px] flex-wrap">
                       <span className="text-[var(--text-muted)] flex items-center gap-1 tabular-nums">
                         <CheckCircle2
@@ -508,34 +589,34 @@ export function CompMatcher({
                           style={{ color: 'var(--tier-c)' }}
                         />
                         {isEn
-                          ? `Matched (${matchedItems.length}):`
-                          : `Đồ khớp (${matchedItems.length}):`}
+                          ? `More craftable (${extraSlams.length}):`
+                          : `Ghép thêm (${extraSlams.length}):`}
                       </span>
                       <div className="flex items-center gap-1 flex-wrap">
-                        {matchedItems.map((itemName, i) => {
-                          const resolved = resolveItem(itemName);
+                        {extraSlams.map((extra, i) => {
+                          const resolved = resolveItem(extra.id);
                           const entityId =
-                            resolved.id !== 'unknown' ? resolved.id : itemName;
-                          const tel = lookupItemTelemetry(
-                            itemTelemetryMap,
-                            entityId
-                          );
+                            resolved.id !== 'unknown' ? resolved.id : extra.id;
+                          const label = extra.name || resolved.name;
+                          const tel =
+                            lookupItemTelemetry(itemTelemetryMap, entityId) ??
+                            lookupItemTelemetry(itemTelemetryMap, label);
                           return (
                             <EntityTrigger
-                              key={`${entityId}-${i}`}
+                              key={`${entityId}-extra-${i}`}
                               type="item"
                               id={entityId}
-                              ariaLabel={resolved.name}
+                              ariaLabel={label}
                             >
                               <div className="inline-flex items-center gap-1 bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
                                 <ItemIcon
                                   item={entityId}
-                                  name={resolved.name}
+                                  name={label}
                                   size={14}
                                   showTooltip={false}
                                 />
                                 <span className="text-[var(--text-secondary)] text-[9px] font-medium">
-                                  {resolved.name}
+                                  {label}
                                 </span>
                                 {tel && (
                                   <span

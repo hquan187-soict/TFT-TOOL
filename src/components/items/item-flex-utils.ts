@@ -1,12 +1,16 @@
 import type { CSSProperties } from 'react';
-import { StaticEntity, TelemetryTier } from '@/types/tft';
+import { CompUnit, StaticEntity, TelemetryTier } from '@/types/tft';
 import {
   SET19_CHAMPIONS,
   SET19_REWORKED_ITEMS,
   Set19ReworkedItemDef,
 } from '@/lib/adapters/set19-ground-truth';
-import { ITEM_ALIASES, normalizeItemKey } from '@/lib/adapters/item-resolver';
-import { resolveItem } from '@/lib/items';
+import {
+  ITEM_ALIASES,
+  ITEM_NAMES_VI,
+  normalizeItemKey,
+} from '@/lib/adapters/item-resolver';
+import { ITEM_EN_FALLBACK_BY_KEY, resolveItem } from '@/lib/items';
 
 export type TelemetryTierRank = TelemetryTier;
 
@@ -66,6 +70,283 @@ export function getDeltaTextStyle(delta: number): CSSProperties {
   if (delta >= 0.2) return { color: 'var(--tier-s)' };
   return { color: 'var(--text-muted)' };
 }
+
+const REVERSE_LOCALIZED_ITEM_KEY: Map<string, string> = (() => {
+  const map = new Map<string, string>();
+  const register = (label: string, key: string) => {
+    const canon = ITEM_ALIASES[key] || key;
+    const lower = label.trim().toLowerCase();
+    const folded = foldDiacritics(lower).replace(/[^a-z0-9]/g, '');
+    if (lower && !map.has(lower)) map.set(lower, canon);
+    if (folded && !map.has(folded)) map.set(folded, canon);
+  };
+  for (const [k, viName] of Object.entries(ITEM_NAMES_VI)) {
+    register(viName, k);
+  }
+  for (const [k, enDef] of Object.entries(ITEM_EN_FALLBACK_BY_KEY)) {
+    register(enDef.nameEn, k);
+  }
+  return map;
+})();
+
+/**
+ * Resolves any raw item identifier (CDragon URL, `TFT_Item_*` ID, VI/EN name, or alias)
+ * to a single canonical lowercase slug for reliable equality checks across DB & static data.
+ */
+export function canonicalItemKey(rawIdOrName: string): string {
+  if (!rawIdOrName || typeof rawIdOrName !== 'string') return '';
+  const trimmed = rawIdOrName.trim();
+  if (!trimmed) return '';
+
+  const isTechnicalIdOrUrl =
+    trimmed.includes('/') ||
+    /^tft\d*_/i.test(trimmed) ||
+    /^da_/i.test(trimmed);
+
+  if (!isTechnicalIdOrUrl) {
+    const lower = trimmed.toLowerCase();
+    const foldedCompact = foldDiacritics(lower).replace(/[^a-z0-9]/g, '');
+    const byLocalized =
+      REVERSE_LOCALIZED_ITEM_KEY.get(lower) ??
+      REVERSE_LOCALIZED_ITEM_KEY.get(foldedCompact);
+    if (byLocalized) return byLocalized;
+  }
+
+  const resolved = resolveItem(trimmed);
+  const target = resolved && resolved.id !== 'unknown' ? resolved.id : trimmed;
+  if (!target.includes('/') && !/^tft\d*_/i.test(target) && !/^da_/i.test(target)) {
+    const resolvedLocalized =
+      REVERSE_LOCALIZED_ITEM_KEY.get(target.toLowerCase()) ??
+      REVERSE_LOCALIZED_ITEM_KEY.get(
+        foldDiacritics(target).replace(/[^a-z0-9]/g, '')
+      );
+    if (resolvedLocalized) return resolvedLocalized;
+  }
+
+  const norm = normalizeItemKey(target);
+  if (norm) {
+    return ITEM_ALIASES[norm] || norm;
+  }
+  const fallbackNorm = normalizeItemKey(trimmed);
+  return ITEM_ALIASES[fallbackNorm] || fallbackNorm;
+}
+
+export type CompUnitRole =
+  | 'ad_carry'
+  | 'ap_carry'
+  | 'melee_fighter'
+  | 'tank_support';
+
+const SET19_CHAMP_BY_ID = new Map(
+  SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c])
+);
+const SET19_CHAMP_BY_NAME = new Map(
+  SET19_CHAMPIONS.map((c) => [c.name.toLowerCase(), c])
+);
+
+const AD_ROLE_TRAITS = new Set([
+  'Swiftstriker',
+  'Trickshot',
+  'Hitmaker',
+  '8-Bit',
+  'Goth',
+  'Tốc Kích',
+  'Xạ Thuật Sư',
+  'Tạo Hit',
+]);
+
+const AP_ROLE_TRAITS = new Set([
+  'Arcanist',
+  'Prodigy',
+  'Encore',
+  'Choreographer',
+  'Producer',
+  'Windblessed',
+  'Composer',
+  'Pháp Sư',
+  'Thần Đồng',
+  'Tái Diễn',
+  'Biên Đạo',
+]);
+
+const FIGHTER_ROLE_TRAITS = new Set([
+  'Slayer',
+  'Renegade',
+  'Melodic Heart',
+  'Đồ Tể',
+  'Ngoại Đạo',
+  'Trái Tim Giai Điệu',
+]);
+
+const TANK_ROLE_TRAITS = new Set([
+  'Bodyguard',
+  'Juggernaut',
+  'Frontman',
+  'Country',
+  'Record Mogul',
+  'Beat Master',
+  'Vệ Sĩ',
+  'Dũng Sĩ',
+  'Chủ Xướng',
+]);
+
+const TANK_SIGNAL_KEYS = new Set([
+  'warmogsarmor',
+  'dragonsclaw',
+  'bramblevest',
+  'gargoylestoneplate',
+  'nightharvester',
+  'frozenheart',
+  'redemption',
+  'redbuff',
+  'spectralgauntlet',
+  'crownguard',
+]);
+
+const FIGHTER_SIGNAL_KEYS = new Set([
+  'bloodthirster',
+  'titansresolve',
+  'steraksgage',
+  'guardianangel',
+  'unstableconcoction',
+]);
+
+const AD_SIGNAL_KEYS = new Set([
+  'infinityedge',
+  'lastwhisper',
+  'guinsoosrageblade',
+  'deathblade',
+  'runaanshurricane',
+  'madredsbloodrazor',
+]);
+
+const AP_SIGNAL_KEYS = new Set([
+  'bluebuff',
+  'jeweledgauntlet',
+  'rabadonsdeathcap',
+  'archangelsstaff',
+  'spearofshojin',
+  'morellonomicon',
+  'leviathan',
+  'statikkshiv',
+]);
+
+/**
+ * Infers a comp unit's combat itemization role from its explicit flags, BiS items,
+ * and Set 19 ground-truth traits/range.
+ */
+export function inferCompUnitRole(unit: CompUnit): CompUnitRole {
+  const champ =
+    SET19_CHAMP_BY_ID.get(unit.champion_id.toLowerCase()) ??
+    SET19_CHAMP_BY_NAME.get(unit.name.toLowerCase());
+  const range = champ?.range ?? 1;
+  const bisKeys = (unit.bis_items ?? []).map(canonicalItemKey).filter(Boolean);
+
+  if (unit.is_main_tank && !unit.is_carry) {
+    return 'tank_support';
+  }
+
+  const tankHits = bisKeys.filter((k) => TANK_SIGNAL_KEYS.has(k)).length;
+  const fighterHits = bisKeys.filter((k) => FIGHTER_SIGNAL_KEYS.has(k)).length;
+  const adHits = bisKeys.filter((k) => AD_SIGNAL_KEYS.has(k)).length;
+  const apHits = bisKeys.filter((k) => AP_SIGNAL_KEYS.has(k)).length;
+
+  if (tankHits >= 2 && range <= 2) return 'tank_support';
+  if (fighterHits >= 2 && range <= 2) return 'melee_fighter';
+  if (apHits > adHits && apHits >= 1) return 'ap_carry';
+  if (adHits > apHits && adHits >= 1) {
+    return range <= 1 ? 'melee_fighter' : 'ad_carry';
+  }
+  if (fighterHits >= 1 && range <= 2) return 'melee_fighter';
+  if (tankHits >= 1 && range <= 2) return 'tank_support';
+
+  const allTraits = [...(champ?.traitsEn ?? []), ...(champ?.traits ?? [])];
+  if (range >= 3) {
+    if (allTraits.some((t) => AD_ROLE_TRAITS.has(t))) return 'ad_carry';
+    if (allTraits.some((t) => AP_ROLE_TRAITS.has(t))) return 'ap_carry';
+    return 'ap_carry';
+  }
+  if (allTraits.some((t) => FIGHTER_ROLE_TRAITS.has(t))) return 'melee_fighter';
+  if (allTraits.some((t) => TANK_ROLE_TRAITS.has(t))) return 'tank_support';
+  return unit.is_carry ? 'melee_fighter' : 'tank_support';
+}
+
+/**
+ * Canonical post-alias flex slam item pools by combat role.
+ * Covers all 36 standard completed items + universal utility items.
+ */
+export const ROLE_FLEX_ITEM_SLUGS: Record<CompUnitRole, ReadonlySet<string>> = {
+  ap_carry: new Set([
+    'spearofshojin',
+    'bluebuff',
+    'jeweledgauntlet',
+    'rabadonsdeathcap',
+    'archangelsstaff',
+    'leviathan', // Nashor's Tooth
+    'morellonomicon',
+    'statikkshiv', // Void Staff
+    'hextechgunblade',
+    'powergauntlet', // Striker's Flail
+    'adaptivehelm',
+    'unstableconcoction', // Hand of Justice
+    'madredsbloodrazor', // Giant Slayer
+    'rapidfirecannon', // Red Buff
+  ]),
+  ad_carry: new Set([
+    'infinityedge',
+    'lastwhisper',
+    'guinsoosrageblade',
+    'madredsbloodrazor', // Giant Slayer
+    'deathblade',
+    'runaanshurricane', // Kraken's Fury
+    'rapidfirecannon', // Red Buff
+    'spearofshojin',
+    'powergauntlet', // Striker's Flail
+    'hextechgunblade',
+    'guardianangel', // Edge of Night
+    'quicksilver',
+    'unstableconcoction', // Hand of Justice
+    'bloodthirster',
+  ]),
+  melee_fighter: new Set([
+    'bloodthirster',
+    'titansresolve',
+    'steraksgage',
+    'unstableconcoction', // Hand of Justice
+    'guardianangel', // Edge of Night
+    'quicksilver',
+    'infinityedge',
+    'crownguard',
+    'powergauntlet', // Striker's Flail
+    'jeweledgauntlet',
+    'nightharvester', // Steadfast Heart
+  ]),
+  tank_support: new Set([
+    'warmogsarmor',
+    'dragonsclaw',
+    'bramblevest',
+    'gargoylestoneplate',
+    'nightharvester', // Steadfast Heart
+    'frozenheart', // Protector's Vow
+    'crownguard',
+    'redemption', // Spirit Visage
+    'redbuff', // Sunfire Cape
+    'spectralgauntlet', // Evenshroud
+    'ionicspark',
+    'adaptivehelm',
+    'morellonomicon',
+  ]),
+};
+
+export const UNIVERSAL_FLEX_ITEM_SLUGS: ReadonlySet<string> = new Set([
+  'thiefsgloves',
+  'forceofnature',
+  'tacticianscrown',
+  'tacticianscape',
+  'tacticiansring',
+  'tacticiansshield',
+  'tacticiansscepter',
+]);
 
 const REWORKED_LOOKUP: Map<string, Set19ReworkedItemDef> = (() => {
   const map = new Map<string, Set19ReworkedItemDef>();

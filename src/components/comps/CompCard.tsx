@@ -49,6 +49,7 @@ export interface CompCardProps {
   isSpicy?: boolean;
   isHotMeta?: boolean;
   totalGamesAnalyzed?: number;
+  dataSource?: 'live_crawler' | 'pbe_curated';
 }
 
 export type DerivedTier = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -509,6 +510,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   isSpicy,
   isHotMeta = false,
   totalGamesAnalyzed,
+  dataSource,
 }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copiedCodeToast, setCopiedCodeToast] = useState(false);
@@ -645,6 +647,10 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   const hasTotalGames =
     typeof totalGamesAnalyzed === 'number' && totalGamesAnalyzed > 0;
+  const isPbeCurated =
+    dataSource === 'pbe_curated' ||
+    (dataSource === undefined &&
+      ((comp.patch || '').toLowerCase().includes('pbe') || !hasTotalGames));
   const pickRateStr = hasTotalGames
     ? `${((comp.games_count / totalGamesAnalyzed) * 100).toFixed(1)}%`
     : comp.games_count > 999
@@ -790,7 +796,11 @@ export const CompCard: React.FC<CompCardProps> = ({
           {/* Top-Right Micro-Action Bar */}
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
             <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden whitespace-nowrap">
-              {comp.games_count.toLocaleString()} {t('matches')}
+              {isPbeCurated
+                ? isEn
+                  ? 'PBE Curated'
+                  : 'Giáo án PBE'
+                : `${comp.games_count.toLocaleString()} ${t('matches')}`}
             </span>
 
             <div className="flex items-center gap-1">
@@ -921,13 +931,28 @@ export const CompCard: React.FC<CompCardProps> = ({
               </div>
             </div>
 
-            {/* Pick Rate (or Games fallback) */}
-            <div className="min-w-0">
+            {/* Pick Rate / Games (or Honest PBE Editorial Source) */}
+            <div
+              className="min-w-0"
+              title={
+                isPbeCurated
+                  ? isEn
+                    ? 'Curated PBE editorial benchmark (live match crawler pending)'
+                    : 'Giáo án PBE tuyển chọn (chưa có dữ liệu trận đấu thực tế)'
+                  : undefined
+              }
+            >
               <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
-                {hasTotalGames ? t('pick_rate') : t('games_count')}
+                {isPbeCurated
+                  ? isEn
+                    ? 'Source'
+                    : 'Nguồn'
+                  : hasTotalGames
+                  ? t('pick_rate')
+                  : t('games_count')}
               </div>
               <div className="text-[13px] font-bold text-[var(--text-secondary)] tabular-nums leading-tight mt-0.5">
-                {pickRateStr}
+                {isPbeCurated ? 'PBE' : pickRateStr}
               </div>
             </div>
 

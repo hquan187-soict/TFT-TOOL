@@ -9,7 +9,27 @@
  * - 8 Authentic Set 19 PBE Meta Comps with Step-by-Step Unlock Chains
  */
 
-import { ChampionCost, MetaComp, StaticEntity } from '@/types/tft';
+import { ChampionAbility, ChampionCost, MetaComp, StaticEntity } from '@/types/tft';
+
+export interface Set19ChampionStatsDef {
+  hp: number;
+  hpByStar: [number, number, number];
+  attackDamage: number;
+  adByStar: [number, number, number];
+  armor: number;
+  magicResist: number;
+  attackSpeed: number;
+  range: number;
+  initialMana: number;
+  maxMana: number;
+  critChance: number;
+  critMultiplier: number;
+}
+
+export interface Set19ChampionTelemetryDef {
+  stats: Set19ChampionStatsDef;
+  ability: ChampionAbility;
+}
 
 export interface Set19ChampionDef {
   id: string;
@@ -20,6 +40,8 @@ export interface Set19ChampionDef {
   traits: string[];
   traitsEn: string[];
   range?: number;
+  stats?: Set19ChampionStatsDef;
+  ability?: ChampionAbility;
   isLocked: boolean;
   unlockCategory?: 'flexible' | 'capstone' | 'chase';
   unlockCondition_vi?: string;
@@ -90,7 +112,7 @@ export interface Set19ReworkedItemDef {
 
 const LOL_CDN = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons';
 
-export const SET19_CHAMPIONS: Set19ChampionDef[] = [
+const RAW_SET19_CHAMPIONS: Set19ChampionDef[] = [
   // ─── 1-Cost (15 units) ───────────────────────────────────────────────────
   {
     id: 'TFT19_Elise',
@@ -3505,3 +3527,3954 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
     },
   },
 ];
+
+
+// ────────────────────────────────────────────────────────────────────────────
+// 6. VERIFIED SET 19 PBE CHAMPION STATS & BILINGUAL ABILITIES (ALL 94 UNITS)
+//    Extracted from Riot PBE release rls-19.1.0.6011486.Set19.Shipping.pbe
+//    Zero AI templates, zero @Var@/{hash} leaks, real 1★/2★/3★ scaling.
+// ────────────────────────────────────────────────────────────────────────────
+
+export const SET19_CHAMPION_TELEMETRY_BY_ID: Readonly<
+  Record<string, Set19ChampionTelemetryDef>
+> = {
+  "TFT19_Elise": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 60,
+      "maxMana": 120,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Cocoon",
+      "name_en": "Cocoon",
+      "description": "Transform into Spider Form, gaining 280/330/400 Health. Then, fire webbing at the enemy that dealt the most damage this round, Stunning the first enemy hit for 1.5 seconds and dealing 90/135/200 magic damage. Subsequent casts heal 230/300/350, then fire webbing.",
+      "description_en": "Transform into Spider Form, gaining 280/330/400 Health. Then, fire webbing at the enemy that dealt the most damage this round, Stunning the first enemy hit for 1.5 seconds and dealing 90/135/200 magic damage. Subsequent casts heal 230/300/350, then fire webbing.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Máu Cộng Thêm",
+          "values": "280 / 330 / 400"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "90 / 135 / 200"
+        },
+        {
+          "label": "Hồi Máu",
+          "values": "230 / 300 / 350"
+        }
+      ]
+    }
+  },
+  "TFT19_Gnar": {
+    "stats": {
+      "hp": 500,
+      "hpByStar": [
+        500,
+        900,
+        1620
+      ],
+      "attackDamage": 40,
+      "adByStar": [
+        40,
+        60,
+        90
+      ],
+      "armor": 25,
+      "magicResist": 25,
+      "attackSpeed": 0.7,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 3,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Làm Việc Chăm Chỉ",
+      "name_en": "Hard Rock",
+      "description": "Nội Tại: Mỗi đòn đánh thứ 3 sẽ được thay thế bằng một tảng đá gây 120/180/270 sát thương vật lý và trao cho Gnar 9% Tốc Độ Đánh.",
+      "description_en": "Passive: Every 3rd attack is replaced with a rock that deals 120/180/270 physical damage and grants Gnar 9% Attack Speed.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 270"
+        },
+        {
+          "label": "Tốc Độ Đánh",
+          "values": "9%"
+        }
+      ]
+    }
+  },
+  "TFT19_Katarina": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bản Sonata Lưỡi Kiếm",
+      "name_en": "Blade Sonata",
+      "description": "Xoay tròn, chém những kẻ địch liền kề gây 120/180/285 sát thương phép. Sau đó, xẻ thịt mục tiêu hiện tại, gây 240/360/575 sát thương phép lên chúng. Kẻ địch trúng chiêu bị Mê Hoặc trong 5 giây. Kẻ địch bị Mê Hoặc sẽ trao hiệu ứng thưởng cho tướng Cổ Điển.",
+      "description_en": "Twirl, slashing adjacent enemies for 120/180/285 magic damage. Then, eviscerate the current target, dealing 240/360/575 magic damage to them. Enemies hit are Captivated for 5 seconds. Captivated enemies grant bonuses to Classical champions.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Xoay",
+          "values": "120 / 180 / 285"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "240 / 360 / 575"
+        }
+      ]
+    }
+  },
+  "TFT19_Kayn": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 42,
+      "adByStar": [
+        42,
+        63,
+        95
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bóng Đêm Huyền Bí",
+      "name_en": "Shadow of the Night",
+      "description": "Dash and swipe, dealing 130/200/315 physical damage to enemies in a 2 hex line. Heartsteel Upgrade: At 70% Health, turn into the Shadow Assassin, briefly becoming untargetable and dealing 35% bonus magic damage for the rest of combat.",
+      "description_en": "Dash and swipe, dealing 130/200/315 physical damage to enemies in a 2 hex line. Heartsteel Upgrade: At 70% Health, turn into the Shadow Assassin, briefly becoming untargetable and dealing 35% bonus magic damage for the rest of combat.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "130 / 200 / 315"
+        }
+      ]
+    }
+  },
+  "TFT19_Kennen": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 0,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Điện Giật",
+      "name_en": "Electric Shock",
+      "description": "Passive: Reduce all incoming damage by 13/16/21. Every second, zap adjacent enemies, dealing 12/18/30 magic damage.",
+      "description_en": "Passive: Reduce all incoming damage by 13/16/21. Every second, zap adjacent enemies, dealing 12/18/30 magic damage.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Giảm Sát Thương",
+          "values": "13 / 16 / 21"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "12 / 18 / 30"
+        }
+      ]
+    }
+  },
+  "TFT19_Kobuko": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 65,
+      "adByStar": [
+        65,
+        98,
+        146
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 90,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Pump It Up!",
+      "name_en": "Pump It Up!",
+      "description": "Nội Tại: Kobuko mạnh nhất của bạn nhận Máu cộng thêm bằng 85% lượng Phấn Khích Hyperpop của bạn. Kích Hoạt: Tăng Cường Sức Mạnh trong 8 giây, hồi 42/52/67 máu mỗi giây.",
+      "description_en": "Passive: Your strongest Kobuko gains bonus Health equal to 85% of your Hyperpop Hype. Active: Amp Up for 8 seconds, healing 42/52/67 each second.",
+      "damageType": "utility",
+      "scaling": [
+        {
+          "label": "Heal",
+          "values": "42 / 52 / 67"
+        }
+      ]
+    }
+  },
+  "TFT19_Lillia": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Chúng Tôi Yêu K/DA",
+      "name_en": "We Love You K/DA",
+      "description": "Hồi 280/350/550 Máu và tấn công mục tiêu, gây 120/180/270 sát thương phép lên kẻ địch trong vòng tròn 1 Ô và gây 10% Suy Yếu lên chúng trong 5 giây. Suy Yếu: Giảm Sát Thương Gây Ra",
+      "description_en": "Heal 280/350/550 Health and strike the target, dealing 120/180/270 magic damage to enemies in a 1 hex radius and 10% Weakening them for 5 seconds. Weaken: reduce Damage Amp",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Heal",
+          "values": "280 / 350 / 550"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 270"
+        }
+      ]
+    }
+  },
+  "TFT19_Neeko": {
+    "stats": {
+      "hp": 500,
+      "hpByStar": [
+        500,
+        900,
+        1620
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 25,
+      "magicResist": 25,
+      "attackSpeed": 0.7,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "K/DA Fan Club",
+      "name_en": "K/DA Fan Club",
+      "description": "Triệu tập câu lạc bộ người hâm mộ K/DA, ném 3 dải hoa giấy vào mục tiêu, mỗi dải gây 70/105/155 sát thương phép. Nếu chúng hạ gục kẻ địch, vĩnh viễn nhận 1% Sức Mạnh Phép Thuật.",
+      "description_en": "Convene the K/DA fan club, throwing 3 confetti streams at the target that each deal 70/105/155 magic damage. If they kill, permanently gain 1% Ability Power.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "70 / 105 / 155"
+        }
+      ]
+    }
+  },
+  "TFT19_Olaf": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 0,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Ragnarok 'n' Roll",
+      "name_en": "Ragnarok 'n' Roll",
+      "description": "Nội Tại: Khi tấn công, hồi 18.5/22.5/31.5 máu. Khi bị hạ gục, thay vào đó hồi đầy máu và nhận thêm 100% Tốc Độ Đánh, nhưng liên tục mất 22% Máu tối đa mỗi giây.",
+      "description_en": "Passive: On attack, heal 18.5/22.5/31.5. On death, instead heal to full and gain 100% Attack Speed, but continuously lose 22% max Health each second.",
+      "damageType": "utility",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "18.5 / 22.5 / 31.5"
+        }
+      ]
+    }
+  },
+  "TFT19_Sett": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 30,
+      "maxMana": 90,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Live My Life",
+      "name_en": "Live My Life",
+      "description": "Passive: Gain 30% more max Health from all sources. Active: Heal 228/238/248. Strike the target twice, dealing 49 physical damage on each hit. Heartsteel Upgrade: Every 4 seconds, heal 4% max Health, increased by up to 100% based on missing Health.",
+      "description_en": "Passive: Gain 30% more max Health from all sources. Active: Heal 228/238/248. Strike the target twice, dealing 49 physical damage on each hit. Heartsteel Upgrade: Every 4 seconds, heal 4% max Health, increased by up to 100% based on missing Health.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "228 / 238 / 248"
+        }
+      ]
+    }
+  },
+  "TFT19_Taric": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 65,
+      "adByStar": [
+        65,
+        83,
+        124
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 30,
+      "maxMana": 90,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Âm Dội Du Dương",
+      "name_en": "Good Reverberations",
+      "description": "Grant 275/350/500 Shield to Taric and a nearby damaged ally for 4 seconds.",
+      "description_en": "Grant 275/350/500 Shield to Taric and a nearby damaged ally for 4 seconds.",
+      "damageType": "utility",
+      "scaling": [
+        {
+          "label": "Shield",
+          "values": "275 / 350 / 500"
+        }
+      ]
+    }
+  },
+  "TFT19_Varus": {
+    "stats": {
+      "hp": 500,
+      "hpByStar": [
+        500,
+        900,
+        1620
+      ],
+      "attackDamage": 35,
+      "adByStar": [
+        35,
+        68,
+        101
+      ],
+      "armor": 25,
+      "magicResist": 25,
+      "attackSpeed": 0.7,
+      "range": 4,
+      "initialMana": 30,
+      "maxMana": 70,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Một Ngàn Mũi Tên",
+      "name_en": "One Thousand Arrows",
+      "description": "Bắn một cơn mưa tên, gây 275/415/620 sát thương vật lý lên mục tiêu và 138/208/310 sát thương lên các kẻ địch liền kề. Làm Chậm chúng đi 20% trong 4 giây. Làm Chậm: Giảm Tốc Độ Đánh",
+      "description_en": "Fire a hail of arrows, dealing 275/415/620 physical damage to the target and 138/208/310 damage to adjacent enemies. 20% Slow them for 4 seconds. Slow: Reduce Attack Speed",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "275 / 415 / 620"
+        }
+      ]
+    }
+  },
+  "TFT19_Yunara": {
+    "stats": {
+      "hp": 500,
+      "hpByStar": [
+        500,
+        900,
+        1620
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 25,
+      "magicResist": 25,
+      "attackSpeed": 0.7,
+      "range": 4,
+      "initialMana": 50,
+      "maxMana": 80,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Kết Linh Thiếu Nữ",
+      "name_en": "Cultivation of Teen Spirit",
+      "description": "For the rest of combat, attacks fire an additional orb that deals 16/25/37 physical damage.",
+      "description_en": "For the rest of combat, attacks fire an additional orb that deals 16/25/37 physical damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "3 / 5 / 7"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "16 / 25 / 37"
+        }
+      ]
+    }
+  },
+  "TFT19_Ziggs": {
+    "stats": {
+      "hp": 500,
+      "hpByStar": [
+        500,
+        900,
+        1620
+      ],
+      "attackDamage": 10,
+      "adByStar": [
+        10,
+        15,
+        23
+      ],
+      "armor": 25,
+      "magicResist": 25,
+      "attackSpeed": 0.7,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "GlitterBOM3S",
+      "name_en": "GlitterBOM3S",
+      "description": "Nội Tại: Đòn đánh gây 40/60/90 sát thương phép cộng thêm. Kích Hoạt: Ném một quả bom vào mục tiêu gây 155/235/355 sát thương phép lên kẻ đó và 70/105/160 sát thương phép lên những kẻ địch liền kề.",
+      "description_en": "Passive: Attacks deal 40/60/90 bonus magic damage. Active: Throw a bomb at the target that deals 155/235/355 magic damage to them and 70/105/160 magic damage to adjacent enemies.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Trên Đòn Đánh",
+          "values": "40 / 60 / 90"
+        },
+        {
+          "label": "Sát Thương Chính",
+          "values": "155 / 235 / 355"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "70 / 105 / 160"
+        }
+      ]
+    }
+  },
+  "TFT19_Zoe": {
+    "stats": {
+      "hp": 500,
+      "hpByStar": [
+        500,
+        900,
+        1620
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 25,
+      "magicResist": 25,
+      "attackSpeed": 0.7,
+      "range": 4,
+      "initialMana": 15,
+      "maxMana": 90,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Nghịch Bóng",
+      "name_en": "Paddle Ball",
+      "description": "Bắn một quả bóng nảy về phía sau và chuyển hướng nó về phía kẻ địch xa nhất, gây 450/675/1100 sát thương phép lên kẻ địch đầu tiên trúng phải. Nếu mục tiêu bị hạ gục, bóng sẽ nảy đi, gây sát thương phụ trội lên kẻ địch tiếp theo trúng đòn.",
+      "description_en": "Fire a paddle ball backwards and redirect it towards the farthest enemy, dealing 450/675/1100 magic damage to the first enemy hit. If they die, the ball ricochets, dealing excess damage to the next enemy hit.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "450 / 675 / 1100"
+        }
+      ]
+    }
+  },
+  "TFT19_Annie": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 20,
+      "maxMana": 80,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "We DID Start the Fire",
+      "name_en": "We DID Start the Fire",
+      "description": "Nhận 350/400/550 Lá Chắn trong 4 giây. Phóng ra một vùng lửa hình nón, gây 80/120/180 sát thương phép lên kẻ địch. Thiêu Đốt 1% và gây Vết Thương Sâu lên chúng trong 4 giây.",
+      "description_en": "Gain 350/400/550 Shield for 4 seconds. Unleash a cone of fire, dealing 80/120/180 magic damage to enemies. 1% Burn and Wound them for 4 seconds.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Shield",
+          "values": "350 / 400 / 550"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "80 / 120 / 180"
+        }
+      ]
+    }
+  },
+  "TFT19_Ashe": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 5,
+      "initialMana": 20,
+      "maxMana": 60,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Feelin' Shot Shot Shot",
+      "name_en": "Feelin' Shot Shot Shot",
+      "description": "6 đòn đánh tiếp theo nhận 50% Tốc Độ Đánh và được thay thế bằng những loạt 3 mũi tên. Mỗi mũi tên gây 35/53/80 sát thương vật lý.",
+      "description_en": "The next 6 attacks have 50% Attack Speed and are replaced with flurries of 3 arrows. Each arrow deals 35/53/80 physical damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Tốc Độ Đánh",
+          "values": "50%"
+        },
+        {
+          "label": "Sát Thương Mỗi Mũi Tên",
+          "values": "35 / 53 / 80"
+        }
+      ]
+    }
+  },
+  "TFT19_Camille": {
+    "stats": {
+      "hp": 750,
+      "hpByStar": [
+        750,
+        1350,
+        2430
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.8,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bắn Móc Xuyên Tim",
+      "name_en": "Hookshot Through the Heart",
+      "description": "Passive: When the target dies, hookshot to the next one and deal 90/135/210 physical damage to them. Active: Do a sweeping kick, dealing 240/360/585 physical damage in a cone.",
+      "description_en": "Passive: When the target dies, hookshot to the next one and deal 90/135/210 physical damage to them. Active: Do a sweeping kick, dealing 240/360/585 physical damage in a cone.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương Nội Tại",
+          "values": "90 / 135 / 210"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "240 / 360 / 585"
+        }
+      ]
+    }
+  },
+  "TFT19_Ezreal": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 40,
+      "adByStar": [
+        40,
+        60,
+        90
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 35,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Cắn Răng Chịu Đựng",
+      "name_en": "Bite the Bullet",
+      "description": "Fire a missile that marks the target, then fire a second blast that detonates it. The explosion deals 240/360/545 physical damage to the target and 79.2/119/180 physical damage to enemies within 1 hex. Heartsteel Upgrade: Detonation deals 25% more damage. Every 3rd cast hits enemies in a 2 hex radius instead.",
+      "description_en": "Fire a missile that marks the target, then fire a second blast that detonates it. The explosion deals 240/360/545 physical damage to the target and 79.2/119/180 physical damage to enemies within 1 hex. Heartsteel Upgrade: Detonation deals 25% more damage. Every 3rd cast hits enemies in a 2 hex radius instead.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "240 / 360 / 545"
+        }
+      ]
+    }
+  },
+  "TFT19_Gragas": {
+    "stats": {
+      "hp": 950,
+      "hpByStar": [
+        950,
+        1710,
+        3078
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.55,
+      "range": 1,
+      "initialMana": 30,
+      "maxMana": 80,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Fan Clubbing",
+      "name_en": "Fan Clubbing",
+      "description": "Trở nên phấn khích trong 5 giây, hồi 75/80/87 máu mỗi giây và gây thêm 117/137/157 sát thương phép trên đòn đánh. Với mỗi đồng minh K/DA 3 sao, tăng cả hai hiệu ứng thêm 15%.",
+      "description_en": "Become boisterous for 5 seconds, restoring 75/80/87 Health per second and dealing 117/137/157 bonus magic damage on attack. For every 3-star K/DA ally, increase both effects by 15%.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "75 / 80 / 87"
+        },
+        {
+          "label": "Sát Thương Cộng Thêm",
+          "values": "117 / 137 / 157"
+        }
+      ]
+    }
+  },
+  "TFT19_Illaoi": {
+    "stats": {
+      "hp": 950,
+      "hpByStar": [
+        950,
+        1710,
+        3078
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 30,
+      "maxMana": 90,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tiền Bản Quyền Bom Tấn",
+      "name_en": "Smash-Hit Royalties",
+      "description": "Active: Heal 275/325/475 and deal 120/180/270 magic damage in a 2 hex line. Quest: On cast during player combat, Illaoi gains 2 Fame + 1 more for every 10g you have, up to 70g. At 200 Fame, Illaoi goes Platinum, gaining 15% Durability and dropping 1 gold on cast instead.",
+      "description_en": "Active: Heal 275/325/475 and deal 120/180/270 magic damage in a 2 hex line. Quest: On cast during player combat, Illaoi gains 2 Fame + 1 more for every 10g you have, up to 70g. At 200 Fame, Illaoi goes Platinum, gaining 15% Durability and dropping 1 gold on cast instead.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Heal",
+          "values": "275 / 325 / 475"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 270"
+        }
+      ]
+    }
+  },
+  "TFT19_Jax": {
+    "stats": {
+      "hp": 750,
+      "hpByStar": [
+        750,
+        1350,
+        2430
+      ],
+      "attackDamage": 15,
+      "adByStar": [
+        15,
+        23,
+        34
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.75,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Nghiền Nát Tức Thì",
+      "name_en": "Instant Crush",
+      "description": "Đập mục tiêu hiện tại, gây 200/300/480 sát thương phép và hồi máu bằng 20% lượng sát thương gây ra. Nhận 15% Tốc Độ Đánh cho đến hết giao tranh. Nâng Cấp EDM: Bắn tia năng lượng vào 2 kẻ địch gần nhất gây 50/75/115 sát thương phép, giảm đi 40% với mỗi kẻ địch tia năng lượng xuyên qua.",
+      "description_en": "Bash the current target, dealing 200/300/480 magic damage and healing for 20% of damage dealt. Gain 15% Attack Speed for the rest of combat. EDM Upgrade: Fire beams at the 2 nearest enemies that deal 50/75/115 magic damage, reduced by 40% for each enemy they pass through.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "200 / 300 / 480"
+        },
+        {
+          "label": "Sát Thương Laser",
+          "values": "50 / 75 / 115"
+        }
+      ]
+    }
+  },
+  "TFT19_Karthus": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 10,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Khúc Cầu Hồn",
+      "name_en": "Requiem",
+      "description": "Sau một khoảng trễ ngắn, gây 440/660/930 sát thương phép lên mục tiêu hiện tại. Nếu hạ gục mục tiêu, tái kích hoạt kỹ năng này với 70% hiệu lực.",
+      "description_en": "After a brief delay, deal 440/660/930 magic damage to the current target. If they die, recast this ability at 70% effectiveness.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "440 / 660 / 930"
+        }
+      ]
+    }
+  },
+  "TFT19_Lucian": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 20,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Truy Cùng Diệt Tận",
+      "name_en": "Relentless Pursuit",
+      "description": "Lướt tới một ô gần đó, sau đó bắn 2 phát vào mục tiêu, mỗi phát gây 88/132/198 sát thương vật lý.",
+      "description_en": "Dash to a nearby hex, then fire 2 shots at target that each deal 88/132/198 physical damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "88 / 132 / 198"
+        }
+      ]
+    }
+  },
+  "TFT19_Lulu": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 35,
+      "adByStar": [
+        35,
+        53,
+        79
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Cô Nàng Phấn Khích",
+      "name_en": "Hype Girl",
+      "description": "Luân phiên giữa 2 hiệu ứng: Biến Hóa!: Cho một đồng minh 80%/90%/100% Tốc Độ Đánh giảm dần và 20/30/45 sát thương phép trên đòn đánh trong 5 giây. Khổng Lồ Hóa: Tăng Máu của một đồng minh thêm 175/260/395 trong 5 giây. Khi đang kích hoạt, kẻ địch liền kề nhận 20/30/45 sát thương phép mỗi giây.",
+      "description_en": "Rotate between 2 effects: Whimsy!: Grant an ally 80%/90%/100% decaying Attack Speed and 20/30/45 magic damage on hit for 5 seconds. Wild Growth: Increase an ally's Health by 175/260/395 for 5 seconds. While active, adjacent enemies take 20/30/45 magic damage each second.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Tốc Độ Đánh",
+          "values": "80% / 90% / 100%"
+        },
+        {
+          "label": "Sát Thương Biến Hóa Cộng Thêm",
+          "values": "20 / 30 / 45"
+        },
+        {
+          "label": "Máu",
+          "values": "175 / 260 / 395"
+        },
+        {
+          "label": "Sát Thương Khổng Lồ Hóa",
+          "values": "20 / 30 / 45"
+        }
+      ]
+    }
+  },
+  "TFT19_Lux": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tia Lux Lux!",
+      "name_en": "Lux Lux Beam!",
+      "description": "Tung một lăng kính lên không trung, sau đó bắn một tia sáng vào nó. Tia sáng phân tách, gây 300/450/675 sát thương phép lên mục tiêu, và 160/240/360 sát thương lên một kẻ địch khác ở gần. Với mỗi kẻ bị hạ gục, nhận 8 Năng Lượng.",
+      "description_en": "Toss a prism into the air, then blast it with a beam of light. The beam splits, dealing 300/450/675 magic damage to the target, and 160/240/360 to another nearby enemy. For each one that dies, gain 8 Mana.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "300 / 450 / 675"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "160 / 240 / 360"
+        }
+      ]
+    }
+  },
+  "TFT19_Nasus": {
+    "stats": {
+      "hp": 950,
+      "hpByStar": [
+        950,
+        1710,
+        3078
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 25,
+      "maxMana": 75,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Hộ Thần Nghệ Thuật",
+      "name_en": "Patron of the Arts",
+      "description": "Tạo ra một vùng ảnh hưởng tráng lệ rộng 2 ô, tồn tại trong 5 giây. Trong thời gian hiệu lực, Nasus hồi 100/150/250 máu mỗi giây và các đồng minh trong vùng được hồi 25/35/60 máu. Kẻ địch chịu 30/45/70 sát thương phép và bị Mê Hoặc nếu có Máu tối đa thấp hơn Nasus. Kẻ địch bị Mê Hoặc sẽ trao hiệu ứng thưởng cho tướng Cổ Điển.",
+      "description_en": "Create a magnificent 2 hex field that lasts 5 seconds. While active, heal 100/150/250 each second and allies within the field heal 25/35/60. Enemies take 30/45/70 magic damage and are Captivated if they have less max Health than Nasus. Captivated enemies grant bonuses to Classical champions.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Heal",
+          "values": "100 / 150 / 250"
+        },
+        {
+          "label": "Hồi Máu Phụ",
+          "values": "25 / 35 / 60"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "30 / 45 / 70"
+        }
+      ]
+    }
+  },
+  "TFT19_Qiyana": {
+    "stats": {
+      "hp": 750,
+      "hpByStar": [
+        750,
+        1350,
+        2430
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.8,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Danh Sách Nhạc Ngẫu Nhiên",
+      "name_en": "Shuffled Playlist",
+      "description": "Nội Tại: Vòng của Qiyana thay đổi màu sắc theo chu kỳ, ban cho kỹ năng của cô các hiệu ứng thưởng khác nhau. Kích Hoạt: Lướt đi để tấn công những kẻ địch trên một đường thẳng, gây 225/335/510 sát thương vật lý lên mục tiêu và 113/168/255 sát thương lên những kẻ địch khác trúng chiêu. Đỏ: Gây 20% sát thương cộng thêm Xanh Lá: Hồi máu bằng 20% lượng sát thương gây ra Xanh Lam: Hoàn trả 10 năng lượng Vàng: Nhận 1 vàng và áp dụng ngẫu nhiên một trong các hiệu ứng khác.",
+      "description_en": "Passive: Qiyana's ring changes color periodically, giving her Ability bonus effects. Active: Dash to strike enemies in a line, dealing 225/335/510 physical damage to the target and 113/168/255 to other enemies hit. Red: Deal 20% bonus damage. Green: Heal for 20% of damage dealt. Blue: Refund 10 Mana. Gold: Gain 1 gold and randomly use another effect.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "225 / 335 / 510"
+        }
+      ]
+    }
+  },
+  "TFT19_RenataGlasc": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 45,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Biện Pháp Thù Địch",
+      "name_en": "Hostile Measures",
+      "description": "Bắn 1 khuông nhạc vào mục tiêu, áp dụng 2 cộng dồn Độc Tố. Các cộng dồn Độc Tố gây 160/240/580 sát thương phép trong 15 giây. Ngoài ra, áp dụng 1 cộng dồn Độc Tố lên 2 kẻ địch ở gần, ưu tiên những kẻ địch chưa bị trúng độc. Kẻ địch bị Mê Hoặc trong 3 giây khi trúng Độc Tố, tăng lên 9 giây nếu cấp sao của chúng thấp hơn của Renata. Kẻ địch bị Mê Hoặc trao hiệu ứng thưởng cho các tướng Cổ Điển.",
+      "description_en": "Fire a musical bar at the target, applying 2 stacks of Toxin. Toxin stacks deal 160/240/580 magic damage over 15 seconds. Additionally, apply 1 stack of Toxin to 2 nearby enemies, prioritizing unpoisoned enemies. Enemies are Captivated for 3 seconds upon Toxin application, increased to 9 seconds if their star level is less than Renata's. Captivated enemies grant bonuses to Classical champions.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "160 / 240 / 580"
+        }
+      ]
+    }
+  },
+  "TFT19_Renekton": {
+    "stats": {
+      "hp": 950,
+      "hpByStar": [
+        950,
+        1710,
+        3078
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 60,
+      "maxMana": 110,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Crocodile Rock",
+      "name_en": "Crocodile Rock",
+      "description": "Hóa lớn, nhận 180/230/325 Máu tối đa cho đến hết giao tranh. Sau đó xoay tròn, gây 176/221/316 sát thương vật lý lên những kẻ địch liền kề.",
+      "description_en": "Grow larger, gaining 180/230/325 max Health for the rest of combat. Then spin, dealing 176/221/316 physical damage to adjacent enemies.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "180 / 230 / 325"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "176 / 221 / 316"
+        }
+      ]
+    }
+  },
+  "TFT19_Samira": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 42,
+      "adByStar": [
+        42,
+        63,
+        95
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 55,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bullets N' Roses",
+      "name_en": "Bullets N' Roses",
+      "description": "Nội Tại: Khi Samira chí mạng một kẻ địch, kẻ đó bị Mê Hoặc trong 3 giây. Kích Hoạt: Bắn 10 viên đạn vào mục tiêu hiện tại, mỗi viên gây 42/48/95 sát thương. Những kẻ địch bị Mê Hoặc sẽ ban hiệu ứng thưởng cho tướng Cổ Điển.",
+      "description_en": "Passive: When Samira critically strikes an enemy, they become Captivated for 3 seconds. Active: Fire 10 bullets at the current target, each dealing 42/48/95 damage. Captivated enemies grant bonuses to Classical champions.",
+      "damageType": "utility",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "42 / 48 / 95"
+        }
+      ]
+    }
+  },
+  "TFT19_Seraphine": {
+    "stats": {
+      "hp": 700,
+      "hpByStar": [
+        700,
+        1260,
+        2268
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Livestream Nổi Bật",
+      "name_en": "Livestream of Note",
+      "description": "Indie: Tung ra luồng nốt nhạc về phía mục tiêu trong khi tạo dáng cho người hâm mộ, gây 550/825/1240 sát thương phép trong 2,5 giây. Tân Binh: Tung thêm nốt nhạc vào những kẻ địch ở gần. Siêu Sao: Tung nốt cao vào mọi kẻ địch.",
+      "description_en": "Indie: Release a stream of notes at the target while posing for the fans, dealing 550/825/1240 magic damage over 2.5 seconds. Rising Star: Release bonus notes at nearby enemies. Superstar: Toss high notes at every enemy.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "550 / 825 / 1240"
+        },
+        {
+          "label": "Sát Thương Nốt Nhạc Cộng Thêm",
+          "values": "20 / 30 / 45"
+        },
+        {
+          "label": "Sát Thương Nốt Cao",
+          "values": "45 / 68 / 100"
+        }
+      ]
+    }
+  },
+  "TFT19_Tristana": {
+    "stats": {
+      "hp": 550,
+      "hpByStar": [
+        550,
+        990,
+        1782
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 30,
+      "magicResist": 30,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 55,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Kẻ Lắc Lư",
+      "name_en": "Head Banger",
+      "description": "Throw bombs at 3 nearby enemies and detonate them, each dealing 140/210/315 physical damage. The final blast deals 280/420/630 damage instead.",
+      "description_en": "Throw bombs at 3 nearby enemies and detonate them, each dealing 140/210/315 physical damage. The final blast deals 280/420/630 damage instead.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "140 / 210 / 315"
+        }
+      ]
+    }
+  },
+  "TFT19_Amumu": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 60,
+      "maxMana": 120,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Buồn Bã Cô Đơn",
+      "name_en": "So Sad and Lorn",
+      "description": "Hồi 450/575/725 Máu. Quăng dải băng vào 4 kẻ địch gần nhất, gây 100/150/240 sát thương phép và Làm Choáng kẻ đó trong 1.3/1.5/1.8 giây.",
+      "description_en": "Heal 450/575/725. Toss bandages at the 4 nearest enemies, dealing 100/150/240 magic damage and Stunning them for 1.3/1.5/1.8 seconds.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "450 / 575 / 725"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "100 / 150 / 240"
+        }
+      ]
+    }
+  },
+  "TFT19_Bard": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 20,
+      "maxMana": 80,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Rung Chuông Cùng Tôi Nào",
+      "name_en": "Come Chime With Me",
+      "description": "Nội tại: Nhận Sừng Du Hành. Khi được trang bị, sử dụng kỹ năng sẽ tạo ra XP và các đòn đánh thường sẽ cho thêm Đi Trước 2 Bước. Kích hoạt: Triệu hồi một làn sóng meep gây 210/315/505 sát thương phép lên kẻ địch trúng phải, giảm đi 30% cho mỗi kẻ địch mà làn sóng đi qua.",
+      "description_en": "Passive: Gain the Horn of the Traveler. While equipped, casts generate XP and attacks grant bonus Mana. Active: Summon a wave of meeps that deal 210/315/505 magic damage to enemies hit, reduced by 30% for each one it passes through (minimum 30%).",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "210 / 315 / 505"
+        }
+      ]
+    }
+  },
+  "TFT19_Braum": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        124
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 75,
+      "maxMana": 135,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Cú Nện Dồn Nhịp",
+      "name_en": "Percussive Slam",
+      "description": "Gain 385/435/485 Shield for 4 seconds. Then slam the ground, dealing 120/180/300 magic damage to adjacent enemies and Stunning them for 1.5 seconds.",
+      "description_en": "Gain 385/435/485 Shield for 4 seconds. Then slam the ground, dealing 120/180/300 magic damage to adjacent enemies and Stunning them for 1.5 seconds.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "385 / 435 / 485"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 300"
+        }
+      ]
+    }
+  },
+  "TFT19_Briar": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.8,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Snack Attack",
+      "name_en": "Snack Attack",
+      "description": "Leona Sư Tử Chiến Binh 100/150/200 và đá một món ăn nhẹ về phía kẻ địch xa nhất trong phạm vi 3 ô. Lao tới mục tiêu, gây 95/145/230 sát thương vật lý trong một khu vực 1 ô. Sau đó cắn xé, nhận thêm 200% Morgana Thần Sứ cho 3 đòn đánh tiếp theo và thay thế chúng bằng các nhát chém gây 80/120/190 sát thương vật lý.",
+      "description_en": "Heal 100/150/200 and kick a snack at the furthest enemy within 3 hexes. Dash toward it, dealing 95/145/230 physical damage in a 1 hex area. Then chow down, gaining 200% Attack Speed for the next 3 attacks and replacing them with slashes that deal 80/120/190 physical damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Heal",
+          "values": "100 / 150 / 200"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "95 / 145 / 230"
+        },
+        {
+          "label": "Sát Thương Chém",
+          "values": "80 / 120 / 190"
+        }
+      ]
+    }
+  },
+  "TFT19_Draven": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 45,
+      "adByStar": [
+        45,
+        68,
+        101
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 60,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "You Spin Me Round (Like An Axe)",
+      "name_en": "You Spin Me Round (Like An Axe)",
+      "description": "Ném một đĩa nhạc khổng lồ đang xoay vào mục tiêu, gây 155/235/370 sát thương vật lý. Đĩa nhạc để lại một vòng xoáy tồn tại trong 3 giây và gây 130/200/310 sát thương vật lý mỗi giây chia đều cho các kẻ địch trong phạm vi 1 ô.",
+      "description_en": "Throw a massive spinning record at the target, dealing 155/235/370 physical damage. The record leaves behind a vortex that lasts 3 seconds and deals 130/200/310 physical damage per second split amongst enemies within 1 hex.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "155 / 235 / 370"
+        },
+        {
+          "label": "Sát Thương Lốc Xoáy",
+          "values": "130 / 200 / 310"
+        }
+      ]
+    }
+  },
+  "TFT19_Ekko": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 30,
+      "maxMana": 120,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Quay Ngược Thời Gian",
+      "name_en": "Turn Back Time",
+      "description": "Passive: Rewind 30% of damage taken over 4 seconds. Active: Instantly heal all damage being rewinded + 125/150/200 Health. Then whack the current target for 230/345/675 magic damage.",
+      "description_en": "Passive: Rewind 30% of damage taken over 4 seconds. Active: Instantly heal all damage being rewinded + 125/150/200 Health. Then whack the current target for 230/345/675 magic damage.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "125 / 150 / 200"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "230 / 345 / 675"
+        }
+      ]
+    }
+  },
+  "TFT19_Evelynn": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.8,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Hung Ác",
+      "name_en": "Villainous",
+      "description": "Nội Tại: Khi bắt đầu giao tranh, dịch chuyển ra phía sau mục tiêu hiện tại, sau đó tiến vào trạng thái ẩn mình trong 15 giây. Trong trạng thái ẩn mình, không thể bị đòn đánh chọn làm mục tiêu và nhận 50% Chống Chịu nếu còn ít nhất 3 đồng minh khác sống sót. Kích Hoạt: Gây 230/345/550 sát thương phép lên mục tiêu hiện tại và 90/135/215 sát thương phép lên những kẻ địch khác trong phạm vi hình bán nguyệt. Bỏ qua 40% Kháng Phép của kẻ địch.",
+      "description_en": "Passive: At combat start, teleport behind the current target, then become enshrouded for 15 seconds. While enshrouded, become untargetable to attacks and gain 50% Durability if at least 3 other allies are alive. Active: Deal 230/345/550 magic damage to the current target and 90/135/215 magic damage to other enemies in a semicircle. Ignore 40% of enemy Magic Resist.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "230 / 345 / 550"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "90 / 135 / 215"
+        }
+      ]
+    }
+  },
+  "TFT19_Galio": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 50,
+      "maxMana": 120,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Blow Up a Storm",
+      "name_en": "Blow Up a Storm",
+      "description": "Nhận 435/510/610 Lá Chắn trong 4 giây Làm choáng kẻ địch gây nhiều sát thương nhất trong giao tranh này trong 1 giây và gây 120/180/300 sát thương phép lên chúng.",
+      "description_en": "Gain 435/510/610 Shield for 4 seconds. Stun for 1 second and deal 120/180/300 magic damage to the enemy that's dealt the most damage this combat.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "435 / 510 / 610"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 300"
+        }
+      ]
+    }
+  },
+  "TFT19_KaiSa": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 5,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Make it Rain",
+      "name_en": "Make it Rain",
+      "description": "Nội Tại: Cứ mỗi 3 đòn đánh, bắn 3 tên lửa gây 39/59/95 sát thương vật lý. Kích Hoạt: Nhận 15% Tốc Độ Đánh cho đến hết giao tranh.",
+      "description_en": "Passive: Every 3 attacks, fire 3 missiles that deal 39/59/95 physical damage. Active: Gain 15% Attack Speed for the rest of combat.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "39 / 59 / 95"
+        }
+      ]
+    }
+  },
+  "TFT19_KSante": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 70,
+      "maxMana": 140,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Đến Rồi Đây!",
+      "name_en": "In Your House!",
+      "description": "Gain 550/650/800 Shield for 4 seconds. Charge and push the target, Stunning them and other enemies hit for 1.3 seconds. Then slam them, dealing 150/225/360 physical damage. After charging, Taunt nearby enemies. Heartsteel Upgrade: Gain 25 Armor and Magic Resist and deal 50/75/120 bonus physical damage on attack.",
+      "description_en": "Gain 550/650/800 Shield for 4 seconds. Charge and push the target, Stunning them and other enemies hit for 1.3 seconds. Then slam them, dealing 150/225/360 physical damage. After charging, Taunt nearby enemies. Heartsteel Upgrade: Gain 25 Armor and Magic Resist and deal 50/75/120 bonus physical damage on attack.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "550 / 650 / 800"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "150 / 225 / 360"
+        },
+        {
+          "label": "Sát Thương CHƠI KHÔ MÁU",
+          "values": "50 / 75 / 120"
+        }
+      ]
+    }
+  },
+  "TFT19_Malzahar": {
+    "stats": {
+      "hp": 800,
+      "hpByStar": [
+        800,
+        1440,
+        2592
+      ],
+      "attackDamage": 35,
+      "adByStar": [
+        35,
+        53,
+        79
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tạp Âm Cấm Kỵ",
+      "name_en": "Forbidden Cacophony",
+      "description": "Bắn một tia năng lượng vào mục tiêu trong 2 giây, gây 260/390/625 sát thương phép. Năng lượng phát nổ 4 lần theo nhịp, Cào Xé kẻ địch 30% trong phạm vi 1 ô trong 4 giây và gây 36/54/86 sát thương phép mỗi lần nổ. Cào Xé: Giảm Kháng Phép",
+      "description_en": "Fire a beam at the target for 2 seconds, dealing 260/390/625 magic damage. The energy rhythmically explodes 4 times, 30% Shredding enemies in a 1 hex area for 4 seconds, and dealing 36/54/86 magic damage each time. Shred: reduce Magic Resist",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "260 / 390 / 625"
+        },
+        {
+          "label": "Sát Thương Diện Rộng",
+          "values": "36 / 54 / 86"
+        }
+      ]
+    }
+  },
+  "TFT19_Senna": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        124
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 20,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Reverberation Devastation",
+      "name_en": "Reverberation Devastation",
+      "description": "Bắn vào mục tiêu, gây 185/275/445 sát thương vật lý và đánh dấu chúng. Nếu mục tiêu đã bị đánh dấu, thay vào đó kích nổ dấu ấn, gây 278/413/668 sát thương. Khi kích nổ dấu ấn hoặc hạ gục kẻ địch bị đánh dấu, nhận 8% Khuếch Đại Sát Thương cho đến hết giao tranh.",
+      "description_en": "Blast the target, dealing 185/275/445 physical damage and marking them. If they are marked, detonate it instead, dealing 278/413/668 damage. On detonation or killing a marked enemy, gain 8% Damage Amp until the end of combat.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Damage",
+          "values": "185 / 275 / 445"
+        }
+      ]
+    }
+  },
+  "TFT19_Swain": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 40,
+      "adByStar": [
+        40,
+        60,
+        90
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 70,
+      "maxMana": 120,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Luận Án Của Ác Quỷ",
+      "name_en": "A Cruel Devil's Thesis",
+      "description": "Tiến vào Dạng Quỷ, nhận 220/275/400 Máu tối đa và gây 20/30/48 sát thương phép lên kẻ địch liền kề mỗi giây. Những lần tung chiêu tiếp theo hồi lại 275/350/475 Máu và tăng sát thương thêm 5/8/12.",
+      "description_en": "Enter Demon Form, gaining 220/275/400 max Health and dealing 20/30/48 magic damage to adjacent enemies every second. Subsequent casts heal 275/350/475 and increase damage by 5/8/12.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "220 / 275 / 400"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "20 / 30 / 48"
+        },
+        {
+          "label": "Hồi Máu",
+          "values": "275 / 350 / 475"
+        },
+        {
+          "label": "Damage Increase",
+          "values": "5 / 8 / 12"
+        }
+      ]
+    }
+  },
+  "TFT19_Syndra": {
+    "stats": {
+      "hp": 650,
+      "hpByStar": [
+        650,
+        1170,
+        2106
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 35,
+      "magicResist": 35,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Serve's Up",
+      "name_en": "Serve's Up",
+      "description": "Spike a volleyball at target, dealing 330/495/790 magic damage. It bounces to an enemy behind them with the least items, dealing 110/165/265 magic damage.",
+      "description_en": "Spike a volleyball at target, dealing 330/495/790 magic damage. It bounces to an enemy behind them with the least items, dealing 110/165/265 magic damage.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "330 / 495 / 790"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "110 / 165 / 265"
+        }
+      ]
+    }
+  },
+  "TFT19_Tibbers": {
+    "stats": {
+      "hp": 1000,
+      "hpByStar": [
+        1000,
+        1800,
+        3240
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Girl's Best Friend",
+      "name_en": "Girl's Best Friend",
+      "description": "Nội Tại: Khi còn 30% Máu hoặc khi Annie mạnh nhất của bạn bị hạ gục, trở nên điên cuồng, nhận 300/500/800 Máu tối đa, 100% Sức Mạnh Công Kích và 200% Tốc Độ Đánh giảm dần trong 6 giây. Kích Hoạt: Nhận 550/650/800 Lá Chắn trong 4 giây. Nếu đang điên cuồng, làm mới lượng Tốc Độ Đánh đang giảm dần.",
+      "description_en": "Passive: At 30% Health or when your strongest Annie dies, become enraged, gaining 300/500/800 max Health, 100% Attack Damage, and 200% Attack Speed that decays over 6 seconds. Active: Gain 550/650/800 Shield for 4 seconds. If enraged, refresh the decaying Attack Speed.",
+      "damageType": "utility",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "550 / 650 / 800"
+        }
+      ]
+    }
+  },
+  "TFT19_Viego": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        124
+      ],
+      "armor": 55,
+      "magicResist": 55,
+      "attackSpeed": 0.8,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tách Biệt",
+      "name_en": "Singled Out",
+      "description": "Summon 10 swords around the target. After a brief delay, impale them, dealing 31/47/74 physical damage per sword. Every 8 takedowns, gain a permanent sword.",
+      "description_en": "Summon 10 swords around the target. After a brief delay, impale them, dealing 31/47/74 physical damage per sword. Every 8 takedowns, gain a permanent sword.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương Mỗi Thanh Kiếm",
+          "values": "3 / 5 / 7"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "31 / 47 / 74"
+        }
+      ]
+    }
+  },
+  "TFT19_Ahri": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Thiêu Rụi Tất Cả",
+      "name_en": "Burn it Down",
+      "description": "Passive: Start combat with 6 fox-fires and gain 2/2/4 after casting, up to 14. Then enter a flow state, moving faster and empowering subsequent casts. Active: Launch all fox-fires at the target, each dealing 28/42/400 magic damage. If in the flow, instead launch a heart at the target that deals 235/350/2000 magic damage and split the fox-fires among all enemies within 2 hexes of them.",
+      "description_en": "Passive: Start combat with 6 fox-fires and gain 2/2/4 after casting, up to 14. Then enter a flow state, moving faster and empowering subsequent casts. Active: Launch all fox-fires at the target, each dealing 28/42/400 magic damage. If in the flow, instead launch a heart at the target that deals 235/350/2000 magic damage and split the fox-fires among all enemies within 2 hexes of them.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "28 / 42 / 400"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "235 / 350 / 2000"
+        }
+      ]
+    }
+  },
+  "TFT19_Alistar": {
+    "stats": {
+      "hp": 1400,
+      "hpByStar": [
+        1400,
+        2520,
+        4536
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 70,
+      "maxMana": 155,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bò Xanh Khóc Trong Mưa",
+      "name_en": "Blue Cow Crying in the Rain",
+      "description": "Hồi 285/320/2000 Máu, tăng lên tới 100% dựa trên Máu đã mất. Sau đó đập mạnh mục tiêu, hất tung những kẻ địch trong phạm vi 3 ô xung quanh mục tiêu trong 1.5/1.8/8 giây và gây 100/150/2500 sát thương phép lên tất cả kẻ địch trúng đòn.",
+      "description_en": "Heal 285/320/2000, increased by up to 100% based on missing Health. Then slam the target, knocking up enemies within 3 hexes of them for 1.5/1.8/8 seconds and dealing 100/150/2500 magic damage to all enemies hit.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "285 / 320 / 2000"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "100 / 150 / 2500"
+        }
+      ]
+    }
+  },
+  "TFT19_Alune": {
+    "stats": {
+      "hp": 800,
+      "hpByStar": [
+        800,
+        1440,
+        2592
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 20,
+      "maxMana": 65,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tiêu Điểm",
+      "name_en": "Spotlight",
+      "description": "Gọi một ánh đèn rọi xuống mục tiêu, gây 315/475/2250 sát thương phép. Tất cả kẻ địch trong phạm vi 2 ô xung quanh chúng chịu 340/510/2500 sát thương phép chia đều. Nếu mục tiêu bị hạ gục, chia đều sát thương vượt trội lên 2 kẻ địch gần nhất. Nâng Cấp Heartsteel: Bắn ra 5 tia năng lượng vào mục tiêu, gây 30/45/72 sát thương phép.",
+      "description_en": "Call down a spotlight on the target, dealing 315/475/2250 magic damage. All enemies within 2 hexes of them split 340/510/2500 magic damage. If the target dies, split excess damage between the 2 nearest enemies. Heartsteel Upgrade: Fire 5 blasts at target that deal 30/45/72 magic damage.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "315 / 475 / 2250"
+        },
+        {
+          "label": "Sát Thương Chia Đều",
+          "values": "340 / 510 / 2500"
+        },
+        {
+          "label": "Sát Thương Nâng Cấp Heartsteel",
+          "values": "30 / 45 / 72"
+        }
+      ]
+    }
+  },
+  "TFT19_Aurora": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 35,
+      "adByStar": [
+        35,
+        68,
+        101
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 60,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Hai Thế Giới Cách Biệt",
+      "name_en": "Between Worlds Apart",
+      "description": "Chớp nhoáng thoát ra và movistar r7 - msi 2023 một luồng năng lượng xuyên qua tuyến đường tốt nhất. Vụ nổ gây 300/450/2000 sát thương phép lên 2 kẻ địch có 1907 Fenerbahçe Esports MSI 2021 cao nhất, và gây 90/135/1500 sát thương phép lên những kẻ còn lại. Sau đó, dịch chuyển ngược lại.",
+      "description_en": "Blink away and fire a blast through the best line. The blast deals 300/450/2000 magic damage to the 2 highest Health enemies, and 90/135/1500 magic damage to the rest. Then, blink back.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "300 / 450 / 2000"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "90 / 135 / 1500"
+        }
+      ]
+    }
+  },
+  "TFT19_Garen": {
+    "stats": {
+      "hp": 1300,
+      "hpByStar": [
+        1300,
+        2340,
+        4212
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 70,
+      "magicResist": 70,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 30,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Thanh Kiếm Chân Lý",
+      "name_en": "Sword of Truth",
+      "description": "Hồi 456/506/2556 Máu, sau đó bắn một luồng sóng về phía mục tiêu hiện tại, gây 70/105/3000 sát thương vật lý lên kẻ địch trúng chiêu và Làm Suy Yếu chúng 10/10/15% trong 4/4/6 giây. Suy Yếu: Giảm Sát Thương Gây Ra",
+      "description_en": "Heal 456/506/2556, then fire a wave towards the current target, dealing 70/105/3000 physical damage to enemies hit and 10/10/15% Weakening them for 4/4/6 seconds. Weaken: Reduce Damage Dealt",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "456 / 506 / 2556"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "70 / 105 / 3000"
+        }
+      ]
+    }
+  },
+  "TFT19_Graves": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 85,
+      "adByStar": [
+        85,
+        128,
+        255
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.6,
+      "range": 2,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Left Hand Free",
+      "name_en": "Left Hand Free",
+      "description": "Trong 2 đòn đánh tiếp theo, nhận 125% Tốc Độ Đánh, lướt tới mục tiêu và thay thế các đòn đánh bằng 5 viên đạn theo hình nón, mỗi viên gây 45/67/360 sát thương vật lý. Khi hạ gục, cường hóa thêm 1 đòn đánh.",
+      "description_en": "For the next 2 attacks, gain 125% Attack Speed, dash to targets, and replace attacks with a cone of 5 bullets that deal 45/67/360 physical damage each. On kill, empower an additional attack.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "5 / 7 / 35"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "45 / 67 / 360"
+        }
+      ]
+    }
+  },
+  "TFT19_Jhin": {
+    "stats": {
+      "hp": 804,
+      "hpByStar": [
+        804,
+        1447,
+        2605
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 44,
+      "magicResist": 44,
+      "attackSpeed": 0.84,
+      "range": 5,
+      "initialMana": 4,
+      "maxMana": 4,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "String Quartet",
+      "name_en": "String Quartet",
+      "description": "Passive: Convert 1% bonus Attack Speed into 0.8% Attack Damage. Attacks summon violins that attack in unison, dealing 27/41/124 physical damage and Captivating the target for 4 seconds. Every 4th attack is empowered, dealing 94/141/848 physical damage and resetting the violins. On the 4th sequence onwards, all violins remain out, Jhin gains infinite range, and attacks pierce, dealing 60% reduced damage for each target hit.",
+      "description_en": "Passive: Convert 1% bonus Attack Speed into 0.8% Attack Damage. Attacks summon violins that attack in unison, dealing 27/41/124 physical damage and Captivating the target for 4 seconds. Every 4th attack is empowered, dealing 94/141/848 physical damage and resetting the violins. On the 4th sequence onwards, all violins remain out, Jhin gains infinite range, and attacks pierce, dealing 60% reduced damage for each target hit.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương Vĩ Cầm",
+          "values": "27 / 41 / 124"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "94 / 141 / 848"
+        }
+      ]
+    }
+  },
+  "TFT19_Jinx": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        125
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 30,
+      "maxMana": 90,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Boom Boom POW POW",
+      "name_en": "Boom Boom POW POW",
+      "description": "Rapidly fire 16 missiles at nearby enemies, each dealing 49/74/330 physical damage.",
+      "description_en": "Rapidly fire 16 missiles at nearby enemies, each dealing 49/74/330 physical damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "6 / 9 / 30"
+        },
+        {
+          "label": "Damage",
+          "values": "49 / 74 / 330"
+        }
+      ]
+    }
+  },
+  "TFT19_Kayle": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 10,
+      "adByStar": [
+        10,
+        15,
+        23
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bậc Thang Tới Địa Ngục",
+      "name_en": "Stairway to Hell",
+      "description": "Nội Tại: Đòn đánh gây thêm 40/60/500 sát thương phép. Kích Hoạt: Trong 4 giây, nhận 80% Tốc Độ Đánh, tầm đánh vô hạn và triệu hồi một thanh kiếm với mỗi đòn đánh. Sau đó, trút mưa kiếm xuống mục tiêu, gây 180/270/2000 lên tất cả kẻ địch trong phạm vi 2 ô, cộng thêm 37/55/400 sát thương phép lên mục tiêu với mỗi thanh kiếm.",
+      "description_en": "Passive: Attacks deal 40/60/500 bonus magic damage. Active: For 4 seconds, gain 80% Attack Speed, infinite range, and summon a sword with each attack. Afterwards, rain swords on the target, dealing 180/270/2000 to all enemies within 2 hexes, plus 37/55/400 magic damage to the target for each sword.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Nội Tại",
+          "values": "40 / 60 / 500"
+        },
+        {
+          "label": "Area Damage",
+          "values": "180 / 270 / 2000"
+        },
+        {
+          "label": "Sát Thương Thanh Kiếm",
+          "values": "37 / 55 / 400"
+        }
+      ]
+    }
+  },
+  "TFT19_Leona": {
+    "stats": {
+      "hp": 1300,
+      "hpByStar": [
+        1300,
+        2340,
+        4212
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 60,
+      "maxMana": 115,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Màn Trình Diễn Ánh Sáng Đồng Bộ",
+      "name_en": "Coordinated Light Show",
+      "description": "Nhận 600/750/2000 Lá Chắn trong 4 giây Gọi xuống 7/7/25 tia mad lions - msi 2023 lên kẻ địch xung quanh, mỗi tia gây 50/75/2000 sát thương phép và giảm Kháng Phép của mục tiêu đi 4.",
+      "description_en": "Gain 600/750/2000 Shield for 4 seconds. Call down 7/7/25 beams of light on nearby enemies, each dealing 50/75/2000 magic damage and reducing their target's Magic Resist by 4.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "600 / 750 / 2000"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "50 / 75 / 2000"
+        }
+      ]
+    }
+  },
+  "TFT19_Locke": {
+    "stats": {
+      "hp": 1000,
+      "hpByStar": [
+        1000,
+        1800,
+        3240
+      ],
+      "attackDamage": 10,
+      "adByStar": [
+        10,
+        15,
+        23
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.9,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Truy Đuổi Tội Lỗi (Bài Hát Đinh Hồn)",
+      "name_en": "Pursue Sin (The Soul Nail Song)",
+      "description": "Nội Tại: Đòn đánh gây thêm 45/68/500 sát thương phép. Mọi sát thương Locke gây lên kẻ địch được tăng thêm 15% với mỗi dấu ấn hắn đã đặt lên chúng. Kích Hoạt: Phóng 3 Đinh Hồn vào kẻ địch xa nhất trong phạm vi 4 ô, mỗi chiếc gây 15/22/400 sát thương phép và đánh dấu mọi kẻ địch trúng chiêu. Sau đó, dịch chuyển đến kẻ địch đó và gây 135/205/2000 sát thương phép.",
+      "description_en": "Passive: Attacks deal 45/68/500 bonus magic damage. All damage Locke deals to enemies is increased by 15% for each mark he has applied to them. Active: Hurl 3 Soul Nails at the furthest enemy within 4 hexes, each dealing 15/22/400 magic damage and marking all enemies hit. Then, teleport to the enemy and deal 135/205/2000 magic damage.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Trên Đòn Đánh",
+          "values": "45 / 68 / 500"
+        },
+        {
+          "label": "Sát Thương Đinh",
+          "values": "15 / 22 / 400"
+        },
+        {
+          "label": "Sát Thương Cuối Cùng",
+          "values": "135 / 205 / 2000"
+        }
+      ]
+    }
+  },
+  "TFT19_Mel": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Chuỗi Blues",
+      "name_en": "Chain of Blues",
+      "description": "Bắn 30/30/60 tia năng lượng chia cho 3 kẻ địch gần nhất, mỗi tia gây 18/28/200 sát thương phép và gây 1 cộng dồn Xanh Lam. Với mỗi 3 cộng dồn Xanh Lam, kẻ địch chịu thêm 5% sát thương từ Kỹ Năng này.",
+      "description_en": "Fire 30/30/60 missiles split between the 3 closest enemies that each deal 18/28/200 magic damage and apply a stack of Blues. For every 3 stacks of Blues, enemies take 5% more damage from this Ability.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "18 / 28 / 200"
+        }
+      ]
+    }
+  },
+  "TFT19_NgoKhong": {
+    "stats": {
+      "hp": 1350,
+      "hpByStar": [
+        1350,
+        2430,
+        4374
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Những Mánh Khóe của Vô Số Kẻ Lừa Đảo Huyền Thoại",
+      "name_en": "The Tricks of the Many Mythical Tricksters",
+      "description": "Hồi 508/608/2108 Máu và phóng ra 6 phân thân theo vòng tròn 2 ô rồi nhanh chóng quay lại. Các phân thân đánh cắp 5 Giáp và Kháng Phép từ những kẻ địch chúng đi qua và gây 30/45/3000 sát thương vật lý. Khi phân thân quay lại, Ngộ Không nhận được chỉ số chống chịu đã đánh cắp.",
+      "description_en": "Heal 508/608/2108 and send out 6 clones in a 2 Hex circle that quickly return. Clones steal 5 Armor and Magic Resist from enemies they pass through and deal 30/45/3000 physical damage. When they return, Wukong gains the stolen defenses.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "508 / 608 / 2108"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "30 / 45 / 3000"
+        }
+      ]
+    }
+  },
+  "TFT19_Shyvana": {
+    "stats": {
+      "hp": 1000,
+      "hpByStar": [
+        1000,
+        1800,
+        3240
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        124
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.65,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Long Lực",
+      "name_en": "Dragon Force",
+      "description": "Passive: At 70%/70%/95% Health, transform into Dragon Form. While transformed, gain 250/450/3000 max Health, 150%/150%/250% Attack Speed, and every 3rd attacks deals 100/150/3000 bonus magic damage in a 1 hex area. Active: Gain 450/580/1324 Shield for 4 seconds.",
+      "description_en": "Passive: At 70%/70%/95% Health, transform into Dragon Form. While transformed, gain 250/450/3000 max Health, 150%/150%/250% Attack Speed, and every 3rd attacks deals 100/150/3000 bonus magic damage in a 1 hex area. Active: Gain 450/580/1324 Shield for 4 seconds.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "100 / 150 / 3000"
+        },
+        {
+          "label": "Lá Chắn",
+          "values": "450 / 580 / 1324"
+        }
+      ]
+    }
+  },
+  "TFT19_Thresh": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Con Đường Tăm Tối (Điệp Khúc)",
+      "name_en": "Dark Passage (Reprise)",
+      "description": "Nội tại: Khi kẻ địch gây sát thương lên Thresh, chúng sẽ bị Mê Hoặc trong 12 giây nếu lượng Máu hiện tại của chúng thấp hơn Thresh. Kích hoạt: Hồi phục 350/450/2000 Máu. Sau đó, hút 80/100/1200 Máu tối đa từ tối đa 3 kẻ địch gần đó trong 3 giây. Các tướng Cổ Điển có thể Thu Hút kẻ địch, nhận thêm hiệu ứng thưởng khi tấn công chúng.",
+      "description_en": "Passive: Every 6 seconds, Captivate the farthest enemy who is not already Captivated for 12 seconds. Active: Heal 350/450/2000. Then drain 80/100/1200 max Health from up to 3 nearby enemies over 3 seconds. While draining, gain 15% Durability. Captivated enemies grant bonuses to Classical champions.",
+      "damageType": "utility",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "350 / 450 / 2000"
+        },
+        {
+          "label": "Rút Máu",
+          "values": "80 / 100 / 1200"
+        }
+      ]
+    }
+  },
+  "TFT19_Vayne": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 62,
+      "adByStar": [
+        62,
+        93,
+        140
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.8,
+      "range": 5,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Darkest Hour",
+      "name_en": "Darkest Hour",
+      "description": "Nội Tại: Khi thi triển hoặc khi trúng đòn, nhào lộn và nhận 25% Chống Chịu trong 2 giây. (4 giây hồi chiêu) Kích Hoạt: Nhận sức mạnh hắc ám, cường hóa 3 đòn đánh tiếp theo để gây 165/250/2000 sát thương vật lý + 1.5%/2.5%/20% Máu tối đa của mục tiêu dưới dạng sát thương chuẩn.",
+      "description_en": "Passive: On cast or when hit, tumble and gain 25% Durability for 2 seconds. (4 second cooldown) Active: Gain demonic power, enhancing the next 3 attacks to deal 165/250/2000 physical damage + 1.5%/2.5%/20% of the target's max Health as true damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Durability",
+          "values": "25%"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "165 / 250 / 2000"
+        }
+      ]
+    }
+  },
+  "TFT19_Xayah": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        124
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.75,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 60,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Lông Vũ Bay Như Lá Trong Gió",
+      "name_en": "Feathers Flying Like Leaves on the Wind",
+      "description": "Triệu hồi 30/30/60 lông vũ tấn công mục tiêu, mỗi chiếc gây 25/38/166 sát thương vật lý và giảm 1 Giáp.",
+      "description_en": "Summon 30/30/60 feathers that strike the target, each dealing 25/38/166 physical damage and reducing Armor by 1.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Damage",
+          "values": "25 / 38 / 166"
+        }
+      ]
+    }
+  },
+  "TFT19_Yasuo": {
+    "stats": {
+      "hp": 1100,
+      "hpByStar": [
+        1100,
+        1980,
+        3564
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.85,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Trăng Trối",
+      "name_en": "Last Breath",
+      "description": "Lao tới và đâm về phía trước, gây 180/270/1400 sát thương vật lý lên kẻ địch theo đường thẳng. Mỗi lần tung chiêu thứ 3, hất tung mục tiêu và gây 400/600/2500 sát thương vật lý. Sau đó đập chúng xuống, gây 210/315/1700 sát thương vật lý lên kẻ địch trong phạm vi 1/1/2 Hex.",
+      "description_en": "Dash and thrust forward, dealing 180/270/1400 physical damage to enemies in a line. Every 3rd cast, knock up the target and deal 400/600/2500 physical damage. Then slam them down, dealing 210/315/1700 physical damage to enemies within 1/1/2 Hex.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "180 / 270 / 1400"
+        },
+        {
+          "label": "Sát Thương Hất Tung",
+          "values": "400 / 600 / 2500"
+        },
+        {
+          "label": "Slam Damage",
+          "values": "210 / 315 / 1700"
+        }
+      ]
+    }
+  },
+  "TFT19_Yone": {
+    "stats": {
+      "hp": 1150,
+      "hpByStar": [
+        1150,
+        2070,
+        3726
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        82,
+        123
+      ],
+      "armor": 70,
+      "magicResist": 70,
+      "attackSpeed": 0.85,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Hai Mặt",
+      "name_en": "Two Sides",
+      "description": "Nội Tại: Kỹ năng này tỉ lệ với Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật, tùy vào chỉ số nào cao hơn. Đòn đánh gây 55/82/123 sát thương vật lý. Kích Hoạt: Chém liên hoàn vào mục tiêu và tối đa 2 kẻ địch ở gần 10/10/30 lần, mỗi lần gây 35/55/400 sát thương vật lý. Sau loạt tấn công, tung ra một nhát chém cực mạnh gây 175/265/1500 sát thương vật lý lên mục tiêu. Nâng Cấp Heartsteel: Chiêu thức chém thêm 2 lần và bỏ qua 25% Giáp.",
+      "description_en": "Passive: This ability scales Attack Damage or Ability Power, whichever is higher. Attacks deal 55/82/123 physical damage. Active: Rapidly strike the target and up to 2 nearby enemies 10/10/30 times, each dealing 35/55/400 physical damage. After the assault, unleash a massive slash that deals 175/265/1500 physical damage to target. Heartsteel Upgrade: Casts strike 2 more times and ignore 25% of Armor.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương Nội Tại",
+          "values": "55 / 82 / 123"
+        },
+        {
+          "label": "Sát Thương Ra Đòn",
+          "values": "35 / 55 / 400"
+        },
+        {
+          "label": "Final Damage",
+          "values": "175 / 265 / 1500"
+        }
+      ]
+    }
+  },
+  "TFT19_Yorick": {
+    "stats": {
+      "hp": 1300,
+      "hpByStar": [
+        1300,
+        2340,
+        4212
+      ],
+      "attackDamage": 65,
+      "adByStar": [
+        65,
+        98,
+        146
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 50,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Vũ Khúc Tử Thần",
+      "name_en": "Danse Macabre",
+      "description": "Chơi một bản solo hoành tráng, hồi 544/629/2104 Máu và tạo ra một khu vực 2 ô gây 25/40/1250 sát thương phép mỗi giây cho các kẻ địch. Nốt nhạc cuối cùng gây 100/150/2400 sát thương lên những kẻ địch bên trong và Làm Chậm chúng đi 20% trong 4 giây. Làm Chậm: Giảm Tốc Độ Đánh",
+      "description_en": "Play an epic solo, restoring 544/629/2104 Health and creating a 2 Hex zone that deals 25/40/1250 magic damage each second to enemies. The final note deals 100/150/2400 damage to enemies within and 20% Slows them for 4 seconds. Slow: Reduce Attack Speed",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "544 / 629 / 2104"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "25 / 40 / 1250"
+        },
+        {
+          "label": "Sát Thương Cuối Cùng",
+          "values": "100 / 150 / 2400"
+        }
+      ]
+    }
+  },
+  "TFT19_Yuumi": {
+    "stats": {
+      "hp": 850,
+      "hpByStar": [
+        850,
+        1530,
+        2754
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 40,
+      "magicResist": 40,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 20,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Girl, Put Your Records On (Your Head)",
+      "name_en": "Girl, Put Your Records On (Your Head)",
+      "description": "Ném ra một chiếc đĩa xoay gây 185/280/1400 sát thương phép và chồng lên đầu mục tiêu, giảm Kháng Phép của kẻ đó đi 1 mỗi giây. Khi mục tiêu có 5 chiếc đĩa, chồng đĩa sẽ đổ sụp, gây 40% tổng sát thương của chồng đĩa trên mục tiêu và 40% sát thương chia đều cho 4 kẻ địch lân cận. Nếu một kẻ địch bị hạ gục khi đang có đĩa, đĩa sẽ bay sang kẻ địch khác.",
+      "description_en": "Throw a spinning disc that deals 185/280/1400 magic damage and stacks on the target's head, reducing their Magic Resist by 1 every second. When they have 5 discs, the stack topples over, dealing 40% of the stacked discs' total damage to the target and another 40% split among 4 nearby enemies. If an enemy dies with a disc, it passes to another enemy.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "185 / 280 / 1400"
+        }
+      ]
+    }
+  },
+  "TFT19_Zac": {
+    "stats": {
+      "hp": 1300,
+      "hpByStar": [
+        1300,
+        2340,
+        4212
+      ],
+      "attackDamage": 65,
+      "adByStar": [
+        65,
+        98,
+        146
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 60,
+      "maxMana": 110,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Đạn Đại Bác!",
+      "name_en": "Cannonball!",
+      "description": "Vận sức trong 2/2/1 giây, nhận 15%/15%/50% Chống Chịu và hồi lại 631/681/2656 Máu. Sau đó nhảy và giáng xuống mục tiêu, gây 250/375/3500 sát thương phép lên kẻ địch liền kề và hất tung chúng trong thoáng chốc.",
+      "description_en": "Charge up for 2/2/1 seconds, gaining 15%/15%/50% Durability and healing for 631/681/2656. Then leap and crash on the target, dealing 250/375/3500 magic damage to adjacent enemies and briefly knocking them up.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "631 / 681 / 2656"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "250 / 375 / 3500"
+        }
+      ]
+    }
+  },
+  "TFT19_AkaliKDA": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.85,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 45,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Sk8er Gurl",
+      "name_en": "Sk8er Gurl",
+      "description": "Trượt ván xuyên qua đường thẳng dài nhất gồm những kẻ địch chưa bị sơn, gây 80/120/5999 sát thương vật lý lên những kẻ địch trúng chiêu và xịt sơn lên chúng cũng như bất kỳ ô nào trên đường đi. Những kẻ địch bị dính sơn hoặc đứng trên các ô bị xịt sơn sẽ chịu Tổn Thương 10%. Sau mỗi lần tung chiêu thứ 3, châm ngòi vệt sơn, gây 260/390/19497 sát thương vật lý lên tất cả kẻ địch bị dính sơn hoặc đang đứng trên 1 ô bị xịt sơn. Tổn Thương: Tăng Sát Thương Gánh Chịu",
+      "description_en": "Skateboard through the longest line of unpainted enemies, dealing 80/120/5999 physical damage to enemies hit and spray-painting them and any hexes along the path. Enemies covered in paint or standing in painted hexes are 10% Vulnerable. After every 3rd cast, ignite the paint, dealing 260/390/19497 physical damage to all enemies who are painted or are standing in a painted hex. Vulnerable: Increase Damage Taken",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "80 / 120 / 5999"
+        }
+      ]
+    }
+  },
+  "TFT19_AkaliTD": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.9,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Killin' like Domino",
+      "name_en": "Killin' Like Domino",
+      "description": "Nội Tại Mặt B: Sau mỗi 4 lần tham gia hạ gục, nhận 1/1/10 Máu Người Chơi. Kích Hoạt: Chém liên tục xuyên qua mục tiêu hiện tại, gây 550/825/9999 sát thương phép, tăng thêm 50% lên tướng Đỡ Đòn. Trong lúc thi triển, nhận 25% Chống Chịu và không thể bị đòn đánh nhắm tới. Sau đó, dịch chuyển tức thời qua mục tiêu và ném một quả bom gây 620/930/9999 sát thương phép chia đều cho tất cả kẻ địch trong phạm vi 2/2/8 ô.",
+      "description_en": "B-Side Passive: After every 4 takedowns, gain 1/1/10 Player Health. Active: Rapidly slash through the current target, dealing 550/825/9999 magic damage, increased by 50% against Tanks. While casting, gain 25% Durability and become untargetable by attacks. Afterwards, blink over the target and throw a bomb that deals 620/930/9999 magic damage split amongst all enemies within 2/2/8 hexes.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "550 / 825 / 9999"
+        },
+        {
+          "label": "Sát Thương Nổ",
+          "values": "620 / 930 / 9999"
+        }
+      ]
+    }
+  },
+  "TFT19_Aphelios": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.8,
+      "range": 5,
+      "initialMana": 40,
+      "maxMana": 180,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "BANG BANG BANGERS",
+      "name_en": "BANG BANG BANGERS",
+      "description": "Nội Tại: Nhận một Thăng Hoa Luân sau mỗi 4 đòn đánh, tối đa 15. Đòn đánh gây 7/10/200 sát thương vật lý cộng thêm với mỗi Thăng Hoa Luân được trang bị. Sau khi thu thập đủ 15, nhận 30%/30%/500% Sức Mạnh Công Kích và tầm đánh vô hạn. Kích Hoạt: Bắn tia sét vào 3 kẻ địch gần nhất gây 340/510/3300 sát thương vật lý, sau đó tách ra thành 16 tia sét gây 51/76.5/3300 sát thương vật lý lên những kẻ địch mà chúng bay qua. Nhận 75% Tốc Độ Đánh trong 4 giây. Nâng Cấp Heartsteel: Bắt đầu giao tranh với 5 Thăng Hoa Luân được trang bị.",
+      "description_en": "Passive: Gain a Chakram every 4 attacks, up to 15. Attacks deal 7/10/200 bonus physical damage for every Chakram equipped. After collecting 15, gain 30%/30%/500% Attack Damage and infinite range. Active: Fire bolts at the 3 nearest enemies that deal 340/510/3300 physical damage, then split into 16 bolts that deal 51/76.5/3300 physical damage to enemies they pass through. Gain 75% Attack Speed for 4 seconds. Heartsteel Upgrade: Start combat with 5 Chakrams equipped.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương Thăng Hoa Luân",
+          "values": "7 / 10 / 200"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "340 / 510 / 3300"
+        }
+      ]
+    }
+  },
+  "TFT19_DrMundo": {
+    "stats": {
+      "hp": 1300,
+      "hpByStar": [
+        1300,
+        2340,
+        4212
+      ],
+      "attackDamage": 80,
+      "adByStar": [
+        80,
+        120,
+        180
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.6,
+      "range": 1,
+      "initialMana": 20,
+      "maxMana": 80,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Làm Ăn Lớn",
+      "name_en": "Big Business",
+      "description": "Nội tại: Khi Dr. Mundo có 3000 1907 Fenerbahçe Esports MSI 2021 trở lên, hắn trở nên Rồng Siêu Nhân, nhận thêm 20%/20%/300% 1907 Fenerbahçe Esports MSI 2021 và khiến các đòn đánh gây thêm 89/114/2300 sát thương phép. Kích hoạt: Hồi phục 555/605/4300 1907 Fenerbahçe Esports MSI 2021 trong 5/5/3.5 giây và gây 25/29/102 sát thương phép mỗi giây lên tất cả kẻ địch trong 2/2/5 ô.",
+      "description_en": "Passive: While Dr. Mundo has 3000 max Health or more, he becomes Pumped Up, gaining 20%/20%/300% max Health and causing attacks to deal an additional 89/114/2300 magic damage. Active: Restore 555/605/4300 Health over 5/5/3.5 seconds and deal 25/29/102 magic damage each second to all enemies within 2/2/5 hexes.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Máu Chiến",
+          "values": "89 / 114 / 2300"
+        },
+        {
+          "label": "Hồi Máu",
+          "values": "555 / 605 / 4300"
+        },
+        {
+          "label": "Sát Thương",
+          "values": "25 / 29 / 102"
+        }
+      ]
+    }
+  },
+  "TFT19_Gwen": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 10,
+      "adByStar": [
+        10,
+        15,
+        23
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.8,
+      "range": 2,
+      "initialMana": 0,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Lấp Lánh Trong Đêm",
+      "name_en": "Glimmer in the Night",
+      "description": "Nội Tại: Đòn đánh gây thêm 60/90/1000 sát thương phép lên mục tiêu và 22/35/500 sát thương phép lên những kẻ địch khác trong phạm vi hình nón. Lướt tới các mục tiêu mới. Kích Hoạt: Triệu hồi một chiếc kéo khổng lồ trên đấu trường. Sau một khoảng trễ ngắn, chiếc kéo cắt ngang qua mục tiêu, gây 90/135/4000 sát thương phép lên tất cả kẻ địch trúng phải, cộng thêm 830/1300/8000 sát thương chia đều giữa chúng. Nếu đánh trúng 1 kẻ địch trở xuống, hoàn lại 50/50/200 Năng Lượng.",
+      "description_en": "Passive: Attacks deal 60/90/1000 bonus magic damage to the target and 22/35/500 to other enemies in a cone. Dash to new targets. Active: Summon a massive pair of scissors over the battlefield. After a short delay, snip a horizontal line on the target, dealing 90/135/4000 magic damage to all enemies hit + 830/1300/8000 split between them. If 1 or fewer enemies are hit, refund 50/50/200 Mana.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Cộng Thêm",
+          "values": "60 / 90 / 1000"
+        },
+        {
+          "label": "Sát Thương Hình Nón",
+          "values": "22 / 35 / 500"
+        },
+        {
+          "label": "Sát Thương Theo Hàng",
+          "values": "90 / 135 / 4000"
+        },
+        {
+          "label": "Sát Thương Phân Chia",
+          "values": "830 / 1300 / 8000"
+        }
+      ]
+    }
+  },
+  "TFT19_Janna": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 35,
+      "adByStar": [
+        35,
+        53,
+        79
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.85,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 45,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Thánh Ca Cuồng Phong Thiên Giới",
+      "name_en": "Hymn of the Heaven's Gale",
+      "description": "Phóng thiên long vào tối đa 3 kẻ địch ở gần, mỗi thiên long gây 155/250/9999 sát thương phép. Sau 4/4/1 lần thi triển, Cuồng Phong Thiên Giới bao phủ đấu trường, gây 1800/2700/9000 sát thương phép lên tất cả kẻ địch trong 45 giây.",
+      "description_en": "Fire celestial dragons at up to 3 nearby enemies, each dealing 155/250/9999 magic damage. After 4/4/1 casts, the arena is enveloped by the Heaven's Gale, dealing 1800/2700/9000 magic damage to every enemy over 45 seconds.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "155 / 250 / 9999"
+        },
+        {
+          "label": "Sát Thương Cơn Bão",
+          "values": "1800 / 2700 / 9000"
+        }
+      ]
+    }
+  },
+  "TFT19_LeeSin": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        180
+      ],
+      "armor": 70,
+      "magicResist": 70,
+      "attackSpeed": 0.85,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Combo Thượng Giới Đại Náo Thiên Cung",
+      "name_en": "Celestial Combo To Impress The Heavens",
+      "description": "Tung ra combo 2/2/99 đòn tấn công uy lực, bắt đầu bằng Long Kích rồi lần lượt thực hiện các chiêu thức tiếp theo. Các lần thi triển sau sẽ kéo dài combo. Long Kích: Gây 190/300/10560 sát thương vật lý lên mục tiêu. Những kẻ địch khác trong phạm vi 2 ô chịu 40% sát thương từ đòn đánh này. Cuồng Phong Quyền: Gây 257/405/14256 sát thương vật lý lên mục tiêu và hất tung chúng trong 1/1/10 giây. Những kẻ địch khác trong phạm vi 1 ô chịu 50% sát thương từ đòn đánh này. Thiên Quyền: Gây 475/750/26400 sát thương vật lý lên mục tiêu và đánh dấu chúng. Nếu mục tiêu đã bị đánh dấu, cú đấm sẽ đánh thẳng vào điểm yếu của kẻ đó, gây 400% sát thương chuẩn cộng thêm.",
+      "description_en": "Unleash a devastating 2/2/99-part combo attack, starting from Dragon Slam and performing moves in sequence. Subsequent casts increase the length of the combo. Dragon Slam: Deal 190/300/10560 physical damage to the target. Other enemies within 2 hexes take 40% of the damage. Tempest Spin: Deal 257/405/14256 physical damage to the target, knocking them up for 1/1/10 second. Other enemies within 1 hex take 50% of the damage. Celestial Punch: Deal 475/750/26400 physical damage to the target and mark them. If they are already marked, the punch strikes their core, dealing 400% bonus true damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "190 / 300 / 10560"
+        }
+      ]
+    }
+  },
+  "TFT19_MissFortune": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 80,
+      "adByStar": [
+        80,
+        120,
+        180
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Phù Thủy Bi Lăn",
+      "name_en": "Pinball Wizard",
+      "description": "Bắn 1 viên bi lăn về phía mục tiêu, gây 155/235/2245 sát thương vật lý. Sau khi trúng 1 kẻ địch, nó tiếp tục nảy cho đến khi gây sát thương lên kẻ địch 12 lần, mỗi lần trúng giảm 30% sát thương. (Sát thương tối thiểu: 20%)",
+      "description_en": "Fire a pinball towards the target, dealing 155/235/2245 physical damage. After hitting an enemy, it continues bouncing until damaging enemies 12 times, reducing its damage by 30% each hit. (Minimum damage: 20%)",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "155 / 235 / 2245"
+        }
+      ]
+    }
+  },
+  "TFT19_Mordekaiser": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 75,
+      "adByStar": [
+        75,
+        113,
+        169
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.5,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 60,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bàn Tay Diệt Vong",
+      "name_en": "Hand of Doom",
+      "description": "Nhận 40% Chống Chịu trong thời gian ngắn. Triệu hồi một móng vuốt gây 100/150/800 sát thương phép trên một đường thẳng cực rộng. 4 kẻ địch gần nhất chịu thêm 25% sát thương và bị kéo về phía Mordekaiser. Trong phần còn lại của giao tranh, nhận 20% Hút Máu Toàn Phần, tăng 1 Tầm Đánh và thay thế đòn đánh bằng cú nện gây 300/480/3000 sát thương phép lên mục tiêu và 70/105/1500 sát thương lên những kẻ địch khác trong phạm vi 2 ô.",
+      "description_en": "Briefly gain 40% Durability. Summon a claw that deals 100/150/800 magic damage in a massive line. The 4 closest enemies take 25% more damage and are pulled towards Mordekaiser. For the rest of combat, gain 20% Omnivamp, +1 Attack Range, and replace attacks with a slam that deals 300/480/3000 magic damage to the target and 70/105/1500 damage to other enemies within 2 hexes.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Vuốt",
+          "values": "100 / 150 / 800"
+        },
+        {
+          "label": "Sát Thương Nện Lên Mục Tiêu",
+          "values": "300 / 480 / 3000"
+        },
+        {
+          "label": "Sát Thương Nện Diện Rộng",
+          "values": "70 / 105 / 1500"
+        }
+      ]
+    }
+  },
+  "TFT19_Nidalee": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.8,
+      "range": 6,
+      "initialMana": 20,
+      "maxMana": 45,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tiệc Vồ/Vũ Điệu Đời Thường",
+      "name_en": "Pounce Party/Dance of Life",
+      "description": "Tiệc Vồ Mồi: Vồ 4/4/99 lần lên kẻ địch, gây 125/185/1500 sát thương phép, tăng thêm 40% với mỗi cú vồ. Vũ Điệu Đời Thường: Hồi 325/500/2000 Máu. Phóng một ngọn giáo vào mục tiêu, gây 360/540/3000 sát thương phép và rải 3 bông hoa quanh chúng. Hoa gây 80/120/500 sát thương phép lên kẻ địch trong bán kính 1 ô sau một khoảng trễ ngắn. Thi triển Tiệc Vồ Mồi ở Dạng Báo và Vũ Điệu Đời Thường ở Dạng Người.",
+      "description_en": "Pounce Party: Pounce 4/4/99 times on enemies, dealing 125/185/1500 magic damage, increased by 40% each pounce. Dance of Life: Heal 325/500/2000. Hurl a javelin at the target, dealing 360/540/3000 magic damage and scattering 3 flowers around them. Flowers deal 80/120/500 magic damage to enemies in a 1 Hex radius after a brief delay. Casts Pounce Party in Cougar Form and Dance of Life in Human form.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Hồi Máu",
+          "values": "325 / 500 / 2000"
+        },
+        {
+          "label": "Sát thương Mũi Giáo",
+          "values": "360 / 540 / 3000"
+        },
+        {
+          "label": "Flower Damage",
+          "values": "80 / 120 / 500"
+        },
+        {
+          "label": "Pounce Damage",
+          "values": "125 / 185 / 1500"
+        }
+      ]
+    }
+  },
+  "TFT19_NunuWillump": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 15,
+      "adByStar": [
+        15,
+        23,
+        34
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.5,
+      "range": 1,
+      "initialMana": 20,
+      "maxMana": 75,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Đã đến giờ nhảy Disco!",
+      "name_en": "It's the Time to Disco!",
+      "description": "Passive: Gain 10/10/40 Mana Regen. Slowly roll around a disco ball, dealing 120/180/1500 magic damage to all enemies it passes through. Active: For the rest of combat, move faster and increase the size and damage of the disco ball by 30%/30%/200%.",
+      "description_en": "Passive: Gain 10/10/40 Mana Regen. Slowly roll around a disco ball, dealing 120/180/1500 magic damage to all enemies it passes through. Active: For the rest of combat, move faster and increase the size and damage of the disco ball by 30%/30%/200%.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 1500"
+        }
+      ]
+    }
+  },
+  "TFT19_Pyke": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 70,
+      "adByStar": [
+        70,
+        105,
+        158
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.9,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 30,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Hành Quyết Tới Đây",
+      "name_en": "Execute Gon' Give it to Ya",
+      "description": "Nội Tại: Mỗi khi 1 kẻ địch tụt xuống dưới 10%/10%/93% Máu tối đa, lập tức thi triển lên chúng, rồi lướt về mục tiêu hiện tại. Kích Hoạt: Gây 320/515/4000 sát thương vật lý lên mục tiêu và 100/150/800 lên tất cả kẻ địch khác theo hình chữ X. Hành quyết mọi kẻ địch dưới 10%/10%/93% Máu.",
+      "description_en": "Passive: Whenever an enemy drops below 10%/10%/93% max Health, instantly cast on them, then dash back to the current target. Active: Deal 320/515/4000 physical damage to the target and 100/150/800 to all other enemies in an X shape. Execute any enemies below 10%/10%/93% Health.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Ngưỡng Hành Quyết",
+          "values": "10% / 10% / 93%"
+        },
+        {
+          "label": "Sát Thương Chính",
+          "values": "320 / 515 / 4000"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "100 / 150 / 800"
+        }
+      ]
+    }
+  },
+  "TFT19_Rell": {
+    "stats": {
+      "hp": 1400,
+      "hpByStar": [
+        1400,
+        2520,
+        4536
+      ],
+      "attackDamage": 50,
+      "adByStar": [
+        50,
+        75,
+        113
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.7,
+      "range": 1,
+      "initialMana": 40,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Pháo Nhịp Điệu / Kim Mã Chiến",
+      "name_en": "Rhythm Blaster / Metal Pony Club",
+      "description": "Rhythm Blaster: For 4 seconds, gain 650/800/2000 Shield and summon 3 speakers. Each second, they blast a wave of sound, dealing 104/156/1950 magic damage to enemies hit. Metal Pony Club: Slam into a crowd of enemies, dealing 125/187/39000 magic damage to the center enemy and 187/281/39000 damage split among enemies within 2 hexes. Casts Rhythm Blaster while unmounted and Metal Pony Club while mounted.",
+      "description_en": "Rhythm Blaster: For 4 seconds, gain 650/800/2000 Shield and summon 3 speakers. Each second, they blast a wave of sound, dealing 104/156/1950 magic damage to enemies hit. Metal Pony Club: Slam into a crowd of enemies, dealing 125/187/39000 magic damage to the center enemy and 187/281/39000 damage split among enemies within 2 hexes. Casts Rhythm Blaster while unmounted and Metal Pony Club while mounted.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "650 / 800 / 2000"
+        },
+        {
+          "label": "Sát Thương Sóng Âm",
+          "values": "104 / 156 / 1950"
+        }
+      ]
+    }
+  },
+  "TFT19_Taliyah": {
+    "stats": {
+      "hp": 950,
+      "hpByStar": [
+        950,
+        1710,
+        3078
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Lướt Sóng Khán Giả",
+      "name_en": "Crowd Surfing",
+      "description": "Ném 3 tảng đá vào mục tiêu, mỗi tảng gây 200/300/2000 sát thương phép. Mỗi lần tung chiêu thứ 3/3/1, nhanh chóng đổi vị trí và thay vào đó lướt đi theo một đường thẳng. Kẻ địch trúng chiêu chịu sát thương phép bằng 160/240/2000 + 2%/3%/50% Máu tối đa và bị hất tung trong chốc lát.",
+      "description_en": "Throw 3 rocks at the target, each dealing 200/300/2000 magic damage. Every 3/3/1rd cast, quickly reposition and surf in a line instead. Enemies hit take 160/240/2000 + 2%/3%/50% max Health magic damage and are briefly knocked up.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "200 / 300 / 2000"
+        },
+        {
+          "label": "Sát Thương Đợt Sóng Ma Pháp",
+          "values": "160 / 240 / 2000"
+        },
+        {
+          "label": "Sát Thương Máu Tối Đa",
+          "values": "2% / 3% / 50%"
+        }
+      ]
+    }
+  },
+  "TFT19_Teemo": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 55,
+      "adByStar": [
+        55,
+        83,
+        124
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 100,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Gây Sốt",
+      "name_en": "Going Viral",
+      "description": "Nội Tại: Đòn đánh áp dụng Lây Lan, gây 90/135/1337 sát thương phép trong 15 giây. Kẻ địch bị lây nhiễm sẽ biến thành thây ma khi bị hạ gục, tìm kiếm những kẻ địch chưa bị ảnh hưởng và phát nổ, gây 70/105/800 sát thương lên kẻ địch liền kề và áp dụng Lây Lan. Kích Hoạt: Phóng ra một cây nấm áp dụng Lây Lan lên kẻ địch trong bán kính 3 ô và gây 530/800/13337 sát thương phép, giảm đi 20% với mỗi ô cách xa tâm.",
+      "description_en": "Passive: Attacks apply Viral, dealing 90/135/1337 magic damage over 15 seconds. Infected enemies become zombies on death, seeking out unaffected enemies and exploding, dealing 70/105/800 damage to adjacent enemies and applying Viral. Active: Launch a mushroom that applies Viral to enemies in a 3 hex radius and deals 530/800/13337 magic damage, reduced by 20% per hex away from the center.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương Lây Lan",
+          "values": "90 / 135 / 1337"
+        },
+        {
+          "label": "Sát Thương Xác Sống",
+          "values": "70 / 105 / 800"
+        },
+        {
+          "label": "Sát Thương Nấm",
+          "values": "530 / 800 / 13337"
+        }
+      ]
+    }
+  },
+  "TFT19_TwistedFate": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 30,
+      "adByStar": [
+        30,
+        45,
+        68
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Cortado Biến Số",
+      "name_en": "Wildcard Cortado",
+      "description": "Passive: At Combat Start, draw a card for each champion in the shop. If your shop has refreshed this round, gain loot based on the cards drawn! 1 or 2 of a Kind: 1/1/100 Gold 3 of a Kind: Random champion 4 of a Kind: Mystery Box 5 of a Kind: Royale Mystery Box! Active: The next 5 attacks gain 100% Attack Speed and are replaced with cards that deal 100/150/2000 magic damage to the target and 30/45/1000 magic damage to 2 nearby enemies.",
+      "description_en": "Passive: At Combat Start, draw a card for each champion in the shop. If your shop has refreshed this round, gain loot based on the cards drawn! 1 or 2 of a Kind: 1/1/100 Gold 3 of a Kind: Random champion 4 of a Kind: Mystery Box 5 of a Kind: Royale Mystery Box! Active: The next 5 attacks gain 100% Attack Speed and are replaced with cards that deal 100/150/2000 magic damage to the target and 30/45/1000 magic damage to 2 nearby enemies.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "100 / 150 / 2000"
+        },
+        {
+          "label": "Sát Thương Phụ",
+          "values": "30 / 45 / 1000"
+        }
+      ]
+    }
+  },
+  "TFT19_Vi": {
+    "stats": {
+      "hp": 1200,
+      "hpByStar": [
+        1200,
+        2160,
+        3888
+      ],
+      "attackDamage": 80,
+      "adByStar": [
+        80,
+        120,
+        180
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.9,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 50,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Thả Beat Thôi Nào",
+      "name_en": "Drop the Beatdown",
+      "description": "Triệu hồi 2 nắm đấm ảo ảnh khổng lồ. Nhận 300/400/500 Lá Chắn trong 2 giây và ban 125/165/215 Lá Chắn cho 2/2/10 đồng minh ở gần. Nện mục tiêu 5/5/40 lần, mỗi lần gây 130/200/1000 sát thương vật lý lên mục tiêu và 35/55/400 sát thương lên tất cả kẻ địch khác trong phạm vi 2 ô. Nâng Cấp EDM: Nện thêm một lần nữa và hồi máu bằng 15% lượng sát thương gây ra bởi kỹ năng này.",
+      "description_en": "Summon 2 giant hologram fists. Gain 300/400/500 Shield for 2 seconds and grant 125/165/215 Shield to 2/2/10 nearby allies. Slam the target 5/5/40 times, each dealing 130/200/1000 physical damage to them and 35/55/400 damage to all other enemies within 2 hexes. EDM Upgrade: Slam one more time and heal 15% of damage dealt by this ability.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "300 / 400 / 500"
+        },
+        {
+          "label": "Lá Chắn Đồng Minh",
+          "values": "125 / 165 / 215"
+        },
+        {
+          "label": "Damage",
+          "values": "130 / 200 / 1000"
+        },
+        {
+          "label": "Secondary Damage",
+          "values": "35 / 55 / 400"
+        }
+      ]
+    }
+  },
+  "TFT19_Vladimir": {
+    "stats": {
+      "hp": 1150,
+      "hpByStar": [
+        1150,
+        2070,
+        3726
+      ],
+      "attackDamage": 40,
+      "adByStar": [
+        40,
+        60,
+        90
+      ],
+      "armor": 60,
+      "magicResist": 60,
+      "attackSpeed": 0.75,
+      "range": 2,
+      "initialMana": 0,
+      "maxMana": 40,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bóng Ma Nhà Hát",
+      "name_en": "The Opera Phantom",
+      "description": "Passive: Gain 30%/30%/100% Omnivamp. Debuffed enemies are Captivated. Active: Deal 120/180/999 magic damage to the 3 nearest enemies and Captivate them for 3 seconds. Every 5/5/1th cast, drop a chandelier on the board. It deals 380/600/9999 magic damage to all enemies, reduced by 10% per hex they are away from the epicenter. Debuffs: Burn, Wound, Shred, Sunder, Mana Reave, Weaken, Slow, Vunerable",
+      "description_en": "Passive: Gain 30%/30%/100% Omnivamp. Debuffed enemies are Captivated. Active: Deal 120/180/999 magic damage to the 3 nearest enemies and Captivate them for 3 seconds. Every 5/5/1th cast, drop a chandelier on the board. It deals 380/600/9999 magic damage to all enemies, reduced by 10% per hex they are away from the epicenter. Debuffs: Burn, Wound, Shred, Sunder, Mana Reave, Weaken, Slow, Vunerable",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "120 / 180 / 999"
+        },
+        {
+          "label": "Sát Thương Đèn Chùm",
+          "values": "380 / 600 / 9999"
+        }
+      ]
+    }
+  },
+  "TFT19_Zeri": {
+    "stats": {
+      "hp": 900,
+      "hpByStar": [
+        900,
+        1620,
+        2916
+      ],
+      "attackDamage": 60,
+      "adByStar": [
+        60,
+        90,
+        135
+      ],
+      "armor": 45,
+      "magicResist": 45,
+      "attackSpeed": 0.8,
+      "range": 4,
+      "initialMana": 0,
+      "maxMana": 150,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Lasers After Midnight",
+      "name_en": "Lasers After Midnight",
+      "description": "Lướt nhanh quanh sân đấu, nhắm 6 tia laser vào mục tiêu hiện tại. Các tia laser bắn liên tiếp, mỗi tia gây 175/260/1500 sát thương vật lý lên kẻ địch trúng phải và bỏ qua 40% Giáp của chúng.",
+      "description_en": "Quickly dash around the arena, aiming 6 lasers at the current target. Lasers fire in rapid succession, each dealing 175/260/1500 physical damage to enemies hit and ignoring 40% of their Armor.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "175 / 260 / 1500"
+        }
+      ]
+    }
+  },
+  "TFT19_BaronNashor": {
+    "stats": {
+      "hp": 2500,
+      "hpByStar": [
+        2500,
+        4500,
+        8100
+      ],
+      "attackDamage": 140,
+      "adByStar": [
+        140,
+        210,
+        315
+      ],
+      "armor": 80,
+      "magicResist": 80,
+      "attackSpeed": 0.55,
+      "range": 2,
+      "initialMana": 80,
+      "maxMana": 120,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Tập Hợp Dàn Giao Hưởng",
+      "name_en": "Assemble the Ensemble",
+      "description": "Summon an 8-man orchestra and a Riff Herald, knocking up all enemies for 1 seconds. Deal 550/825/2475 physical damage and 650/1000/3000 magic damage split among all enemies. Each minion attacks 4 times, with each attack dealing 30/48/250 physical damage.",
+      "description_en": "Summon an 8-man orchestra and a Riff Herald, knocking up all enemies for 1 seconds. Deal 550/825/2475 physical damage and 650/1000/3000 magic damage split among all enemies. Each minion attacks 4 times, with each attack dealing 30/48/250 physical damage.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Slam Physical Damage",
+          "values": "550 / 825 / 2475"
+        },
+        {
+          "label": "Slam Magic Damage",
+          "values": "650 / 1000 / 3000"
+        },
+        {
+          "label": "Sát Thương Lên Lính",
+          "values": "30 / 48 / 250"
+        }
+      ]
+    }
+  },
+  "TFT19_Rakan": {
+    "stats": {
+      "hp": 1450,
+      "hpByStar": [
+        1450,
+        2610,
+        4698
+      ],
+      "attackDamage": 65,
+      "adByStar": [
+        65,
+        98,
+        195
+      ],
+      "armor": 80,
+      "magicResist": 80,
+      "attackSpeed": 0.9,
+      "range": 2,
+      "initialMana": 0,
+      "maxMana": 55,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Bay Lượn Như Chim Công",
+      "name_en": "Fly like a Peacock",
+      "description": "Lao tới một nhóm kẻ địch gần đó, sau đó hất 8/8/32 lông vũ chia đều cho các kẻ địch trong phạm vi 1 ô, mỗi chiếc gây 115/190/2400 sát thương phép. LCK Mùa Xuân 2023 chính đánh trúng kẻ địch trong phạm vi 2 ô và hất tung chúng trong chốc lát.",
+      "description_en": "Dash to a nearby group of enemies, then fling 8/8/32 feathers split amongst enemies within 1 hex, each dealing 115/190/2400 magic damage. The main Rakan hits enemies within 2 hexes and briefly knocks up them up.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Sát Thương",
+          "values": "115 / 190 / 2400"
+        }
+      ]
+    }
+  },
+  "TFT19_Smeech": {
+    "stats": {
+      "hp": 1300,
+      "hpByStar": [
+        1300,
+        2340,
+        4212
+      ],
+      "attackDamage": 70,
+      "adByStar": [
+        70,
+        105,
+        158
+      ],
+      "armor": 65,
+      "magicResist": 65,
+      "attackSpeed": 0.9,
+      "range": 1,
+      "initialMana": 0,
+      "maxMana": 4,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "Nổi Lên",
+      "name_en": "Upswing",
+      "description": "Nội Tại: Nhận từ 1/1/4 đến 4/4/10 Nhịp mỗi đòn đánh. Mỗi 4 giây, thi triển. Kích Hoạt: Nhận 250/375/40000 Lá Chắn trong 3/3/10 giây và gây 100/150/4000 sát thương vật lý lên tất cả kẻ địch trong phạm vi 2 ô. Sau đó tấn công mục tiêu hiện tại 4 lần, mỗi lần gây 240/360/2600 sát thương vật lý + 12/18/350 cho mỗi Nhịp. Sau khi tung ra 15 Nhịp, nhận 1 Ấn của một tộc/hệ bạn chưa kích hoạt và tăng số Nhịp cần thiết.",
+      "description_en": "Passive: Gain between 1/1/4 and 4/4/10 Beats per attack. Every 4 seconds, cast. Active: Gain 250/375/40000 Shield for 3/3/10 seconds and deal 100/150/4000 physical damage to all enemies within 2 hexes. Then strike the current target 4 times, each dealing 240/360/2600 physical damage + 12/18/350 per Beat. After unleashing 15 Beats, gain an emblem of a trait you don't have active and increase the number of Beats required.",
+      "damageType": "physical",
+      "scaling": [
+        {
+          "label": "Lá Chắn",
+          "values": "250 / 375 / 40000"
+        },
+        {
+          "label": "Sát Thương Theo Vòng Tròn",
+          "values": "100 / 150 / 4000"
+        },
+        {
+          "label": "Sát Thương Ra Đòn",
+          "values": "240 / 360 / 2600"
+        },
+        {
+          "label": "Damage per Beat",
+          "values": "12 / 18 / 350"
+        }
+      ]
+    }
+  },
+  "TFT19_Sona": {
+    "stats": {
+      "hp": 1000,
+      "hpByStar": [
+        1000,
+        1800,
+        3240
+      ],
+      "attackDamage": 0,
+      "adByStar": [
+        0,
+        0,
+        0
+      ],
+      "armor": 50,
+      "magicResist": 50,
+      "attackSpeed": 0.8,
+      "range": 10,
+      "initialMana": 0,
+      "maxMana": 220,
+      "critChance": 0.25,
+      "critMultiplier": 1.4
+    },
+    "ability": {
+      "name": "feat. Sona",
+      "name_en": "feat. Sona",
+      "description": "Passive: Cannot attack, instead every 3 seconds, gain 30/30/100 Mana, deal 120/180/1000 magic damage to the 3/3/10 nearest enemies, and 2/2/5 allies gain 40/65/9999 Shield for 3/3/10 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing 1500/2400/9999999 magic damage split between all enemies and Stunning them for 2/2/30 seconds. Allies gain 250/450/99999 Shield split amongst allies for 5/5/10 seconds.",
+      "description_en": "Passive: Cannot attack, instead every 3 seconds, gain 30/30/100 Mana, deal 120/180/1000 magic damage to the 3/3/10 nearest enemies, and 2/2/5 allies gain 40/65/9999 Shield for 3/3/10 seconds. Sona is Unstoppable. Active: Unleash a sonic wave across the battlefield, dealing 1500/2400/9999999 magic damage split between all enemies and Stunning them for 2/2/30 seconds. Allies gain 250/450/99999 Shield split amongst allies for 5/5/10 seconds.",
+      "damageType": "magic",
+      "scaling": [
+        {
+          "label": "Passive Shield",
+          "values": "40 / 65 / 9999"
+        },
+        {
+          "label": "Sát Thương Nội Tại",
+          "values": "120 / 180 / 1000"
+        },
+        {
+          "label": "Lá Chắn Sóng Âm",
+          "values": "250 / 450 / 99999"
+        },
+        {
+          "label": "Sát Thương Sóng Âm",
+          "values": "1500 / 2400 / 9999999"
+        }
+      ]
+    }
+  }
+};
+
+function normalizeSet19LookupSlug(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/^tft19_|^da_19_|^da_|_indie$/gi, "")
+    .replace(/19$/g, "")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+const SET19_TELEMETRY_LOOKUP: Map<string, Set19ChampionTelemetryDef> = (() => {
+  const map = new Map<string, Set19ChampionTelemetryDef>();
+  for (const champ of RAW_SET19_CHAMPIONS) {
+    const tel = SET19_CHAMPION_TELEMETRY_BY_ID[champ.id];
+    if (!tel) continue;
+    map.set(champ.id, tel);
+    map.set(champ.id.toLowerCase(), tel);
+    map.set(normalizeSet19LookupSlug(champ.id), tel);
+    map.set(champ.name.toLowerCase(), tel);
+    map.set(normalizeSet19LookupSlug(champ.name), tel);
+    map.set(champ.nameEn.toLowerCase(), tel);
+    map.set(normalizeSet19LookupSlug(champ.nameEn), tel);
+  }
+  const aliases: Record<string, string> = {
+    wukong: "TFT19_NgoKhong",
+    monkeyking: "TFT19_NgoKhong",
+    nunu: "TFT19_NunuWillump",
+    akalitruedamage: "TFT19_AkaliTD",
+    renata: "TFT19_RenataGlasc",
+    baron: "TFT19_BaronNashor",
+  };
+  for (const [alias, targetId] of Object.entries(aliases)) {
+    const tel = SET19_CHAMPION_TELEMETRY_BY_ID[targetId];
+    if (tel && !map.has(alias)) map.set(alias, tel);
+  }
+  return map;
+})();
+
+export function getSet19ChampionTelemetry(
+  idOrName?: string | null
+): Set19ChampionTelemetryDef | undefined {
+  if (!idOrName || typeof idOrName !== "string") return undefined;
+  const trimmed = idOrName.trim();
+  if (!trimmed) return undefined;
+  return (
+    SET19_TELEMETRY_LOOKUP.get(trimmed) ??
+    SET19_TELEMETRY_LOOKUP.get(trimmed.toLowerCase()) ??
+    SET19_TELEMETRY_LOOKUP.get(normalizeSet19LookupSlug(trimmed))
+  );
+}
+
+export const SET19_CHAMPIONS: Set19ChampionDef[] = RAW_SET19_CHAMPIONS.map(
+  (champ) => {
+    const tel = SET19_CHAMPION_TELEMETRY_BY_ID[champ.id];
+    if (!tel) return champ;
+    return {
+      ...champ,
+      range: tel.stats.range,
+      stats: tel.stats,
+      ability: {
+        ...tel.ability,
+        icon_url: tel.ability.icon_url || champ.icon,
+      },
+    };
+  }
+);

@@ -104,7 +104,7 @@ export function CraftableItems({
           </span>
           {rankedItems.length > 0 && (
             <span className="text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/25">
-              {rankedItems.length} món
+              {isEn ? `${rankedItems.length} items` : `${rankedItems.length} món`}
             </span>
           )}
         </div>
@@ -185,7 +185,11 @@ export function CraftableItems({
                 lookupItemTelemetry(itemTelemetryMap, item.id) ??
                 lookupItemTelemetry(itemTelemetryMap, item.name);
               const resolvedIconCheck = resolveItem(item.id);
-              const iconInput = resolvedIconCheck.icon_url ? item.id : item.icon_url || item.id;
+              const iconInput = isEmblem
+                ? item.id
+                : resolvedIconCheck.icon_url
+                ? item.id
+                : item.icon_url || item.id;
               const isSelected = selectedItemId === item.id;
 
               return (
@@ -212,7 +216,13 @@ export function CraftableItems({
                     ariaLabel={item.name}
                     className="shrink-0"
                   >
-                    <div className="rounded-[4px] overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-strong)] transition-transform duration-150 group-hover:scale-105">
+                    <div
+                      className={
+                        isEmblem
+                          ? 'transition-transform duration-150 group-hover:scale-105'
+                          : 'rounded-[4px] overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-strong)] transition-transform duration-150 group-hover:scale-105'
+                      }
+                    >
                       <ItemIcon
                         item={iconInput}
                         name={item.name}
@@ -257,7 +267,7 @@ export function CraftableItems({
                       )}
                       {reworkedDef && (
                         <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 leading-none">
-                          Làm lại Mùa 19
+                          {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
                         </span>
                       )}
                       {item.recipe && (
@@ -328,15 +338,26 @@ function ItemDetailPanel({
   onClose: () => void;
 }) {
   const reworkedDef = getReworkedItemDef(item.id) ?? getReworkedItemDef(item.name);
+  const isEmblem = item.category === 'emblem';
   const resolvedIconCheck = resolveItem(item.id);
-  const iconInput = resolvedIconCheck.icon_url ? item.id : item.icon_url || item.id;
+  const iconInput = isEmblem
+    ? item.id
+    : resolvedIconCheck.icon_url
+    ? item.id
+    : item.icon_url || item.id;
 
   return (
     <div className="rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 space-y-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <EntityTrigger type="item" id={item.id} ariaLabel={item.name}>
-            <div className="rounded-[4px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)]">
+            <div
+              className={
+                isEmblem
+                  ? 'shrink-0'
+                  : 'rounded-[4px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)]'
+              }
+            >
               <ItemIcon item={iconInput} name={item.name} size={32} showTooltip={false} />
             </div>
           </EntityTrigger>
@@ -347,7 +368,7 @@ function ItemDetailPanel({
               </span>
               {reworkedDef && (
                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/25">
-                  Làm lại Mùa 19
+                  {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
                 </span>
               )}
               {telemetry && (

@@ -49,6 +49,11 @@ export interface PlaystyleSummaryStats {
   avgDamage: number;
   avgLevel: number;
   avgEliminations: number;
+  combatTelemetryAvailable: boolean;
+  avgLastRound: number;
+  avgStage: string;
+  avgItemsPerGame: number;
+  avgBoardValue: number;
 }
 
 export interface FavoriteUnitStat {
@@ -66,6 +71,7 @@ export interface FavoriteUnitStat {
 export interface FavoriteTraitStat {
   traitId: string;
   nameVi: string;
+  nameEn?: string;
   iconUrl?: string;
   games: number;
   avgNumUnits: number;
@@ -108,6 +114,15 @@ export function scoreToPlaystyleGrade(score: number): PlaystyleGrade {
   if (score >= 52) return 'B';
   if (score >= 36) return 'C';
   return 'D';
+}
+
+function formatRoundToStageCompact(avgLastRound: number): string {
+  const r = Number.isFinite(avgLastRound) ? Math.max(1, Math.round(avgLastRound)) : 1;
+  if (r <= 4) return `1-${r}`;
+  const zeroBased = r - 5;
+  const stage = Math.floor(zeroBased / 7) + 2;
+  const sub = (zeroBased % 7) + 1;
+  return `${stage}-${sub}`;
 }
 
 function emptyPlacementCounts(): Record<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, number> {
@@ -225,7 +240,7 @@ export function analyzePlaystyle(
       consistency: { score: 0, grade: 'D' },
       aggression: { score: 0, grade: 'D' },
     };
-    const axes = buildAxesArray(zeroScores);
+    const axes = buildAxesArray(zeroScores, true);
     return {
       sampleSize: 0,
       axes,
@@ -247,6 +262,11 @@ export function analyzePlaystyle(
         avgDamage: 0,
         avgLevel: 0,
         avgEliminations: 0,
+        combatTelemetryAvailable: true,
+        avgLastRound: 0,
+        avgStage: '--',
+        avgItemsPerGame: 0,
+        avgBoardValue: 0,
       },
       topUnits: [],
       topTraits: [],
@@ -265,11 +285,14 @@ export function analyzePlaystyle(
   let sumLevel = 0;
   let sumLastRound = 0;
   let sumEliminations = 0;
+  let telemetryMatchCount = 0;
+  let explicitMissingTelemetryCount = 0;
   let abnormalEconCount = 0;
   let totalBoardUnits = 0;
   let highCostUnits = 0;
   let totalUnitStars = 0;
   let totalEquippedItems = 0;
+  let sumBoardValue = 0;
 
   const distinctCarries = new Set<string>();
   const distinctPrimaryTraits = new Set<string>();
@@ -295,6 +318,7 @@ export function analyzePlaystyle(
     {
       traitId: string;
       nameVi: string;
+      nameEn?: string;
       iconUrl?: string;
       games: number;
       numUnitsSum: number;
@@ -326,14 +350,25 @@ export function analyzePlaystyle(
     }
     if (placement >= 7) bot2Count += 1;
 
-    sumDamage += Math.max(0, match.totalDamageToPlayers || 0);
+    const matchDamage = Math.max(0, match.totalDamageToPlayers || 0);
+    const matchElims = Math.max(0, match.playersEliminated || 0);
+    const matchHasTelemetry =
+      match.hasCombatTelemetry === true || matchDamage > 0 || matchElims > 0;
+    if (matchHasTelemetry) {
+      telemetryMatchCount += 1;
+      sumDamage += matchDamage;
+      sumEliminations += matchElims;
+    } else if (match.hasCombatTelemetry === false) {
+      explicitMissingTelemetryCount += 1;
+    }
+
     sumLevel += Math.max(1, match.level || 1);
     sumLastRound += Math.max(1, match.lastRound || 1);
-    sumEliminations += Math.max(0, match.playersEliminated || 0);
     if (match.isAbnormalEcon) abnormalEconCount += 1;
 
     const boardSet = new Set<string>();
     const seenUnitsInMatch = new Set<string>();
+    let matchBoardValue = 0;
 
     for (const u of match.units || []) {
       const unitKey = normalizeUnitKey(u.characterId || '', u.nameVi || '');
@@ -341,13 +376,16 @@ export function analyzePlaystyle(
 
       boardSet.add(unitKey);
       totalBoardUnits += 1;
-      if ((u.cost || 1) >= 4) highCostUnits += 1;
-      totalUnitStars += Math.max(1, u.tier || 1);
+      const unitCost = Math.max(1, u.cost || 1);
+      const unitTier = clamp(Math.round(u.tier || 1), 1, 4);
+      if (unitCost >= 4) highCostUnits += 1;
+      totalUnitStars += unitTier;
+      matchBoardValue += unitCost * Math.pow(3, Math.min(unitTier - 1, 2));
 
-      const itemCount = u.itemNames?.length || u.itemUrls?.length || 0;
+      const itemCount = u.items?.length || u.itemNames?.length || u.itemUrls?.length || 0;
       totalEquippedItems += itemCount;
 
-      if ((u.cost || 1) >= 4 || itemCount >= 2) {
+      if (unitCost >= 4 || itemCount >= 2) {
         distinctCarries.add(unitKey);
       }
 
@@ -367,7 +405,7 @@ export function analyzePlaystyle(
             characterId: u.characterId,
             nameVi: u.nameVi,
             nameEn: u.nameEn,
-            cost: u.cost || 1,
+            cost: unitCost,
             iconUrl: u.iconUrl,
             games: 1,
             placementSum: placement,
@@ -378,6 +416,7 @@ export function analyzePlaystyle(
       }
     }
 
+    sumBoardValue += matchBoardValue;
     boardUnitSets.push(boardSet);
 
     const activeTraits = (match.traits || []).filter((t) => t.style > 0 && t.numUnits > 0);
@@ -403,10 +442,12 @@ export function analyzePlaystyle(
         existing.numUnitsSum += tr.numUnits;
         existing.placementSum += placement;
         if (placement <= 4) existing.top4 += 1;
+        if (!existing.nameEn && tr.nameEn) existing.nameEn = tr.nameEn;
       } else {
         traitAgg.set(tKey, {
           traitId: tr.traitId,
           nameVi: tr.nameVi,
+          nameEn: tr.nameEn,
           iconUrl: tr.iconUrl,
           games: 1,
           numUnitsSum: tr.numUnits,
@@ -418,15 +459,34 @@ export function analyzePlaystyle(
   }
 
   // ── Summary KPIs ───────────────────────────────────────────────────────────
+  const inferredMissingTelemetry =
+    telemetryMatchCount === 0 &&
+    sample.some((m) => m.placement <= 6 || (m.lastRound || 1) >= 20);
+  const combatTelemetryAvailable =
+    telemetryMatchCount > 0 ||
+    (explicitMissingTelemetryCount === 0 && !inferredMissingTelemetry);
+
   const avgPlacement = Number((sumPlacement / totalGames).toFixed(2));
   const top4Rate = Number(((top4Count / totalGames) * 100).toFixed(1));
   const top2Rate = (top2Count / totalGames) * 100;
   const winRate = Number(((winCount / totalGames) * 100).toFixed(1));
   const bot2Rate = (bot2Count / totalGames) * 100;
-  const avgDamage = Number((sumDamage / totalGames).toFixed(1));
+  const avgDamage =
+    telemetryMatchCount > 0
+      ? Number((sumDamage / telemetryMatchCount).toFixed(1))
+      : 0;
   const avgLevel = Number((sumLevel / totalGames).toFixed(2));
-  const avgLastRound = sumLastRound / totalGames;
-  const avgEliminations = Number((sumEliminations / totalGames).toFixed(2));
+  const avgLastRoundRaw = sumLastRound / totalGames;
+  const avgLastRound = Number(avgLastRoundRaw.toFixed(1));
+  const avgStage = formatRoundToStageCompact(avgLastRoundRaw);
+  const avgEliminations =
+    telemetryMatchCount > 0
+      ? Number((sumEliminations / telemetryMatchCount).toFixed(2))
+      : 0;
+  const avgItemsPerGameRaw = totalEquippedItems / totalGames;
+  const avgItemsPerGame = Number(avgItemsPerGameRaw.toFixed(1));
+  const avgBoardValueRaw = sumBoardValue / totalGames;
+  const avgBoardValue = Number(avgBoardValueRaw.toFixed(1));
 
   // ── 1. Flexibility (Linh Hoạt) ─────────────────────────────────────────────
   // Carry diversity: ~1.5 distinct carries per game = high flexibility
@@ -509,22 +569,44 @@ export function analyzePlaystyle(
   );
 
   // ── 5. Aggression (Đè Máu / Sát Thương) ────────────────────────────────────
-  // Avg damage to players: 40 -> 22, 95 -> 60, 145+ -> 96
-  const damageScore = clamp(((avgDamage - 20) / 130) * 82 + 14, 12, 100);
-  // Avg eliminations: 0 -> 18, 1.3 -> 58, 2.8+ -> 96
-  const elimScore = clamp((avgEliminations / 2.8) * 80 + 18, 15, 100);
-  // Item density & star tempo
-  const avgItemsPerGame = totalEquippedItems / totalGames;
   const avgStars = totalBoardUnits > 0 ? totalUnitStars / totalBoardUnits : 1.5;
-  const slamScore = clamp(
-    (avgItemsPerGame / 11) * 55 + ((avgStars - 1.2) / 1.1) * 45,
-    15,
-    100
-  );
+  let aggressionScore: number;
 
-  const aggressionScore = roundScore(
-    0.50 * damageScore + 0.34 * elimScore + 0.16 * slamScore
-  );
+  if (combatTelemetryAvailable) {
+    // Avg damage to players: lobby average ~95, strong Challenger 115–140+
+    const damageScore = clamp(((avgDamage - 25) / 115) * 82 + 16, 12, 100);
+    // Avg eliminations: lobby average ~0.88 KO, strong Challenger 1.5–2.2+ KO
+    const elimScore = clamp((avgEliminations / 2.2) * 80 + 18, 15, 100);
+    // Item density & star tempo
+    const slamScore = clamp(
+      (avgItemsPerGameRaw / 11) * 55 + ((avgStars - 1.2) / 1.1) * 45,
+      15,
+      100
+    );
+
+    aggressionScore = roundScore(
+      0.50 * damageScore + 0.34 * elimScore + 0.16 * slamScore
+    );
+  } else {
+    // Riot Unreal Engine Match-v1 (Set 18) currently returns 0 for damage/KO across all 8 players.
+    // Measure lobby tempo pressure exclusively from verified non-zero telemetry:
+    // item slam rate, star upgrade density, lobby outlast/survival pressure, and board gold cap.
+    const itemTempo = clamp(((avgItemsPerGameRaw - 4) / 9.5) * 85 + 15, 10, 100);
+    const starTempo = clamp(((avgStars - 1.25) / 0.85) * 82 + 15, 12, 100);
+    const tempoSlamScore = 0.58 * itemTempo + 0.42 * starTempo;
+
+    const outlastRatio = (8 - avgPlacement) / 7;
+    const outlastScore = clamp(outlastRatio * 96 + 10, 10, 100);
+    const survivalTempo = clamp(((avgLastRoundRaw - 18) / 18) * 84 + 14, 10, 100);
+    const lobbyPressureScore = 0.65 * outlastScore + 0.35 * survivalTempo;
+
+    const boardValueScore = clamp(((avgBoardValueRaw - 18) / 58) * 84 + 14, 10, 100);
+    const boardPressureScore = clamp(boardValueScore - abnormalPenalty, 10, 100);
+
+    aggressionScore = roundScore(
+      0.35 * tempoSlamScore + 0.40 * lobbyPressureScore + 0.25 * boardPressureScore
+    );
+  }
 
   // ── Assemble Scores & Overall Summary ──────────────────────────────────────
   const scores: Record<PlaystyleAxisKey, { score: number; grade: PlaystyleGrade }> = {
@@ -581,6 +663,7 @@ export function analyzePlaystyle(
     .map((tr) => ({
       traitId: tr.traitId,
       nameVi: tr.nameVi,
+      nameEn: tr.nameEn,
       iconUrl: tr.iconUrl,
       games: tr.games,
       avgNumUnits: Number((tr.numUnitsSum / tr.games).toFixed(1)),
@@ -592,7 +675,7 @@ export function analyzePlaystyle(
 
   return {
     sampleSize: totalGames,
-    axes: buildAxesArray(scores),
+    axes: buildAxesArray(scores, combatTelemetryAvailable),
     scores,
     overallScore,
     overallGrade,
@@ -611,6 +694,11 @@ export function analyzePlaystyle(
       avgDamage,
       avgLevel,
       avgEliminations,
+      combatTelemetryAvailable,
+      avgLastRound,
+      avgStage,
+      avgItemsPerGame,
+      avgBoardValue,
     },
     topUnits,
     topTraits,
@@ -618,7 +706,8 @@ export function analyzePlaystyle(
 }
 
 function buildAxesArray(
-  scores: Record<PlaystyleAxisKey, { score: number; grade: PlaystyleGrade }>
+  scores: Record<PlaystyleAxisKey, { score: number; grade: PlaystyleGrade }>,
+  combatTelemetryAvailable: boolean = true
 ): PlaystyleAxisScore[] {
   return [
     {
@@ -663,8 +752,12 @@ function buildAxesArray(
       labelEn: 'Aggression',
       score: scores.aggression.score,
       grade: scores.aggression.grade,
-      descriptionVi: 'Áp lực lên sảnh đấu qua sát thương gây ra, số người bị hạ và ghép đồ sớm.',
-      descriptionEn: 'Total player damage, eliminations & item/star lobby pressure.',
+      descriptionVi: combatTelemetryAvailable
+        ? 'Áp lực lên sảnh đấu qua sát thương gây ra, số người bị hạ và ghép đồ sớm.'
+        : 'Áp lực sảnh đấu qua nhịp ghép đồ, nâng sao, sức mạnh bàn cờ và vòng sinh tồn (Riot API hiện trả 0 ST/KO).',
+      descriptionEn: combatTelemetryAvailable
+        ? 'Total player damage, eliminations & item/star lobby pressure.'
+        : 'Lobby tempo pressure from item slams, star upgrades, board value & survival stage (Riot API omits DMG/KO).',
     },
   ];
 }

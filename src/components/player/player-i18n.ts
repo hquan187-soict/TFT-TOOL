@@ -61,9 +61,12 @@ export const playerTranslations = {
     mh_frequent: 'Hay dùng:',
     mh_no_matching_filter: 'Không có trận đấu nào khớp với bộ lọc hiện tại.',
     mh_reset_filters: 'Đặt lại bộ lọc',
+    mh_set_mismatch_notice:
+      'Lịch sử đấu Riot Live hiện thuộc {liveSets} · Toàn trang đang hiển thị bản xem trước Mùa {activeSet} PBE.',
 
     // Match Detail Card
     md_bot4_label: 'HẠNG',
+    md_set_badge_title: 'Phiên bản mùa giải thực tế của trận đấu từ Riot API',
     md_afk_title: 'Trận đấu dừng sớm với lượng vàng tích trữ lớn chưa tiêu',
     md_afk_label: 'AFK / Tích vàng',
     md_survival_title: 'Thời gian sinh tồn',
@@ -135,9 +138,12 @@ export const playerTranslations = {
     mh_frequent: 'Frequent:',
     mh_no_matching_filter: 'No matches match the current filters.',
     mh_reset_filters: 'Reset filters',
+    mh_set_mismatch_notice:
+      'Live Riot match history is currently on {liveSets} · Site meta preview is tracking Set {activeSet} PBE.',
 
     // Match Detail Card
     md_bot4_label: 'BOT 4',
+    md_set_badge_title: 'Actual TFT set recorded by Riot Match API for this game',
     md_afk_title: 'Early exit with large unspent gold reserve',
     md_afk_label: 'AFK / GOLD HOARD',
     md_survival_title: 'Match survival duration',
@@ -398,10 +404,55 @@ export function formatTimeAgoLocalized(
   return isEn ? `${days}d ago` : `${days} ngày trước`;
 }
 
+export function parseActiveSetNumber(
+  setId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
+): number | null {
+  const match = setId.match(/(\d{1,2})/);
+  if (!match) return null;
+  const parsed = parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Formats a concise, accurate Set/Patch badge for a match row (e.g. `Mùa 18`, `Mùa 18 · 18.7`,
+ * `Set 18`, `Set 18 · 18.7`). Only appends `parsedPatch` when already validated against `tftSetNumber`.
+ */
+export function formatMatchSetBadge(
+  tftSetNumber: number | undefined,
+  parsedPatch: string | undefined,
+  isEn: boolean
+): string | null {
+  if (typeof tftSetNumber !== 'number' || !Number.isFinite(tftSetNumber) || tftSetNumber <= 0) {
+    return null;
+  }
+  const setLabel = isEn ? `Set ${tftSetNumber}` : `Mùa ${tftSetNumber}`;
+  const cleanPatch = parsedPatch?.trim();
+  if (cleanPatch && !cleanPatch.includes('?')) {
+    const major = parseInt(cleanPatch.split('.')[0] || '', 10);
+    if (major === tftSetNumber) {
+      return `${setLabel} · ${cleanPatch}`;
+    }
+  }
+  return setLabel;
+}
+
+function isHistoricalSet18Identifier(id?: string): boolean {
+  if (!id) return false;
+  return /^da_/i.test(id.trim()) || /^tft18_/i.test(id.trim());
+}
+
 export function getLocalizedUnitName(
   unit: Pick<PlayerUnitMatch, 'characterId' | 'nameVi' | 'nameEn'>,
   lang: SupportedLanguage
 ): string {
+  // Trust verified Set 18 codex localization directly so Set 19 entity-resolver never hijacks Set 18 units
+  if (isHistoricalSet18Identifier(unit.characterId)) {
+    if (lang === 'en') {
+      return unit.nameEn || unit.nameVi || unit.characterId;
+    }
+    return unit.nameVi || unit.nameEn || unit.characterId;
+  }
+
   const lookupKey = unit.characterId || unit.nameEn || unit.nameVi;
   const resolved = lookupKey ? resolveUnit(lookupKey, { lang }) : null;
   if (resolved?.name) return resolved.name;
@@ -412,13 +463,24 @@ export function getLocalizedUnitName(
 }
 
 export function getLocalizedTraitName(
-  trait: Pick<PlayerTraitMatch, 'traitId' | 'nameVi'>,
+  trait: Pick<PlayerTraitMatch, 'traitId' | 'nameVi' | 'nameEn'>,
   lang: SupportedLanguage
 ): string {
+  // Trust verified Set 18 trait localization directly so Set 19 resolver never maps DA_18_Slayer (Tàn Phá) -> Đồ Tể
+  if (isHistoricalSet18Identifier(trait.traitId)) {
+    if (lang === 'en') {
+      return trait.nameEn || trait.nameVi || trait.traitId;
+    }
+    return trait.nameVi || trait.nameEn || trait.traitId;
+  }
+
   const lookupKey = trait.traitId || trait.nameVi;
   const resolved = lookupKey ? resolveTrait(lookupKey, { lang }) : null;
   if (resolved?.name) return resolved.name;
-  return trait.nameVi || trait.traitId;
+  if (lang === 'en') {
+    return trait.nameEn || trait.nameVi || trait.traitId;
+  }
+  return trait.nameVi || trait.nameEn || trait.traitId;
 }
 
 export function localizeChallengerFallbackName(

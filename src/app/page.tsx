@@ -7,7 +7,10 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { CompListClient } from '@/components/comps/CompListClient';
+import {
+  CompDataSource,
+  CompListClient,
+} from '@/components/comps/CompListClient';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   buildItemEntityMap,
@@ -261,12 +264,14 @@ interface HomePageData {
   lastUpdated: string | null;
   totalGamesAnalyzed: number;
   patchLabel: string;
+  dataSource: CompDataSource;
 }
 
 async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   let staticEntities: StaticEntity[] = [];
   let entityTelemetry: EntityTelemetry[] = [];
   let rawComps: MetaComp[] = [];
+  let processedMatchesCount = 0;
 
   try {
     const supabase = getSupabaseClient();
@@ -290,24 +295,35 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
         return { data: all, error: null };
       };
 
-      const [compsResult, entitiesResult, telemetryResult] = await Promise.all([
-        supabase
-          .from('meta_comps')
-          .select('*')
-          .eq('set_id', activeSetId),
-        fetchAllStaticEntities(),
-        (async () => {
-          try {
-            return await supabase
-              .from('entity_telemetry')
-              .select('*')
-              .eq('set_id', activeSetId)
-              .limit(1000);
-          } catch {
-            return { data: null, error: new Error('entity_telemetry unavailable') };
-          }
-        })(),
-      ]);
+      const [compsResult, entitiesResult, telemetryResult, matchesResult] =
+        await Promise.all([
+          supabase
+            .from('meta_comps')
+            .select('*')
+            .eq('set_id', activeSetId),
+          fetchAllStaticEntities(),
+          (async () => {
+            try {
+              return await supabase
+                .from('entity_telemetry')
+                .select('*')
+                .eq('set_id', activeSetId)
+                .limit(1000);
+            } catch {
+              return { data: null, error: new Error('entity_telemetry unavailable') };
+            }
+          })(),
+          (async () => {
+            try {
+              return await supabase
+                .from('processed_matches')
+                .select('match_id', { count: 'exact', head: true })
+                .eq('set_id', activeSetId);
+            } catch {
+              return { count: 0, error: new Error('processed_matches unavailable') };
+            }
+          })(),
+        ]);
 
       if (!entitiesResult.error && Array.isArray(entitiesResult.data)) {
         staticEntities = entitiesResult.data as StaticEntity[];
@@ -315,6 +331,10 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
 
       if (!telemetryResult.error && Array.isArray(telemetryResult.data)) {
         entityTelemetry = telemetryResult.data as EntityTelemetry[];
+      }
+
+      if (!matchesResult.error && typeof matchesResult.count === 'number') {
+        processedMatchesCount = matchesResult.count;
       }
 
       if (!compsResult.error && Array.isArray(compsResult.data) && compsResult.data.length > 0) {
@@ -327,13 +347,23 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     // Gracefully fall back to baseline comps while keeping any resolved data
   }
 
-  const sourceComps = rawComps.length > 0 ? rawComps : getBaselineComps(activeSetId);
+  const usedBaselineFallback = rawComps.length === 0;
+  const sourceComps = usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps;
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId);
   const lastUpdated = computeLastUpdated(comps, entityTelemetry);
-  const totalGamesAnalyzed = comps.reduce(
-    (acc, comp) => acc + (Number(comp.games_count) || 0),
-    0
-  );
+  const allPbeEditorialComps =
+    sourceComps.length > 0 &&
+    sourceComps.every((comp) => (comp.patch || '').toLowerCase().includes('pbe'));
+  const dataSource: CompDataSource =
+    !usedBaselineFallback &&
+    processedMatchesCount > 0 &&
+    !allPbeEditorialComps
+      ? 'live_crawler'
+      : 'pbe_curated';
+  const totalGamesAnalyzed =
+    dataSource === 'live_crawler'
+      ? comps.reduce((acc, comp) => acc + (Number(comp.games_count) || 0), 0)
+      : 0;
   const rawPatch = comps[0]?.patch?.trim();
   const defaultPatch = activeSetId.toUpperCase().includes('19')
     ? (process.env.CURRENT_PATCH || '19.1 PBE')
@@ -347,6 +377,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     lastUpdated,
     totalGamesAnalyzed,
     patchLabel,
+    dataSource,
   };
 }
 
@@ -360,6 +391,7 @@ export default async function HomePage() {
     lastUpdated,
     totalGamesAnalyzed,
     patchLabel,
+    dataSource,
   } = await getHomePageData(ACTIVE_SET_ID);
 
   return (
@@ -371,6 +403,7 @@ export default async function HomePage() {
       totalGamesAnalyzed={totalGamesAnalyzed}
       patchLabel={patchLabel}
       activeSetId={ACTIVE_SET_ID}
+      dataSource={dataSource}
     />
   );
 }

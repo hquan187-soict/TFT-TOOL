@@ -21,6 +21,8 @@ import {
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
 
+export type CompDataSource = 'live_crawler' | 'pbe_curated';
+
 export interface CompListClientProps {
   comps: MetaComp[];
   staticEntities: StaticEntity[];
@@ -29,6 +31,7 @@ export interface CompListClientProps {
   totalGamesAnalyzed: number;
   patchLabel: string;
   activeSetId: string;
+  dataSource?: CompDataSource;
 }
 
 export interface CompSearchHaystack {
@@ -347,6 +350,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   totalGamesAnalyzed,
   patchLabel,
   activeSetId,
+  dataSource,
 }) => {
   const { t, language, isMounted } = usePreferences();
   const { isPinned } = usePinnedComps();
@@ -427,6 +431,10 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       ? patchLabel || `${setNumber}.1`
       : `${setNumber}.${patchParts[1] || '1'}`;
   const formattedUpdated = formatLastUpdated(lastUpdated, language, isMounted);
+  const resolvedDataSource: CompDataSource =
+    dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
+  const isLiveCrawler =
+    resolvedDataSource === 'live_crawler' && totalGamesAnalyzed > 0;
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
 
   return (
@@ -438,25 +446,57 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         </h1>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
-          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-            <span className="text-[var(--text-muted)]">
-              {language === 'vi' ? 'Cập nhật:' : 'Updated:'}
-            </span>
-            <span className="font-semibold text-[var(--text-primary)]">
-              {formattedUpdated}
-            </span>
-          </span>
-          <span className="text-[var(--text-muted)]" aria-hidden="true">
-            ·
-          </span>
-          <span className="inline-flex items-center gap-1 whitespace-nowrap">
-            <span className="font-semibold text-[var(--text-primary)]">
-              {formattedGames}
-            </span>
-            <span className="text-[var(--text-muted)]">
-              {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
-            </span>
-          </span>
+          {isLiveCrawler ? (
+            <>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="text-[var(--text-muted)]">
+                  {language === 'vi' ? 'Cập nhật:' : 'Updated:'}
+                </span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {formattedUpdated}
+                </span>
+              </span>
+              <span className="text-[var(--text-muted)]" aria-hidden="true">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {formattedGames}
+                </span>
+                <span className="text-[var(--text-muted)]">
+                  {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
+                </span>
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                PBE Curated
+              </span>
+              <span className="text-[var(--text-muted)]" aria-hidden="true">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {comps.length}
+                </span>
+                <span className="text-[var(--text-muted)]">
+                  {language === 'vi' ? 'giáo án tuyển chọn' : 'editorial comps'}
+                </span>
+              </span>
+              <span className="text-[var(--text-muted)]" aria-hidden="true">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span className="text-[var(--text-muted)]">
+                  {language === 'vi' ? 'Cập nhật:' : 'Updated:'}
+                </span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {formattedUpdated}
+                </span>
+              </span>
+            </>
+          )}
           <span className="text-[var(--text-muted)]" aria-hidden="true">
             ·
           </span>
@@ -500,7 +540,8 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               defaultExpanded={false}
               isSpicy={computeIsSpicy(comp)}
               isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
-              totalGamesAnalyzed={totalGamesAnalyzed}
+              totalGamesAnalyzed={isLiveCrawler ? totalGamesAnalyzed : 0}
+              dataSource={resolvedDataSource}
             />
           ))}
         </div>

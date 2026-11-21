@@ -16,6 +16,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
 import { resolveItem } from '@/lib/adapters/entity-resolver';
 import {
+  formatMatchSetBadge,
   formatTimeAgoLocalized,
   getLocalizedQueueName,
   getLocalizedTraitName,
@@ -201,6 +202,11 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
     match.queueNameVi,
     isEn
   );
+  const setBadgeLabel = formatMatchSetBadge(
+    match.tftSetNumber,
+    match.parsedPatch,
+    isEn
+  );
 
   return (
     <article
@@ -235,6 +241,14 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                   {queueLabel}
                 </span>
+                {setBadgeLabel && (
+                  <span
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold text-[var(--text-secondary)] tabular-nums shrink-0"
+                    title={getPlayerText(language, 'md_set_badge_title')}
+                  >
+                    {setBadgeLabel}
+                  </span>
+                )}
                 {match.isAbnormalEcon && (
                   <span
                     className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-strong)] text-[9px] font-mono font-bold uppercase"
@@ -413,23 +427,72 @@ const MatchUnitAvatar: React.FC<{
         </div>
       </EntityTrigger>
 
-      {unit.itemNames && unit.itemNames.length > 0 && (
+      {((unit.items && unit.items.length > 0) ||
+        (unit.itemNames && unit.itemNames.length > 0)) && (
         <div className="flex items-center gap-0.5 mt-0.5">
-          {unit.itemNames.slice(0, 3).map((itemName, idx) => {
-            const resolvedItem = resolveItem(itemName, { lang: language });
-            const itemDisplayName = resolvedItem?.name || itemName;
+          {(unit.items && unit.items.length > 0
+            ? unit.items.slice(0, 3)
+            : unit.itemNames.slice(0, 3).map((itemName, idx) => ({
+                id: itemName,
+                nameVi: itemName,
+                nameEn: itemName,
+                iconUrl: unit.itemUrls?.[idx] || '',
+                isSet18Emblem: false,
+                isRadiant: false,
+              }))
+          ).map((itemMeta, idx) => {
+            if (itemMeta.isSet18Emblem) {
+              const emblemName =
+                language === 'en'
+                  ? itemMeta.nameEn || itemMeta.nameVi
+                  : itemMeta.nameVi;
+              return (
+                <span
+                  key={`${unitLookupId}-s18-emblem-${idx}-${itemMeta.id}`}
+                  title={emblemName}
+                  aria-label={emblemName}
+                  className="w-3.5 h-3.5 rounded-[3px] inline-flex items-center justify-center bg-amber-950/90 border border-amber-500/75 shadow-xs shrink-0"
+                >
+                  {itemMeta.iconUrl ? (
+                    <Image
+                      src={itemMeta.iconUrl}
+                      alt={emblemName}
+                      width={10}
+                      height={10}
+                      className="w-2.5 h-2.5 object-contain"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="text-[7px] font-black text-amber-300 leading-none">
+                      {emblemName.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+              );
+            }
+
+            const resolvedItem = resolveItem(itemMeta.id, { lang: language });
+            const itemDisplayName =
+              language === 'en'
+                ? itemMeta.nameEn || resolvedItem?.name || itemMeta.id
+                : itemMeta.nameVi || resolvedItem?.name || itemMeta.id;
             return (
               <EntityTrigger
-                key={`${unitLookupId}-item-${idx}-${itemName}`}
+                key={`${unitLookupId}-item-${idx}-${itemMeta.id}`}
                 type="item"
-                id={itemName}
+                id={itemMeta.id}
                 ariaLabel={itemDisplayName}
               >
                 <ItemIcon
-                  item={itemName}
+                  item={itemMeta.id}
                   name={itemDisplayName}
                   size={14}
                   showTooltip={false}
+                  className={
+                    itemMeta.isRadiant
+                      ? 'ring-1 ring-amber-400/80 rounded-[3px]'
+                      : undefined
+                  }
                 />
               </EntityTrigger>
             );

@@ -17,6 +17,7 @@ import {
   PlayerProfileData,
   PlayerMatchDetail,
   PlayerUnitMatch,
+  PlayerUnitItemMatch,
   PlayerTraitMatch,
   PlayerRankedInfo,
   RiotAccountDto,
@@ -35,6 +36,7 @@ import { resolveItemEntity, buildItemEntityMap } from '@/lib/adapters/item-resol
 import { buildTraitEntityMap, resolveTraitEntity } from '@/lib/adapters/trait-resolver';
 import {
   TFT18_CODEX_CHAMPIONS,
+  TFT18_CODEX_TRAITS,
   TFT18_CHAMPION_NAME_EN_BY_ID,
 } from '@/lib/data/tft18-codex';
 import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
@@ -75,6 +77,7 @@ export const REGION_ROUTES: Record<RegionCode, RegionRoute> = {
 };
 
 export const MATCH_HISTORY_COUNT = 20;
+export const PLAYER_PROFILE_SCHEMA_VERSION = 2;
 const MATCH_FETCH_BATCH_SIZE = 5;
 const MATCH_BATCH_DELAY_MS = 65;
 
@@ -408,7 +411,121 @@ export async function riotApiRequest<T>(
   return (await res.json()) as T;
 }
 
-// ── Static Entity Enrichment Cache ──────────────────────────────────────────
+// ── Set & Patch Extraction + Cache Staleness Validation ─────────────────────
+
+export interface ParsedMatchSetInfo {
+  tftSetNumber?: number;
+  tftSetCoreName?: string;
+  parsedPatch?: string;
+}
+
+/**
+ * Extracts verified TFT Set number and set-matched patch string from Riot Match-v1 `info`.
+ *
+ * CRITICAL GUARD: Riot Set 18 Unreal Engine returns `"TFT Unreal Version ?.?.?.?"`,
+ * and older LoL-client builds may embed a LoL patch like `"Version 16.24.xxx"` that does
+ * NOT match `tft_set_number` (`18`). We ONLY emit `parsedPatch` when `game_version` has
+ * a real numeric `major.minor` whose `major` equals `tftSetNumber` — never `?.?` and
+ * never a misleading LoL version next to a TFT set badge.
+ */
+export function parseTftMatchSetAndPatch(info: {
+  tft_set_number?: number;
+  tft_set_core_name?: string;
+  game_version?: string;
+  units?: Array<{ character_id?: string }>;
+}): ParsedMatchSetInfo {
+  const coreName =
+    typeof info.tft_set_core_name === 'string' && info.tft_set_core_name.trim()
+      ? info.tft_set_core_name.trim()
+      : undefined;
+
+  let tftSetNumber: number | undefined;
+  if (
+    typeof info.tft_set_number === 'number' &&
+    Number.isFinite(info.tft_set_number) &&
+    info.tft_set_number > 0
+  ) {
+    tftSetNumber = Math.round(info.tft_set_number);
+  } else if (coreName) {
+    const coreMatch = coreName.match(/set(\d{1,2})/i);
+    if (coreMatch) {
+      const parsed = parseInt(coreMatch[1], 10);
+      if (Number.isFinite(parsed) && parsed > 0) tftSetNumber = parsed;
+    }
+  }
+
+  if (tftSetNumber === undefined && Array.isArray(info.units)) {
+    for (const u of info.units) {
+      const cid = u.character_id || '';
+      const mSet = cid.match(/^(?:tft|da_)(\d{1,2})_/i) || cid.match(/^da_[a-z]+(\d{2})(?:_|$)/i);
+      if (mSet) {
+        const parsed = parseInt(mSet[1], 10);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          tftSetNumber = parsed;
+          break;
+        }
+      }
+    }
+  }
+
+  let parsedPatch: string | undefined;
+  const rawVersion = typeof info.game_version === 'string' ? info.game_version.trim() : '';
+  if (rawVersion && !rawVersion.includes('?')) {
+    const verMatch = rawVersion.match(/(?:version|release|patch)?\s*\b(\d{1,2})\.(\d{1,2})(?:\.\d+)?\b/i);
+    if (verMatch) {
+      const major = parseInt(verMatch[1], 10);
+      const minor = parseInt(verMatch[2], 10);
+      if (
+        Number.isFinite(major) &&
+        Number.isFinite(minor) &&
+        tftSetNumber !== undefined &&
+        major === tftSetNumber
+      ) {
+        parsedPatch = `${major}.${minor}`;
+      }
+    }
+  }
+
+  return {
+    tftSetNumber,
+    tftSetCoreName: coreName,
+    parsedPatch,
+  };
+}
+
+/**
+ * Defensive validator for cached `PlayerProfileData` rows (`riot_api_cache` / memory).
+ * Treats legacy v1 rows, rows lacking `tftSetNumber`, or unverified all-zero damage/KO
+ * rows (`hasCombatTelemetry !== false`) as stale so they are refetched cleanly.
+ */
+export function isCachedPlayerProfileStale(
+  payload: PlayerProfileData | null | undefined
+): boolean {
+  if (!payload || !Array.isArray(payload.matches)) return true;
+  if (payload.schemaVersion !== PLAYER_PROFILE_SCHEMA_VERSION) return true;
+  if (!payload.playstyle || !payload.playstyle.summary) return true;
+
+  if (payload.matches.length > 0) {
+    const missingSetNumber = payload.matches.some(
+      (m) => typeof m.tftSetNumber !== 'number' || !Number.isFinite(m.tftSetNumber)
+    );
+    if (missingSetNumber) return true;
+
+    // If every match has 0 damage & 0 eliminations and was NOT explicitly verified
+    // against Riot's lobby payload (`hasCombatTelemetry === false`), treat as stale.
+    const unverifiedAllZeroTelemetry = payload.matches.every(
+      (m) =>
+        (m.totalDamageToPlayers || 0) === 0 &&
+        (m.playersEliminated || 0) === 0 &&
+        m.hasCombatTelemetry !== false
+    );
+    if (unverifiedAllZeroTelemetry) return true;
+  }
+
+  return false;
+}
+
+// ── Static Entity Enrichment Cache (Set-Partitioned: Set 18 + Set 19) ───────
 
 function normalizeChampKey(raw: string): string {
   return raw
@@ -421,14 +538,44 @@ function normalizeChampKey(raw: string): string {
     .replace(/\d+$/, '');
 }
 
+function humanizeUnknownSlug(raw: string, fallback: string = 'Tướng'): string {
+  const cleaned = raw
+    .trim()
+    .replace(/^tft\d+_/i, '')
+    .replace(/^tft_/i, '')
+    .replace(/^da_\d+_/i, '')
+    .replace(/^da_/i, '')
+    .replace(/_ad$|_ap$|_base$|small$/i, '')
+    .replace(/\d+$/, '')
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .trim();
+  if (!cleaned) return fallback;
+  return cleaned
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 function indexChampionIntoMap(map: Map<string, StaticEntity>, c: StaticEntity): void {
   if (!c.id) return;
   const rawId = c.id.toLowerCase();
   const cleanId = normalizeChampKey(rawId);
   map.set(c.id, c);
   map.set(rawId, c);
-  if (cleanId) map.set(cleanId, c);
+  if (cleanId) {
+    map.set(cleanId, c);
+    if (c.set_id === 'TFT18') {
+      map.set(`tft18_${cleanId}`, c);
+      map.set(`da_18_${cleanId}`, c);
+      map.set(`da_${cleanId}18`, c);
+    } else if (c.set_id === 'TFT19') {
+      map.set(`tft19_${cleanId}`, c);
+    }
+  }
   if (c.name) map.set(c.name.toLowerCase(), c);
+  const nameEn = c.name_en || c.mechanics?.name_en;
+  if (nameEn) map.set(nameEn.toLowerCase(), c);
 }
 
 function mapSet19DefToStaticEntity(def: (typeof SET19_CHAMPIONS)[number]): StaticEntity {
@@ -461,62 +608,183 @@ function mapSet19DefToStaticEntity(def: (typeof SET19_CHAMPIONS)[number]): Stati
   };
 }
 
-let staticEntityCache: {
-  champions: Map<string, StaticEntity>;
-  traits: Map<string, StaticEntity>;
-  items: Map<string, StaticEntity>;
-  timestamp: number;
-} | null = null;
+const DA_ARTIFACT_CANONICAL_ID_MAP: Record<string, string> = {
+  mogulsmail: 'TFT7_Item_ShimmerscaleMogulsMailRevival',
+  gamblersblade: 'TFT7_Item_ShimmerscaleGamblersBladeRevival',
+  zhonyasparadox: 'TFT4_Item_OrnnZhonyasParadox',
+  manazane: 'TFT4_Item_OrnnMuramana',
+  muramana: 'TFT4_Item_OrnnMuramana',
+  infinityforce: 'TFT4_Item_OrnnInfinityForce',
+  trickstersglass: 'TFT9_Item_OrnnTrickstersGlass',
+  eternalwinter: 'TFT4_Item_OrnnEternalWinter',
+  hullbreaker: 'TFT9_Item_OrnnHullbreaker',
+  hullcrusher: 'TFT9_Item_OrnnHullbreaker',
+  thecollector: 'TFT4_Item_OrnnTheCollector',
+  goldcollector: 'TFT4_Item_OrnnTheCollector',
+  lichbane: 'TFT_Item_Artifact_LichBane',
+  forbiddenidol: 'TFT_Item_Artifact_ForbiddenIdol',
+  seekersarmguard: 'TFT_Item_Artifact_SeekersArmguard',
+  statikkshiv: 'TFT_Item_Artifact_StatikkShiv',
+  stattikshiv: 'TFT_Item_Artifact_StatikkShiv',
+  witsend: 'TFT_Item_Artifact_WitsEnd',
+  horizonfocus: 'TFT_Item_Artifact_HorizonFocus',
+  snipersfocus: 'TFT_Item_Artifact_HorizonFocus',
+  fishbones: 'TFT_Item_Artifact_Fishbones',
+  lightshieldcrest: 'TFT_Item_Artifact_LightshieldCrest',
+  ludenstempest: 'TFT_Item_Artifact_LudensTempest',
+  mittens: 'TFT_Item_Artifact_Mittens',
+  silvermeredawn: 'TFT_Item_Artifact_SilvermereDawn',
+  talismanofascension: 'TFT_Item_Artifact_TalismanOfAscension',
+  blightingjewel: 'TFT_Item_Artifact_BlightingJewel',
+  innervatinglocket: 'TFT_Item_Artifact_InnervatingLocket',
+  navoriflickerblades: 'TFT_Item_Artifact_NavoriFlickerblades',
+  flickerblade: 'TFT_Item_Artifact_NavoriFlickerblades',
+  rapidfirecannon: 'TFT_Item_Artifact_RapidFirecannon',
+  titanichydra: 'TFT_Item_Artifact_TitanicHydra',
+  dawncore: 'TFT_Item_Artifact_Dawncore',
+  aegisofdawn: 'TFT_Item_Artifact_AegisOfDawn',
+  aegisofdusk: 'TFT_Item_Artifact_AegisOfDusk',
+  hellfirehatchet: 'TFT_Item_Artifact_HellfireHatchet',
+  witheringrelic: 'TFT_Item_Artifact_WitheringRelic',
+  theindomitable: 'TFT_Item_Artifact_TheIndomitable',
+  eternalpact: 'TFT16_Artifact_EternalPact',
+  voidgauntlet: 'TFT16_Artifact_VoidGauntlet',
+};
 
-async function loadStaticEntityMaps(): Promise<{
+function buildSet18TraitEntities(): StaticEntity[] {
+  const entities: StaticEntity[] = TFT18_CODEX_TRAITS.map((tr) => ({
+    id: tr.id,
+    set_id: 'TFT18',
+    entity_type: 'trait',
+    name: tr.name,
+    name_en: tr.nameEn,
+    icon_url: tr.icon_url,
+    cost: 0,
+    traits: [tr.name],
+    stats: {
+      breakpoints: tr.breakpoints,
+      descriptionVi: tr.descriptionVi,
+    },
+    mechanics: {
+      type: 'standard',
+      ...(tr.nameEn ? { name_en: tr.nameEn } : {}),
+      desc_vi: tr.descriptionVi,
+    },
+  }));
+
+  // Ensure DA_18_Eclipse also carries its English localization
+  entities.push({
+    id: 'DA_18_Eclipse',
+    set_id: 'TFT18',
+    entity_type: 'trait',
+    name: 'Thiên Thực',
+    name_en: 'Eclipse',
+    icon_url:
+      'https://raw.communitydragon.org/latest/game/assets/ux/traiticons/trait_icon_18_eclipse.png',
+    cost: 0,
+    traits: ['Thiên Thực'],
+    stats: {},
+    mechanics: {
+      type: 'standard',
+      name_en: 'Eclipse',
+    },
+  });
+
+  return entities;
+}
+
+export interface StaticEntityMaps {
+  set18Champions: Map<string, StaticEntity>;
+  set19Champions: Map<string, StaticEntity>;
   champions: Map<string, StaticEntity>;
+  set18Traits: Map<string, StaticEntity>;
+  set19Traits: Map<string, StaticEntity>;
   traits: Map<string, StaticEntity>;
   items: Map<string, StaticEntity>;
-}> {
+}
+
+let staticEntityCache: (StaticEntityMaps & { timestamp: number }) | null = null;
+
+export async function loadStaticEntityMaps(): Promise<StaticEntityMaps> {
   const now = Date.now();
   if (staticEntityCache && now - staticEntityCache.timestamp < 10 * 60 * 1000) {
     return staticEntityCache;
   }
 
-  const champMap = new Map<string, StaticEntity>();
-  const traitMap = new Map<string, StaticEntity>();
+  const set18ChampMap = new Map<string, StaticEntity>();
+  const set19ChampMap = new Map<string, StaticEntity>();
+  const mergedChampMap = new Map<string, StaticEntity>();
   let itemMap = new Map<string, StaticEntity>();
 
-  // 1. Seed verified Set 18 fallback + Set 19 ground-truth champions (active set wins on clean keys)
+  // 1a. Seed verified Set 18 codex champions into dedicated Set 18 map
   for (const seedChamp of TFT18_CODEX_CHAMPIONS) {
-    indexChampionIntoMap(champMap, seedChamp);
+    const enName =
+      TFT18_CHAMPION_NAME_EN_BY_ID[seedChamp.id] ||
+      TFT18_CHAMPION_NAME_EN_BY_ID[seedChamp.id.toLowerCase()] ||
+      seedChamp.name;
+    const enrichedSeed: StaticEntity = {
+      ...seedChamp,
+      name_en: enName,
+      mechanics: {
+        ...seedChamp.mechanics,
+        name_en: enName,
+      },
+    };
+    indexChampionIntoMap(set18ChampMap, enrichedSeed);
+    indexChampionIntoMap(mergedChampMap, enrichedSeed);
   }
-  const luxBase = TFT18_CODEX_CHAMPIONS.find((c) => c.id === 'DA_Lux18_Base');
-  if (luxBase) {
-    for (const variant of [
-      'da_lux18_blackthorn',
-      'da_lux18_blossom',
-      'da_18_lux_coven',
-      'da_18_lux_elderwood',
-      'da_18_lux_fae',
-      'da_18_lux_inferno',
-      'da_18_lux_moonbeam',
-      'da_18_lux_primal',
-      'da_18_lux_sunbeam',
-    ]) {
-      champMap.set(variant, luxBase);
+
+  // Register Set 18 AD/AP/elemental/jungle variant aliases explicitly
+  const set18VariantAliases: Array<[string, string]> = [
+    ['da_18_akali_ap', 'DA_18_Akali_AD'],
+    ['da_18_akali', 'DA_18_Akali_AD'],
+    ['da_18_masteryi_ap', 'DA_18_MasterYi_AD'],
+    ['da_18_masteryi', 'DA_18_MasterYi_AD'],
+    ['da_gromp18_ad', 'DA_Gromp18_AP'],
+    ['da_gromp18', 'DA_Gromp18_AP'],
+    ['da_kogmaw18_ap', 'DA_KogMaw18_AD'],
+    ['da_kogmaw18', 'DA_KogMaw18_AD'],
+    ['da_nidalee18_ad', 'DA_Nidalee18_AP'],
+    ['da_nidalee18', 'DA_Nidalee18_AP'],
+    ['da_krug18small', 'DA_Krug18'],
+    ['da_18_raptor', 'DA_CrimsonRaptor18'],
+    ['da_raptor18', 'DA_CrimsonRaptor18'],
+    ['da_lux18_blackthorn', 'DA_Lux18_Base'],
+    ['da_lux18_blossom', 'DA_Lux18_Base'],
+    ['da_lux18_lunar', 'DA_Lux18_Base'],
+    ['da_lux18_solar', 'DA_Lux18_Base'],
+    ['da_18_lux_coven', 'DA_Lux18_Base'],
+    ['da_18_lux_elderwood', 'DA_Lux18_Base'],
+    ['da_18_lux_fae', 'DA_Lux18_Base'],
+    ['da_18_lux_inferno', 'DA_Lux18_Base'],
+    ['da_18_lux_moonbeam', 'DA_Lux18_Base'],
+    ['da_18_lux_primal', 'DA_Lux18_Base'],
+    ['da_18_lux_sunbeam', 'DA_Lux18_Base'],
+  ];
+  for (const [alias, canonicalId] of set18VariantAliases) {
+    const target = set18ChampMap.get(canonicalId);
+    if (target) {
+      set18ChampMap.set(alias, target);
+      mergedChampMap.set(alias, target);
     }
   }
 
+  // 1b. Seed Set 19 ground-truth champions into dedicated Set 19 map
   for (const set19Champ of SET19_CHAMPIONS) {
-    indexChampionIntoMap(champMap, mapSet19DefToStaticEntity(set19Champ));
+    const entity = mapSet19DefToStaticEntity(set19Champ);
+    indexChampionIntoMap(set19ChampMap, entity);
+    indexChampionIntoMap(mergedChampMap, entity);
   }
 
-  for (const [k, v] of buildTraitEntityMap([], ACTIVE_SET_ID).entries()) {
-    traitMap.set(k, v);
-  }
-  if (ACTIVE_SET_ID !== 'TFT18') {
-    for (const [k, v] of buildTraitEntityMap([], 'TFT18').entries()) {
-      if (!traitMap.has(k)) traitMap.set(k, v);
-    }
+  // 1c. Build dedicated Set 18 and Set 19 trait maps (with VI + EN + HTTP 200 icons)
+  const set18TraitMap = buildTraitEntityMap(buildSet18TraitEntities(), 'TFT18');
+  const set19TraitMap = buildTraitEntityMap([], ACTIVE_SET_ID);
+  const mergedTraitMap = new Map<string, StaticEntity>(set19TraitMap);
+  for (const [k, v] of set18TraitMap.entries()) {
+    if (!mergedTraitMap.has(k)) mergedTraitMap.set(k, v);
   }
 
-  // 2. Overlay live Supabase `static_entities`
+  // 2. Overlay live Supabase `static_entities` onto active set maps
   try {
     const supabase = getSupabaseClient();
     if (supabase) {
@@ -540,6 +808,9 @@ async function loadStaticEntityMaps(): Promise<{
       ]);
 
       if (champsRes.data) {
+        const targetChampMap = ACTIVE_SET_ID.toUpperCase().includes('18')
+          ? set18ChampMap
+          : set19ChampMap;
         for (const c of champsRes.data as StaticEntity[]) {
           if (
             c.cost >= 1 &&
@@ -550,7 +821,8 @@ async function loadStaticEntityMaps(): Promise<{
             !c.icon_url.includes('placeholder') &&
             !/\.(tex|dds)$/i.test(c.icon_url)
           ) {
-            indexChampionIntoMap(champMap, c);
+            indexChampionIntoMap(targetChampMap, c);
+            indexChampionIntoMap(mergedChampMap, c);
           }
         }
       }
@@ -560,8 +832,12 @@ async function loadStaticEntityMaps(): Promise<{
           traitsRes.data as StaticEntity[],
           ACTIVE_SET_ID
         );
+        const targetTraitMap = ACTIVE_SET_ID.toUpperCase().includes('18')
+          ? set18TraitMap
+          : set19TraitMap;
         for (const [k, v] of builtTraits.entries()) {
-          traitMap.set(k, v);
+          targetTraitMap.set(k, v);
+          mergedTraitMap.set(k, v);
         }
       }
 
@@ -574,13 +850,170 @@ async function loadStaticEntityMaps(): Promise<{
   }
 
   staticEntityCache = {
-    champions: champMap,
-    traits: traitMap,
+    set18Champions: set18ChampMap,
+    set19Champions: set19ChampMap,
+    champions: mergedChampMap,
+    set18Traits: set18TraitMap,
+    set19Traits: set19TraitMap,
+    traits: mergedTraitMap,
     items: itemMap,
     timestamp: now,
   };
 
   return staticEntityCache;
+}
+
+/**
+ * Resolves a unit's `character_id` using set-partitioned maps so Set 18 units
+ * (`DA_*`, `TFT18_*`, AD/AP/Lux/Jungle variants) never collide with Set 19 units.
+ */
+export function resolveMatchUnitEntity(
+  rawCharId: string,
+  rawName: string | undefined,
+  tftSetNumber: number | undefined,
+  maps: StaticEntityMaps
+): StaticEntity | undefined {
+  const lower = rawCharId.trim().toLowerCase();
+  const clean = normalizeChampKey(rawCharId);
+  const isSet18 =
+    tftSetNumber === 18 ||
+    /^da_/i.test(rawCharId) ||
+    /^tft18_/i.test(rawCharId);
+
+  const primary = isSet18 ? maps.set18Champions : maps.set19Champions;
+  const secondary = isSet18 ? maps.set19Champions : maps.set18Champions;
+
+  const lookupIn = (map: Map<string, StaticEntity>): StaticEntity | undefined => {
+    const direct =
+      map.get(rawCharId) ||
+      map.get(lower) ||
+      (clean ? map.get(clean) : undefined) ||
+      (rawName ? map.get(rawName.trim().toLowerCase()) : undefined);
+    if (direct) return direct;
+
+    // Handle any dynamic Set 18 Lux elemental variant (`DA_Lux18_*` / `DA_18_Lux_*`)
+    if (/^da_(?:18_)?lux/i.test(lower)) {
+      return map.get('DA_Lux18_Base') || map.get('lux');
+    }
+    return undefined;
+  };
+
+  return lookupIn(primary) || lookupIn(secondary);
+}
+
+/**
+ * Resolves a match trait cleanly against set-partitioned trait maps so Set 18 traits
+ * (e.g. `DA_18_Slayer` -> `Tàn Phá` / `Ravager`) never collide with Set 19 (`Đồ Tể`).
+ */
+export function resolveMatchTraitEntity(
+  rawTraitName: string,
+  tftSetNumber: number | undefined,
+  maps: StaticEntityMaps
+): StaticEntity | null {
+  const isSet18 =
+    tftSetNumber === 18 ||
+    /^da_/i.test(rawTraitName) ||
+    /^tft18_/i.test(rawTraitName);
+
+  const primary = isSet18 ? maps.set18Traits : maps.set19Traits;
+  const secondary = isSet18 ? maps.set19Traits : maps.set18Traits;
+
+  return (
+    resolveTraitEntity(rawTraitName, primary) ??
+    resolveTraitEntity(rawTraitName, secondary)
+  );
+}
+
+/**
+ * Resolves a Riot Match-v1 unit item into a canonical ID, localized VI/EN name, and
+ * verified HTTP 200 icon URL — handling Set 18 Emblems (`DA_18_Emblem*`), Unreal
+ * Artifacts (`DA_Artifact_*`), Radiant items (`DA_*Radiant`), and standard/Set 19 items.
+ */
+export function resolveMatchItem(
+  rawItem: string,
+  tftSetNumber: number | undefined,
+  maps: StaticEntityMaps
+): PlayerUnitItemMatch {
+  const trimmed = rawItem.trim();
+
+  // 1. Set 18 Emblems (`DA_18_EmblemElderwood`, `DA_18_EmblemBrawler`, `DA_18_EmblemFloraFatalis`, etc.)
+  const set18EmblemMatch =
+    trimmed.match(/^da_18_emblem_?([a-z0-9_]+)$/i) ||
+    trimmed.match(/^da_emblem_?([a-z0-9_]+?)18$/i) ||
+    trimmed.match(/^tft18_(?:item_)?([a-z0-9_]+?)emblem(?:item)?$/i) ||
+    (tftSetNumber === 18
+      ? trimmed.match(/^(?:da_)?(?:18_)?(?:emblem_?([a-z0-9_]+)|([a-z0-9_]+?)emblem(?:item)?)$/i)
+      : null);
+
+  if (set18EmblemMatch) {
+    const traitSlug = (set18EmblemMatch[1] || set18EmblemMatch[2] || '').trim();
+    if (traitSlug) {
+      const set18Trait = resolveTraitEntity(traitSlug, maps.set18Traits);
+      if (set18Trait) {
+        const traitEn =
+          set18Trait.name_en ||
+          set18Trait.mechanics?.name_en ||
+          humanizeUnknownSlug(traitSlug, set18Trait.name);
+        return {
+          id: trimmed,
+          nameVi: `Ấn ${set18Trait.name}`,
+          nameEn: `${traitEn} Emblem`,
+          iconUrl: set18Trait.icon_url,
+          isSet18Emblem: true,
+        };
+      }
+    }
+  }
+
+  // 2. Riot Unreal Artifacts (`DA_Artifact_ZhonyasParadox`, `DA_Artifact_MogulsMail`, `DA_Artifact_Manazane`, etc.)
+  const daArtifactMatch = trimmed.match(/^da_artifact_([a-z0-9_]+)$/i);
+  if (daArtifactMatch) {
+    const artifactKey = daArtifactMatch[1].toLowerCase().replace(/[^a-z0-9]/g, '');
+    const canonicalArtifactId =
+      DA_ARTIFACT_CANONICAL_ID_MAP[artifactKey] || `TFT_Item_Artifact_${daArtifactMatch[1]}`;
+    const resolved = resolveItemEntity(canonicalArtifactId, maps.items);
+    return {
+      id: canonicalArtifactId,
+      nameVi: resolved.name,
+      nameEn:
+        resolved.name_en ||
+        resolved.mechanics?.name_en ||
+        humanizeUnknownSlug(daArtifactMatch[1], resolved.name),
+      iconUrl: resolved.icon_url,
+    };
+  }
+
+  // 3. Radiant items (`DA_StrikersFlailRadiant`, `TFT5_Item_GuinsoosRagebladeRadiant`, etc.)
+  if (/radiant$/i.test(trimmed)) {
+    const baseRaw = trimmed
+      .replace(/radiant$/i, '')
+      .replace(/^da_(?:18_)?/i, 'TFT_Item_')
+      .replace(/^tft5_item_/i, 'TFT_Item_');
+    const resolvedBase = resolveItemEntity(baseRaw, maps.items);
+    const baseEn =
+      resolvedBase.name_en ||
+      resolvedBase.mechanics?.name_en ||
+      humanizeUnknownSlug(baseRaw, resolvedBase.name);
+    return {
+      id: resolvedBase.id || baseRaw,
+      nameVi: `${resolvedBase.name} (Ánh Sáng)`,
+      nameEn: `Radiant ${baseEn}`,
+      iconUrl: resolvedBase.icon_url,
+      isRadiant: true,
+    };
+  }
+
+  // 4. Standard items & Set 19 emblems
+  const resolved = resolveItemEntity(trimmed, maps.items);
+  return {
+    id: resolved.id || trimmed,
+    nameVi: resolved.name,
+    nameEn:
+      resolved.name_en ||
+      resolved.mechanics?.name_en ||
+      humanizeUnknownSlug(trimmed, resolved.name),
+    iconUrl: resolved.icon_url,
+  };
 }
 
 // ── In-Memory Match Cache (immutable match details) ─────────────────────────
@@ -731,6 +1164,176 @@ async function fetchPlayerRankedInfo(
   return null;
 }
 
+interface ExtendedParticipantTelemetry extends RiotParticipantDto {
+  totalDamageToPlayers?: number;
+  playersEliminated?: number;
+}
+
+function extractFiniteNonNegativeInt(...candidates: Array<number | undefined>): number {
+  for (const val of candidates) {
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return Math.max(0, Math.round(val));
+    }
+  }
+  return 0;
+}
+
+/**
+ * Pure mapper converting a raw Riot Match-v1 payload for a specific `puuid` into
+ * normalized `PlayerMatchDetail` with set-partitioned entity resolution, set/patch
+ * extraction, and lobby-verified `hasCombatTelemetry`.
+ */
+export function mapRawRiotMatchToDetail(
+  m: RiotMatchDto,
+  puuid: string,
+  matchIdFallback: string,
+  entityMaps: StaticEntityMaps
+): PlayerMatchDetail | null {
+  if (!m || !m.info || !Array.isArray(m.info.participants)) return null;
+
+  const participant = m.info.participants.find(
+    (p) => p.puuid === puuid
+  ) as ExtendedParticipantTelemetry | undefined;
+  if (!participant) return null;
+
+  const setMeta = parseTftMatchSetAndPatch({
+    tft_set_number: m.info.tft_set_number,
+    tft_set_core_name: m.info.tft_set_core_name,
+    game_version: m.info.game_version,
+    units: participant.units,
+  });
+
+  // Detect at lobby level whether Riot populated damage/elimination telemetry for this match
+  const hasCombatTelemetry = m.info.participants.some((p) => {
+    const ext = p as ExtendedParticipantTelemetry;
+    const dmg = extractFiniteNonNegativeInt(
+      ext.total_damage_to_players,
+      ext.totalDamageToPlayers
+    );
+    const elim = extractFiniteNonNegativeInt(
+      ext.players_eliminated,
+      ext.playersEliminated
+    );
+    return dmg > 0 || elim > 0;
+  });
+
+  // Map final board units with set-partitioned lookup (Set 18 vs Set 19)
+  const units: PlayerUnitMatch[] = (participant.units || []).map((u) => {
+    const rawCharId = u.character_id || '';
+    const champEntity = resolveMatchUnitEntity(
+      rawCharId,
+      u.name,
+      setMeta.tftSetNumber,
+      entityMaps
+    );
+
+    const nameVi =
+      champEntity?.name || humanizeUnknownSlug(rawCharId || u.name || '', 'Tướng');
+    const nameEn =
+      champEntity?.name_en ||
+      champEntity?.mechanics?.name_en ||
+      TFT18_CHAMPION_NAME_EN_BY_ID[champEntity?.id || rawCharId] ||
+      TFT18_CHAMPION_NAME_EN_BY_ID[(champEntity?.id || rawCharId).toLowerCase()] ||
+      humanizeUnknownSlug(rawCharId || u.name || '', nameVi);
+
+    const cost = champEntity?.cost || mapRiotRarityToCost(u.rarity);
+    const iconUrl =
+      champEntity?.icon_url ||
+      'https://raw.communitydragon.org/latest/game/assets/ux/tft/championsplashes/tft_placeholder.png';
+
+    const resolvedItems: PlayerUnitItemMatch[] = (u.itemNames || []).map((rawItem) =>
+      resolveMatchItem(rawItem, setMeta.tftSetNumber, entityMaps)
+    );
+    const itemNames = resolvedItems.map((it) => it.id);
+    const itemUrls = resolvedItems.map((it) => it.iconUrl);
+
+    return {
+      characterId: rawCharId,
+      nameVi,
+      nameEn,
+      cost,
+      iconUrl,
+      tier: u.tier || 1,
+      itemNames,
+      itemUrls,
+      items: resolvedItems,
+    };
+  });
+
+  // Map active visible traits with set-partitioned lookup (prevents Set 18 <-> Set 19 collisions)
+  const traits: PlayerTraitMatch[] = (participant.traits || [])
+    .filter((t) => t.num_units > 0 && t.style > 0 && !/uniquetrait/i.test(t.name))
+    .map((t): PlayerTraitMatch | null => {
+      const traitEntity = resolveMatchTraitEntity(
+        t.name,
+        setMeta.tftSetNumber,
+        entityMaps
+      );
+      if (!traitEntity) return null;
+
+      return {
+        traitId: traitEntity.id,
+        nameVi: traitEntity.name,
+        nameEn: traitEntity.name_en || traitEntity.mechanics?.name_en,
+        numUnits: t.num_units,
+        style: t.style,
+        tierCurrent: t.tier_current,
+        tierTotal: t.tier_total,
+        iconUrl: traitEntity.icon_url,
+      };
+    })
+    .filter((tr): tr is PlayerTraitMatch => tr !== null)
+    .sort((a, b) => b.style - a.style || b.numUnits - a.numUnits);
+
+  const queueId = m.info.queue_id ?? m.info.queueId ?? 1100;
+  const gameType = (m.info as unknown as ExtendedMatchInfo).tft_game_type;
+  const placement = Math.min(Math.max(Math.round(participant.placement || 8), 1), 8);
+  const level = Math.max(1, Math.round(participant.level || 1));
+  const goldLeft = Math.max(0, Math.round(participant.gold_left ?? 0));
+  const lastRound = Math.max(1, Math.round(participant.last_round ?? 1));
+  const stageFormatted = formatLastRoundToStage(lastRound, queueId);
+  const totalDamageToPlayers = extractFiniteNonNegativeInt(
+    participant.total_damage_to_players,
+    participant.totalDamageToPlayers
+  );
+  const playersEliminated = extractFiniteNonNegativeInt(
+    participant.players_eliminated,
+    participant.playersEliminated
+  );
+  const timeEliminated = Math.max(
+    0,
+    Math.round(participant.time_eliminated ?? m.info.game_length ?? 0)
+  );
+  const isAbnormalEcon =
+    units.length === 0 || (queueId !== 1220 && level <= 6 && goldLeft >= 100 && placement >= 6);
+
+  return {
+    matchId: matchIdFallback || m.metadata?.match_id || 'match-unknown',
+    gameDatetime: m.info.game_datetime,
+    gameDuration: m.info.game_length,
+    queueId,
+    queueNameVi: getQueueNameVi(queueId, gameType),
+    gameType,
+    tftSetNumber: setMeta.tftSetNumber,
+    tftSetCoreName: setMeta.tftSetCoreName,
+    gameVersion: m.info.game_version,
+    parsedPatch: setMeta.parsedPatch,
+    hasCombatTelemetry,
+    placement,
+    level,
+    goldLeft,
+    lastRound,
+    stageFormatted,
+    totalDamageToPlayers,
+    playersEliminated,
+    timeEliminated,
+    isAbnormalEcon,
+    augments: participant.augments || [],
+    units,
+    traits,
+  };
+}
+
 // ── Fetch Player Profile (Uncached Core Worker) ─────────────────────────────
 
 export async function fetchRawPlayerProfile(
@@ -798,127 +1401,21 @@ export async function fetchRawPlayerProfile(
     fetchMatchesBatched(region, matchIds.slice(0, MATCH_HISTORY_COUNT)),
   ]);
 
-  const { champions: champEntities, traits: traitEntities, items: itemEntities } = entityMaps;
-
   // 3. Process player match history with verified Riot `tft-match-v1` field mappings
   const detailedMatches: PlayerMatchDetail[] = [];
 
   for (let i = 0; i < rawMatches.length; i++) {
     const m = rawMatches[i];
-    if (!m || !m.info || !m.info.participants) continue;
-
-    const participant: RiotParticipantDto | undefined = m.info.participants.find(
-      (p) => p.puuid === puuid
+    if (!m) continue;
+    const mapped = mapRawRiotMatchToDetail(
+      m,
+      puuid,
+      matchIds[i] || m.metadata?.match_id || `match-${i}`,
+      entityMaps
     );
-    if (!participant) continue;
-
-    // Map final board units
-    const units: PlayerUnitMatch[] = (participant.units || []).map((u) => {
-      const rawCharId = u.character_id || '';
-      const cleanCharId = normalizeChampKey(rawCharId);
-
-      const champEntity =
-        champEntities.get(rawCharId) ||
-        champEntities.get(rawCharId.toLowerCase()) ||
-        champEntities.get(cleanCharId) ||
-        (u.name ? champEntities.get(u.name.toLowerCase()) : undefined);
-
-      const nameVi =
-        champEntity?.name ||
-        (cleanCharId ? cleanCharId.charAt(0).toUpperCase() + cleanCharId.slice(1) : 'Tướng');
-      const nameEn =
-        (champEntity as (StaticEntity & { name_en?: string }) | undefined)?.name_en ||
-        champEntity?.mechanics?.name_en ||
-        TFT18_CHAMPION_NAME_EN_BY_ID[champEntity?.id || rawCharId] ||
-        TFT18_CHAMPION_NAME_EN_BY_ID[(champEntity?.id || rawCharId).toLowerCase()];
-
-      const cost = champEntity?.cost || mapRiotRarityToCost(u.rarity);
-      const iconUrl =
-        champEntity?.icon_url ||
-        'https://raw.communitydragon.org/latest/game/assets/ux/tft/championsplashes/tft_placeholder.png';
-
-      const itemNames = u.itemNames || [];
-      const itemUrls = itemNames.map((item) => {
-        const resolved = resolveItemEntity(item, itemEntities);
-        return resolved.icon_url;
-      });
-
-      return {
-        characterId: rawCharId,
-        nameVi,
-        nameEn,
-        cost,
-        iconUrl,
-        tier: u.tier || 1,
-        itemNames,
-        itemUrls,
-      };
-    });
-
-    // Map active visible traits
-    const traits: PlayerTraitMatch[] = (participant.traits || [])
-      .filter((t) => t.num_units > 0 && t.style > 0 && !/uniquetrait/i.test(t.name))
-      .map((t): PlayerTraitMatch | null => {
-        const traitEntity = resolveTraitEntity(t.name, traitEntities);
-        if (!traitEntity) return null;
-
-        return {
-          traitId: traitEntity.id,
-          nameVi: traitEntity.name,
-          numUnits: t.num_units,
-          style: t.style,
-          tierCurrent: t.tier_current,
-          tierTotal: t.tier_total,
-          iconUrl: traitEntity.icon_url,
-        };
-      })
-      .filter((tr): tr is PlayerTraitMatch => tr !== null)
-      .sort((a, b) => b.style - a.style || b.numUnits - a.numUnits);
-
-    const queueId = m.info.queue_id ?? m.info.queueId ?? 1100;
-    const gameType = (m.info as unknown as ExtendedMatchInfo).tft_game_type;
-    const placement = Math.min(Math.max(Math.round(participant.placement || 8), 1), 8);
-    const level = Math.max(1, Math.round(participant.level || 1));
-    const goldLeft = Math.max(0, Math.round(participant.gold_left ?? 0));
-    const lastRound = Math.max(1, Math.round(participant.last_round ?? 1));
-    const stageFormatted = formatLastRoundToStage(lastRound, queueId);
-    const totalDamageToPlayers = Math.max(
-      0,
-      Math.round(participant.total_damage_to_players ?? 0)
-    );
-    const playersEliminated = Math.max(
-      0,
-      Math.round(participant.players_eliminated ?? 0)
-    );
-    const timeEliminated = Math.max(
-      0,
-      Math.round(participant.time_eliminated ?? m.info.game_length ?? 0)
-    );
-    const isAbnormalEcon =
-      units.length === 0 || (queueId !== 1220 && level <= 6 && goldLeft >= 100 && placement >= 6);
-
-    detailedMatches.push({
-      matchId: matchIds[i] || m.metadata?.match_id || `match-${i}`,
-      gameDatetime: m.info.game_datetime,
-      gameDuration: m.info.game_length,
-      queueId,
-      queueNameVi: getQueueNameVi(queueId, gameType),
-      gameType,
-      tftSetNumber: m.info.tft_set_number,
-      gameVersion: m.info.game_version,
-      placement,
-      level,
-      goldLeft,
-      lastRound,
-      stageFormatted,
-      totalDamageToPlayers,
-      playersEliminated,
-      timeEliminated,
-      isAbnormalEcon,
-      augments: participant.augments || [],
-      units,
-      traits,
-    });
+    if (mapped) {
+      detailedMatches.push(mapped);
+    }
   }
 
   // 4. Compute 5-axis Tactics.tools playstyle analysis + aggregate stats
@@ -927,6 +1424,7 @@ export async function fetchRawPlayerProfile(
   const now = Date.now();
 
   return {
+    schemaVersion: PLAYER_PROFILE_SCHEMA_VERSION,
     puuid: account.puuid,
     gameName: account.gameName,
     tagLine: account.tagLine,
@@ -971,8 +1469,7 @@ export async function getCachedPlayerProfile(
     const cached = await getRiotCache<PlayerProfileData>(cacheKey, {
       supabaseClient: options.supabaseClient,
     });
-    if (cached.hit) {
-      // Ensure backward compatibility if an older cached row lacks `playstyle`
+    if (cached.hit && !isCachedPlayerProfileStale(cached.payload)) {
       const payload = cached.payload;
       const playstyle = payload.playstyle || analyzePlaystyle(payload.matches || []);
       return {

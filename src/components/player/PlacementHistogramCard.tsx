@@ -38,6 +38,17 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
   const isEn = language === 'en';
   const { summary, sampleSize, recentTrend } = playstyle;
   const hasData = sampleSize > 0 && summary.totalGames > 0;
+  const hasCombatTelemetry =
+    hasData &&
+    (summary.combatTelemetryAvailable ??
+      (summary.avgDamage > 0 || summary.avgEliminations > 0));
+  const avgStageDisplay =
+    summary.avgStage && summary.avgStage !== '--' ? summary.avgStage : '--';
+  const avgItemsDisplay =
+    typeof summary.avgItemsPerGame === 'number' &&
+    Number.isFinite(summary.avgItemsPerGame)
+      ? summary.avgItemsPerGame.toFixed(1)
+      : '0.0';
 
   const bins: PlacementDistributionBin[] = useMemo(() => {
     if (
@@ -127,21 +138,44 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
           </div>
         </div>
 
-        <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
-            {isEn ? 'Avg Damage' : 'Sát Thương TB'}
-          </div>
-          <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
-            <span className="text-lg font-black text-[var(--text-primary)]">
-              {hasData ? summary.avgDamage.toFixed(1) : '--'}
-            </span>
-            {hasData && (
-              <span className="text-[10px] text-[var(--text-muted)]">
-                · {summary.avgEliminations.toFixed(1)} KO
+        {hasCombatTelemetry || !hasData ? (
+          <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+              {isEn ? 'Avg Damage' : 'Sát Thương TB'}
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
+              <span className="text-lg font-black text-[var(--text-primary)]">
+                {hasData ? summary.avgDamage.toFixed(1) : '--'}
               </span>
-            )}
+              {hasData && (
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  · {summary.avgEliminations.toFixed(1)} KO
+                </span>
+              )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div
+            className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+            title={
+              isEn
+                ? 'Average survival stage & equipped items per game (Riot Match API currently returns 0 for player damage & eliminations on this set)'
+                : 'Vòng sinh tồn trung bình và số trang bị mỗi trận (Riot API hiện trả về 0 cho chỉ số sát thương và hạ gục ở mùa này)'
+            }
+          >
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
+              {isEn ? 'Avg Stage' : 'Vòng TB'}
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
+              <span className="text-lg font-black text-[var(--text-primary)]">
+                {avgStageDisplay}
+              </span>
+              <span className="text-[10px] text-[var(--text-muted)]">
+                · {avgItemsDisplay} {isEn ? 'items' : 'đồ'}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 8-Bar Vertical Histogram (#1 to #8) */}

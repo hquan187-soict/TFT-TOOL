@@ -165,7 +165,9 @@ export function BenchSelector({
               : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
           }`}
         >
-          {bench.length}/{MAX_BENCH_SLOTS} mảnh
+          {isEn
+            ? `${bench.length}/${MAX_BENCH_SLOTS} pieces`
+            : `${bench.length}/${MAX_BENCH_SLOTS} mảnh`}
         </div>
       </div>
 
