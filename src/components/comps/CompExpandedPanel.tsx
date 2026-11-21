@@ -425,10 +425,10 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
   }, [comp.guide_notes?.recommended_augments, resolverIndex, language]);
 
   return (
-    <div className="bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] rounded-b-[13px] p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
+    <div className="bg-[var(--bg-surface)] border-t border-[var(--divider-hairline)] rounded-b-[11px] p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
       {/* Full Active Traits Row */}
       {visibleTraits.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[var(--border-subtle)]">
+        <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[var(--divider-hairline)]">
           <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1">
             {isEn ? 'Active Synergies:' : 'Tộc / Hệ Kích Hoạt:'}
           </span>
@@ -442,10 +442,10 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
         </div>
       )}
 
-      {/* Two-Zone Tactical Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      {/* Two-Zone Tactical Grid (1-Layer Layout w/ Hairline Dividers) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-0">
         {/* ── LEFT ZONE: 28-Hex Board + Carousel Component Priority ──────── */}
-        <div className="lg:col-span-7 flex flex-col gap-3">
+        <div className="lg:col-span-7 lg:pr-5 flex flex-col gap-3.5">
           {/* 28-Hex Positioning Board (Vertical Frontline / Backline + Bespoke SVG Hexes) */}
           <CompHexBoard
             boardPositioning={comp.board_positioning ?? []}
@@ -457,7 +457,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
 
           {/* Carousel Component Priority (Comp 1 > Comp 2 > Comp 3) */}
           {carouselComponents.length > 0 && (
-            <div className="bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-subtle)]">
+            <div className="pt-3 border-t border-[var(--divider-hairline)]">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
                   {isEn
@@ -477,11 +477,11 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                       id={compItem.id}
                       ariaLabel={compItem.name}
                     >
-                      <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
                         <span className="text-[10px] font-bold text-[var(--accent-primary)] tabular-nums">
                           {idx + 1}.
                         </span>
-                        <span className="w-5 h-5 rounded overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-strong)] shrink-0">
+                        <span className="w-5 h-5 rounded overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shrink-0">
                           <MiniThumb
                             src={compItem.iconUrl}
                             alt={compItem.name}
@@ -508,25 +508,25 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
         </div>
 
         {/* ── RIGHT ZONE: Roll Tempo, Flex/Emblems/Augments & Guide Notes ── */}
-        <div className="lg:col-span-5 flex flex-col gap-3">
-          {/* Leveling & Roll Timing (3-Step Strip + Roll Note) */}
-          <div className="bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)] space-y-2.5">
+        <div className="lg:col-span-5 lg:pl-5 lg:border-l lg:border-[var(--divider-hairline)] flex flex-col hairline-divide-y">
+          {/* Leveling & Roll Timing (Recessed 3-Step Strip + Roll Note) */}
+          <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
                 {t('roll_timing')}
               </span>
               {comp.guide_notes?.playstyle && (
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] text-[var(--text-secondary)]">
                   {comp.guide_notes.playstyle}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 rounded-[8px] bg-[var(--bg-slot)] hairline-divide-x overflow-hidden">
               {rollSteps.map((step) => (
                 <div
                   key={step.stage}
-                  className="bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md p-2 flex flex-col gap-0.5"
+                  className="p-2.5 flex flex-col gap-0.5"
                 >
                   <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] tabular-nums">
                     {step.stage}
@@ -542,7 +542,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
             </div>
 
             {comp.guide_notes?.roll_timing && (
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed bg-[var(--bg-slot)]/60 border border-[var(--border-subtle)] rounded px-2.5 py-2">
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed bg-[var(--bg-slot)] rounded-[8px] px-3 py-2">
                 {comp.guide_notes.roll_timing}
               </p>
             )}
@@ -552,7 +552,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
           {(flexUnits.length > 0 ||
             emblemOptions.length > 0 ||
             resolvedAugments.length > 0) && (
-            <div className="bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)] space-y-3">
+            <div className="py-3.5 first:pt-0 last:pb-0 space-y-3">
               {/* Flex / Early Bridge Units & Emblems */}
               {(flexUnits.length > 0 || emblemOptions.length > 0) && (
                 <div>
@@ -572,7 +572,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           id={unit.id}
                           ariaLabel={unit.name}
                         >
-                          <div className="flex items-center gap-1.5 pr-2 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors">
+                          <div className="flex items-center gap-1.5 pr-2 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
                             <span
                               className={cn(
                                 'w-7 h-7 rounded-l-[6px] overflow-hidden shrink-0 champion-cost-border',
@@ -606,7 +606,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         id={emblem.id}
                         ariaLabel={emblem.name}
                       >
-                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/30 text-[11px] font-semibold text-[var(--accent-primary)]">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-[var(--accent-subtle)] text-[11px] font-semibold text-[var(--accent-primary)]">
                           {resolveEmblemCrestVisual(emblem.id, emblem.name) ? (
                             <EmblemCompositeIcon
                               emblemIdOrName={emblem.id}
@@ -639,7 +639,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                 <div
                   className={
                     flexUnits.length > 0 || emblemOptions.length > 0
-                      ? 'pt-2.5 border-t border-[var(--border-subtle)]'
+                      ? 'pt-3 border-t border-[var(--divider-hairline)]'
                       : ''
                   }
                 >
@@ -655,7 +655,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           id={aug.id}
                           ariaLabel={aug.name}
                         >
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text-secondary)] transition-colors">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--text-secondary)] transition-colors">
                             {aug.iconUrl && (
                               <span className="w-3.5 h-3.5 rounded-sm overflow-hidden shrink-0">
                                 <MiniThumb
@@ -672,7 +672,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                       ) : (
                         <span
                           key={`${aug.raw}-${idx}`}
-                          className="text-[11px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-2 py-0.5 rounded"
+                          className="text-[11px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-slot)] px-2 py-1 rounded-[6px]"
                         >
                           {aug.name}
                         </span>
@@ -684,11 +684,12 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
             </div>
           )}
 
-          {/* Localized Guide Notes (Early Game + Tactical Pro Tips) */}
+          {/* Localized Guide Notes (Early Game + Unlock Chain + Tactical Pro Tips) */}
           {(comp.guide_notes?.early_game ||
+            (comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0) ||
             (comp.guide_notes?.vietnamese_tips &&
               comp.guide_notes.vietnamese_tips.length > 0)) && (
-            <div className="bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)] space-y-2.5 flex-1">
+            <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5 flex-1">
               <span
                 className="text-[10px] font-bold uppercase tracking-wider block"
                 style={{ color: 'var(--tier-a)' }}
@@ -697,7 +698,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
               </span>
 
               {comp.guide_notes?.early_game && (
-                <div className="bg-[var(--bg-slot)] p-2.5 rounded border border-[var(--border-subtle)]">
+                <div className="bg-[var(--bg-slot)] px-3 py-2.5 rounded-[8px]">
                   <span
                     className="text-[10px] font-bold uppercase tracking-wide block mb-0.5"
                     style={{ color: 'var(--tier-c)' }}
@@ -712,13 +713,13 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
 
               {/* Set 19 Step-by-Step Champion Unlock Progression Chain */}
               {comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0 && (
-                <div className="bg-[var(--bg-slot)] p-2.5 rounded-[8px] border border-amber-500/30">
+                <div className="bg-[var(--bg-slot)] px-3 py-2.5 rounded-[8px] border-l-2 border-[var(--tier-a)]">
                   <div className="flex items-center gap-1.5 mb-2">
                     <Lock
-                      className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0"
+                      className="w-3.5 h-3.5 text-[var(--tier-a)] shrink-0"
                       aria-hidden="true"
                     />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--tier-a)]">
                       {language === 'vi'
                         ? 'Lộ Trình Mở Khóa Tướng (Set 19 Unlock Chain)'
                         : 'Set 19 Champion Unlock Chain'}
@@ -727,7 +728,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                   <div className="space-y-1.5">
                     {comp.guide_notes.unlock_chains.map((step, idx) => (
                       <div key={idx} className="flex items-start gap-2 text-[11px] leading-relaxed">
-                        <span className="w-4 h-4 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5 leading-none">
+                        <span className="w-4 h-4 rounded-full bg-[var(--tier-a-bg)] text-[var(--tier-a)] text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5 leading-none tabular-nums">
                           {idx + 1}
                         </span>
                         <span className="text-[var(--text-secondary)]">

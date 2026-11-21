@@ -23,26 +23,28 @@
 :root,
 [data-theme="dark"],
 .dark {
-  /* Dark Theme: "Đá Bazan Khói" (Smoked Basalt) + Unified Warm Gold */
-  --bg-page: #131519;
-  --bg-surface: #1B1E24;
-  --bg-elevated: #23272F;
-  --bg-slot: #101216;
-  --dropdown-bg: #0E1014;
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  /* Dark Theme: "Đá Bazan Khói" (Smoked Basalt) + Restrained Warm Gold */
+  --bg-page: #13161E;
+  --bg-surface: #181C26;
+  --bg-elevated: #1F2430;
+  --bg-slot: #0F1219;
+  --dropdown-bg: #12151E;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --divider-hairline: rgba(255, 255, 255, 0.06);
   --text-primary: #ECEEF2;
   --text-secondary: #A0A6B2;
   --text-muted: #6E7582;
   --accent-primary: #F5C518;
   --accent-hover: #FDE047;
-  --accent-subtle: rgba(245, 197, 24, 0.11);
-  --accent-border: rgba(245, 197, 24, 0.36);
-  --accent-glow: 0 0 16px rgba(245, 197, 24, 0.28);
+  --accent-subtle: rgba(245, 197, 24, 0.09);
+  --accent-border: rgba(245, 197, 24, 0.30);
+  --accent-glow: 0 4px 14px -4px rgba(0, 0, 0, 0.45);
+  --accent-indicator-glow: 0 1px 8px rgba(245, 197, 24, 0.32);
   --accent-gold: #F5C518;
   --accent-gold-hover: #FDE047;
   --accent-gold-text: #111317;
-  --accent-gold-glow: 0 0 18px rgba(245, 197, 24, 0.38), 0 0 6px rgba(245, 197, 24, 0.25);
+  --accent-gold-glow: 0 2px 10px -2px rgba(245, 197, 24, 0.28);
 
   /* Backward-compatibility aliases */
   --bg-canvas: var(--bg-page);
@@ -50,10 +52,10 @@
   --bg-hover: var(--bg-elevated);
   --border-default: var(--border-strong);
   --border-interactive: var(--border-strong);
-  --header-bg: rgba(27, 30, 36, 0.88);
+  --header-bg: rgba(19, 22, 30, 0.92);
   --popover-bg: var(--bg-elevated);
   --font-base: 16px;
-  /* Glass clarity (overridden per [data-surface-clarity]; solid baseline) */
+  /* Glass clarity (overridden per [data-surface-clarity]; matte >= 0.92 baseline) */
   --surface-blur: 0px;
 }
 
@@ -139,20 +141,22 @@
   --bg-elevated: #F5F3EE;
   --bg-slot: #E5E2DC;
   --dropdown-bg: #FAF9F6;
-  --border-subtle: rgba(24, 24, 27, 0.11);
-  --border-strong: rgba(24, 24, 27, 0.19);
+  --border-subtle: rgba(24, 24, 27, 0.09);
+  --border-strong: rgba(24, 24, 27, 0.16);
+  --divider-hairline: rgba(24, 24, 27, 0.07);
   --text-primary: #18181B;
   --text-secondary: #52525B;
   --text-muted: #71717A;
   --accent-primary: #B45309;
   --accent-hover: #D97706;
-  --accent-subtle: rgba(234, 179, 8, 0.14);
-  --accent-border: rgba(180, 83, 9, 0.30);
-  --accent-glow: 0 0 14px rgba(180, 83, 9, 0.18);
+  --accent-subtle: rgba(180, 83, 9, 0.09);
+  --accent-border: rgba(180, 83, 9, 0.28);
+  --accent-glow: 0 4px 12px -4px rgba(24, 24, 27, 0.08);
+  --accent-indicator-glow: 0 1px 6px rgba(180, 83, 9, 0.24);
   --accent-gold: #F5C518;
   --accent-gold-hover: #FDE047;
   --accent-gold-text: #111317;
-  --accent-gold-glow: 0 0 16px rgba(245, 197, 24, 0.32), 0 0 6px rgba(234, 179, 8, 0.22);
+  --accent-gold-glow: 0 2px 10px -2px rgba(180, 83, 9, 0.22);
 
   /* Backward-compatibility aliases */
   --bg-canvas: var(--bg-page);
@@ -160,7 +164,7 @@
   --bg-hover: var(--bg-elevated);
   --border-default: var(--border-strong);
   --border-interactive: var(--border-strong);
-  --header-bg: rgba(250, 249, 246, 0.88);
+  --header-bg: rgba(250, 249, 246, 0.92);
   --popover-bg: var(--bg-elevated);
   --surface-blur: 0px;
 
@@ -292,7 +296,7 @@ body {
 }
 [data-theme="light"] .bg-\[\#11141D\]\/60,
 .light .bg-\[\#11141D\]\/60 {
-  background-color: rgba(250, 249, 246, 0.88) !important;
+  background-color: rgba(250, 249, 246, 0.94) !important;
 }
 [data-theme="light"] .bg-\[\#161B26\],
 .light .bg-\[\#161B26\] {
@@ -369,65 +373,103 @@ body {
 }
 
 /* ==========================================================================
-   Tactile Surface Craft & Harmonious Nested Radii
+   Tactile Surface Craft, Anti-Carditis 1-Layer Rule & Harmonious Radii
    ========================================================================== */
 
 .surface-card {
   border-radius: 12px;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: transform 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out, background-color 180ms ease-out;
 }
 
 [data-theme="light"] .surface-card,
 .light .surface-card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px -1px rgba(24, 24, 27, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.05), 0 1px 2px -1px rgba(24, 24, 27, 0.03);
+}
+
+.surface-card-flat {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.hairline-divider {
+  border-top: 1px solid var(--divider-hairline);
+}
+
+.hairline-divider-x {
+  border-left: 1px solid var(--divider-hairline);
+}
+
+.hairline-divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-top: 1px solid var(--divider-hairline);
+}
+
+.hairline-divide-x > :not([hidden]) ~ :not([hidden]) {
+  border-left: 1px solid var(--divider-hairline);
+}
+
+.surface-row-hover {
+  transition: background-color 150ms ease;
+}
+
+.surface-row-hover:hover {
+  background-color: var(--bg-elevated);
+}
+
+.nav-tab-indicator {
+  height: 2px;
+  background-color: var(--accent-primary);
+  box-shadow: var(--accent-indicator-glow);
 }
 
 .surface-interactive {
-  transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out, background-color 200ms ease-out;
+  transition: transform 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out, background-color 180ms ease-out;
 }
 
 .surface-interactive:hover {
   transform: translateY(-1px);
+  background-color: var(--bg-elevated);
   border-color: var(--accent-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--accent-border), var(--accent-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--accent-glow);
 }
 
 [data-theme="light"] .surface-interactive:hover,
 .light .surface-interactive:hover {
+  background-color: var(--bg-elevated);
   border-color: var(--accent-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 1px var(--accent-border), var(--accent-glow);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), var(--accent-glow);
 }
 
 .surface-interactive:active {
-  transform: translateY(0) scale(0.985);
+  transform: translateY(0) scale(0.99);
 }
 
 /* ==========================================================================
-   Glass Clarity Modes — the starfield shines through surfaces while overlays
-   (hover tooltips) stay strictly opaque. Two-attribute selectors outrank the
-   single-attribute theme blocks, so these win cleanly.
+   Matte Surface Clarity Modes (>= 0.92 opacity for crisp telemetry legibility;
+   starfield shines delicately around outer margins while data stays calm).
+   Two-attribute selectors outrank single-attribute theme blocks cleanly.
    ========================================================================== */
 [data-theme="dark"][data-surface-clarity="solid"] {
-  --bg-surface: #1B1E24;
-  --bg-elevated: #23272F;
-  --bg-slot: #101216;
+  --bg-surface: #181C26;
+  --bg-elevated: #1F2430;
+  --bg-slot: #0F1219;
   --surface-blur: 0px;
 }
 [data-theme="dark"][data-surface-clarity="frosted"] {
-  --bg-surface: rgba(24, 27, 34, 0.72);
-  --bg-elevated: rgba(31, 35, 44, 0.78);
-  --bg-slot: rgba(16, 18, 22, 0.68);
+  --bg-surface: rgba(24, 28, 38, 0.94);
+  --bg-elevated: rgba(31, 36, 48, 0.96);
+  --bg-slot: rgba(15, 18, 25, 0.94);
   --surface-blur: 10px;
 }
 [data-theme="dark"][data-surface-clarity="translucent"] {
-  --bg-surface: rgba(18, 21, 27, 0.48);
-  --bg-elevated: rgba(25, 29, 37, 0.56);
-  --bg-slot: rgba(12, 14, 18, 0.48);
-  --border-subtle: rgba(255, 255, 255, 0.14);
-  --surface-blur: 6px;
+  --bg-surface: rgba(24, 28, 38, 0.92);
+  --bg-elevated: rgba(31, 36, 48, 0.94);
+  --bg-slot: rgba(15, 18, 25, 0.92);
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --surface-blur: 14px;
 }
 [data-theme="light"][data-surface-clarity="solid"] {
   --bg-surface: #FAF9F6;
@@ -436,22 +478,24 @@ body {
   --surface-blur: 0px;
 }
 [data-theme="light"][data-surface-clarity="frosted"] {
-  --bg-surface: rgba(250, 249, 246, 0.78);
-  --bg-elevated: rgba(245, 243, 238, 0.82);
-  --bg-slot: rgba(229, 226, 220, 0.70);
+  --bg-surface: rgba(250, 249, 246, 0.94);
+  --bg-elevated: rgba(245, 243, 238, 0.96);
+  --bg-slot: rgba(229, 226, 220, 0.94);
   --surface-blur: 10px;
 }
 [data-theme="light"][data-surface-clarity="translucent"] {
-  --bg-surface: rgba(250, 249, 246, 0.52);
-  --bg-elevated: rgba(245, 243, 238, 0.60);
-  --bg-slot: rgba(229, 226, 220, 0.50);
-  --border-subtle: rgba(24, 24, 27, 0.16);
-  --surface-blur: 6px;
+  --bg-surface: rgba(250, 249, 246, 0.92);
+  --bg-elevated: rgba(245, 243, 238, 0.94);
+  --bg-slot: rgba(229, 226, 220, 0.92);
+  --border-subtle: rgba(24, 24, 27, 0.11);
+  --surface-blur: 14px;
 }
 
 /* Frosted-glass blur applies only in a glass mode (zero compositing cost in solid) */
 [data-surface-clarity="frosted"] .surface-card,
 [data-surface-clarity="translucent"] .surface-card,
+[data-surface-clarity="frosted"] .surface-card-flat,
+[data-surface-clarity="translucent"] .surface-card-flat,
 [data-surface-clarity="frosted"] .bg-\[var\(--bg-surface\)\],
 [data-surface-clarity="translucent"] .bg-\[var\(--bg-surface\)\] {
   backdrop-filter: blur(var(--surface-blur)) saturate(1.04);
@@ -459,10 +503,9 @@ body {
 }
 
 /* Hover tooltip portal uses bg-[var(--bg-elevated)] (which can go translucent
-   above) — force it opaque so overlay text is never obscured. Navbar dropdowns
-   are already hardcoded opaque (bg-[#FAF9F6]/dark:bg-[#0E1014]). */
+   above) — force it opaque so overlay text is never obscured. */
 [data-theme="dark"] .tooltip-portal-surface {
-  background-color: #23272F;
+  background-color: #1F2430;
 }
 [data-theme="light"] .tooltip-portal-surface {
   background-color: #F5F3EE;
@@ -665,6 +708,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .surface-card,
   .surface-interactive,
+  .surface-row-hover,
   .btn-gold-solid,
   .tier-frame-s,
   .tier-frame-a,

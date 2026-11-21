@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Pin, Wrench, X } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { Navbar } from './Navbar';
 import { CommandPalette } from './CommandPalette';
-import { FloatingSettingsOrb } from './FloatingSettingsOrb';
 import { StarfieldBackground } from './StarfieldBackground';
 import { LeftWing } from '@/components/wings/LeftWing';
 import { RightWing } from '@/components/wings/RightWing';
@@ -64,6 +63,45 @@ export const AppShell: React.FC<AppShellProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeDrawer]);
 
+  // Close edge drawer if viewport crosses into >= 1680px ultra-wide mode
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(min-width: 1680px)');
+    const handleChange = () => {
+      if (mq.matches && !isFullWidthRoute) {
+        setActiveDrawer(null);
+      }
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [isFullWidthRoute]);
+
+  const handleToggleLeftWing = useCallback(() => {
+    const isUltraWide =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 1680px)').matches;
+    if (isUltraWide && !isFullWidthRoute) {
+      toggleLeftWing();
+    } else {
+      setActiveDrawer((prev) => (prev === 'left' ? null : 'left'));
+    }
+  }, [isFullWidthRoute, toggleLeftWing]);
+
+  const handleToggleRightWing = useCallback(() => {
+    const isUltraWide =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 1680px)').matches;
+    if (isUltraWide && !isFullWidthRoute) {
+      toggleRightWing();
+    } else {
+      setActiveDrawer((prev) => (prev === 'right' ? null : 'right'));
+    }
+  }, [isFullWidthRoute, toggleRightWing]);
+
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const envSetDigits = activeSetId.replace(/\D/g, '') || '19';
   const patchParts = patchLabel?.split('.') ?? [];
@@ -92,6 +130,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         staticEntities={staticEntities}
         metaComps={metaComps}
         onOpenSearch={() => setSearchOpen(true)}
+        activeDrawer={activeDrawer}
+        onToggleLeftWing={handleToggleLeftWing}
+        onToggleRightWing={handleToggleRightWing}
+        isLeftWingInlineOpen={leftWingOpen}
+        isRightWingInlineOpen={rightWingOpen}
+        isFullWidthRoute={isFullWidthRoute}
       />
 
       {/* Shared Ctrl+K / Cmd+K Command Palette */}
@@ -102,11 +146,11 @@ export const AppShell: React.FC<AppShellProps> = ({
         metaComps={metaComps}
       />
 
-      {/* Adaptive 3-Column Shell */}
-      <div className="relative z-10 flex-1 w-full max-w-[1684px] mx-auto px-3 sm:px-5 py-4 flex items-start justify-center gap-4">
-        {/* Inline Left Wing (>= 1600px, non-full-width routes) */}
+      {/* Adaptive 3-Column Shell (inline wings auto-visible ONLY on >= 1680px ultra-wide) */}
+      <div className="relative z-10 flex-1 w-full max-w-[1720px] mx-auto px-3 sm:px-5 py-4 flex items-start justify-center gap-4">
+        {/* Inline Left Wing (>= 1680px, non-full-width routes) */}
         {!isFullWidthRoute && leftWingOpen && (
-          <div className="hidden min-[1600px]:block w-[248px] shrink-0 sticky top-[72px] self-start">
+          <div className="hidden min-[1680px]:block w-[248px] shrink-0 sticky top-[72px] self-start">
             <LeftWing onCollapse={toggleLeftWing} showCollapseButton />
           </div>
         )}
@@ -122,9 +166,9 @@ export const AppShell: React.FC<AppShellProps> = ({
           {children}
         </main>
 
-        {/* Inline Right Wing (>= 1280px, non-full-width routes; NO overflow-hidden so W2 left popovers never clip) */}
+        {/* Inline Right Wing (>= 1680px, non-full-width routes; NO overflow-hidden so W2 left popovers never clip) */}
         {!isFullWidthRoute && rightWingOpen && (
-          <div className="hidden xl:block w-[260px] min-[1600px]:w-[268px] shrink-0 sticky top-[72px] self-start z-20">
+          <div className="hidden min-[1680px]:block w-[268px] shrink-0 sticky top-[72px] self-start z-20">
             <RightWing
               staticEntities={staticEntities}
               entityTelemetry={entityTelemetry}
@@ -135,63 +179,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         )}
       </div>
 
-      {/* Left-Edge Floating Triggers (offset cleanly & yield when drawer is open) */}
-      {!activeDrawer && !isFullWidthRoute && !leftWingOpen && (
-        <button
-          type="button"
-          onClick={toggleLeftWing}
-          title={t('wing_expand')}
-          aria-label={t('wing_left_trigger')}
-          className="hidden min-[1600px]:inline-flex fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none"
-        >
-          <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
-        </button>
-      )}
-
-      {!activeDrawer && (
-        <button
-          type="button"
-          onClick={() => setActiveDrawer('left')}
-          aria-label={t('wing_left_trigger')}
-          className={`${
-            isFullWidthRoute ? 'inline-flex' : 'inline-flex min-[1600px]:hidden'
-          } fixed left-6 sm:left-14 bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap select-none`}
-        >
-          <Pin className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <span className="whitespace-nowrap">{t('wing_left_trigger')}</span>
-        </button>
-      )}
-
-      {/* Right-Edge Floating Triggers (spaced cleanly to the left of the 42px Settings Orb at right-5 & yield when drawer is open) */}
-      {!activeDrawer && !isFullWidthRoute && !rightWingOpen && (
-        <button
-          type="button"
-          onClick={toggleRightWing}
-          title={t('wing_expand')}
-          aria-label={t('wing_right_trigger')}
-          className="hidden xl:inline-flex fixed right-[74px] bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          <Wrench className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <span className="whitespace-nowrap">{t('wing_right_trigger')}</span>
-        </button>
-      )}
-
-      {!activeDrawer && (
-        <button
-          type="button"
-          onClick={() => setActiveDrawer('right')}
-          aria-label={t('wing_right_trigger')}
-          className={`${
-            isFullWidthRoute ? 'inline-flex' : 'inline-flex xl:hidden'
-          } fixed right-[74px] bottom-5 z-30 h-9 px-3.5 rounded-full bg-[var(--header-bg)] hover:bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--border-strong)] shadow-sm surface-interactive items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]`}
-        >
-          <Wrench className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <span className="hidden sm:inline whitespace-nowrap">{t('wing_right_trigger')}</span>
-        </button>
-      )}
-
-      {/* Slide-Over Wing Drawers (Backdrop click + Escape close) */}
+      {/* Slide-Over Wing Drawers (triggered from Navbar utility cluster; Backdrop click + Escape close) */}
       {activeDrawer && (
         <div
           className="fixed inset-0 z-50 flex"
@@ -211,11 +199,11 @@ export const AppShell: React.FC<AppShellProps> = ({
           {activeDrawer === 'left' && (
             <div
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-page) 90%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--bg-page) 96%, transparent)',
               }}
-              className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)]/90 backdrop-blur-md border-r border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
+              className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)] backdrop-blur-md border-r border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Pin
                     className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
@@ -241,11 +229,11 @@ export const AppShell: React.FC<AppShellProps> = ({
           {activeDrawer === 'right' && (
             <div
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-page) 90%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--bg-page) 96%, transparent)',
               }}
-              className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)]/90 backdrop-blur-md border-l border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
+              className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)] backdrop-blur-md border-l border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Wrench
                     className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
@@ -277,7 +265,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Compact Footer */}
       <footer className="relative z-10 w-full bg-[var(--header-bg)] backdrop-blur-md border-t border-[var(--border-subtle)] py-3.5 text-xs text-[var(--text-muted)]">
-        <div className="max-w-[1684px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="font-medium tabular-nums">
             TFT.VN — {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}
           </span>
@@ -286,9 +274,6 @@ export const AppShell: React.FC<AppShellProps> = ({
           </span>
         </div>
       </footer>
-
-        {/* Global Floating Settings Orb */}
-        <FloatingSettingsOrb />
       </div>
 
       {/* Singleton 60fps Global Rich Tooltip Portal */}

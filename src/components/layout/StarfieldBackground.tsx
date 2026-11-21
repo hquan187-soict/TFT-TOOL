@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Theme, usePreferences } from '@/context/PreferencesContext';
+import { SurfaceClarity, Theme, usePreferences } from '@/context/PreferencesContext';
 
 interface StarNode {
   nx: number;
@@ -31,6 +31,11 @@ interface LightPulse {
   tint: 0 | 1 | 2;
 }
 
+interface ParallaxOffset {
+  x: number;
+  y: number;
+}
+
 interface StarfieldData {
   stars: StarNode[];
   edges: ConstellationEdge[];
@@ -39,13 +44,40 @@ interface StarfieldData {
   bloom: Float32Array; // transient arrival-flare strength per star (decays each frame)
 }
 
-const MIN_PULSES = 7;
-const MAX_PULSES = 12;
-const PULSE_MIN_DURATION = 1.4;
-const PULSE_MAX_DURATION = 2.6;
+const MIN_PULSES = 6;
+const MAX_PULSES = 10;
+const PULSE_MIN_DURATION = 1.6;
+const PULSE_MAX_DURATION = 2.9;
 
 function easeInOutSine(x: number): number {
   return -(Math.cos(Math.PI * x) - 1) / 2;
+}
+
+function clamp01(value: number): number {
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Spatial luminance weighting: preserves delicate constellation glow in the
+ * outer viewport margins and top atmospheric aura while attenuating stars and
+ * lines behind central data tables.
+ */
+function computeZoneAttenuation(nx: number, ny: number): number {
+  const distFromCenterX = Math.abs(nx - 0.5) * 2; // 0 at center, 1 at edges
+  const outerWingWeight = smoothstep(0.34, 0.86, distFromCenterX);
+  const topAuraWeight = 1 - smoothstep(0.06, 0.28, ny);
+  const perimeterWeight = Math.max(outerWingWeight, topAuraWeight * 0.92);
+  return 0.30 + 0.70 * perimeterWeight;
+}
+
+function wrapCoord(value: number, span: number): number {
+  if (span <= 0) return value;
+  return ((value % span) + span) % span;
 }
 
 const DARK_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
@@ -75,18 +107,18 @@ function buildStarfieldData(): StarfieldData {
   const stars: StarNode[] = [];
   const edges: ConstellationEdge[] = [];
 
-  // 5 calm constellation clusters (36 stars total)
-  const clusters: ReadonlyArray<{ cx: number; cy: number; count: number }> = [
-    { cx: 0.14, cy: 0.20, count: 7 },
-    { cx: 0.84, cy: 0.22, count: 7 },
-    { cx: 0.49, cy: 0.14, count: 7 },
-    { cx: 0.20, cy: 0.72, count: 8 },
-    { cx: 0.79, cy: 0.74, count: 7 },
+  // 5 calm constellation clusters framing the outer viewport & top aura (36 stars total)
+  const clusters: ReadonlyArray<{ cx: number; cy: number; count: number; depth: number }> = [
+    { cx: 0.10, cy: 0.18, count: 7, depth: 0.86 },
+    { cx: 0.90, cy: 0.20, count: 7, depth: 0.82 },
+    { cx: 0.50, cy: 0.09, count: 7, depth: 0.76 },
+    { cx: 0.12, cy: 0.76, count: 8, depth: 0.88 },
+    { cx: 0.88, cy: 0.78, count: 7, depth: 0.84 },
   ];
 
   const pickColor = (r: number): 0 | 1 | 2 => {
-    if (r < 0.52) return 0;
-    if (r < 0.78) return 1;
+    if (r < 0.54) return 0;
+    if (r < 0.80) return 1;
     return 2;
   };
 
@@ -94,25 +126,25 @@ function buildStarfieldData(): StarfieldData {
     const startIdx = stars.length;
     // Shared ultra-slow cluster drift so constellation geometry stays intact
     const angle = rand() * Math.PI * 2;
-    const speed = 0.00045 + rand() * 0.00045;
+    const speed = 0.00038 + rand() * 0.00038;
     const cvx = Math.cos(angle) * speed;
     const cvy = Math.sin(angle) * speed;
 
     for (let i = 0; i < cluster.count; i++) {
       const theta = (i / cluster.count) * Math.PI * 2 + (rand() - 0.5) * 0.7;
-      const dist = 0.022 + rand() * 0.068;
+      const dist = 0.02 + rand() * 0.062;
       const nx = (cluster.cx + Math.cos(theta) * dist + 1) % 1;
-      const ny = (cluster.cy + Math.sin(theta) * dist * 1.15 + 1) % 1;
+      const ny = (cluster.cy + Math.sin(theta) * dist * 1.1 + 1) % 1;
 
       stars.push({
         nx,
         ny,
-        vx: cvx + (rand() - 0.5) * 0.00012,
-        vy: cvy + (rand() - 0.5) * 0.00012,
-        radius: 0.75 + rand() * 1.05, // 0.75px - 1.8px
+        vx: cvx + (rand() - 0.5) * 0.00009,
+        vy: cvy + (rand() - 0.5) * 0.00009,
+        radius: 0.7 + rand() * 0.95, // 0.7px - 1.65px
         phase: rand() * Math.PI * 2,
-        twinkleSpeed: 0.45 + rand() * 0.65,
-        depth: 0.65 + rand() * 0.35,
+        twinkleSpeed: 0.42 + rand() * 0.58,
+        depth: cluster.depth + (rand() - 0.5) * 0.04,
         colorIndex: pickColor(rand()),
         clusterId,
       });
@@ -174,10 +206,10 @@ function buildStarfieldData(): StarfieldData {
         ny,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        radius: 0.6 + rand() * 1.15, // 0.6px - 1.75px
+        radius: 0.55 + rand() * 1.0, // 0.55px - 1.55px
         phase: rand() * Math.PI * 2,
-        twinkleSpeed: 0.4 + rand() * 0.7,
-        depth: 0.45 + rand() * 0.55,
+        twinkleSpeed: 0.38 + rand() * 0.62,
+        depth: 0.35 + rand() * 0.35,
         colorIndex: pickColor(rand()),
         clusterId: -1,
       });
@@ -200,7 +232,7 @@ function buildStarfieldData(): StarfieldData {
     const j = Math.floor(rand() * (i + 1));
     [edgeOrder[i], edgeOrder[j]] = [edgeOrder[j], edgeOrder[i]];
   }
-  const seedCount = Math.min(MIN_PULSES + 2, edgeOrder.length);
+  const seedCount = Math.min(MIN_PULSES + 1, edgeOrder.length);
   for (let i = 0; i < seedCount; i++) {
     const edgeIdx = edgeOrder[i];
     pulses.push({
@@ -235,7 +267,7 @@ function spawnRandomPulse(data: StarfieldData): void {
  */
 function advancePulses(data: StarfieldData, dtSec: number): void {
   // Decay arrival-flare blooms (~1s half-life)
-  const decay = Math.exp(-dtSec * 2.4);
+  const decay = Math.exp(-dtSec * 2.5);
   for (let i = 0; i < data.bloom.length; i++) {
     if (data.bloom[i] > 0.001) data.bloom[i] *= decay;
     else data.bloom[i] = 0;
@@ -249,7 +281,7 @@ function advancePulses(data: StarfieldData, dtSec: number): void {
     // Arrival: flare the destination star, then relay onward (or retire)
     const edge = data.edges[pulse.edge];
     const arriveStar = pulse.reversed ? edge.a : edge.b;
-    data.bloom[arriveStar] = Math.min(1.6, data.bloom[arriveStar] + 1);
+    data.bloom[arriveStar] = Math.min(1.1, data.bloom[arriveStar] + 0.85);
 
     const neighbourEdges = data.adjacency[arriveStar];
     const relayCandidates = neighbourEdges.filter((e) => e !== pulse.edge);
@@ -277,19 +309,57 @@ function advancePulses(data: StarfieldData, dtSec: number): void {
   if (data.pulses.length > MAX_PULSES) data.pulses.length = MAX_PULSES;
 }
 
+function getProjectedStarCoords(
+  s: StarNode,
+  width: number,
+  height: number,
+  parallax: ParallaxOffset
+): { x: number; y: number } {
+  const x = wrapCoord(s.nx * width + parallax.x * s.depth, width);
+  const y = wrapCoord(s.ny * height + parallax.y * s.depth, height);
+  return { x, y };
+}
+
 function renderStarfieldFrame(
   ctx: CanvasRenderingContext2D,
   data: StarfieldData,
   width: number,
   height: number,
   theme: Theme,
+  surfaceClarity: SurfaceClarity,
   elapsedSec: number,
+  parallax: ParallaxOffset,
   dynamic: boolean
 ): void {
   const isLight = theme === 'light';
   const palette = isLight ? LIGHT_PALETTE : DARK_PALETTE;
+  const clarityMultiplier =
+    surfaceClarity === 'translucent' ? 1.12 : surfaceClarity === 'solid' ? 0.85 : 1.0;
 
   ctx.clearRect(0, 0, width, height);
+
+  // 0. Delicate upper-sky atmospheric aura wash (never noisy behind data tables)
+  const auraRadius = Math.max(width * 0.55, 420);
+  const auraCenterY = Math.min(height * 0.06, 64);
+  const topAura = ctx.createRadialGradient(
+    width * 0.5,
+    auraCenterY,
+    0,
+    width * 0.5,
+    auraCenterY,
+    auraRadius
+  );
+  if (isLight) {
+    topAura.addColorStop(0, `rgba(180, 83, 9, ${(0.028 * clarityMultiplier).toFixed(4)})`);
+    topAura.addColorStop(0.55, `rgba(180, 83, 9, ${(0.010 * clarityMultiplier).toFixed(4)})`);
+    topAura.addColorStop(1, 'rgba(180, 83, 9, 0)');
+  } else {
+    topAura.addColorStop(0, `rgba(245, 197, 24, ${(0.036 * clarityMultiplier).toFixed(4)})`);
+    topAura.addColorStop(0.55, `rgba(245, 197, 24, ${(0.012 * clarityMultiplier).toFixed(4)})`);
+    topAura.addColorStop(1, 'rgba(245, 197, 24, 0)');
+  }
+  ctx.fillStyle = topAura;
+  ctx.fillRect(0, 0, width, Math.min(height, auraRadius + auraCenterY));
 
   // 1. Faint constellation lines between close cluster neighbors
   ctx.lineWidth = 0.75;
@@ -300,13 +370,11 @@ function renderStarfieldFrame(
     const a = data.stars[edge.a];
     const b = data.stars[edge.b];
 
-    const ax = a.nx * width;
-    const ay = a.ny * height;
-    const bx = b.nx * width;
-    const by = b.ny * height;
+    const posA = getProjectedStarCoords(a, width, height, parallax);
+    const posB = getProjectedStarCoords(b, width, height, parallax);
 
-    const dx = ax - bx;
-    const dy = ay - by;
+    const dx = posA.x - posB.x;
+    const dy = posA.y - posB.y;
     if (Math.abs(dx) > width * 0.4 || Math.abs(dy) > height * 0.4) continue;
     if (Math.hypot(dx, dy) > maxEdgePx) continue;
 
@@ -315,47 +383,62 @@ function renderStarfieldFrame(
       0.25 * Math.sin(elapsedSec * a.twinkleSpeed + a.phase) +
       0.25 * Math.sin(elapsedSec * b.twinkleSpeed + b.phase);
 
-    const lineAlpha = isLight
-      ? 0.025 + avgTwinkle * 0.02
-      : 0.04 + avgTwinkle * 0.03;
+    const zone =
+      (computeZoneAttenuation(posA.x / Math.max(width, 1), posA.y / Math.max(height, 1)) +
+        computeZoneAttenuation(posB.x / Math.max(width, 1), posB.y / Math.max(height, 1))) *
+      0.5;
+
+    const lineAlpha =
+      (isLight ? 0.02 + avgTwinkle * 0.018 : 0.03 + avgTwinkle * 0.026) *
+      zone *
+      clarityMultiplier;
 
     const rgb = palette[edge.tint];
     ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${lineAlpha.toFixed(3)})`;
     ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(bx, by);
+    ctx.moveTo(posA.x, posA.y);
+    ctx.lineTo(posB.x, posB.y);
     ctx.stroke();
   }
 
-  // 2. Twinkling stars & gentle ambient motes (anchor/constellation stars shine brighter)
+  // 2. Twinkling stars & gentle ambient motes (weighted toward outer viewport & top aura)
   for (let i = 0; i < data.stars.length; i++) {
     const s = data.stars[i];
-    const x = s.nx * width;
-    const y = s.ny * height;
+    const { x, y } = getProjectedStarCoords(s, width, height, parallax);
+    const zone = computeZoneAttenuation(x / Math.max(width, 1), y / Math.max(height, 1));
     const isAnchor = s.clusterId >= 0;
     const wave = 0.5 + 0.5 * Math.sin(elapsedSec * s.twinkleSpeed + s.phase);
     const bloom = dynamic ? data.bloom[i] : 0;
 
-    // Anchor stars pulse brighter (0.55..1.0); field motes stay subtle
+    // Anchor stars shimmer delicately in outer edges; field motes remain atmospheric
     const baseAlpha = isAnchor
       ? isLight
-        ? (0.3 + wave * 0.32) * s.depth
-        : (0.55 + wave * 0.45) * s.depth
+        ? (0.24 + wave * 0.24) * s.depth * zone
+        : (0.42 + wave * 0.36) * s.depth * zone
       : isLight
-        ? (0.08 + wave * 0.12) * s.depth
-        : (0.18 + wave * 0.5) * s.depth;
-    const alpha = Math.min(1, baseAlpha + bloom * 0.5);
+        ? (0.06 + wave * 0.1) * s.depth * zone
+        : (0.12 + wave * 0.32) * s.depth * zone;
+    const alpha = Math.min(1, (baseAlpha + bloom * 0.34 * zone) * clarityMultiplier);
 
     const rgb = palette[s.colorIndex];
-    const coreRadius = s.radius * (isAnchor ? 1.25 : 1) + bloom * 1.6;
+    const coreRadius = s.radius * (isAnchor ? 1.18 : 0.95) + bloom * 1.25;
 
     // Soft multi-stop bloom halo on anchor stars (lightweight radial gradient, no shadowBlur)
     if (isAnchor || bloom > 0.02) {
-      const haloR = coreRadius * (2.6 + bloom * 4);
-      const haloAlpha = (isLight ? 0.1 : 0.2) * (0.5 + wave * 0.5) + bloom * 0.45;
+      const haloR = coreRadius * (2.4 + bloom * 3.2);
+      const haloAlpha =
+        ((isLight ? 0.08 : 0.16) * (0.5 + wave * 0.5) + bloom * 0.32) *
+        zone *
+        clarityMultiplier;
       const halo = ctx.createRadialGradient(x, y, 0, x, y, haloR);
-      halo.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.min(0.8, haloAlpha).toFixed(3)})`);
-      halo.addColorStop(0.5, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(haloAlpha * 0.3).toFixed(3)})`);
+      halo.addColorStop(
+        0,
+        `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.min(0.68, haloAlpha).toFixed(3)})`
+      );
+      halo.addColorStop(
+        0.5,
+        `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(haloAlpha * 0.28).toFixed(3)})`
+      );
       halo.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
       ctx.fillStyle = halo;
       ctx.beginPath();
@@ -383,43 +466,56 @@ function renderStarfieldFrame(
       const from = pulse.reversed ? data.stars[edge.b] : data.stars[edge.a];
       const to = pulse.reversed ? data.stars[edge.a] : data.stars[edge.b];
 
-      const fx = from.nx * width;
-      const fy = from.ny * height;
-      const tx = to.nx * width;
-      const ty = to.ny * height;
+      const posFrom = getProjectedStarCoords(from, width, height, parallax);
+      const posTo = getProjectedStarCoords(to, width, height, parallax);
 
       // Skip wrap-around segments (star drifted across the screen edge)
-      if (Math.abs(fx - tx) > width * 0.4 || Math.abs(fy - ty) > height * 0.4) continue;
+      if (
+        Math.abs(posFrom.x - posTo.x) > width * 0.4 ||
+        Math.abs(posFrom.y - posTo.y) > height * 0.4
+      ) {
+        continue;
+      }
 
       const e = easeInOutSine(Math.max(0, Math.min(1, pulse.t)));
-      const hx = fx + (tx - fx) * e;
-      const hy = fy + (ty - fy) * e;
+      const hx = posFrom.x + (posTo.x - posFrom.x) * e;
+      const hy = posFrom.y + (posTo.y - posFrom.y) * e;
+      const zone = computeZoneAttenuation(hx / Math.max(width, 1), hy / Math.max(height, 1));
 
       // Tapered fading tail tracing the segment behind the head
-      const tailE = Math.max(0, e - 0.2);
-      const txail = fx + (tx - fx) * tailE;
-      const tyail = fy + (ty - fy) * tailE;
+      const tailE = Math.max(0, e - 0.18);
+      const txail = posFrom.x + (posTo.x - posFrom.x) * tailE;
+      const tyail = posFrom.y + (posTo.y - posFrom.y) * tailE;
       const tint = palette[pulse.tint];
       const tail = ctx.createLinearGradient(txail, tyail, hx, hy);
       tail.addColorStop(0, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, 0)`);
-      tail.addColorStop(1, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${isLight ? 0.5 : 0.7})`);
+      tail.addColorStop(
+        1,
+        `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${((isLight ? 0.34 : 0.48) * zone * clarityMultiplier).toFixed(3)})`
+      );
       ctx.strokeStyle = tail;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(txail, tyail);
       ctx.lineTo(hx, hy);
       ctx.stroke();
 
-      // Glowing spark head
-      const headR = 2.6;
-      const head = ctx.createRadialGradient(hx, hy, 0, hx, hy, headR * 2.4);
-      head.addColorStop(0, `rgba(${headRgb[0]}, ${headRgb[1]}, ${headRgb[2]}, ${isLight ? 0.9 : 1})`);
-      head.addColorStop(0.4, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${isLight ? 0.55 : 0.8})`);
+      // Soft spark head
+      const headR = 2.1;
+      const head = ctx.createRadialGradient(hx, hy, 0, hx, hy, headR * 2.3);
+      head.addColorStop(
+        0,
+        `rgba(${headRgb[0]}, ${headRgb[1]}, ${headRgb[2]}, ${((isLight ? 0.72 : 0.85) * zone * clarityMultiplier).toFixed(3)})`
+      );
+      head.addColorStop(
+        0.45,
+        `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${((isLight ? 0.38 : 0.56) * zone * clarityMultiplier).toFixed(3)})`
+      );
       head.addColorStop(1, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, 0)`);
       ctx.fillStyle = head;
       ctx.beginPath();
-      ctx.arc(hx, hy, headR * 2.4, 0, Math.PI * 2);
+      ctx.arc(hx, hy, headR * 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -427,17 +523,23 @@ function renderStarfieldFrame(
 
 /**
  * 60fps ambient twinkling constellation starfield canvas.
- * Automatically pauses when hidden or prefers-reduced-motion is active,
+ * Frames the outer viewport & top atmospheric aura with subtle depth parallax,
+ * automatically pauses when hidden or prefers-reduced-motion is active,
  * and unmounts cleanly when disabled via PreferencesContext.
  */
 export const StarfieldBackground: React.FC = () => {
-  const { starfieldEnabled, theme } = usePreferences();
+  const { starfieldEnabled, theme, surfaceClarity } = usePreferences();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const themeRef = useRef<Theme>(theme);
+  const clarityRef = useRef<SurfaceClarity>(surfaceClarity);
   themeRef.current = theme;
+  clarityRef.current = surfaceClarity;
 
   const elapsedRef = useRef<number>(0);
   const starfieldRef = useRef<StarfieldData | null>(null);
+  const targetParallaxRef = useRef<ParallaxOffset>({ x: 0, y: 0 });
+  const currentParallaxRef = useRef<ParallaxOffset>({ x: 0, y: 0 });
+  const pointerNormRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   if (!starfieldRef.current) {
     starfieldRef.current = buildStarfieldData();
@@ -464,6 +566,18 @@ export const StarfieldBackground: React.FC = () => {
     let rafId: number | null = null;
     let lastTime = performance.now();
 
+    const syncTargetParallax = () => {
+      if (motionQuery?.matches) {
+        targetParallaxRef.current = { x: 0, y: 0 };
+        return;
+      }
+      const scrollFactor = Math.min(window.scrollY || 0, 2400) * -0.012;
+      targetParallaxRef.current = {
+        x: pointerNormRef.current.x * -7,
+        y: pointerNormRef.current.y * -5 + scrollFactor,
+      };
+    };
+
     const syncCanvasSize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
@@ -483,8 +597,29 @@ export const StarfieldBackground: React.FC = () => {
           s.ny = (s.ny + s.vy * dtSec + 1) % 1;
         }
         advancePulses(data, dtSec);
+
+        // Smoothly damp parallax toward scroll + pointer target
+        const lerp = 1 - Math.exp(-dtSec * 6.5);
+        currentParallaxRef.current.x +=
+          (targetParallaxRef.current.x - currentParallaxRef.current.x) * lerp;
+        currentParallaxRef.current.y +=
+          (targetParallaxRef.current.y - currentParallaxRef.current.y) * lerp;
+      } else {
+        currentParallaxRef.current.x = targetParallaxRef.current.x;
+        currentParallaxRef.current.y = targetParallaxRef.current.y;
       }
-      renderStarfieldFrame(ctx, data, width, height, themeRef.current, elapsedRef.current, animate);
+
+      renderStarfieldFrame(
+        ctx,
+        data,
+        width,
+        height,
+        themeRef.current,
+        clarityRef.current,
+        elapsedRef.current,
+        currentParallaxRef.current,
+        animate
+      );
     };
 
     const stopLoop = () => {
@@ -507,6 +642,7 @@ export const StarfieldBackground: React.FC = () => {
 
     const startOrRenderStatic = () => {
       stopLoop();
+      syncTargetParallax();
       if (motionQuery?.matches) {
         stepAndDraw(0, false);
         return;
@@ -525,6 +661,19 @@ export const StarfieldBackground: React.FC = () => {
       }
     };
 
+    const handleScroll = () => {
+      syncTargetParallax();
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (motionQuery?.matches || width <= 0 || height <= 0) return;
+      pointerNormRef.current = {
+        x: (e.clientX / width - 0.5) * 2,
+        y: (e.clientY / height - 0.5) * 2,
+      };
+      syncTargetParallax();
+    };
+
     const handleVisibilityChange = () => {
       if (document.hidden) {
         stopLoop();
@@ -541,6 +690,8 @@ export const StarfieldBackground: React.FC = () => {
     startOrRenderStatic();
 
     window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     let resizeObserver: ResizeObserver | null = null;
@@ -556,6 +707,8 @@ export const StarfieldBackground: React.FC = () => {
     return () => {
       stopLoop();
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (resizeObserver) {
         resizeObserver.disconnect();
@@ -566,7 +719,7 @@ export const StarfieldBackground: React.FC = () => {
     };
   }, [starfieldEnabled]);
 
-  // Repaint static starframe immediately when theme toggles while animation is paused
+  // Repaint static starframe immediately when theme or clarity toggles while animation is paused
   useEffect(() => {
     if (!starfieldEnabled) return;
     const canvas = canvasRef.current;
@@ -587,10 +740,12 @@ export const StarfieldBackground: React.FC = () => {
       window.innerWidth,
       window.innerHeight,
       theme,
+      surfaceClarity,
       elapsedRef.current,
+      currentParallaxRef.current,
       false
     );
-  }, [theme, starfieldEnabled]);
+  }, [theme, surfaceClarity, starfieldEnabled]);
 
   if (!starfieldEnabled) {
     return null;

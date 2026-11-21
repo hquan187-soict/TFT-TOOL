@@ -3,29 +3,29 @@
 ## 1. Visual Language & Semantic Color Palette
 Designed for competitive TFT players prioritizing rapid glanceability, high contrast, and calm tactile surfaces — strictly adhering to the **Anti-AI-Slop Law**.
 
-### Dark Mode — "Đá Bazan Khói" (Smoked Basalt) + Unified Warm Gold
-- **Page Background (`--bg-page`):** `#131519`
-- **Card / Surface (`--bg-surface`):** `#1B1E24`
-- **Header Surface (`--header-bg`):** `rgba(27, 30, 36, 0.88)` (allows ambient starfield to breathe softly)
-- **Opaque Dropdown Surface (`--dropdown-bg`):** `#0E1014` (ZERO bleed-through behind menus)
-- **Elevated / Popover (`--bg-elevated`):** `#23272F`
-- **Recessed Slot (`--bg-slot`):** `#101216` (item benches, component cells, hex containers)
-- **Borders:** `--border-subtle`: `rgba(255, 255, 255, 0.11)` | `--border-strong`: `rgba(255, 255, 255, 0.18)`
+### Dark Mode — "Đá Bazan Khói" (Smoked Basalt) + Restrained Warm Gold
+- **Page Background (`--bg-page`):** `#13161E`
+- **Card / Surface (`--bg-surface`):** `#181C26` (matte `>= 0.92` opacity in glass clarity modes: `1.0` solid, `0.94` frosted, `0.92` translucent)
+- **Header Surface (`--header-bg`):** `rgba(19, 22, 30, 0.92)` (allows ambient outer starfield to breathe cleanly)
+- **Opaque Dropdown Surface (`--dropdown-bg`):** `#12151E` (ZERO bleed-through behind menus)
+- **Elevated / Popover (`--bg-elevated`):** `#1F2430`
+- **Recessed Slot (`--bg-slot`):** `#0F1219` (item benches, component cells, hex containers)
+- **Borders & Hairlines:** `--border-subtle`: `rgba(255, 255, 255, 0.08)` | `--border-strong`: `rgba(255, 255, 255, 0.15)` | `--divider-hairline`: `rgba(255, 255, 255, 0.06)`
 - **Text:** `--text-primary`: `#ECEEF2` | `--text-secondary`: `#A0A6B2` | `--text-muted`: `#6E7582`
-- **Unified Brand & UI Accent (Warm Gold):** `--accent-primary`: `#F5C518` | `--accent-hover`: `#FDE047` | `--accent-subtle`: `rgba(245, 197, 24, 0.11)` | `--accent-border`: `rgba(245, 197, 24, 0.36)` | `--accent-glow`: `0 0 16px rgba(245, 197, 24, 0.28)`
-- **Solid Gold Interactive Pills:** `--accent-gold`: `#F5C518` | `--accent-gold-hover`: `#FDE047` | `--accent-gold-text`: `#111317` | `--accent-gold-glow`: `0 0 18px rgba(245, 197, 24, 0.38), 0 0 6px rgba(245, 197, 24, 0.25)`
+- **Unified Brand & UI Accent (Warm Gold):** `--accent-primary`: `#F5C518` | `--accent-hover`: `#FDE047` | `--accent-subtle`: `rgba(245, 197, 24, 0.09)` | `--accent-border`: `rgba(245, 197, 24, 0.30)` | `--accent-glow`: `0 4px 14px -4px rgba(0, 0, 0, 0.45)` | `--accent-indicator-glow`: `0 1px 8px rgba(245, 197, 24, 0.32)`
+- **Solid Gold Interactive Pills (CTAs / Active View Toggles Only):** `--accent-gold`: `#F5C518` | `--accent-gold-hover`: `#FDE047` | `--accent-gold-text`: `#111317` | `--accent-gold-glow`: `0 2px 10px -2px rgba(245, 197, 24, 0.28)`
 
 ### Light Mode — "Xám Đá Kem" (Cream Stone) + Readable Amber Gold
 - **Page Background (`--bg-page`):** `#F0EEE9`
-- **Card / Surface (`--bg-surface`):** `#FAF9F6`
-- **Header Surface (`--header-bg`):** `rgba(250, 249, 246, 0.88)`
+- **Card / Surface (`--bg-surface`):** `#FAF9F6` (matte `>= 0.92` opacity in glass clarity modes: `1.0` solid, `0.94` frosted, `0.92` translucent)
+- **Header Surface (`--header-bg`):** `rgba(250, 249, 246, 0.92)`
 - **Opaque Dropdown Surface (`--dropdown-bg`):** `#FAF9F6` (ZERO bleed-through behind menus)
 - **Elevated / Popover (`--bg-elevated`):** `#F5F3EE`
 - **Recessed Slot (`--bg-slot`):** `#E5E2DC` (strictly mandatory for item benches, component cells, and hex containers; NEVER leave hardcoded `#000`, `bg-black`, `bg-slate-900`, or `bg-zinc-900` boxes in Light Mode)
-- **Borders:** `--border-subtle`: `rgba(24, 24, 27, 0.11)` | `--border-strong`: `rgba(24, 24, 27, 0.19)`
+- **Borders & Hairlines:** `--border-subtle`: `rgba(24, 24, 27, 0.09)` | `--border-strong`: `rgba(24, 24, 27, 0.16)` | `--divider-hairline`: `rgba(24, 24, 27, 0.07)`
 - **Text:** `--text-primary`: `#18181B` | `--text-secondary`: `#52525B` | `--text-muted`: `#71717A`
-- **Unified Brand & UI Accent (Amber Gold):** `--accent-primary`: `#B45309` | `--accent-hover`: `#D97706` | `--accent-subtle`: `rgba(234, 179, 8, 0.14)` | `--accent-border`: `rgba(180, 83, 9, 0.30)` | `--accent-glow`: `0 0 14px rgba(180, 83, 9, 0.18)`
-- **Solid Gold Interactive Pills:** `--accent-gold`: `#F5C518` | `--accent-gold-hover`: `#FDE047` | `--accent-gold-text`: `#111317` | `--accent-gold-glow`: `0 0 16px rgba(245, 197, 24, 0.32), 0 0 6px rgba(234, 179, 8, 0.22)`
+- **Unified Brand & UI Accent (Amber Gold):** `--accent-primary`: `#B45309` | `--accent-hover`: `#D97706` | `--accent-subtle`: `rgba(180, 83, 9, 0.09)` | `--accent-border`: `rgba(180, 83, 9, 0.28)` | `--accent-glow`: `0 4px 12px -4px rgba(24, 24, 27, 0.08)` | `--accent-indicator-glow`: `0 1px 6px rgba(180, 83, 9, 0.24)`
+- **Solid Gold Interactive Pills (CTAs / Active View Toggles Only):** `--accent-gold`: `#F5C518` | `--accent-gold-hover`: `#FDE047` | `--accent-gold-text`: `#111317` | `--accent-gold-glow`: `0 2px 10px -2px rgba(180, 83, 9, 0.22)`
 
 ## 2. Anti-AI-Slop Law & Bilingual Layout-Shift Lock
 - **NO** neon cyan/purple glows or radial colored halos.
@@ -57,12 +57,24 @@ Every champion avatar or icon across all UI components must feature an exact 2px
   - **Active:** `transform: scale(0.97)` (`prefers-reduced-motion: reduce` disables transform & transition).
 - **Keyboard-Only Focus Ring (`@layer base`):**
   - Suppresses raw browser mouse-click focus rectangles (`outline: none` on `:focus` for `a, button, input, select, textarea, [role="tab"], [role="menuitem"], [role="switch"]`) and renders a clean Warm Gold ring on keyboard navigation (`:focus-visible` → `box-shadow: 0 0 0 2px rgba(245, 197, 24, 0.6)`).
-- **Top-Edge Specular Inner-Bevel & Elevation (`.surface-card`):**
-  - **Dark (Smoked Basalt):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045)` with `1px solid var(--border-subtle)` and `transition: 200ms ease-out`.
-  - **Light (Cream Stone):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.06), 0 1px 2px -1px rgba(24, 24, 27, 0.04)`.
-- **Tactile Hover & Click Micro-Glow (`.surface-interactive`):**
-  - **Hover:** `transform: translateY(-1px)`, `border-color: var(--accent-border)`, soft Warm Gold ambient glow (`--accent-glow`).
-  - **Active (Click):** `transform: translateY(0) scale(0.985)` (`prefers-reduced-motion: reduce` disables transform/animation motion).
+- **Top-Edge Specular Inner-Bevel & Elevation (`.surface-card` / `.surface-card-flat`):**
+  - **Dark (Smoked Basalt):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04)` with `1px solid var(--border-subtle)` and `transition: 180ms ease-out`.
+  - **Light (Cream Stone):** `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(24, 24, 27, 0.05), 0 1px 2px -1px rgba(24, 24, 27, 0.03)`.
+- **Anti-Carditis Law (1-Layer Container Rule):**
+  - Every section card MUST use **one** calm matte surface (`--bg-surface` via `.surface-card` or `.surface-card-flat`) with a single `1px` outer hairline border (`--border-subtle`).
+  - **NEVER** nest bordered card-inside-card-inside-card wrappers around inner rows, radar axes, KPI chips, or roll-timing steps.
+  - Separate inner rows, stat strips, and columns with generous whitespace and whisper-thin `1px` dividers (`--divider-hairline`: `rgba(255, 255, 255, 0.06)` dark / `rgba(24, 24, 27, 0.07)` light via `.hairline-divider`, `.hairline-divider-x`, `.hairline-divide-y`, `.hairline-divide-x`), applying `.surface-row-hover` for subtle row highlight.
+- **Warm Gold Restraint Rules:**
+  - Keep TFT.VN's Warm Gold accent (`#F5C518` dark / `#B45309` light) — never generic blue.
+  - Reserve solid warm-gold fills (`.btn-gold-solid`) strictly for **primary CTAs** and **active view-mode toggles**.
+  - **Navigation tabs** use crisp warm-gold text, a `2px` bottom indicator bar (`.nav-tab-indicator`) with subtle micro-glow, and a soft `8%–10%` warm-gold tint (`--accent-subtle`) on hover — NEVER a heavy solid bright-yellow rounded pill.
+  - **Tactile Hover & Micro-Elevation (`.surface-interactive`):** Hover uses subtle surface lift (`transform: translateY(-1px)` + `--bg-elevated`), crisp `1px` warm-gold hairline border (`--accent-border`), and soft elevation shadow (`--accent-glow`) — **NEVER** glaring oversized neon yellow `box-shadow` halos.
+  - **Active (Click):** `transform: translateY(0) scale(0.99)` (`prefers-reduced-motion: reduce` disables transform/animation motion).
+- **Matte Surface & Starfield Hierarchy:**
+  - Main content data containers MUST maintain matte surface opacity `>= 0.92` across all `[data-theme][data-surface-clarity]` modes (`solid`: `1.0`, `frosted`: `0.94`, `translucent`: `0.92`) so dense telemetry numbers (`tabular-nums`) remain crystal clear.
+  - The constellation starfield (`StarfieldBackground`) concentrates delicate luminosity in the outer viewport perimeter and top atmospheric aura with subtle depth parallax while attenuating stars/lines behind the central data column, preserving user toggles (`starfieldEnabled`, `surfaceClarity`, `prefers-reduced-motion`).
+- **Unified `<CustomSelect>` Mandate:**
+  - Native OS `<select>` popups are prohibited. Use `src/components/ui/CustomSelect.tsx` with fixed width (`fixedWidthClass`) to lock `VI <-> EN` width, opaque `--dropdown-bg` popover, warm-gold active `Check` icon, `1px` hairline border, click-outside/`Escape` dismiss, and full keyboard (`ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`/`Space`/`Tab`) + ARIA `combobox`/`listbox` support.
 
 ## 4. Desaturated Pastel Tier Tokens (S–D)
 Use 25% desaturated pastel tier badges with `14%` background tint and hairline border (never heavy neon gradients):

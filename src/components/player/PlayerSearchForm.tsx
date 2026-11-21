@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 import { RegionCode } from '@/types/tft';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getLocalizedRegionLabel, getPlayerText } from './player-i18n';
 
@@ -42,26 +43,21 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
     <div className="w-full max-w-4xl mx-auto">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col sm:flex-row items-stretch gap-2 p-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg shadow-sm"
+        className="flex flex-col sm:flex-row items-stretch gap-2 p-2 surface-card-flat"
       >
-        {/* Region Selector */}
-        <div className="relative shrink-0 sm:w-48">
-          <select
-            aria-label={getPlayerText(language, 'select_region_aria')}
-            value={region}
-            onChange={(e) => setRegion(e.target.value as RegionCode)}
-            className="w-full h-11 px-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] appearance-none cursor-pointer"
-          >
-            {REGION_CODES.map((code) => (
-              <option key={code} value={code} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
-                {getLocalizedRegionLabel(code, isEn, 'full')}
-              </option>
-            ))}
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-[var(--text-muted)] text-xs">
-            ▼
-          </div>
-        </div>
+        {/* Region Selector (<CustomSelect>) */}
+        <CustomSelect
+          options={REGION_CODES.map((code) => ({
+            value: code,
+            label: getLocalizedRegionLabel(code, isEn, 'full'),
+          }))}
+          value={region}
+          onChange={(val) => setRegion(val as RegionCode)}
+          ariaLabel={getPlayerText(language, 'select_region_aria')}
+          fixedWidthClass="w-full sm:w-[192px]"
+          size="md"
+          triggerClassName="!h-11"
+        />
 
         {/* Search Input */}
         <div className="relative flex-1">
@@ -77,15 +73,15 @@ export const PlayerSearchForm: React.FC<PlayerSearchFormProps> = ({
                 ? 'Enter Riot ID (e.g., Y TASK D2JP#1129 or PlayerName)...'
                 : 'Nhập Riot ID (Ví dụ: Y TASK D2JP#1129 hoặc TênNgườiChơi)...'
             }
-            className="w-full h-11 pl-10 pr-4 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+            className="w-full h-11 pl-10 pr-4 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)]"
           />
         </div>
 
-        {/* Submit Button */}
+        {/* Submit Button (Warm Gold primary CTA) */}
         <button
           type="submit"
           disabled={isLoading || !query.trim()}
-          className="h-11 px-6 flex items-center justify-center gap-2 bg-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white dark:text-neutral-950 text-xs font-bold rounded-md shadow-xs transition-opacity shrink-0"
+          className="btn-gold-solid h-11 px-6 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs shrink-0 cursor-pointer"
         >
           {isLoading ? (
             <>

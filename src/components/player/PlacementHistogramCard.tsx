@@ -23,12 +23,12 @@ function getBarColor(placement: number): string {
 
 function getPlacementPillClass(placement: number): string {
   if (placement === 1) {
-    return 'bg-[var(--tier-b-bg)] border-[var(--tier-b)]/50 text-amber-800 dark:text-amber-300 font-black';
+    return 'bg-[var(--tier-b-bg)] text-amber-800 dark:text-amber-300 font-black';
   }
   if (placement <= 4) {
-    return 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40 text-[var(--accent-primary)] font-bold';
+    return 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold';
   }
-  return 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium';
+  return 'bg-[var(--bg-slot)] text-[var(--text-secondary)] font-medium';
 }
 
 export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
@@ -76,7 +76,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
   return (
     <section
       aria-label={isEn ? 'Placement Distribution' : 'Phân Bố Thứ Hạng'}
-      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 flex flex-col gap-3.5"
+      className="surface-card-flat p-4 flex flex-col gap-3.5 h-full"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
@@ -92,9 +92,9 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
         </span>
       </div>
 
-      {/* 4 Summary KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+      {/* 4 Summary KPIs (Horizontal strip separated by 1px vertical hairline dividers) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-[var(--divider-hairline)] py-2.5 gap-y-3 sm:gap-y-0 sm:hairline-divide-x">
+        <div className="px-2 sm:px-3 sm:first:pl-0">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
             {isEn ? 'Avg Place' : 'Hạng TB'}
           </div>
@@ -103,7 +103,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
           </div>
         </div>
 
-        <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+        <div className="px-2 sm:px-3 border-l border-[var(--divider-hairline)] sm:border-l-0">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
             {isEn ? 'Top 4%' : 'Tỉ Lệ Top 4'}
           </div>
@@ -119,7 +119,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
           </div>
         </div>
 
-        <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+        <div className="px-2 sm:px-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
             {isEn ? 'Win%' : 'Tỉ Lệ Top 1'}
           </div>
@@ -139,7 +139,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
         </div>
 
         {hasCombatTelemetry || !hasData ? (
-          <div className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+          <div className="px-2 sm:px-3 sm:last:pr-0 border-l border-[var(--divider-hairline)] sm:border-l-0">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] truncate">
               {isEn ? 'Avg Damage' : 'Sát Thương TB'}
             </div>
@@ -156,7 +156,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
           </div>
         ) : (
           <div
-            className="p-2.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
+            className="px-2 sm:px-3 sm:last:pr-0 border-l border-[var(--divider-hairline)] sm:border-l-0"
             title={
               isEn
                 ? 'Average survival stage & equipped items per game (Riot Match API currently returns 0 for player damage & eliminations on this set)'
@@ -178,8 +178,8 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
         )}
       </div>
 
-      {/* 8-Bar Vertical Histogram (#1 to #8) */}
-      <div className="p-3 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+      {/* 8-Bar Vertical Histogram (#1 to #8) — direct on matte surface, recessed slot tracks */}
+      <div className="pt-1">
         <div className="grid grid-cols-8 gap-1.5 sm:gap-2 items-end">
           {bins.map((bin) => {
             const heightPct =
@@ -200,7 +200,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
                 </span>
 
                 {/* Recessed Bar Track */}
-                <div className="w-full h-24 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-end p-0.5 overflow-hidden">
+                <div className="w-full h-24 rounded-[4px] bg-[var(--bg-slot)] flex items-end p-0.5 overflow-hidden">
                   <div
                     className="w-full rounded-[2px] transition-all duration-300"
                     style={{
@@ -235,8 +235,8 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
         </div>
       </div>
 
-      {/* Compact Recent Placement Trend Pills */}
-      <div className="space-y-1.5">
+      {/* Compact Recent Placement Trend Chips (flat, hairline-separated) */}
+      <div className="hairline-divider pt-3 space-y-2">
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           <span>
             {isEn ? 'Recent Form' : 'Chuỗi Thứ Hạng Gần Nhất'}
@@ -245,7 +245,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
         </div>
 
         {!hasData || recentTrend.length === 0 ? (
-          <div className="py-2 text-xs text-[var(--text-muted)] text-center bg-[var(--bg-slot)] rounded-md border border-[var(--border-subtle)]">
+          <div className="py-2 text-xs text-[var(--text-muted)] text-center bg-[var(--bg-slot)] rounded-[6px]">
             {isEn ? 'No recent placements' : 'Chưa có lịch sử thứ hạng'}
           </div>
         ) : (
@@ -254,7 +254,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
               <div
                 key={index}
                 className={cn(
-                  'h-7 rounded border flex items-center justify-center text-[11px] font-mono tabular-nums',
+                  'h-7 rounded-[6px] flex items-center justify-center text-[11px] font-mono tabular-nums',
                   getPlacementPillClass(placement)
                 )}
                 title={`${isEn ? 'Match' : 'Trận'} ${index + 1}: #${placement}`}

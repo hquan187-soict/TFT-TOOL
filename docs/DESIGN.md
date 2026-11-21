@@ -14,37 +14,54 @@ Designed for competitive TFT players prioritizing rapid glanceability, calm cont
 
 ### Semantic Surface & Token Architecture
 
-#### Dark Mode — "Đá Bazan Khói" (Smoked Basalt)
+#### Dark Mode — "Đá Bazan Khói" (Smoked Basalt) + Restrained Warm Gold
 | Token | Value | Role |
 |---|---|---|
-| `--bg-page` | `#131519` | Main page canvas |
-| `--bg-surface` | `#1B1E24` | Primary cards, comp rows, side wings |
-| `--bg-elevated` | `#23272F` | Hover surfaces, popovers, dropdowns, floating orb |
-| `--bg-slot` | `#101216` | Recessed item benches, component cells, empty hexes |
-| `--border-subtle` | `rgba(255, 255, 255, 0.07)` | Default hairline 1px dividers |
-| `--border-strong` | `rgba(255, 255, 255, 0.13)` | Interactive / hover / card framing |
+| `--bg-page` | `#13161E` | Main page canvas |
+| `--bg-surface` | `#181C26` | Primary cards, comp rows, side wings (matte `>= 0.92` in glass modes) |
+| `--bg-elevated` | `#1F2430` | Hover surfaces, popovers, dropdowns, tooltip portals |
+| `--bg-slot` | `#0F1219` | Recessed item benches, component cells, empty hexes |
+| `--dropdown-bg` | `#12151E` | Strictly opaque popover menus (`<CustomSelect>`, Navbar menus) |
+| `--border-subtle` | `rgba(255, 255, 255, 0.08)` | Default outer 1px hairline framing |
+| `--border-strong` | `rgba(255, 255, 255, 0.15)` | Interactive / active / popover framing |
+| `--divider-hairline` | `rgba(255, 255, 255, 0.06)` | Whisper-thin internal row/column dividers |
 | `--text-primary` | `#ECEEF2` | Headings, comp titles, primary metrics |
 | `--text-secondary` | `#A0A6B2` | Body copy, trait names, labels |
 | `--text-muted` | `#6E7582` | Secondary hints, timestamps, inactive icons |
-| `--accent-primary` | `#2DD4BF` | Active tabs, primary interactive accents |
-| `--accent-subtle` | `rgba(45, 212, 191, 0.10)` | Accent pill/hover tint |
+| `--accent-primary` | `#F5C518` | Warm Gold nav indicators, active checkmarks, subtle hover borders |
+| `--accent-subtle` | `rgba(245, 197, 24, 0.09)` | Subtle hover/selection tint |
+| `--accent-gold` | `#F5C518` | Primary CTA & active view-mode toggle fill (`.btn-gold-solid`) |
 
-#### Light Mode — "Xám Đá Kem" (Cream Stone)
+#### Light Mode — "Xám Đá Kem" (Cream Stone) + Readable Amber Gold
 | Token | Value | Role |
 |---|---|---|
 | `--bg-page` | `#F0EEE9` | Warm stone main page canvas |
-| `--bg-surface` | `#FAF9F6` | Soft cream primary cards, comp rows, side wings |
-| `--bg-elevated` | `#F5F3EE` | Elevated hover states, popovers, floating orb |
+| `--bg-surface` | `#FAF9F6` | Soft cream primary cards, comp rows, side wings (`>= 0.92` opacity) |
+| `--bg-elevated` | `#F5F3EE` | Elevated hover states, popovers, tooltip portals |
 | `--bg-slot` | `#E5E2DC` | Warm recessed slot for item benches, cells, hexes |
-| `--border-subtle` | `rgba(24, 24, 27, 0.08)` | Crisp hairline dividers |
-| `--border-strong` | `rgba(24, 24, 27, 0.15)` | Interactive / hover / active borders |
+| `--dropdown-bg` | `#FAF9F6` | Strictly opaque popover menus (`<CustomSelect>`, Navbar menus) |
+| `--border-subtle` | `rgba(24, 24, 27, 0.09)` | Crisp outer 1px hairline framing |
+| `--border-strong` | `rgba(24, 24, 27, 0.16)` | Interactive / hover / active borders |
+| `--divider-hairline` | `rgba(24, 24, 27, 0.07)` | Whisper-thin internal row/column dividers |
 | `--text-primary` | `#18181B` | High-contrast ink primary text |
 | `--text-secondary` | `#52525B` | Secondary copy & labels |
 | `--text-muted` | `#71717A` | Muted helper text & metadata |
-| `--accent-primary` | `#0F766E` | Muted Jade (Ngọc Bích Trầm) active accent |
-| `--accent-subtle` | `rgba(15, 118, 110, 0.10)` | Muted Jade subtle tint |
+| `--accent-primary` | `#B45309` | Readable Amber Gold nav indicators, active checkmarks |
+| `--accent-subtle` | `rgba(180, 83, 9, 0.09)` | Subtle hover/selection tint |
+| `--accent-gold` | `#F5C518` | Primary CTA & active view-mode toggle fill (`.btn-gold-solid`) |
 
 > **Transition Aliases:** `--bg-canvas` aliases `var(--bg-page)`, `--bg-subtle` aliases `var(--bg-slot)`, `--bg-hover` aliases `var(--bg-elevated)`, and `--border-default` / `--border-interactive` alias `var(--border-strong)`.
+
+### Anti-Carditis Law (1-Layer Container Rule)
+- **Single-Layer Surfaces:** Every section card uses **one** calm matte surface (`--bg-surface` via `.surface-card` or `.surface-card-flat`) framed by a single `1px` outer hairline border (`--border-subtle`).
+- **Zero Nested Box Clutter:** Never wrap inner list rows, stat cells, radar axes, or roll-timing steps in secondary bordered cards inside an already bordered section card.
+- **Hairline Separation:** Inner items and columns are separated by whitespace and whisper-thin `1px` dividers (`--divider-hairline`: `rgba(255, 255, 255, 0.06)` dark / `rgba(24, 24, 27, 0.07)` light via `.hairline-divider`, `.hairline-divider-x`, `.hairline-divide-y`, `.hairline-divide-x`) with subtle `.surface-row-hover` feedback.
+
+### Warm Gold Restraint, Matte Surfaces & Starfield Hierarchy
+- **Warm Gold Restraint:** Keep TFT.VN's warm gold accent (never generic blue). Reserve solid warm-gold fills (`.btn-gold-solid`) strictly for primary CTAs and active view toggles.
+- **Navigation & Hover Polish:** Active navigation tabs render warm-gold text with a `2px` glowing bottom indicator bar (`.nav-tab-indicator`) and subtle `8%–10%` warm-gold hover tint (`--accent-subtle`) instead of heavy solid yellow pills. Card hover (`.surface-interactive`) uses subtle surface lift (`--bg-elevated`) and a crisp `1px` warm-gold hairline border transition (`--accent-border`) — never glaring oversized neon yellow `box-shadow` halos.
+- **Matte Surface & Starfield Hierarchy:** Data containers maintain `>= 0.92` matte opacity across all `[data-theme][data-surface-clarity]` settings (`solid`: `1.0`, `frosted`: `0.94`, `translucent`: `0.92`). The signature `StarfieldBackground` renders subtle depth parallax and concentrates constellation glow along the outer viewport edges and upper-sky aura while attenuating behind central data tables.
+- **Unified `<CustomSelect>`:** All dropdown filters use `src/components/ui/CustomSelect.tsx` (zero native OS `<select>` popups) with locked `fixedWidthClass` to prevent `VI <-> EN` layout shift, opaque `--dropdown-bg`, warm-gold active checkmark, and full keyboard/ARIA support.
 
 ### Typography & Bilingual Layout-Shift Lock
 - **Data & Stats:** Always render numerical metrics (`Avg Place`, `Top 4%`, `Win%`, `Games`, roll odds, pool counts) with `font-variant-numeric: tabular-nums` for columnar alignment.
@@ -87,24 +104,20 @@ All tier squares and augment tier indicators use 25% desaturated pastel tokens (
 
 ## 4. Global Chrome, Adaptive 3-Column Shell & Wings
 
-### Sticky Global Header (`56px`) & Floating Settings Orb
-- **Top Bar (`56px`):** Crisp `TFT.VN` wordmark + compact dynamic Set/Patch pill on the left; 6 spacious fixed-min-width tabs in the center (`/`, `/tier-list`, `/items`, `/database`, `/builder`, `/player`) with bottom active indicator bar; `Ctrl+K` / `⌘K` Command Palette trigger on the right. Theme, `VI/EN`, Settings, `TRỰC TIẾP`, and public `/admin` links are excluded from the top bar.
-- **Floating Settings Orb (`fixed bottom-5 right-5 z-50`):** `42px` circular button (`--bg-elevated`, `--border-strong`), 150ms hover-intent or click opens an `origin-bottom-right` popover containing Dark/Light theme toggle, `VI`/`EN` switch, Font Family & capped Font Scale selector, Left/Right Wing visibility toggles, and a discreet `/admin` lock icon footer.
-
-### Adaptive 3-Column `AppShell` Breakpoints
-- **`>= 1600px`:** 3-column sticky layout (`LeftWing 248px` + `Main minmax(0, 1120px)` + `RightWing 268px`), each collapsible in 1 click.
-- **`1280px – 1599px` (MacBook Air M3):** `Main` + `RightWing 260px` open by default; `LeftWing` collapses into a left-edge drawer trigger so center cards retain full legibility.
-- **`< 1280px` OR `/builder*` & `/admin*`:** Both wings auto-collapse into edge drawer triggers so the 28-hex board and admin editor receive full viewport width.
+### Sticky Global Header (`56px`) & Docked Utility Cluster
+- **Top Bar (`56px`):** Crisp `TFT.VN` wordmark + compact dynamic Set/Patch pill on the left; spacious fixed-min-width navigation tabs in the center with crisp warm-gold text, a `2px` glowing bottom indicator bar (`.nav-tab-indicator`), and subtle `8%–10%` warm-gold hover tint (`--accent-subtle`).
+- **Docked Right Utility Cluster:** Next to the `Ctrl+K` / `⌘K` Command Palette trigger: compact icon+label triggers for `Ghim (N)` (Left Wing drawer), `Đồ & Roll` (Right Wing drawer), and a compact Settings gear popover (`z-50`) — eliminating overlapping bottom-corner floating pills.
+- **Ultra-Wide Adaptive 3-Column `AppShell`:** Inline 3-column wings auto-visible on ultra-wide viewports (`>= 1680px`), collapsing into clean header-docked drawers below `1680px` and on `/builder*` / `/admin*` routes.
 
 ---
 
 ## 5. Meta Comp Accordion Pattern (`CompCard`)
 
 ### A. High-Density Collapsed Row (`~72px–84px` Height)
-1. **Left (Identification):** Pastel Tier square (`S`–`D`, `DỊ`), Comp Name, Playstyle pill (`Fast 8`, `Slow Roll 7`), Region tags (`VN2`, `KR`, `NA1`, `EUW1`), and Match Sample Count.
+1. **Left (Identification):** Bespoke SVG `<TierCrest />` (`S`–`D`), Comp Name, Playstyle pill (`Fast 8`, `Slow Roll 7`), Region tags (`VN2`, `KR`, `NA1`, `EUW1`), and Match Sample Count.
 2. **Center (Core Lineup):** Active trait pills above tightly grouped row of 7–8 champion avatars (`44px`–`48px`) with mandatory cost borders, star ratings, and up to 3 `16x16px`–`18x18px` BiS item icons underneath carries and tanks.
 3. **Right (Telemetry & Actions):** Aligned `tabular-nums` stats (`Hạng TB`, `Top 4`, `Top 1`, `Số Trận`), Pin-to-Wing toggle, 1-click Team Planner Code copy button, and expand chevron.
 
-### B. Deep Tactical Expanded Panel
+### B. Deep Tactical Expanded Panel (1-Layer Rule)
 1. **True CSS Hexagon 28-Hex Board (`HexBoard`):** 4 rows $\times$ 7 columns with authentic staggered offsets, `clip-path: polygon(...)`, and `var(--bg-slot)` empty cell fill.
-2. **Tactical Notes & Priority Panel:** Active Traits, Carousel Item Priority (`ItemIcon`), Recommended Augments, and concise Vietnamese Pro Tips without emoji clutter.
+2. **Tactical Notes & Priority Panel:** Clean column layout separated by `1px` hairline dividers (`--divider-hairline`) and `--bg-slot` shading (zero nested bordered boxes around roll-timing steps or sub-notes).

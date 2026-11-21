@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import {
-  Award,
   BookmarkCheck,
   BookmarkPlus,
   Clock,
@@ -17,6 +16,7 @@ import {
   usePinnedComps,
 } from '@/contexts/PinnedCompsContext';
 import { usePreferences } from '@/context/PreferencesContext';
+import { RankCrest } from '@/components/ui/RankCrest';
 import { cn } from '@/lib/utils';
 
 export interface PlayerHeaderCardProps {
@@ -113,16 +113,14 @@ const RankedStatusRow: React.FC<{
 
   if (!ranked) {
     return (
-      <div className="px-3.5 py-2.5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-2.5 bg-[var(--bg-slot)]/40 border-t border-[var(--divider-hairline)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
-            <Award className="w-4 h-4" />
-          </div>
+          <RankCrest tier="UNRANKED" size="md" />
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {isEn ? 'Ranked TFT' : 'Xếp Hạng TFT'}
             </span>
-            <span className="px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-strong)] text-xs font-bold text-[var(--text-secondary)]">
+            <span className="px-2 py-0.5 rounded bg-[var(--bg-slot)] text-xs font-bold text-[var(--text-secondary)]">
               {isEn ? 'Unranked' : 'Chưa Xếp Hạng'}
             </span>
           </div>
@@ -141,16 +139,9 @@ const RankedStatusRow: React.FC<{
   const fullTier = ranked.rank ? `${tierName} ${ranked.rank}` : tierName;
 
   return (
-    <div className="px-3.5 py-2.5 bg-[var(--bg-elevated)] border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="px-4 py-2.5 bg-[var(--bg-slot)]/40 border-t border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div className="flex items-center gap-2.5 flex-wrap">
-        <div
-          className={cn(
-            'w-7 h-7 rounded-md border flex items-center justify-center shrink-0',
-            accent.badgeCls
-          )}
-        >
-          <Award className="w-4 h-4" />
-        </div>
+        <RankCrest tier={ranked.tier} size="lg" title={fullTier} />
 
         <span
           className={cn(
@@ -172,7 +163,7 @@ const RankedStatusRow: React.FC<{
 
         {ranked.hotStreak && (
           <span
-            className="px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--tier-a-bg)] text-[10px] font-mono font-bold uppercase tracking-wider"
+            className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-[10px] font-mono font-bold uppercase tracking-wider"
             style={{ color: 'var(--tier-a)' }}
           >
             {isEn ? 'HOT STREAK' : 'Chuỗi Thắng'}
@@ -197,7 +188,7 @@ const RankedStatusRow: React.FC<{
           </span>
         </div>
 
-        <div className="flex items-center gap-2 pl-3 border-l border-[var(--border-subtle)]">
+        <div className="flex items-center gap-2 pl-3 border-l border-[var(--divider-hairline)]">
           <span className="font-sans text-[11px] text-[var(--text-muted)]">
             {isEn ? 'Top 4%' : 'Top 4'}:
           </span>
@@ -324,7 +315,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
   return (
     <section
       aria-label={isEn ? 'Player Profile Header' : 'Thông Tin Người Chơi'}
-      className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden"
+      className="surface-card-flat overflow-hidden"
     >
       {/* Top Row: Identity + Actions */}
       <div className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">

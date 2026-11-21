@@ -663,7 +663,7 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   return (
     <div className="space-y-4">
       {/* ── Single-Row Header (py-3) ───────────────────────────────────────── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="surface-card-flat px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
             {isEn ? 'Smart Item Flex & Set 19 Lookup' : 'Xoay Bài Theo Mảnh Đồ'}
@@ -675,16 +675,16 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
           </p>
         </div>
 
-        {/* Sub-tab switcher (?tab=flex|encyclopedia) */}
-        <div className="flex items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md p-1 shrink-0 self-start sm:self-auto">
+        {/* Sub-tab switcher (?tab=flex|encyclopedia) — Solid Warm Gold on active view toggle */}
+        <div className="flex items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-full p-1 shrink-0 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => handleTabChange('flex')}
             aria-pressed={activeTab === 'flex'}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer ${
               activeTab === 'flex'
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
+                ? 'btn-gold-solid'
+                : 'font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Package size={12} />
@@ -694,10 +694,10 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
             type="button"
             onClick={() => handleTabChange('encyclopedia')}
             aria-pressed={activeTab === 'encyclopedia'}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer ${
               activeTab === 'encyclopedia'
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
+                ? 'btn-gold-solid'
+                : 'font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <BookOpen size={12} />

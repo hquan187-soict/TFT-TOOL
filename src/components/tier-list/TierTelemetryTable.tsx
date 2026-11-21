@@ -15,13 +15,13 @@ import {
 import type { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
 import {
   CuratedEntityType,
-  getTierFrameClasses,
   TierAugmentRow,
   TierCompRow,
   TierItemRow,
@@ -420,26 +420,6 @@ const FallbackThumb: React.FC<FallbackThumbProps> = ({
   );
 };
 
-const TierRankBadge: React.FC<{ tier: TierRank; isCurated?: boolean }> = ({
-  tier,
-  isCurated,
-}) => {
-  const { badgeClass, borderVar } = getTierFrameClasses(tier);
-  return (
-    <span
-      className={cn(
-        'relative w-7 h-7 rounded-md font-black text-xs inline-flex items-center justify-center border tabular-nums select-none mx-auto',
-        badgeClass
-      )}
-      style={{ borderColor: borderVar }}
-      title={isCurated ? `Tier ${tier} (Curated)` : `Tier ${tier}`}
-      aria-label={`Tier ${tier}`}
-    >
-      {tier}
-    </span>
-  );
-};
-
 const PlacementCell: React.FC<{ avgPlacement: number }> = ({ avgPlacement }) => (
   <td className="px-3 py-2.5 align-middle text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
     <span className={getPlacementToneClass(avgPlacement)}>
@@ -811,12 +791,12 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       tabIndex: adminMode ? 0 : undefined,
       'aria-selected': adminMode ? isSelected : undefined,
       className: cn(
-        'border-b border-[var(--border-subtle)] last:border-b-0 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none',
+        'border-b border-[var(--divider-hairline)] last:border-b-0 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none',
         adminMode &&
           'cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]',
         isSelected
           ? 'bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]'
-          : 'hover:bg-[color-mix(in_srgb,var(--bg-elevated)_82%,transparent)] hover:shadow-[inset_2px_0_0_var(--accent-gold),inset_0_-1px_0_var(--border-strong)]'
+          : 'hover:bg-[var(--bg-elevated)] hover:shadow-[inset_2px_0_0_var(--accent-primary)]'
       ),
     };
   };
@@ -837,10 +817,10 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
   );
 
   return (
-    <div className="surface-card overflow-hidden">
+    <div className="surface-card-flat overflow-hidden">
       <div className="overflow-x-auto overflow-y-auto max-h-[75vh]">
         <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 bg-[var(--bg-elevated)] border-b border-[var(--border-strong)]">
+          <thead className="sticky top-0 z-10 bg-[var(--bg-elevated)] border-b border-[var(--divider-hairline)]">
             <tr>
               {activeColumns.map((col) => (
                 <SortableTh
@@ -876,7 +856,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('comp', row.id, compName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierRankBadge tier={row.tier} isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[230px] max-w-[300px]">
@@ -1064,7 +1044,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('unit', row.id, unitName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierRankBadge tier={row.tier} isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[260px] max-w-[360px]">
@@ -1192,7 +1172,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('item', row.id, itemName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierRankBadge tier={row.tier} isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[230px] max-w-[320px]">
@@ -1325,7 +1305,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('trait', row.id, traitName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierRankBadge tier={row.tier} isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[270px]">
@@ -1399,7 +1379,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         {...getRowInteractiveProps('augment', row.id, augName, row.tier)}
                       >
                         <td className="px-3 py-2.5 text-center align-middle">
-                          <TierRankBadge tier={row.tier} isCurated={row.isCurated} />
+                          <TierCrest tier={row.tier} size="md" isCurated={row.isCurated} />
                         </td>
 
                         <td className="px-3 py-2.5 align-middle min-w-[240px] max-w-[310px]">

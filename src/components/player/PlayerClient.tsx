@@ -20,6 +20,7 @@ import {
   usePinnedComps,
 } from '@/contexts/PinnedCompsContext';
 import { cn } from '@/lib/utils';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { usePreferences } from '@/context/PreferencesContext';
 import {
   getLocalizedRegionLabel,
@@ -336,33 +337,24 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
   return (
     <div className="w-full space-y-4">
       {/* Search Bar & Quick Friends + Leaderboard Toggle */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3 sm:p-3.5 space-y-2.5">
+      <div className="surface-card-flat p-3 sm:p-3.5 space-y-2.5">
         <form
           onSubmit={handleFormSubmit}
           className="flex flex-col sm:flex-row items-stretch gap-2"
         >
-          {/* Region Selector */}
-          <div className="relative shrink-0 sm:w-44">
-            <select
-              aria-label={getPlayerText(language, 'select_region_aria')}
-              value={region}
-              onChange={(e) => setRegion(e.target.value as RegionCode)}
-              className="w-full h-10 px-3 pr-7 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] appearance-none cursor-pointer"
-            >
-              {REGION_CODES.map((code) => (
-                <option
-                  key={code}
-                  value={code}
-                  className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                >
-                  {getLocalizedRegionLabel(code, isEn, 'full')}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[10px] text-[var(--text-muted)]">
-              ▼
-            </span>
-          </div>
+          {/* Region Selector (<CustomSelect>) */}
+          <CustomSelect
+            options={REGION_CODES.map((code) => ({
+              value: code,
+              label: getLocalizedRegionLabel(code, isEn, 'full'),
+            }))}
+            value={region}
+            onChange={(val) => setRegion(val as RegionCode)}
+            ariaLabel={getPlayerText(language, 'select_region_aria')}
+            fixedWidthClass="w-full sm:w-[184px]"
+            size="md"
+            triggerClassName="!h-10"
+          />
 
           {/* Riot ID Input */}
           <div className="relative flex-1">
@@ -376,16 +368,16 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               placeholder={getPlayerText(language, 'search_placeholder', {
                 tag: defaultTagHint,
               })}
-              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)]"
             />
           </div>
 
-          {/* Submit + Leaderboard Toggle Cluster */}
+          {/* Submit (Primary Warm Gold CTA) + Leaderboard Toggle Cluster */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="submit"
               disabled={isLoading || !query.trim()}
-              className="h-10 px-5 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white dark:text-neutral-950 text-xs font-bold rounded-md transition-opacity whitespace-nowrap"
+              className="btn-gold-solid h-10 px-5 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs whitespace-nowrap cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -405,9 +397,9 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               onClick={() => setShowLeaderboard((prev) => !prev)}
               aria-expanded={showLeaderboard}
               className={cn(
-                'h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap',
+                'h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-[8px] border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer',
                 showLeaderboard
-                  ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                  ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                   : 'bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
               )}
             >
@@ -418,7 +410,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
         </form>
 
         {/* Quick Friends Chips (Synced from Left Wing W5) + Default Hint */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+        <div className="hairline-divider pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="inline-flex items-center gap-1 text-[var(--text-muted)] font-medium shrink-0">
               <Users className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -547,7 +539,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
       {/* Loading Skeleton while switching players */}
       {isLoading && (
         <div className="space-y-4 animate-pulse">
-          <div className="h-28 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 flex items-center justify-between">
+          <div className="h-28 surface-card-flat p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-14 h-14 rounded-lg bg-[var(--bg-slot)]" />
               <div className="space-y-2">
@@ -561,8 +553,8 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             </div>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-            <div className="lg:col-span-5 h-72 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]" />
-            <div className="lg:col-span-7 h-72 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]" />
+            <div className="lg:col-span-5 h-72 surface-card-flat" />
+            <div className="lg:col-span-7 h-72 surface-card-flat" />
           </div>
         </div>
       )}
@@ -605,7 +597,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
 
       {/* Empty Intro State when no profile & leaderboard collapsed */}
       {!isLoading && !profile && !errorInfo && !showLeaderboard && (
-        <div className="w-full p-8 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-center space-y-3">
+        <div className="w-full p-8 surface-card-flat text-center space-y-3">
           <div className="w-10 h-10 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center mx-auto text-[var(--accent-primary)]">
             <Search className="w-5 h-5" />
           </div>
