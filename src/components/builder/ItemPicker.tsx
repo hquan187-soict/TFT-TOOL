@@ -1,21 +1,47 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StaticEntity } from '@/types/tft';
 import {
-  TFT_STANDARD_ITEMS,
-  TFT_EMBLEM_ITEMS,
   TFT_ARTIFACT_ITEMS,
+  TFT_BASE_COMPONENTS,
+  TFT_EMBLEM_ITEMS,
   TFT_SPECIAL_ITEMS,
+  TFT_STANDARD_ITEMS,
 } from '@/lib/items';
 import {
   SET19_EMBLEMS,
   SET19_REWORKED_ITEMS,
 } from '@/lib/adapters/set19-ground-truth';
+import {
+  classifyItemRole,
+  ConcreteItemRole,
+  ITEM_ROLE_LABELS,
+  ITEM_ROLE_ORDER,
+  ItemRole,
+} from '@/lib/items/item-roles';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { Search, AlertCircle, Shield, Sparkles, Sword, Wrench } from 'lucide-react';
+import {
+  ADIcon,
+  APIcon,
+  ArmorIcon,
+  ASIcon,
+  ManaIcon,
+  RangeIcon,
+} from '@/components/ui/StatIcons';
+import { usePreferences } from '@/context/PreferencesContext';
+import {
+  AlertCircle,
+  Boxes,
+  Search,
+  Shield,
+  Sparkles,
+  Sword,
+  Wrench,
+} from 'lucide-react';
 import { ExtendedBuilderUnit } from './builder-utils';
+import { cn } from '@/lib/utils';
 
 interface ItemPickerProps {
   selectedUnit: ExtendedBuilderUnit | null;
@@ -23,7 +49,12 @@ interface ItemPickerProps {
   onEquipItem: (itemId: string) => void;
 }
 
-type ItemArmoryCategory = 'standard' | 'emblem' | 'artifact' | 'special';
+type ItemArmoryCategory =
+  | 'standard'
+  | 'emblem'
+  | 'artifact'
+  | 'special'
+  | 'component';
 type SpecialSubFilter = 'all' | 'radiant' | 'support';
 
 interface PickerItemTile {
@@ -35,6 +66,7 @@ interface PickerItemTile {
   category: ItemArmoryCategory;
   subType?: 'radiant' | 'support';
   isReworked?: boolean;
+  role: ConcreteItemRole;
 }
 
 function foldSearchText(value: string): string {
@@ -52,13 +84,37 @@ const TACTICIAN_FALLBACK_KEYS = new Set<string>([
   'tacticians_shield',
 ]);
 
+function renderRoleIcon(role: ItemRole, size = 12): React.ReactNode {
+  switch (role) {
+    case 'ad':
+      return <ADIcon size={size} />;
+    case 'ap':
+      return <APIcon size={size} />;
+    case 'tank':
+      return <ArmorIcon size={size} />;
+    case 'mana':
+      return <ManaIcon size={size} />;
+    case 'fighter':
+      return <ASIcon size={size} />;
+    case 'utility':
+      return <RangeIcon size={size} />;
+    case 'all':
+    default:
+      return null;
+  }
+}
+
 export const ItemPicker: React.FC<ItemPickerProps> = ({
   selectedUnit,
   allItems = [],
   onEquipItem,
 }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
+
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<ItemArmoryCategory>('standard');
+  const [roleFilter, setRoleFilter] = useState<ItemRole>('all');
   const [specialFilter, setSpecialFilter] = useState<SpecialSubFilter>('all');
 
   // Index live DB items by lowercased ID for enrichment
@@ -72,28 +128,31 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
     return map;
   }, [allItems]);
 
-  // Tab 1: All 36 craftable Set 19 items (marking Crownguard, Rabadon, Blue Buff with M19)
+  // Tab 1: All 36 craftable Set 19 items
   const standardList = useMemo<PickerItemTile[]>(() => {
     return Object.values(TFT_STANDARD_ITEMS).map((meta) => {
       const db = dbItemById.get(meta.id.toLowerCase());
       const isReworked = Boolean(SET19_REWORKED_ITEMS[meta.id]);
       const reworkMeta = SET19_REWORKED_ITEMS[meta.id];
+      const id = db?.id || meta.id;
+      const name = reworkMeta?.nameVi || db?.name || meta.name;
+      const nameEn = reworkMeta?.nameEn || db?.name_en || db?.mechanics?.name_en;
+      const description =
+        reworkMeta?.descriptionVi || db?.mechanics?.desc_vi || meta.description;
       return {
-        id: db?.id || meta.id,
-        name: reworkMeta?.nameVi || db?.name || meta.name,
-        nameEn: reworkMeta?.nameEn || db?.name_en || db?.mechanics?.name_en,
+        id,
+        name,
+        nameEn,
         iconUrl: meta.icon_url || db?.icon_url || '',
-        description:
-          reworkMeta?.descriptionVi ||
-          db?.mechanics?.desc_vi ||
-          meta.description,
+        description,
         category: 'standard',
         isReworked,
+        role: classifyItemRole({ id, name, nameEn, description }),
       };
     });
   }, [dbItemById]);
 
-  // Tab 2: 16 Set 19 Emblems (merged with live DB category === 'emblem') + 3 Tactician items
+  // Tab 2: 16 Set 19 Emblems + 3 Tactician items
   const emblemList = useMemo<PickerItemTile[]>(() => {
     const tiles: PickerItemTile[] = [];
     const seenIds = new Set<string>();
@@ -102,17 +161,20 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       const db = dbItemById.get(emb.id.toLowerCase());
       const id = db?.id || emb.id;
       seenIds.add(id.toLowerCase());
+      const name = db?.name || emb.name;
+      const nameEn = db?.name_en || db?.mechanics?.name_en || emb.nameEn;
+      const description = db?.mechanics?.desc_vi || emb.descriptionVi;
       tiles.push({
         id,
-        name: db?.name || emb.name,
-        nameEn: db?.name_en || db?.mechanics?.name_en || emb.nameEn,
+        name,
+        nameEn,
         iconUrl: emb.iconUrl || db?.icon_url || '',
-        description: db?.mechanics?.desc_vi || emb.descriptionVi,
+        description,
         category: 'emblem',
+        role: 'utility',
       });
     }
 
-    // Add any extra live Set 19 emblem rows if present
     for (const item of allItems) {
       if (!item || item.entity_type !== 'item') continue;
       if (/^(?:da_18_|da_|tft18_)/i.test(item.id)) continue;
@@ -126,10 +188,10 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         iconUrl: item.icon_url,
         description: item.mechanics?.desc_vi || item.stats?.descriptionVi,
         category: 'emblem',
+        role: 'utility',
       });
     }
 
-    // Append 3 Tactician items (Crown / Cape / Shield)
     for (const key of TACTICIAN_FALLBACK_KEYS) {
       const tact = TFT_EMBLEM_ITEMS[key];
       if (!tact) continue;
@@ -144,13 +206,14 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         iconUrl: tact.icon_url || db?.icon_url || '',
         description: db?.mechanics?.desc_vi || tact.description,
         category: 'emblem',
+        role: 'utility',
       });
     }
 
     return tiles;
   }, [allItems, dbItemById]);
 
-  // Tab 3: Active Set 19 Ornn Artifacts from DB (`category === 'artifact'`), fallback to static pool
+  // Tab 3: Ornn Artifacts
   const artifactList = useMemo<PickerItemTile[]>(() => {
     const seenIds = new Set<string>();
     const dbArtifacts: PickerItemTile[] = [];
@@ -161,13 +224,16 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       const lower = item.id.toLowerCase();
       if (seenIds.has(lower)) continue;
       seenIds.add(lower);
+      const nameEn = item.name_en || item.mechanics?.name_en;
+      const description = item.mechanics?.desc_vi || item.stats?.descriptionVi;
       dbArtifacts.push({
         id: item.id,
         name: item.name,
-        nameEn: item.name_en || item.mechanics?.name_en,
+        nameEn,
         iconUrl: item.icon_url,
-        description: item.mechanics?.desc_vi || item.stats?.descriptionVi,
+        description,
         category: 'artifact',
+        role: classifyItemRole({ id: item.id, name: item.name, nameEn, description }),
       });
     }
 
@@ -181,10 +247,11 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       iconUrl: meta.icon_url,
       description: meta.description,
       category: 'artifact',
+      role: classifyItemRole({ id: meta.id, name: meta.name, description: meta.description }),
     }));
   }, [allItems]);
 
-  // Tab 4: Active Set 19 Radiant & Support Items from DB, fallback to static pool
+  // Tab 4: Radiant & Support Items
   const specialList = useMemo<PickerItemTile[]>(() => {
     const seenIds = new Set<string>();
     const dbSpecials: PickerItemTile[] = [];
@@ -196,14 +263,23 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       const lower = item.id.toLowerCase();
       if (seenIds.has(lower)) continue;
       seenIds.add(lower);
+      const nameEn = item.name_en || item.mechanics?.name_en;
+      const description = item.mechanics?.desc_vi || item.stats?.descriptionVi;
       dbSpecials.push({
         id: item.id,
         name: item.name,
-        nameEn: item.name_en || item.mechanics?.name_en,
+        nameEn,
         iconUrl: item.icon_url,
-        description: item.mechanics?.desc_vi || item.stats?.descriptionVi,
+        description,
         category: 'special',
         subType: cat,
+        role: classifyItemRole({
+          id: item.id,
+          name: item.name,
+          nameEn,
+          description,
+          subType: cat,
+        }),
       });
     }
 
@@ -214,15 +290,47 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       });
     }
 
-    return Object.values(TFT_SPECIAL_ITEMS).map((meta) => ({
-      id: meta.id,
-      name: meta.name,
-      iconUrl: meta.icon_url,
-      description: meta.description,
-      category: 'special',
-      subType: meta.id.toLowerCase().includes('support') ? 'support' : 'radiant',
-    }));
+    return Object.values(TFT_SPECIAL_ITEMS).map((meta) => {
+      const subType = meta.id.toLowerCase().includes('support') ? 'support' : 'radiant';
+      return {
+        id: meta.id,
+        name: meta.name,
+        iconUrl: meta.icon_url,
+        description: meta.description,
+        category: 'special',
+        subType,
+        role: classifyItemRole({
+          id: meta.id,
+          name: meta.name,
+          description: meta.description,
+          subType,
+        }),
+      };
+    });
   }, [allItems]);
+
+  // Tab 5: Base Components
+  const componentList = useMemo<PickerItemTile[]>(() => {
+    return TFT_BASE_COMPONENTS.map((comp) => {
+      const prefixedId = `TFT_Item_${comp.id}`;
+      const db =
+        dbItemById.get(prefixedId.toLowerCase()) ??
+        dbItemById.get(comp.id.toLowerCase());
+      const id = db?.id || prefixedId;
+      const name = db?.name || comp.name;
+      const nameEn = db?.name_en || db?.mechanics?.name_en || comp.id;
+      const description = db?.mechanics?.desc_vi || comp.description;
+      return {
+        id,
+        name,
+        nameEn,
+        iconUrl: comp.iconUrl || db?.icon_url || '',
+        description,
+        category: 'component',
+        role: classifyItemRole({ id, name, nameEn, description }),
+      };
+    });
+  }, [dbItemById]);
 
   const radiantCount = useMemo(
     () => specialList.filter((i) => i.subType === 'radiant').length,
@@ -241,29 +349,38 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
   }> = [
     {
       id: 'standard',
-      label: 'Trang Bị Ghép',
+      label: isEn ? 'Craftable' : 'Trang Bị Ghép',
       count: standardList.length,
       icon: <Sword className="w-3 h-3 text-[var(--accent-primary)]" />,
     },
     {
       id: 'emblem',
-      label: 'Ấn Tộc/Hệ',
+      label: isEn ? 'Emblems' : 'Ấn Tộc Hệ',
       count: emblemList.length,
       icon: <Shield className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />,
     },
     {
       id: 'artifact',
-      label: 'Tạo Tác (Ornn)',
+      label: isEn ? 'Artifacts' : 'Tạo Tác',
       count: artifactList.length,
       icon: <Wrench className="w-3 h-3" style={{ color: 'var(--tier-c)' }} />,
     },
     {
       id: 'special',
-      label: 'Trang Bị Đặc Biệt',
+      label: isEn ? 'Radiant & Special' : 'Ánh Sáng & Đặc Biệt',
       count: specialList.length,
       icon: <Sparkles className="w-3 h-3" style={{ color: 'var(--tier-a)' }} />,
     },
+    {
+      id: 'component',
+      label: isEn ? 'Components' : 'Mảnh Đồ',
+      count: componentList.length,
+      icon: <Boxes className="w-3 h-3 text-[var(--text-secondary)]" />,
+    },
   ];
+
+  const supportsRoleFilter =
+    category === 'standard' || category === 'artifact' || category === 'special';
 
   const currentCategoryPool = useMemo(() => {
     switch (category) {
@@ -281,6 +398,8 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
           return specialList.filter((i) => i.subType === 'support');
         }
         return specialList;
+      case 'component':
+        return componentList;
       default:
         return standardList;
     }
@@ -291,11 +410,26 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
     emblemList,
     artifactList,
     specialList,
+    componentList,
   ]);
+
+  const roleCounts = useMemo(() => {
+    const counts = new Map<ConcreteItemRole, number>();
+    for (const r of ITEM_ROLE_ORDER) counts.set(r, 0);
+    for (const item of currentCategoryPool) {
+      counts.set(item.role, (counts.get(item.role) ?? 0) + 1);
+    }
+    return counts;
+  }, [currentCategoryPool]);
 
   const filteredItems = useMemo(() => {
     const qRaw = search.trim().toLowerCase();
-    if (!qRaw) return currentCategoryPool;
+    const applyRole = (items: PickerItemTile[]) =>
+      supportsRoleFilter && roleFilter !== 'all'
+        ? items.filter((item) => item.role === roleFilter)
+        : items;
+
+    if (!qRaw) return applyRole(currentCategoryPool);
 
     const qFolded = foldSearchText(search.trim());
     const matchesItem = (item: PickerItemTile) => {
@@ -311,7 +445,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       });
     };
 
-    const inCurrent = currentCategoryPool.filter(matchesItem);
+    const inCurrent = applyRole(currentCategoryPool).filter(matchesItem);
     if (inCurrent.length > 0) return inCurrent;
 
     const all = [
@@ -319,16 +453,34 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       ...emblemList,
       ...artifactList,
       ...specialList,
+      ...componentList,
     ];
     return all.filter(matchesItem);
   }, [
     search,
+    supportsRoleFilter,
+    roleFilter,
     currentCategoryPool,
     standardList,
     emblemList,
     artifactList,
     specialList,
+    componentList,
   ]);
+
+  const groupedByRole = useMemo(() => {
+    if (!supportsRoleFilter || roleFilter !== 'all' || search.trim() !== '') {
+      return null;
+    }
+    const groups: Array<{ role: ConcreteItemRole; items: PickerItemTile[] }> = [];
+    for (const role of ITEM_ROLE_ORDER) {
+      const items = filteredItems.filter((item) => item.role === role);
+      if (items.length > 0) {
+        groups.push({ role, items });
+      }
+    }
+    return groups;
+  }, [supportsRoleFilter, roleFilter, search, filteredItems]);
 
   const handleDragStart = (e: React.DragEvent, item: PickerItemTile) => {
     e.dataTransfer.setData(
@@ -339,13 +491,49 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
 
   const isFullItems = (selectedUnit?.items?.length || 0) >= 3;
 
+  const renderItemTile = (item: PickerItemTile) => (
+    <button
+      key={item.id}
+      type="button"
+      draggable
+      onDragStart={(e) => handleDragStart(e, item)}
+      onClick={() => onEquipItem(item.id)}
+      className="group relative flex flex-col items-center cursor-pointer p-1 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]"
+    >
+      {item.isReworked && (
+        <span
+          className="absolute top-0.5 right-0.5 z-10 px-1 py-[1px] rounded bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[7px] font-black leading-none text-[var(--accent-primary)]"
+          title={isEn ? 'Reworked in Set 19' : 'Làm lại Mùa 19'}
+        >
+          M19
+        </span>
+      )}
+
+      <EntityTrigger type="item" id={item.id} focusable={false}>
+        <ItemIcon
+          item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
+          name={isEn && item.nameEn ? item.nameEn : item.name}
+          size={28}
+          showTooltip={false}
+          className="group-hover:scale-110 transition-transform"
+        />
+      </EntityTrigger>
+
+      <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-full text-center mt-0.5 leading-tight">
+        {isEn && item.nameEn ? item.nameEn : item.name}
+      </span>
+    </button>
+  );
+
   return (
-    <div className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3 sm:p-4 space-y-3">
+    <div className="w-full surface-card-flat p-3 sm:p-4 space-y-3">
       {/* Target Unit Status Bar & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs">
         {selectedUnit ? (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[var(--text-muted)]">Lắp trang bị cho:</span>
+            <span className="text-[var(--text-muted)]">
+              {isEn ? 'Equipping:' : 'Lắp trang bị cho:'}
+            </span>
             <span className="font-bold text-[var(--accent-primary)]">
               {selectedUnit.name}
             </span>
@@ -354,10 +542,10 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
             </span>
             {isFullItems && (
               <span
-                className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] border border-[var(--border-subtle)]"
+                className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)]"
                 style={{ color: 'var(--tier-a)' }}
               >
-                Đã đủ 3 trang bị
+                {isEn ? '3/3 Full' : 'Đã đủ 3 trang bị'}
               </span>
             )}
           </div>
@@ -365,7 +553,9 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
           <div className="flex items-center gap-1.5 text-[var(--text-secondary)] text-xs">
             <AlertCircle className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
-              Nhấp vào tướng trên bàn cờ hoặc kéo thả trang bị vào ô tướng.
+              {isEn
+                ? 'Click a unit on board or drag an item onto a hex.'
+                : 'Nhấp vào tướng trên bàn cờ hoặc kéo thả trang bị vào ô tướng.'}
             </span>
           </div>
         )}
@@ -377,14 +567,14 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm trang bị, ấn, tạo tác..."
-            className="w-full h-7 pl-7 pr-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded text-[11px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+            placeholder={isEn ? 'Search items, emblems...' : 'Tìm trang bị, ấn, tạo tác...'}
+            className="w-full h-7 pl-7 pr-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[6px] text-[11px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
           />
         </div>
       </div>
 
-      {/* 4 Categorized Armory Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+      {/* 5 Categorized Armory Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
         {CATEGORY_TABS.map((tab) => {
           const isActive = category === tab.id;
           return (
@@ -395,15 +585,16 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                 setCategory(tab.id);
                 setSearch('');
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer',
                 isActive
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-              }`}
+              )}
             >
               {tab.icon}
               <span>{tab.label}</span>
-              <span className="text-[10px] font-mono opacity-70 tabular-nums">
+              <span className="text-[10px] font-mono opacity-75 tabular-nums">
                 ({tab.count})
               </span>
             </button>
@@ -411,75 +602,102 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         })}
       </div>
 
-      {/* Special Sub-Filter Pills (Tất cả / Ánh Sáng / Hỗ Trợ) */}
-      {category === 'special' && (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {(
-            [
-              { key: 'all', label: 'Tất cả', count: specialList.length },
-              { key: 'radiant', label: 'Ánh Sáng', count: radiantCount },
-              { key: 'support', label: 'Hỗ Trợ', count: supportCount },
-            ] as const
-          ).map((sub) => {
-            const active = specialFilter === sub.key;
+      {/* Role Filter Pill Strip (for Craftable, Artifacts, Radiant & Special) */}
+      {supportsRoleFilter && (
+        <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[var(--divider-hairline)]">
+          {(['all', ...ITEM_ROLE_ORDER] as const).map((role) => {
+            const isActive = roleFilter === role;
+            const roleCount =
+              role === 'all' ? currentCategoryPool.length : roleCounts.get(role) ?? 0;
+            if (role !== 'all' && roleCount === 0) return null;
+
+            const label = isEn
+              ? ITEM_ROLE_LABELS[role].shortEn
+              : ITEM_ROLE_LABELS[role].shortVi;
+
             return (
               <button
-                key={sub.key}
+                key={role}
                 type="button"
-                onClick={() => setSpecialFilter(sub.key)}
-                className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors tabular-nums ${
-                  active
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40'
-                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
-                }`}
+                onClick={() => setRoleFilter(role)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer tabular-nums',
+                  isActive
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
+                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                )}
               >
-                {sub.label} ({sub.count})
+                {renderRoleIcon(role, 12)}
+                <span>{label}</span>
+                <span className="text-[10px] font-mono opacity-70">{roleCount}</span>
               </button>
             );
           })}
+
+          {category === 'special' && (
+            <div className="ml-auto flex items-center gap-1 pl-2 border-l border-[var(--divider-hairline)]">
+              {(
+                [
+                  { key: 'all', label: isEn ? 'All' : 'Tất cả', count: specialList.length },
+                  { key: 'radiant', label: isEn ? 'Radiant' : 'Ánh Sáng', count: radiantCount },
+                  { key: 'support', label: isEn ? 'Support' : 'Hỗ Trợ', count: supportCount },
+                ] as const
+              ).map((sub) => {
+                const active = specialFilter === sub.key;
+                return (
+                  <button
+                    key={sub.key}
+                    type="button"
+                    onClick={() => setSpecialFilter(sub.key)}
+                    className={cn(
+                      'px-2 py-1 rounded-[6px] text-[10px] font-semibold transition-colors tabular-nums cursor-pointer',
+                      active
+                        ? 'bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    )}
+                  >
+                    {sub.label} ({sub.count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Items Grid */}
-      <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[210px] overflow-y-auto p-1 scrollbar-thin">
-        {filteredItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            draggable
-            onDragStart={(e) => handleDragStart(e, item)}
-            onClick={() => onEquipItem(item.id)}
-            className="group relative flex flex-col items-center cursor-pointer p-1 rounded bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] transition-all select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]"
-          >
-            {item.isReworked && (
-              <span
-                className="absolute top-0.5 right-0.5 z-10 px-1 py-[1px] rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/40 text-[7px] font-black leading-none text-[var(--accent-primary)]"
-                title="Làm lại Mùa 19"
-              >
-                M19
-              </span>
-            )}
-
-            <EntityTrigger type="item" id={item.id} focusable={false}>
-              <ItemIcon
-                item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
-                name={item.name}
-                size={28}
-                showTooltip={false}
-                className="group-hover:scale-110 transition-transform"
-              />
-            </EntityTrigger>
-
-            <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-full text-center mt-0.5 leading-tight">
-              {item.name}
-            </span>
-          </button>
-        ))}
-      </div>
+      {/* Items Display: Role-Grouped Sections (1-layer hairline dividers) OR Flat Grid */}
+      {groupedByRole ? (
+        <div className="max-h-[250px] overflow-y-auto pr-1 divide-y divide-[var(--divider-hairline)] scrollbar-thin">
+          {groupedByRole.map((group) => (
+            <div key={group.role} className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-1.5">
+              <div className="flex items-center justify-between px-0.5">
+                <div className="inline-flex items-center gap-1.5">
+                  {renderRoleIcon(group.role, 12)}
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    {isEn
+                      ? ITEM_ROLE_LABELS[group.role].en
+                      : ITEM_ROLE_LABELS[group.role].vi}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                  {group.items.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5">
+                {group.items.map(renderItemTile)}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[240px] overflow-y-auto p-0.5 scrollbar-thin">
+          {filteredItems.map(renderItemTile)}
+        </div>
+      )}
 
       {filteredItems.length === 0 && (
         <div className="text-center py-6 text-[var(--text-muted)] text-xs">
-          Không tìm thấy trang bị phù hợp.
+          {isEn ? 'No matching items found.' : 'Không tìm thấy trang bị phù hợp.'}
         </div>
       )}
     </div>

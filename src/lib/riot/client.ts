@@ -199,6 +199,11 @@ export function getChallengerLeagueUrl(region: RegionCode): string {
   return `https://${route.platformHost}/tft/league/v1/challenger`;
 }
 
+export function getGrandmasterLeagueUrl(region: RegionCode): string {
+  const route = getRegionRoute(region);
+  return `https://${route.platformHost}/tft/league/v1/grandmaster`;
+}
+
 // ── Riot ID Input Parsing & Stage Formatter ──────────────────────────────────
 
 export function parseRiotIdInput(

@@ -184,11 +184,25 @@ export interface ChallengerLeaderboardEntry {
   freshBlood: boolean;
 }
 
+export interface RankCutoffTierInfo {
+  cutoffLp: number;
+  totalPlayers: number;
+  minThreshold: number;
+  isEstimated?: boolean;
+}
+
+export interface RegionalRankCutoffs {
+  challenger: RankCutoffTierInfo;
+  grandmaster: RankCutoffTierInfo;
+  updatedAt: number;
+}
+
 export interface ChallengerLeaderboardData {
   region: RegionCode;
   tier: string;               // 'CHALLENGER'
   leagueName: string;
   totalChallengers: number;
+  cutoffs?: RegionalRankCutoffs;
   entries: ChallengerLeaderboardEntry[];
   cachedAt: number;
   expiresAt: number;

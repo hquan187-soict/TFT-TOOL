@@ -30,7 +30,12 @@ import {
   resolveEmblemCrestVisual,
 } from '@/components/ui/EmblemCompositeIcon';
 import { CompHexBoard } from '@/components/comps/CompHexBoard';
+import { StageBoardSwitcher } from '@/components/comps/StageBoardSwitcher';
 import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
+import {
+  CompStageId,
+  resolveCompStageBoards,
+} from '@/lib/comps/stage-boards';
 
 export interface CompExpandedPanelProps {
   comp: MetaComp;
@@ -318,16 +323,30 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
   const resolveByIconUrl = tooltipCtx?.resolveItemByIconUrl;
 
   const isEn = language === 'en';
+  const [activeStageId, setActiveStageId] = useState<CompStageId>('late');
 
-  // Full deduplicated & localized traits list
-  const visibleTraits: CompTraitInfo[] = useMemo(
-    () =>
-      enrichResolvedTraits(comp.core_traits || [], {
-        index: resolverIndex,
-        lang: language,
-      }),
-    [comp.core_traits, resolverIndex, language]
+  const stageBoards = useMemo(
+    () => resolveCompStageBoards(comp, resolverIndex, language),
+    [comp, resolverIndex, language]
   );
+
+  const activeStage = useMemo(
+    () =>
+      stageBoards.find((stage) => stage.id === activeStageId) ??
+      stageBoards[stageBoards.length - 1],
+    [stageBoards, activeStageId]
+  );
+
+  // Full deduplicated & localized traits list (reflects active stage)
+  const visibleTraits: CompTraitInfo[] = useMemo(() => {
+    if (activeStage && activeStage.traits.length > 0) {
+      return activeStage.traits;
+    }
+    return enrichResolvedTraits(comp.core_traits || [], {
+      index: resolverIndex,
+      lang: language,
+    });
+  }, [activeStage, comp.core_traits, resolverIndex, language]);
 
   // Carousel Component Priority (Comp 1 > Comp 2 > Comp 3)
   const carouselComponents = useMemo(
@@ -444,15 +463,41 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
 
       {/* Two-Zone Tactical Grid (1-Layer Layout w/ Hairline Dividers) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-0">
-        {/* ── LEFT ZONE: 28-Hex Board + Carousel Component Priority ──────── */}
+        {/* ── LEFT ZONE: Multi-Stage Switcher + 28-Hex Board + Carousel Priority ──────── */}
         <div className="lg:col-span-7 lg:pr-5 flex flex-col gap-3.5">
+          {/* Multi-Stage Board Switcher (Đầu trận | Giữa trận | Cuối trận) */}
+          {stageBoards.length > 0 && activeStage && (
+            <StageBoardSwitcher
+              stages={stageBoards}
+              activeStageId={activeStage.id}
+              onChangeStage={setActiveStageId}
+              language={language}
+            />
+          )}
+
           {/* 28-Hex Positioning Board (Vertical Frontline / Backline + Bespoke SVG Hexes) */}
           <CompHexBoard
-            boardPositioning={comp.board_positioning ?? []}
-            coreUnits={comp.core_units ?? []}
+            boardPositioning={activeStage?.positions ?? comp.board_positioning ?? []}
+            coreUnits={activeStage?.units ?? comp.core_units ?? []}
             resolverIndex={resolverIndex}
             language={language}
             resolveByIconUrl={resolveByIconUrl}
+            headerTitle={
+              activeStage
+                ? isEn
+                  ? `28-Hex Board (${activeStage.labelEn} · ${activeStage.levelRangeEn})`
+                  : `Trận Địa 28 Ô (${activeStage.labelVi} · ${activeStage.levelRangeVi})`
+                : undefined
+            }
+            headerSubtitle={
+              activeStage?.id === 'late'
+                ? isEn
+                  ? 'Challenger Positioning'
+                  : 'Đội Hình Chuẩn Thách Đấu'
+                : isEn
+                ? 'Transition Guide'
+                : 'Khung Xoay Bài'
+            }
           />
 
           {/* Carousel Component Priority (Comp 1 > Comp 2 > Comp 3) */}

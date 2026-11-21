@@ -17,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
 import { RankCrest } from '@/components/ui/RankCrest';
+import { RankCutoffsCard } from '@/components/player/RankCutoffsCard';
 import {
   getLocalizedRegionLabel,
   getLocalizedRiotErrorMessage,
@@ -151,10 +152,19 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
   const normalizedSelected = selectedRiotId?.trim().toLowerCase();
 
   return (
-    <section
-      aria-label={getPlayerText(language, 'lb_aria')}
-      className="w-full surface-card-flat overflow-hidden"
-    >
+    <div className="w-full space-y-3">
+      {/* Live Rank Promotion Cutoffs Strip (Challenger & Grandmaster) */}
+      <RankCutoffsCard
+        region={region}
+        cutoffs={data?.cutoffs}
+        isLoading={isLoading}
+        hasError={Boolean(errorState)}
+      />
+
+      <section
+        aria-label={getPlayerText(language, 'lb_aria')}
+        className="w-full surface-card-flat overflow-hidden"
+      >
       {/* Header Toolbar */}
       <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -486,6 +496,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           </div>
         </>
       )}
-    </section>
+      </section>
+    </div>
   );
 };

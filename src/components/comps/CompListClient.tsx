@@ -8,6 +8,8 @@ import {
 } from '@/types/tft';
 import { CompCard, deriveCompTier } from './CompCard';
 import { MetaFilterState, MetaFilterToolbar } from './MetaFilterToolbar';
+import { MetaChangelogStrip } from './MetaChangelogStrip';
+import { getMetaChangelog } from '@/data/meta-changelog';
 import { ChevronDown, ChevronUp, Layers, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -507,6 +509,22 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           </span>
         </div>
       </div>
+
+      {/* ── Compact Editorial Meta Changelog Strip ── */}
+      <MetaChangelogStrip
+        changelog={getMetaChangelog(activeSetId)}
+        resolverIndex={resolverIndex}
+        language={language}
+        onSelectCompName={(compName) =>
+          setFilters((prev) => ({
+            ...prev,
+            tier: 'all',
+            region: 'all',
+            mode: 'all',
+            search: compName,
+          }))
+        }
+      />
 
       {/* ── Single-Bar Filter & Sort Toolbar ── */}
       <MetaFilterToolbar

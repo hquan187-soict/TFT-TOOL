@@ -410,6 +410,8 @@ export interface CompHexBoardProps {
   resolverIndex: EntityResolverIndex;
   language: SupportedLanguage;
   resolveByIconUrl?: (url: string) => ResolvedItem | null;
+  headerTitle?: string;
+  headerSubtitle?: string;
 }
 
 export const CompHexBoard: React.FC<CompHexBoardProps> = ({
@@ -418,6 +420,8 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
   resolverIndex,
   language,
   resolveByIconUrl,
+  headerTitle,
+  headerSubtitle,
 }) => {
   const isEn = language === 'en';
 
@@ -496,16 +500,18 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider truncate">
-            {isEn
-              ? '28-Hex Positioning Board'
-              : 'Trận Địa 28 Ô (Cuối Trận)'}
+            {headerTitle ??
+              (isEn
+                ? '28-Hex Positioning Board'
+                : 'Trận Địa 28 Ô (Cuối Trận)')}
           </span>
           <span className="text-[9px] font-mono font-bold tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-muted)] shrink-0">
             4×7
           </span>
         </div>
         <span className="text-[10px] text-[var(--text-muted)] font-medium shrink-0 hidden sm:inline">
-          {isEn ? 'Challenger Positioning' : 'Đội Hình Chuẩn Thách Đấu'}
+          {headerSubtitle ??
+            (isEn ? 'Challenger Positioning' : 'Đội Hình Chuẩn Thách Đấu')}
         </span>
       </div>
 
