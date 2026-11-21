@@ -201,7 +201,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   const [unitTraitFilter, setUnitTraitFilter] = useState<string>('all');
   const [itemCategoryFilter, setItemCategoryFilter] = useState<
     'all' | ItemFilterCategoryKey
-  >('all');
+  >('craftable');
   const [traitTypeFilter, setTraitTypeFilter] = useState<
     'all' | TraitCategoryKey
   >('all');
@@ -1046,14 +1046,14 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   {(
                     [
                       {
-                        key: 'all',
-                        labelVi: 'Tất Cả',
-                        labelEn: 'All',
-                      },
-                      {
                         key: 'craftable',
                         labelVi: 'Trang Bị Ghép',
                         labelEn: 'Craftable',
+                      },
+                      {
+                        key: 'all',
+                        labelVi: 'Tất Cả',
+                        labelEn: 'All',
                       },
                       {
                         key: 'emblem',
@@ -1408,6 +1408,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     item={item}
                     language={language}
                     adminMode={adminMode}
+                    showItemCategoryPip={itemCategoryFilter === 'all'}
                     isSelectedForAdmin={
                       selectedAdminEntity?.entityType === 'item' &&
                       selectedAdminEntity.id === item.id
