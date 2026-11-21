@@ -10,6 +10,7 @@ import {
 } from '@/app/admin/actions';
 import type { MetaComp, StaticEntity } from '@/types/tft';
 import { CompEditor } from './CompEditor';
+import { SystemHealthPanel } from './SystemHealthPanel';
 import {
   Lock,
   LogOut,
@@ -34,6 +35,8 @@ interface AdminClientProps {
 export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   // Auth state: combine server cookie check with localStorage for quick rehydration
   const [isAuthed, setIsAuthed] = useState(initialAuthed);
+  const [adminKey, setAdminKey] = useState('');
+  const [adminKeyReady, setAdminKeyReady] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -58,9 +61,12 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   // ── Sync localStorage & Auto Rehydration ───────────────────────────────────
 
   useEffect(() => {
+    const savedKey = localStorage.getItem('tft_admin_key') ?? '';
+    setAdminKey(savedKey);
+    setAdminKeyReady(true);
+
     // If not authed via server cookie, check if key is stored in localStorage
     if (!initialAuthed && !isAuthed) {
-      const savedKey = localStorage.getItem('tft_admin_key');
       if (savedKey) {
         setAuthLoading(true);
         verifyAdminKey(savedKey)
@@ -70,6 +76,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             } else {
               localStorage.removeItem('tft_admin_key');
               localStorage.removeItem(LOCAL_STORAGE_KEY);
+              setAdminKey('');
             }
           })
           .catch(() => {})
@@ -86,10 +93,13 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
     setAuthLoading(true);
     setAuthError('');
     try {
-      const result = await verifyAdminKey(keyInput);
+      const trimmedKey = keyInput.trim();
+      const result = await verifyAdminKey(trimmedKey);
       if (result.success) {
         setIsAuthed(true);
-        localStorage.setItem('tft_admin_key', keyInput.trim());
+        setAdminKey(trimmedKey);
+        setAdminKeyReady(true);
+        localStorage.setItem('tft_admin_key', trimmedKey);
         localStorage.setItem(LOCAL_STORAGE_KEY, 'true');
         setKeyInput('');
       } else {
@@ -108,6 +118,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
     await logoutAdmin();
     localStorage.removeItem('tft_admin_key');
     localStorage.removeItem(LOCAL_STORAGE_KEY);
+    setAdminKey('');
     setIsAuthed(false);
     setComps([]);
     setChampions([]);
@@ -240,8 +251,11 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                 Mật Khẩu Admin
               </label>
               <input
+                key="admin-secret-key-login-input"
                 id="admin-key"
+                name="admin-secret-key"
                 type="password"
+                autoComplete="current-password"
                 value={keyInput}
                 onChange={(e) => setKeyInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -299,6 +313,14 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
           <span>{toast.message}</span>
         </div>
       )}
+
+      {/* ── System Health & 3-Second Hot-Swap Console ──────────────────── */}
+      <SystemHealthPanel
+        adminKey={adminKey}
+        adminKeyReady={adminKeyReady}
+        onRequireReauth={handleLogout}
+        onToast={showToast}
+      />
 
       {/* ── Toolbar ────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5">

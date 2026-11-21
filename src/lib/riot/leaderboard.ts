@@ -247,10 +247,20 @@ export interface CachedLeaderboardOptions {
   supabaseClient?: SupabaseCacheClient | null;
 }
 
+export type CachedLeaderboardResult = ChallengerLeaderboardData & {
+  stale?: boolean;
+  notice?: string;
+};
+
+const STALE_RIOT_KEY_NOTICE =
+  'Riot API Key đã hết hạn (403) — đang hiển thị dữ liệu cache gần nhất.';
+const EXPIRED_RIOT_KEY_NO_CACHE_ERROR =
+  'Riot API Key đã hết hạn (403) và chưa có dữ liệu cache. Vui lòng cập nhật key mới trong /admin.';
+
 export async function getCachedChallengerLeaderboard(
   region: RegionCode,
   options: CachedLeaderboardOptions = {}
-): Promise<ChallengerLeaderboardData> {
+): Promise<CachedLeaderboardResult> {
   const safeLimit = Math.min(
     Math.max(1, Math.round(options.limit ?? DEFAULT_LEADERBOARD_LIMIT)),
     DEFAULT_LEADERBOARD_LIMIT
@@ -259,9 +269,10 @@ export async function getCachedChallengerLeaderboard(
 
   if (!options.bypassCache) {
     const cached = await getRiotCache<ChallengerLeaderboardData>(cacheKey, {
+      allowExpired: true,
       supabaseClient: options.supabaseClient,
     });
-    if (cached.hit && cached.payload.cutoffs) {
+    if (cached.hit && !cached.isExpired && cached.payload.cutoffs) {
       return {
         ...cached.payload,
         expiresAt: cached.expiresAt,
@@ -270,17 +281,50 @@ export async function getCachedChallengerLeaderboard(
     }
   }
 
-  const fresh = await fetchRawChallengerLeaderboard(region, safeLimit);
-  const { expiresAt } = await setRiotCache(
-    cacheKey,
-    fresh,
-    LEADERBOARD_CACHE_TTL_SECONDS,
-    { supabaseClient: options.supabaseClient }
-  );
+  try {
+    const fresh = await fetchRawChallengerLeaderboard(region, safeLimit);
+    const { expiresAt } = await setRiotCache(
+      cacheKey,
+      fresh,
+      LEADERBOARD_CACHE_TTL_SECONDS,
+      { supabaseClient: options.supabaseClient }
+    );
 
-  return {
-    ...fresh,
-    expiresAt,
-    cacheSource: 'live',
-  };
+    return {
+      ...fresh,
+      expiresAt,
+      cacheSource: 'live',
+    };
+  } catch (err: unknown) {
+    if (err instanceof RiotApiError && (err.status === 401 || err.status === 403)) {
+      const staleCached = await getRiotCache<ChallengerLeaderboardData>(cacheKey, {
+        allowExpired: true,
+        supabaseClient: options.supabaseClient,
+      });
+
+      if (
+        staleCached.hit &&
+        staleCached.payload &&
+        Array.isArray(staleCached.payload.entries)
+      ) {
+        return {
+          ...staleCached.payload,
+          expiresAt: staleCached.expiresAt,
+          cacheSource: staleCached.source,
+          stale: true,
+          notice: STALE_RIOT_KEY_NOTICE,
+        };
+      }
+
+      throw new RiotApiError(
+        err.status,
+        err.code,
+        EXPIRED_RIOT_KEY_NO_CACHE_ERROR,
+        err.url,
+        err.retryAfterSeconds
+      );
+    }
+
+    throw err;
+  }
 }

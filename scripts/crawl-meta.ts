@@ -58,6 +58,8 @@ import {
   isGarbageCompTitle,
   isNonPlayableUnit,
 } from '../src/lib/adapters/entity-resolver';
+import { getActiveRiotApiKey, recordRiotKeyStatus } from '../src/lib/riot/riot-key-resolver';
+import { upsertSystemSyncStatus } from '../src/lib/sync/sync-status';
 
 // ============================================================================
 // 1. CONFIGURATION, CONSTANTS & CACHE PATHS
@@ -83,7 +85,7 @@ export const TELEMETRY_SNAPSHOT_PATH = path.join(
   'entity_telemetry_snapshot.json'
 );
 
-export const ACTIVE_SET_ID = (process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18').trim();
+export let ACTIVE_SET_ID = (process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18').trim();
 export const MIN_BOARD_UNITS = 6;
 export const BAYESIAN_PRIOR_K = 8;
 export const BAYESIAN_PRIOR_MEAN = 4.5;
@@ -280,7 +282,11 @@ export async function riotFetch<T>(url: string, apiKey?: string): Promise<T> {
 
 const summonerPuuidCache = new Map<string, string>();
 
-async function resolvePuuid(region: RegionConfig, summonerId: string): Promise<string | null> {
+async function resolvePuuid(
+  region: RegionConfig,
+  summonerId: string,
+  riotApiKey?: string
+): Promise<string | null> {
   const cacheKey = `${region.code}:${summonerId}`;
   if (summonerPuuidCache.has(cacheKey)) {
     return summonerPuuidCache.get(cacheKey)!;
@@ -288,12 +294,16 @@ async function resolvePuuid(region: RegionConfig, summonerId: string): Promise<s
 
   try {
     const summonerUrl = `https://${region.platformHost}/tft/summoner/v1/summoners/${summonerId}`;
-    const data = await riotFetch<{ puuid: string }>(summonerUrl);
+    const data = await riotFetch<{ puuid: string }>(summonerUrl, riotApiKey);
     if (data?.puuid) {
       summonerPuuidCache.set(cacheKey, data.puuid);
       return data.puuid;
     }
   } catch (err) {
+    const status = (err as { status?: number })?.status;
+    if (status === 401 || status === 403) {
+      throw err;
+    }
     console.warn(
       `[Meta Crawler] [${region.code}] Failed to resolve PUUID for summoner: ${(err as Error).message}`
     );
@@ -1944,8 +1954,48 @@ export function generateSeedComps(): MetaComp[] {
 // 8. MAIN LIVE CRAWLER CONTROLLER
 // ============================================================================
 
+function loadDotEnvIfNeeded(): void {
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    process.env.RIOT_API_KEY
+  ) {
+    return;
+  }
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (!fs.existsSync(envPath)) return;
+  const raw = fs.readFileSync(envPath, 'utf-8');
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    let val = trimmed.slice(eqIdx + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
+
+function hasSupabaseCredentials(): boolean {
+  return Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
+  );
+}
+
 async function main(): Promise<void> {
-  const riotApiKey = (process.env.RIOT_API_KEY || '').trim();
+  loadDotEnvIfNeeded();
+  ACTIVE_SET_ID = (process.env.NEXT_PUBLIC_ACTIVE_SET_ID || ACTIVE_SET_ID || 'TFT18').trim();
+
+  const riotApiKey = (await getActiveRiotApiKey()).trim();
   const initialPatch = extractTftPatch(null, ACTIVE_SET_ID);
 
   console.log(`[Meta Crawler] ==============================================`);
@@ -1982,6 +2032,8 @@ async function main(): Promise<void> {
   }
   console.log(`[Meta Crawler] ==============================================`);
 
+  const hasSupabaseCreds = hasSupabaseCredentials();
+
   if (isSeedExplicit || isPlaceholderKey) {
     if (isPlaceholderKey) {
       console.warn('\n[Meta Crawler] RIOT_API_KEY is unset or placeholder. Running Seed Mode...');
@@ -1990,12 +2042,25 @@ async function main(): Promise<void> {
     }
 
     const seedComps = generateSeedComps();
-    if (
-      process.env.SUPABASE_SERVICE_ROLE_KEY &&
-      (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
-    ) {
+    if (hasSupabaseCreds) {
       await safeUpsertMetaComps(seedComps, { purgeStaleNoise: false });
       console.log(`[Meta Crawler] Seed mode complete (${seedComps.length} comps).`);
+
+      if (!isSeedExplicit && isPlaceholderKey) {
+        const nowIso = new Date().toISOString();
+        await upsertSystemSyncStatus({
+          job_name: 'riot_meta_crawler',
+          active_set_id: ACTIVE_SET_ID,
+          status: 'key_expired_403',
+          last_run_at: nowIso,
+          summary: {
+            regions: targetRegions.map((r) => r.code),
+            active_set: ACTIVE_SET_ID,
+            matches_processed: 0,
+            error: 'RIOT_API_KEY is missing or placeholder',
+          },
+        });
+      }
     }
     return;
   }
@@ -2046,7 +2111,11 @@ async function main(): Promise<void> {
     }
   }
 
-  let allRegionsFailed401 = true;
+  const regionsSucceeded: RegionCode[] = [];
+  const authFailedRegions: RegionCode[] = [];
+  const otherFailedRegions: Array<{ region: RegionCode; error: string }> = [];
+  let recorded200ThisRun = false;
+  let lastAuthErrorMsg = '';
 
   for (const region of targetRegions) {
     console.log(
@@ -2065,7 +2134,11 @@ async function main(): Promise<void> {
 
       const challengerUrl = `https://${region.platformHost}/tft/league/v1/challenger?queue=RANKED_TFT`;
       const challengerList = await riotFetch<LeagueListDto>(challengerUrl, riotApiKey);
-      allRegionsFailed401 = false;
+
+      if (!recorded200ThisRun) {
+        recorded200ThisRun = true;
+        await recordRiotKeyStatus(200, 'Crawler Riot API OK');
+      }
 
       const topEntries = (challengerList.entries || [])
         .sort((a, b) => b.leaguePoints - a.leaguePoints)
@@ -2074,7 +2147,7 @@ async function main(): Promise<void> {
       for (const entry of topEntries) {
         let puuid = entry.puuid;
         if (!puuid && entry.summonerId) {
-          puuid = (await resolvePuuid(region, entry.summonerId)) || undefined;
+          puuid = (await resolvePuuid(region, entry.summonerId, riotApiKey)) || undefined;
         }
         if (!puuid) continue;
 
@@ -2118,27 +2191,85 @@ async function main(): Promise<void> {
           });
         }
       }
+
+      regionsSucceeded.push(region.code);
     } catch (regErr) {
       const err = regErr as { status?: number; message?: string };
-      console.error(`[Meta Crawler] [${region.code}] Region error: ${err.message}`);
-      if (err.status !== 401 && err.status !== 403) {
-        allRegionsFailed401 = false;
+      const errMsg = err.message || 'Unknown Riot API error';
+      console.error(`[Meta Crawler] [${region.code}] Region error: ${errMsg}`);
+      if (err.status === 401 || err.status === 403) {
+        authFailedRegions.push(region.code);
+        lastAuthErrorMsg = errMsg;
+        await recordRiotKeyStatus(err.status, 'Riot API key expired');
+      } else {
+        otherFailedRegions.push({ region: region.code, error: errMsg });
       }
     }
   }
 
   saveLocalMatchCache(matchCache);
 
-  if (allRegionsFailed401 && matchesForAggregation.size === 0) {
+  const nowIso = new Date().toISOString();
+
+  // Track live Riot outcome independently of historical DB `matchesForAggregation.size`
+  if (regionsSucceeded.length === 0 && authFailedRegions.length > 0) {
     console.warn(
-      '\n[Meta Crawler] Riot API returned HTTP 401/403 across all regions and no cached matches exist.'
+      '\n[Meta Crawler] Riot API returned HTTP 401/403 across all target regions.'
     );
+    if (hasSupabaseCreds) {
+      await upsertSystemSyncStatus({
+        job_name: 'riot_meta_crawler',
+        active_set_id: ACTIVE_SET_ID,
+        status: 'key_expired_403',
+        last_run_at: nowIso,
+        summary: {
+          regions: authFailedRegions,
+          active_set: ACTIVE_SET_ID,
+          matches_processed: 0,
+          error: lastAuthErrorMsg || 'Riot API key expired (401/403)',
+        },
+      });
+    }
     return;
   }
 
   const allMatches = Array.from(matchesForAggregation.values());
   if (allMatches.length === 0) {
-    console.log('[Meta Crawler] No matches available to aggregate.');
+    if (regionsSucceeded.length > 0) {
+      console.log(
+        `[Meta Crawler] Riot API succeeded (${regionsSucceeded.join(', ')}), waiting for live ${ACTIVE_SET_ID} matches.`
+      );
+      if (hasSupabaseCreds) {
+        await upsertSystemSyncStatus({
+          job_name: 'riot_meta_crawler',
+          active_set_id: ACTIVE_SET_ID,
+          detected_patch: initialPatch,
+          status: 'waiting_for_live_set',
+          last_run_at: nowIso,
+          summary: {
+            regions: regionsSucceeded,
+            active_set: ACTIVE_SET_ID,
+            matches_processed: 0,
+          },
+        });
+      }
+    } else {
+      console.log('[Meta Crawler] No matches available to aggregate.');
+      if (hasSupabaseCreds && otherFailedRegions.length > 0) {
+        await upsertSystemSyncStatus({
+          job_name: 'riot_meta_crawler',
+          active_set_id: ACTIVE_SET_ID,
+          status: 'error',
+          last_run_at: nowIso,
+          summary: {
+            regions: targetRegions.map((r) => r.code),
+            active_set: ACTIVE_SET_ID,
+            matches_processed: 0,
+            error: otherFailedRegions.map((f) => `${f.region}:${f.error}`).join('; '),
+          },
+        });
+      }
+    }
     return;
   }
 
@@ -2153,14 +2284,50 @@ async function main(): Promise<void> {
   await safeUpsertMetaComps(aggregation.metaComps, { purgeStaleNoise: true });
   await recordProcessedMatches(newlyProcessedMatches);
   await upsertEntityTelemetry(aggregation.entityTelemetry);
+
+  if (hasSupabaseCreds) {
+    const completedAtIso = new Date().toISOString();
+    await upsertSystemSyncStatus({
+      job_name: 'riot_meta_crawler',
+      active_set_id: ACTIVE_SET_ID,
+      detected_patch: aggregation.patch,
+      status: 'ok',
+      last_run_at: completedAtIso,
+      last_success_at: completedAtIso,
+      summary: {
+        regions: regionsSucceeded.length > 0 ? regionsSucceeded : targetRegions.map((r) => r.code),
+        active_set: ACTIVE_SET_ID,
+        matches_processed: aggregation.totalMatches,
+        new_matches: newlyProcessedMatches.length,
+        comps: aggregation.metaComps.length,
+      },
+    });
+  }
 }
 
 if (
   process.argv[1] &&
   (process.argv[1].endsWith('crawl-meta.ts') || process.argv[1].endsWith('crawl-meta'))
 ) {
-  main().catch((err) => {
+  main().catch(async (err) => {
     console.error('[Meta Crawler Fatal Error]', err);
+    if (hasSupabaseCredentials()) {
+      try {
+        await upsertSystemSyncStatus({
+          job_name: 'riot_meta_crawler',
+          active_set_id: ACTIVE_SET_ID,
+          status: 'error',
+          last_run_at: new Date().toISOString(),
+          summary: {
+            active_set: ACTIVE_SET_ID,
+            matches_processed: 0,
+            error: err instanceof Error ? err.message : String(err),
+          },
+        });
+      } catch {
+        // Best-effort status reporting only
+      }
+    }
     process.exit(1);
   });
 }

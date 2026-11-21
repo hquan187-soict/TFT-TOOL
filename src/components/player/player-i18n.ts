@@ -265,9 +265,9 @@ export function getLocalizedRiotErrorHeadline(
   if (!isEn) {
     switch (status) {
       case 401:
-        return 'Thiếu hoặc sai định dạng RIOT_API_KEY (HTTP 401)';
+        return 'Thiếu hoặc sai định dạng Riot API Key (HTTP 401)';
       case 403:
-        return 'RIOT_API_KEY hết hạn hoặc bị từ chối quyền truy cập (HTTP 403)';
+        return 'Riot API Key hết hạn hoặc bị từ chối quyền truy cập (HTTP 403)';
       case 404:
         return 'Không tìm thấy kỳ thủ trên khu vực đã chọn (HTTP 404)';
       case 429:
@@ -284,10 +284,10 @@ export function getLocalizedRiotErrorHeadline(
   switch (status) {
     case 401:
       return code === 'MISSING_API_KEY'
-        ? 'Missing RIOT_API_KEY configuration (HTTP 401)'
-        : 'Missing or invalid RIOT_API_KEY (HTTP 401)';
+        ? 'Missing Riot API Key configuration (HTTP 401)'
+        : 'Missing or invalid Riot API Key (HTTP 401)';
     case 403:
-      return 'RIOT_API_KEY expired or access forbidden (HTTP 403)';
+      return 'Riot API Key expired or access forbidden (HTTP 403)';
     case 404:
       return 'Player not found in selected region (HTTP 404)';
     case 429:
@@ -329,10 +329,10 @@ export function getLocalizedRiotErrorMessage(
     return 'Invalid Riot API request (HTTP 400). Please check the Riot ID and Tag.';
   }
   if (code === 'MISSING_API_KEY') {
-    return 'RIOT_API_KEY is missing or misconfigured on the server (HTTP 401).';
+    return 'Riot API Key is missing or misconfigured on the server (HTTP 401).';
   }
   if (code === 'INVALID_API_KEY' || status === 401) {
-    return 'RIOT_API_KEY is missing or malformed (HTTP 401).';
+    return 'Riot API Key is missing or malformed (HTTP 401).';
   }
   if (code === 'FORBIDDEN_API_KEY' || status === 403) {
     return 'Riot API Key has expired (24h limit) or access was denied (HTTP 403). Please update the key at developer.riotgames.com.';

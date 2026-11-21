@@ -438,6 +438,10 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const isLiveCrawler =
     resolvedDataSource === 'live_crawler' && totalGamesAnalyzed > 0;
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
+  const pbeSyncTooltip =
+    language === 'vi'
+      ? 'Dữ liệu PBE từ CommunityDragon tự động đồng bộ mỗi 12 giờ. Trận đấu rank thật sẽ tự kích hoạt khi Mùa 19 ra mắt chính thức.'
+      : `PBE data from CommunityDragon auto-syncs every 12 hours. Live ranked matches will auto-activate when Set ${setNumber} launches officially.`;
 
   return (
     <div className="space-y-3">
@@ -489,12 +493,24 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               <span className="text-[var(--text-muted)]" aria-hidden="true">
                 ·
               </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span
+                tabIndex={0}
+                title={pbeSyncTooltip}
+                aria-describedby="pbe-sync-tooltip"
+                className="relative inline-flex items-center gap-1 whitespace-nowrap group cursor-help focus-visible:outline-none rounded-sm"
+              >
                 <span className="text-[var(--text-muted)]">
-                  {language === 'vi' ? 'Cập nhật:' : 'Updated:'}
+                  {language === 'vi' ? 'Đồng bộ PBE:' : 'PBE Sync:'}
                 </span>
-                <span className="font-semibold text-[var(--text-primary)]">
+                <span className="font-semibold text-[var(--text-primary)] underline decoration-dotted decoration-[var(--border-strong)] underline-offset-4">
                   {formattedUpdated}
+                </span>
+                <span
+                  id="pbe-sync-tooltip"
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-150 absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)] shadow-lg"
+                >
+                  {pbeSyncTooltip}
                 </span>
               </span>
             </>
