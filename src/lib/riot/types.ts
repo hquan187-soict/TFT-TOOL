@@ -72,6 +72,15 @@ export interface PlayerRankedInfo {
   inactive?: boolean;
 }
 
+export interface PlayerUnitItemMatch {
+  id: string;
+  nameVi: string;
+  nameEn?: string;
+  iconUrl: string;
+  isSet18Emblem?: boolean;
+  isRadiant?: boolean;
+}
+
 export interface PlayerUnitMatch {
   characterId: string;
   nameVi: string;
@@ -81,11 +90,13 @@ export interface PlayerUnitMatch {
   tier: number; // Star level: 1, 2, 3, 4
   itemNames: string[];
   itemUrls: string[];
+  items?: PlayerUnitItemMatch[];
 }
 
 export interface PlayerTraitMatch {
   traitId: string;
   nameVi: string;
+  nameEn?: string;
   numUnits: number;
   style: number; // 0 = inactive, 1 = bronze, 2 = silver, 3 = gold, 4+ = chromatic/prismatic
   tierCurrent: number;
@@ -101,7 +112,10 @@ export interface PlayerMatchDetail {
   queueNameVi: string;
   gameType?: string;
   tftSetNumber?: number;
+  tftSetCoreName?: string;
   gameVersion?: string;
+  parsedPatch?: string; // Clean set-matched TFT patch (e.g. '18.7'), omitted if Unreal '?.?.?.?' or mismatched LoL version
+  hasCombatTelemetry?: boolean; // True when Riot Match-v1 populated non-zero damage/KO for any lobby participant
   placement: number;
   level: number;
   goldLeft: number;
@@ -117,6 +131,7 @@ export interface PlayerMatchDetail {
 }
 
 export interface PlayerProfileData {
+  schemaVersion?: number;
   puuid: string;
   gameName: string;
   tagLine: string;

@@ -23,6 +23,7 @@ import {
   TFT18_CHAMPION_NAME_EN_BY_ID,
   TFT18_CODEX_CHAMPIONS,
 } from '@/lib/data/tft18-codex';
+import { getSet19ChampionTelemetry } from './set19-ground-truth';
 
 export interface ParsedChampionTelemetry {
   hpByStar: [number, number, number];
@@ -369,93 +370,36 @@ function isStructuredChampionAbility(
   return 'description' in val && typeof val.description === 'string';
 }
 
-function synthesizeFallbackAbility(
+const FABRICATED_TEMPLATE_ABILITY_RE =
+  /^(?:Hộ Thể Tiên Phong|Tuyệt Kỹ Xạ Kích|Bùng Nổ Bí Thuật)\s+|(?:Vanguard Aegis|Marksman Barrage|Arcane Burst)$/i;
+
+function isFabricatedTemplateAbility(name?: string | null): boolean {
+  if (!name || typeof name !== 'string') return false;
+  return FABRICATED_TEMPLATE_ABILITY_RE.test(name.trim());
+}
+
+/**
+ * Honest zero-hallucination fallback when neither live payload nor verified
+ * ground-truth catalog contains an official ability for a champion.
+ */
+function buildUnavailableAbility(
   champion: StaticEntity,
-  resolved: { range: number; maxMana: number; attackDamage: number },
   lang: SupportedLanguage = 'vi'
 ): ChampionAbility {
-  const { range, maxMana, attackDamage: ad } = resolved;
-  const cost = champion.cost || 1;
-  const nameViChamp = champion.name;
-  const nameEnChamp = champion.name_en || champion.mechanics?.name_en || champion.name;
-  const traitVi = champion.traits?.[0] || 'Chiến Thuật';
-  const traitEn = champion.mechanics?.traits_en?.[0] || champion.traits?.[0] || 'Tactical';
-
-  if (range >= 3 && ad >= 55) {
-    const p1 = 220 + cost * 35;
-    const nameVi = `Tuyệt Kỹ Xạ Kích ${traitVi}`;
-    const nameEn = `${traitEn} Marksman Barrage`;
-    const descVi = `${nameViChamp} tập trung hỏa lực bắn đạn cường hóa vào mục tiêu hiện tại và kẻ địch lân cận, gây sát thương vật lý theo % SMCK và xuyên phá phòng ngự.`;
-    const descEn = `${nameEnChamp} fires empowered shots at the current target and nearby enemies, dealing physical damage scaling with AD and piercing defenses.`;
-    const scalingVi: ChampionAbilityScaling[] = [
-      { label: 'Sát thương kỹ năng (% SMCK)', values: `${p1}% / ${p1 + 20}% / ${p1 + 140}%` },
-      { label: 'Năng lượng yêu cầu', values: `${maxMana}` },
-    ];
-    const scalingEn: ChampionAbilityScaling[] = [
-      { label: 'Ability Damage (% AD)', values: `${p1}% / ${p1 + 20}% / ${p1 + 140}%` },
-      { label: 'Max Mana', values: `${maxMana}` },
-    ];
-
-    return {
-      name: lang === 'en' ? nameEn : nameVi,
-      name_en: nameEn,
-      icon_url: champion.icon_url,
-      damageType: 'physical',
-      description: lang === 'en' ? descEn : descVi,
-      description_en: descEn,
-      scaling: lang === 'en' ? scalingEn : scalingVi,
-    };
-  }
-
-  if (range >= 3) {
-    const m1 = 180 + cost * 55;
-    const values = `${m1} / ${Math.round(m1 * 1.5)} / ${Math.round(m1 * (cost >= 4 ? 4.2 : 2.35))}`;
-    const nameVi = `Bùng Nổ Bí Thuật ${traitVi}`;
-    const nameEn = `${traitEn} Arcane Burst`;
-    const descVi = `${nameViChamp} giải phóng năng lượng nguyên tố của hệ ${traitVi} lên cụm mục tiêu, gây sát thương phép diện rộng tỉ lệ theo SMPT.`;
-    const descEn = `${nameEnChamp} unleashes ${traitEn} elemental energy onto a cluster of enemies, dealing area magic damage scaling with AP.`;
-
-    return {
-      name: lang === 'en' ? nameEn : nameVi,
-      name_en: nameEn,
-      icon_url: champion.icon_url,
-      damageType: 'magic',
-      description: lang === 'en' ? descEn : descVi,
-      description_en: descEn,
-      scaling: [
-        {
-          label: lang === 'en' ? 'Magic Damage' : 'Sát thương phép thuật',
-          values,
-        },
-      ],
-    };
-  }
-
-  const s1 = 220 + cost * 75;
-  const shieldValues = `${s1} / ${Math.round(s1 * 1.35)} / ${Math.round(s1 * (cost >= 4 ? 3.5 : 1.95))}`;
-  const impactValues = `${Math.round(s1 * 0.65)} / ${Math.round(s1 * 0.98)} / ${Math.round(s1 * 1.65)}`;
-  const nameVi = `Hộ Thể Tiên Phong ${traitVi}`;
-  const nameEn = `${traitEn} Vanguard Aegis`;
-  const descVi = `${nameViChamp} cường hóa bản thân nhận Lá Chắn theo Máu tối đa và SMPT trong 4 giây, đồng thời giáng đòn chấn địa gây sát thương lên kẻ địch xung quanh.`;
-  const descEn = `${nameEnChamp} fortifies to gain a Shield scaling with Max Health and AP for 4 seconds, slamming the ground to damage nearby enemies.`;
+  const nameVi = 'Kỹ Năng Đang Cập Nhật (PBE)';
+  const nameEn = 'PBE Ability Pending';
+  const descVi =
+    'Thông tin kỹ năng chính thức của tướng này chưa có trong gói dữ liệu hiện tại.';
+  const descEn =
+    'Official ability details for this champion are not yet available in the current data payload.';
 
   return {
     name: lang === 'en' ? nameEn : nameVi,
     name_en: nameEn,
     icon_url: champion.icon_url,
-    damageType: 'magic',
+    damageType: 'utility',
     description: lang === 'en' ? descEn : descVi,
     description_en: descEn,
-    scaling: [
-      {
-        label: lang === 'en' ? 'Shield Value' : 'Lá chắn chống chịu',
-        values: shieldValues,
-      },
-      {
-        label: lang === 'en' ? 'Shockwave Damage' : 'Sát thương xung kích',
-        values: impactValues,
-      },
-    ],
   };
 }
 
@@ -468,51 +412,102 @@ export function parseChampionTelemetry(
   lang: SupportedLanguage = 'vi'
 ): ParsedChampionTelemetry {
   const s = champion.stats || {};
-  const codex = findCodexChampion(champion);
+  const isSet19Compatible =
+    (champion.set_id && champion.set_id.toUpperCase().includes('19')) ||
+    /^tft19_/i.test(champion.id || '') ||
+    /^da_(?:19_)?[a-z_]+19/i.test(champion.id || '');
+  const set19Tel = isSet19Compatible
+    ? getSet19ChampionTelemetry(champion.id) ??
+      getSet19ChampionTelemetry(champion.name) ??
+      getSet19ChampionTelemetry(champion.name_en || champion.mechanics?.name_en)
+    : undefined;
+  const set19Stats = set19Tel?.stats;
+
+  const codex = isSet19Compatible ? undefined : findCodexChampion(champion);
   const cs = codex?.stats;
 
-  const hasOwnHp = typeof s.hp === 'number' && s.hp > 0;
-  const hasOwnAd = typeof s.attackDamage === 'number' && s.attackDamage > 0;
+  const isLegacyPlaceholderStats = Boolean(
+    set19Stats &&
+      !s.ability &&
+      s.armor === 35 &&
+      s.magicResist === 35 &&
+      s.attackSpeed === 0.75 &&
+      s.initialMana === 20 &&
+      s.maxMana === 80
+  );
+
+  const hasOwnHp =
+    !isLegacyPlaceholderStats && typeof s.hp === 'number' && s.hp > 0;
+  const hasOwnAd =
+    !isLegacyPlaceholderStats &&
+    typeof s.attackDamage === 'number' &&
+    s.attackDamage >= 0;
 
   const baseHp = hasOwnHp
     ? s.hp!
-    : cs?.hp && cs.hp > 0
-    ? cs.hp
-    : 550 + (champion.cost || 1) * 120;
+    : set19Stats?.hp ??
+      (cs?.hp && cs.hp > 0 ? cs.hp : 550 + (champion.cost || 1) * 120);
 
   const baseAd = hasOwnAd
     ? s.attackDamage!
-    : cs?.attackDamage && cs.attackDamage > 0
-    ? cs.attackDamage
-    : 45 + (champion.cost || 1) * 7;
+    : set19Stats?.attackDamage ??
+      (cs?.attackDamage !== undefined && cs.attackDamage >= 0
+        ? cs.attackDamage
+        : 45 + (champion.cost || 1) * 7);
 
   const hpByStar: [number, number, number] =
-    s.hpByStar && s.hpByStar.length === 3
+    !isLegacyPlaceholderStats && s.hpByStar && s.hpByStar.length === 3
       ? s.hpByStar
+      : set19Stats?.hpByStar
+      ? set19Stats.hpByStar
       : !hasOwnHp && cs?.hpByStar && cs.hpByStar.length === 3
       ? cs.hpByStar
       : [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)];
 
   const adByStar: [number, number, number] =
-    s.adByStar && s.adByStar.length === 3
+    !isLegacyPlaceholderStats && s.adByStar && s.adByStar.length === 3
       ? s.adByStar
+      : set19Stats?.adByStar
+      ? set19Stats.adByStar
       : !hasOwnAd && cs?.adByStar && cs.adByStar.length === 3
       ? cs.adByStar
       : [baseAd, Math.round(baseAd * 1.5), Math.round(baseAd * 2.25)];
 
-  const range = s.range && s.range > 0 ? s.range : cs?.range ?? 1;
-  const manaStart = s.initialMana ?? cs?.initialMana ?? 0;
-  const manaMax = s.maxMana ?? cs?.maxMana ?? 80;
-  const armor = s.armor ?? cs?.armor ?? (range >= 3 ? 25 : 45);
-  const magicResist = s.magicResist ?? cs?.magicResist ?? (range >= 3 ? 25 : 45);
+  const range =
+    !isLegacyPlaceholderStats && s.range && s.range > 0
+      ? s.range
+      : set19Stats?.range ?? cs?.range ?? 1;
+  const manaStart = !isLegacyPlaceholderStats
+    ? s.initialMana ?? set19Stats?.initialMana ?? cs?.initialMana ?? 0
+    : set19Stats?.initialMana ?? 0;
+  const manaMax = !isLegacyPlaceholderStats
+    ? s.maxMana ?? set19Stats?.maxMana ?? cs?.maxMana ?? 80
+    : set19Stats?.maxMana ?? 80;
+  const armor = !isLegacyPlaceholderStats
+    ? s.armor ?? set19Stats?.armor ?? cs?.armor ?? (range >= 3 ? 25 : 45)
+    : set19Stats?.armor ?? (range >= 3 ? 25 : 45);
+  const magicResist = !isLegacyPlaceholderStats
+    ? s.magicResist ??
+      set19Stats?.magicResist ??
+      cs?.magicResist ??
+      (range >= 3 ? 25 : 45)
+    : set19Stats?.magicResist ?? (range >= 3 ? 25 : 45);
   const attackSpeed =
-    s.attackSpeed && s.attackSpeed > 0 ? s.attackSpeed : cs?.attackSpeed ?? 0.75;
+    !isLegacyPlaceholderStats && s.attackSpeed && s.attackSpeed > 0
+      ? s.attackSpeed
+      : set19Stats?.attackSpeed ?? cs?.attackSpeed ?? 0.75;
 
   // 1. Check structured or raw ability in `champion.stats.ability`
   let resolvedAbility: ChampionAbility | null = null;
 
   if (s.ability) {
-    if (isStructuredChampionAbility(s.ability) && s.ability.name && s.ability.description) {
+    if (
+      isStructuredChampionAbility(s.ability) &&
+      s.ability.name &&
+      s.ability.description &&
+      !isFabricatedTemplateAbility(s.ability.name) &&
+      !isFabricatedTemplateAbility(s.ability.name_en)
+    ) {
       const cleanNameVi = sanitizeAbilityText(s.ability.name) || s.ability.name.trim();
       const rawNameEn =
         s.ability.name_en || champion.mechanics?.ability_name_en || undefined;
@@ -535,13 +530,19 @@ export function parseChampionTelemetry(
         description_en: cleanDescEn,
         icon_url: s.ability.icon_url || champion.icon_url,
       };
-    } else {
+    } else if (!isStructuredChampionAbility(s.ability)) {
       const raw = s.ability as RawCDragonAbility;
-      const hasViSource = Boolean(raw.name && raw.desc && !raw.name.startsWith('tft_'));
+      const hasViSource = Boolean(
+        raw.name &&
+          raw.desc &&
+          !raw.name.startsWith('tft_') &&
+          !isFabricatedTemplateAbility(raw.name)
+      );
       const hasEnSource = Boolean(
         (raw.nameEn || raw.name) &&
           raw.descEn &&
-          !(raw.nameEn || raw.name || '').startsWith('tft_')
+          !(raw.nameEn || raw.name || '').startsWith('tft_') &&
+          !isFabricatedTemplateAbility(raw.nameEn || raw.name)
       );
 
       if (hasViSource || hasEnSource) {
@@ -582,10 +583,33 @@ export function parseChampionTelemetry(
     }
   }
 
-  // 2. Fallback to curated Set 18 Codex (`TFT18_CODEX_CHAMPIONS` & `TFT18_ABILITY_BY_CHAMPION_KEY`)
+  // 2. Verified Set 19 Ground-Truth ability lookup (all 94 playable Set 19 champions)
+  if (!resolvedAbility && set19Tel?.ability) {
+    const ab = set19Tel.ability;
+    const cleanNameVi = sanitizeAbilityText(ab.name) || ab.name.trim();
+    const cleanNameEn = ab.name_en
+      ? sanitizeAbilityText(ab.name_en) || ab.name_en.trim()
+      : cleanNameVi;
+    const cleanDescVi = sanitizeAbilityText(ab.description);
+    const cleanDescEn = ab.description_en
+      ? sanitizeAbilityText(ab.description_en)
+      : cleanDescVi;
+
+    resolvedAbility = {
+      ...ab,
+      name: lang === 'en' ? cleanNameEn || cleanNameVi : cleanNameVi,
+      name_en: cleanNameEn,
+      description: lang === 'en' ? cleanDescEn || cleanDescVi : cleanDescVi,
+      description_en: cleanDescEn,
+      icon_url: ab.icon_url || champion.icon_url,
+    };
+  }
+
+  // 3. Fallback to curated Set 18 Codex (`TFT18_CODEX_CHAMPIONS` & `TFT18_ABILITY_BY_CHAMPION_KEY`)
   if (!resolvedAbility) {
     const isSet18Compatible =
-      !champion.set_id || champion.set_id.toUpperCase() === 'TFT18';
+      !isSet19Compatible &&
+      (!champion.set_id || champion.set_id.toUpperCase() === 'TFT18');
     let catalogHit: ChampionAbility | undefined;
 
     if (isSet18Compatible) {
@@ -640,11 +664,7 @@ export function parseChampionTelemetry(
         icon_url: catalogHit.icon_url || codex?.icon_url || champion.icon_url,
       };
     } else {
-      resolvedAbility = synthesizeFallbackAbility(
-        champion,
-        { range, maxMana: manaMax, attackDamage: baseAd },
-        lang
-      );
+      resolvedAbility = buildUnavailableAbility(champion, lang);
     }
   }
 

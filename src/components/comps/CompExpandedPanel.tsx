@@ -6,7 +6,6 @@ import { ChevronRight, Lock } from 'lucide-react';
 import {
   CompTraitInfo,
   CompUnit,
-  HexPosition,
   MetaComp,
   PlaystyleTag,
   SupportedLanguage,
@@ -26,19 +25,16 @@ import { COMPONENT_NAME_TO_ID, resolveItem as resolveLegacyItem } from '@/lib/it
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
-import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
+import {
+  EmblemCompositeIcon,
+  resolveEmblemCrestVisual,
+} from '@/components/ui/EmblemCompositeIcon';
+import { CompHexBoard } from '@/components/comps/CompHexBoard';
 import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
 
 export interface CompExpandedPanelProps {
   comp: MetaComp;
 }
-
-const HEX_CLIP_PATH =
-  'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
-
-const BOARD_ROWS = [0, 1, 2, 3] as const;
-const BOARD_COLS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 // ─── Pure Carousel Component Priority Derivation ─────────────────────────────
 
@@ -271,193 +267,7 @@ function getRollTempoSteps(
   }
 }
 
-// ─── Sub-components for Clean Board & Chip Rendering ─────────────────────────
-
-interface BoardHexCellProps {
-  row: number;
-  col: number;
-  unit?: HexPosition;
-  starLevel?: 1 | 2 | 3 | 4;
-  index: EntityResolverIndex;
-  lang: SupportedLanguage;
-  resolveByIconUrl?: (url: string) => ResolvedItem | null;
-}
-
-const BoardHexCell: React.FC<BoardHexCellProps> = ({
-  unit,
-  starLevel,
-  index,
-  lang,
-  resolveByIconUrl,
-}) => {
-  const [imgErr, setImgErr] = useState(false);
-
-  const resolvedUnit = useMemo(() => {
-    if (!unit) return null;
-    return resolveUnit(unit.champion_id, { index, lang });
-  }, [unit, index, lang]);
-
-  const cost = resolvedUnit?.cost ?? unit?.cost ?? 1;
-  const isCost7 = cost === 7;
-  const borderColor = unit
-    ? isCost7
-      ? 'var(--cost-7)'
-      : getCostBorderColor(cost)
-    : 'var(--border-strong)';
-  const displayName =
-    resolvedUnit?.name ||
-    (unit
-      ? unit.champion_id
-          .replace(/^DA_\d+_/, '')
-          .replace(/^DA_/, '')
-          .replace(/^TFT\d+_/, '')
-          .replace(/\d+$/, '')
-      : '');
-  const iconUrl = resolvedUnit?.iconUrl || unit?.icon_url || '';
-  const canonicalUnitId = resolvedUnit?.id || unit?.champion_id || '';
-
-  const equippedItems = useMemo(() => {
-    if (!unit?.items || unit.items.length === 0) return [];
-    return unit.items.slice(0, 3).map((raw) => {
-      const resolved =
-        resolveItem(raw, { index, lang }) ?? resolveByIconUrl?.(raw) ?? null;
-      return {
-        id: resolved?.id ?? raw,
-        name: resolved?.name ?? raw,
-        iconUrl: resolved?.iconUrl || (raw.startsWith('http') ? raw : ''),
-      };
-    });
-  }, [unit?.items, index, lang, resolveByIconUrl]);
-
-  if (!unit) {
-    return (
-      <div
-        className="relative select-none shrink-0"
-        style={{ width: '46px', height: '52px' }}
-      >
-        <div
-          className="w-full h-full flex items-center justify-center"
-          style={{
-            clipPath: HEX_CLIP_PATH,
-            backgroundColor: borderColor,
-          }}
-        >
-          <div
-            className="w-[42px] h-[48px] flex items-center justify-center"
-            style={{
-              clipPath: HEX_CLIP_PATH,
-              backgroundColor: 'var(--bg-slot)',
-            }}
-          >
-            <div className="w-1 h-1 rounded-full bg-[var(--text-muted)]/35" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="relative select-none shrink-0"
-      style={{
-        width: '46px',
-        height: '52px',
-        filter: isCost7 ? 'drop-shadow(0 0 6px var(--cost-7-glow))' : undefined,
-      }}
-    >
-      {/* Unit Trigger (Sibling to equipped item triggers for 0ms instant swap) */}
-      <EntityTrigger
-        type="unit"
-        id={canonicalUnitId}
-        ariaLabel={displayName}
-        className="block w-full h-full"
-      >
-        <div
-          className={cn(
-            'w-[46px] h-[52px] flex items-center justify-center transition-transform duration-150 hover:scale-105 champion-cost-border',
-            isCost7 && 'cost-7-prismatic'
-          )}
-          style={{
-            clipPath: HEX_CLIP_PATH,
-            backgroundColor: borderColor,
-          }}
-        >
-          <div
-            className="relative w-[42px] h-[48px] overflow-hidden flex items-center justify-center"
-            style={{
-              clipPath: HEX_CLIP_PATH,
-              backgroundColor: 'var(--bg-page)',
-            }}
-          >
-            {!imgErr && iconUrl ? (
-              <Image
-                src={iconUrl}
-                alt={displayName}
-                width={44}
-                height={44}
-                className="w-full h-full object-cover scale-110"
-                unoptimized
-                onError={() => setImgErr(true)}
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black text-[var(--text-primary)]">
-                {displayName.slice(0, 3)}
-              </div>
-            )}
-
-            {starLevel === 4 && (
-              <span
-                className="absolute top-1 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-black leading-tight text-cyan-400"
-                style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
-              >
-                ★★★★
-              </span>
-            )}
-            {starLevel === 3 && (
-              <span
-                className="absolute top-1 left-1/2 -translate-x-1/2 px-1 rounded text-[7px] font-extrabold leading-tight text-[#eab308]"
-                style={{ backgroundColor: 'rgba(19, 21, 25, 0.85)' }}
-              >
-                ★★★
-              </span>
-            )}
-          </div>
-        </div>
-      </EntityTrigger>
-
-      {/* Equipped Items Overlay (Sibling triggers along bottom edge of hex) */}
-      {equippedItems.length > 0 && (
-        <div className="absolute -bottom-0.5 left-0 right-0 flex items-center justify-center gap-[1px] z-10">
-          {equippedItems.map((it, idx) => (
-            <EntityTrigger
-              key={`${it.id}-${idx}`}
-              type="item"
-              id={it.id}
-              ariaLabel={it.name}
-            >
-              <span className="w-[13px] h-[13px] rounded-[2px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shadow-sm">
-                {it.iconUrl ? (
-                  <Image
-                    src={it.iconUrl}
-                    alt={it.name}
-                    width={13}
-                    height={13}
-                    className="w-full h-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <span className="text-[7px] font-bold text-[var(--text-secondary)]">
-                    {it.name.slice(0, 1)}
-                  </span>
-                )}
-              </span>
-            </EntityTrigger>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
+// ─── Sub-components for Clean Chip Rendering ─────────────────────────────────
 
 interface MiniThumbProps {
   src: string;
@@ -518,25 +328,6 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
       }),
     [comp.core_traits, resolverIndex, language]
   );
-
-  // Map (row-col) -> HexPosition and star level lookup from core_units
-  const { posMap, starByUnitId } = useMemo(() => {
-    const pMap = new Map<string, HexPosition>();
-    for (const pos of comp.board_positioning ?? []) {
-      pMap.set(`${pos.row}-${pos.col}`, pos);
-    }
-
-    const sMap = new Map<string, 1 | 2 | 3 | 4>();
-    for (const u of comp.core_units ?? []) {
-      const resolved = resolveUnit(u.champion_id, { index: resolverIndex });
-      if (resolved) {
-        sMap.set(resolved.id, u.star_level);
-      }
-      sMap.set(u.champion_id.toLowerCase(), u.star_level);
-    }
-
-    return { posMap: pMap, starByUnitId: sMap };
-  }, [comp.board_positioning, comp.core_units, resolverIndex]);
 
   // Carousel Component Priority (Comp 1 > Comp 2 > Comp 3)
   const carouselComponents = useMemo(
@@ -655,111 +446,14 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* ── LEFT ZONE: 28-Hex Board + Carousel Component Priority ──────── */}
         <div className="lg:col-span-7 flex flex-col gap-3">
-          {/* 28-Hex Positioning Board */}
-          <div className="bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)]">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider">
-                {isEn
-                  ? '28-Hex Positioning Board'
-                  : 'Trận Địa 28 Ô (Cuối Trận)'}
-              </span>
-              <span className="text-[10px] text-[var(--text-muted)] font-medium">
-                {isEn ? 'Challenger Positioning' : 'Đội Hình Chuẩn Thách Đấu'}
-              </span>
-            </div>
-
-            <div className="w-full overflow-x-auto select-none py-1">
-              <div className="min-w-[390px] mx-auto flex flex-col items-center bg-[var(--bg-elevated)]/60 rounded-lg border border-[var(--border-subtle)] p-3">
-                {/* Top Frontline / Backline Indicator */}
-                <div className="w-full flex items-center justify-between text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase mb-2 px-1">
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: 'var(--tier-c)' }}
-                    />
-                    {t('frontline')}
-                  </span>
-                  <span className="text-[var(--text-muted)] font-bold tabular-nums">
-                    {isEn ? '4 × 7 Hex Grid' : 'Bàn Cờ 4 × 7'}
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
-                    {t('backline')}
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
-                  </span>
-                </div>
-
-                {/* 4x7 Staggered Hex Matrix */}
-                <div className="flex flex-col py-1">
-                  {BOARD_ROWS.map((row) => {
-                    const isOddRow = row % 2 === 1;
-                    return (
-                      <div
-                        key={row}
-                        className="flex items-center gap-1 -my-1"
-                        style={{
-                          paddingLeft: isOddRow ? '24px' : '0px',
-                          paddingRight: isOddRow ? '0px' : '24px',
-                        }}
-                      >
-                        {BOARD_COLS.map((col) => {
-                          const unit = posMap.get(`${row}-${col}`);
-                          const resolved = unit
-                            ? resolveUnit(unit.champion_id, { index: resolverIndex })
-                            : null;
-                          const star = unit
-                            ? starByUnitId.get(resolved?.id ?? '') ??
-                              starByUnitId.get(unit.champion_id.toLowerCase())
-                            : undefined;
-
-                          return (
-                            <BoardHexCell
-                              key={`${row}-${col}`}
-                              row={row}
-                              col={col}
-                              unit={unit}
-                              starLevel={star}
-                              index={resolverIndex}
-                              lang={language}
-                              resolveByIconUrl={resolveByIconUrl}
-                            />
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Cost Legend */}
-                <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 text-[10px] text-[var(--text-muted)] font-medium mt-2.5 pt-2 border-t border-[var(--border-subtle)] tabular-nums">
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-[2px] bg-[#64748b]" /> 1g
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-[2px] bg-[#22c55e]" /> 2g
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-[2px] bg-[#3b82f6]" /> 3g
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-[2px] bg-[#a855f7]" /> 4g
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> 5g
-                  </span>
-                  <span
-                    className="flex items-center gap-1 font-semibold"
-                    style={{ color: 'var(--cost-7)' }}
-                  >
-                    <span
-                      className="w-2.5 h-2.5 rounded-[3px] border cost-7-prismatic"
-                      style={{ backgroundColor: 'var(--cost-7-bg)' }}
-                    />
-                    7g
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* 28-Hex Positioning Board (Vertical Frontline / Backline + Bespoke SVG Hexes) */}
+          <CompHexBoard
+            boardPositioning={comp.board_positioning ?? []}
+            coreUnits={comp.core_units ?? []}
+            resolverIndex={resolverIndex}
+            language={language}
+            resolveByIconUrl={resolveByIconUrl}
+          />
 
           {/* Carousel Component Priority (Comp 1 > Comp 2 > Comp 3) */}
           {carouselComponents.length > 0 && (
@@ -913,12 +607,12 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         ariaLabel={emblem.name}
                       >
                         <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/30 text-[11px] font-semibold text-[var(--accent-primary)]">
-                          {getSet19EmblemVisual(emblem.id, emblem.name) ? (
+                          {resolveEmblemCrestVisual(emblem.id, emblem.name) ? (
                             <EmblemCompositeIcon
                               emblemIdOrName={emblem.id}
                               fallbackName={emblem.name}
                               iconUrl={emblem.iconUrl}
-                              size={16}
+                              size={18}
                               roundedClassName="rounded"
                               showCraftPip={false}
                             />

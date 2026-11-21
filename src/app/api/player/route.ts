@@ -3,6 +3,7 @@ import { RegionCode } from '@/types/tft';
 import {
   getCachedPlayerProfile,
   parseRiotIdInput,
+  PLAYER_PROFILE_SCHEMA_VERSION,
   RiotApiError,
 } from '@/lib/riot/client';
 import { refreshPlayerAction } from '@/lib/riot/actions';
@@ -101,6 +102,7 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=60',
+          'X-Player-Schema-Version': String(PLAYER_PROFILE_SCHEMA_VERSION),
         },
       }
     );

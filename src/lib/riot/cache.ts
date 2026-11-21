@@ -13,6 +13,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export const PLAYER_CACHE_TTL_SECONDS = 300; // 5 minutes
 export const LEADERBOARD_CACHE_TTL_SECONDS = 1800; // 30 minutes
+export const PLAYER_CACHE_KEY_VERSION = 'v2';
 
 const MAX_MEMORY_ENTRIES = 500;
 
@@ -83,7 +84,7 @@ export function buildPlayerCacheKey(
   gameName: string,
   tagLine: string
 ): string {
-  return `player:${region.toLowerCase()}:${gameName.trim().toLowerCase()}#${tagLine.trim().toLowerCase()}`;
+  return `player:${PLAYER_CACHE_KEY_VERSION}:${region.toLowerCase()}:${gameName.trim().toLowerCase()}#${tagLine.trim().toLowerCase()}`;
 }
 
 export function buildLeaderboardCacheKey(

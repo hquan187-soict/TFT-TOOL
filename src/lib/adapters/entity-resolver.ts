@@ -1024,6 +1024,38 @@ export function createEntityResolverIndex(
         traitsVi: u.traits,
         traitsEn: u.traitsEn,
       } as SeedUnitDef);
+      const seedStats = u.stats
+        ? {
+            hp: u.stats.hp,
+            hpByStar: u.stats.hpByStar,
+            attackDamage: u.stats.attackDamage,
+            adByStar: u.stats.adByStar,
+            armor: u.stats.armor,
+            magicResist: u.stats.magicResist,
+            attackSpeed: u.stats.attackSpeed,
+            range: u.stats.range,
+            initialMana: u.stats.initialMana,
+            maxMana: u.stats.maxMana,
+            critChance: u.stats.critChance,
+            critMultiplier: u.stats.critMultiplier,
+            ...(u.ability
+              ? {
+                  ability: { ...u.ability, icon_url: u.ability.icon_url || u.icon },
+                  descriptionVi: u.ability.description,
+                  descriptionEn: u.ability.description_en || u.ability.description,
+                }
+              : {}),
+          }
+        : u.range !== undefined
+        ? { range: u.range }
+        : {};
+      const abilityMechFields = u.ability
+        ? {
+            ability_name_en: u.ability.name_en || u.ability.name,
+            desc_vi: u.ability.description,
+            desc_en: u.ability.description_en || u.ability.description,
+          }
+        : {};
       const seedEntity: StaticEntity = {
         id: u.id,
         set_id: activeSetId,
@@ -1033,12 +1065,13 @@ export function createEntityResolverIndex(
         icon_url: u.icon,
         cost: u.cost,
         traits: u.traits,
-        stats: u.range !== undefined ? { range: u.range } : {},
+        stats: seedStats,
         mechanics: u.isLocked
           ? {
               type: 'unlockable',
               name_en: u.nameEn,
               traits_en: u.traitsEn,
+              ...abilityMechFields,
               isLocked: true,
               unlockCategory: u.unlockCategory,
               unlockCondition_vi: u.unlockCondition_vi,
@@ -1049,6 +1082,7 @@ export function createEntityResolverIndex(
               type: 'standard',
               name_en: u.nameEn,
               traits_en: u.traitsEn,
+              ...abilityMechFields,
             },
       };
       registerUnitKeys(units, {
@@ -1220,10 +1254,51 @@ export function createEntityResolverIndex(
 
         const existingUnlockMech =
           ent.mechanics && ent.mechanics.type === 'unlockable' ? ent.mechanics : undefined;
-        const mergedStats =
-          ent.stats?.range === undefined && gtChamp?.range !== undefined
-            ? { ...ent.stats, range: gtChamp.range }
-            : ent.stats;
+        const isLegacyPlaceholderStats = Boolean(
+          gtChamp?.stats &&
+            !ent.stats?.ability &&
+            ent.stats?.armor === 35 &&
+            ent.stats?.magicResist === 35 &&
+            ent.stats?.attackSpeed === 0.75 &&
+            ent.stats?.initialMana === 20 &&
+            ent.stats?.maxMana === 80
+        );
+        const mergedStats = gtChamp
+          ? {
+              ...(gtChamp.stats ?? {}),
+              ...(isLegacyPlaceholderStats ? {} : ent.stats ?? {}),
+              range: isLegacyPlaceholderStats
+                ? gtChamp.stats?.range ?? gtChamp.range ?? 1
+                : ent.stats?.range ?? gtChamp.stats?.range ?? gtChamp.range,
+              ability:
+                ent.stats?.ability ??
+                (gtChamp.ability
+                  ? {
+                      ...gtChamp.ability,
+                      icon_url: gtChamp.ability.icon_url || iconUrl,
+                    }
+                  : undefined),
+              descriptionVi:
+                ent.stats?.descriptionVi ?? gtChamp.ability?.description,
+              descriptionEn:
+                ent.stats?.descriptionEn ??
+                gtChamp.ability?.description_en ??
+                gtChamp.ability?.description,
+            }
+          : ent.stats;
+        const gtAbilityMechFields = gtChamp?.ability
+          ? {
+              ability_name_en:
+                ent.mechanics?.ability_name_en ||
+                gtChamp.ability.name_en ||
+                gtChamp.ability.name,
+              desc_vi: ent.mechanics?.desc_vi || gtChamp.ability.description,
+              desc_en:
+                ent.mechanics?.desc_en ||
+                gtChamp.ability.description_en ||
+                gtChamp.ability.description,
+            }
+          : {};
         const mergedMechanics = gtChamp
           ? gtChamp.isLocked
             ? {
@@ -1234,6 +1309,7 @@ export function createEntityResolverIndex(
                   ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
                     ? ent.mechanics.traits_en
                     : gtChamp.traitsEn,
+                ...gtAbilityMechFields,
                 isLocked: true,
                 unlockCategory:
                   existingUnlockMech?.unlockCategory || gtChamp.unlockCategory,
@@ -1255,6 +1331,7 @@ export function createEntityResolverIndex(
                   ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
                     ? ent.mechanics.traits_en
                     : gtChamp.traitsEn,
+                ...gtAbilityMechFields,
               }
           : ent.mechanics;
         const mergedEntity: StaticEntity = gtChamp

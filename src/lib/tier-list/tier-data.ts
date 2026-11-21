@@ -107,6 +107,8 @@ export type ItemFilterCategoryKey =
 
 export type DataSourceMode = 'live_telemetry' | 'pbe_curated';
 
+export type HubDataSource = 'live_crawler' | 'pbe_curated';
+
 export interface CuratedTierRecord {
   entity_id: string;
   set_id: string;
@@ -252,6 +254,9 @@ export interface TierListHubPayload {
   activeSetId: string;
   setNumber: string;
   patchLabel: string;
+  dataSource: HubDataSource;
+  processedMatchesCount: number;
+  lastUpdated: string | null;
   globalMeanPlacement: number;
   telemetryCoverage: {
     hasLiveUnitTelemetry: boolean;
@@ -833,10 +838,49 @@ function mergeStaticEntitiesForTooltip(
           ent.mechanics && ent.mechanics.type === 'unlockable'
             ? ent.mechanics
             : undefined;
-        const mergedStats =
-          ent.stats?.range === undefined && gt.range !== undefined
-            ? { ...ent.stats, range: gt.range }
-            : ent.stats;
+        const isLegacyPlaceholderStats = Boolean(
+          gt.stats &&
+            !ent.stats?.ability &&
+            ent.stats?.armor === 35 &&
+            ent.stats?.magicResist === 35 &&
+            ent.stats?.attackSpeed === 0.75 &&
+            ent.stats?.initialMana === 20 &&
+            ent.stats?.maxMana === 80
+        );
+        const mergedStats = {
+          ...(gt.stats ?? {}),
+          ...(isLegacyPlaceholderStats ? {} : ent.stats ?? {}),
+          range: isLegacyPlaceholderStats
+            ? gt.stats?.range ?? gt.range ?? 1
+            : ent.stats?.range ?? gt.stats?.range ?? gt.range,
+          ability:
+            ent.stats?.ability ??
+            (gt.ability
+              ? {
+                  ...gt.ability,
+                  icon_url: gt.ability.icon_url || ent.icon_url || gt.icon,
+                }
+              : undefined),
+          descriptionVi:
+            ent.stats?.descriptionVi ?? gt.ability?.description,
+          descriptionEn:
+            ent.stats?.descriptionEn ??
+            gt.ability?.description_en ??
+            gt.ability?.description,
+        };
+        const gtAbilityMechFields = gt.ability
+          ? {
+              ability_name_en:
+                ent.mechanics?.ability_name_en ||
+                gt.ability.name_en ||
+                gt.ability.name,
+              desc_vi: ent.mechanics?.desc_vi || gt.ability.description,
+              desc_en:
+                ent.mechanics?.desc_en ||
+                gt.ability.description_en ||
+                gt.ability.description,
+            }
+          : {};
         const mergedMechanics: ChampionMechanic = gt.isLocked
           ? {
               ...(ent.mechanics || {}),
@@ -846,6 +890,7 @@ function mergeStaticEntitiesForTooltip(
                 ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
                   ? ent.mechanics.traits_en
                   : gt.traitsEn,
+              ...gtAbilityMechFields,
               isLocked: true,
               unlockCategory:
                 existingUnlock?.unlockCategory || gt.unlockCategory,
@@ -867,6 +912,7 @@ function mergeStaticEntitiesForTooltip(
                 ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
                   ? ent.mechanics.traits_en
                   : gt.traitsEn,
+              ...gtAbilityMechFields,
             };
         merged.push({
           ...ent,
@@ -958,6 +1004,27 @@ function mergeStaticEntitiesForTooltip(
       const key = `champion:${c.id.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      const seedStats = c.stats
+        ? {
+            ...c.stats,
+            ...(c.ability
+              ? {
+                  ability: { ...c.ability, icon_url: c.ability.icon_url || c.icon },
+                  descriptionVi: c.ability.description,
+                  descriptionEn: c.ability.description_en || c.ability.description,
+                }
+              : {}),
+          }
+        : c.range !== undefined
+        ? { range: c.range }
+        : {};
+      const abilityMech = c.ability
+        ? {
+            ability_name_en: c.ability.name_en || c.ability.name,
+            desc_vi: c.ability.description,
+            desc_en: c.ability.description_en || c.ability.description,
+          }
+        : {};
       merged.push({
         id: c.id,
         set_id: resolvedSetId,
@@ -967,12 +1034,13 @@ function mergeStaticEntitiesForTooltip(
         icon_url: c.icon,
         cost: c.cost,
         traits: c.traits,
-        stats: c.range !== undefined ? { range: c.range } : {},
+        stats: seedStats,
         mechanics: c.isLocked
           ? {
               type: 'unlockable',
               name_en: c.nameEn,
               traits_en: c.traitsEn,
+              ...abilityMech,
               isLocked: true,
               unlockCategory: c.unlockCategory,
               unlockCondition_vi: c.unlockCondition_vi,
@@ -983,6 +1051,7 @@ function mergeStaticEntitiesForTooltip(
               type: 'standard',
               name_en: c.nameEn,
               traits_en: c.traitsEn,
+              ...abilityMech,
             },
       });
     }
@@ -1175,7 +1244,8 @@ function buildCompsAndParticipation(
   resolvedSetId: string,
   globalMeanPlacement: number,
   curatedMap: Map<string, CuratedTierRecord>,
-  resolverIndex: ReturnType<typeof createEntityResolverIndex>
+  resolverIndex: ReturnType<typeof createEntityResolverIndex>,
+  hasLiveProcessedMatches: boolean
 ): {
   compRows: TierCompRow[];
   unitCompStats: Map<string, CompParticipationStats>;
@@ -1215,15 +1285,17 @@ function buildCompsAndParticipation(
     const delta = computeDelta(avgPlacement, globalMeanPlacement);
     const top4Rate = normalizeRatePercent(Number(comp.top4_rate));
     const winRate = normalizeRatePercent(Number(comp.win_rate));
-    const gamesCount = Math.max(0, Math.round(Number(comp.games_count) || 0));
+    const rawGamesCount = Math.max(0, Math.round(Number(comp.games_count) || 0));
     const patchStr = (comp.patch || '').toLowerCase();
     const isPbeCurated =
+      !hasLiveProcessedMatches ||
       patchStr.includes('pbe') ||
-      gamesCount === 0 ||
+      rawGamesCount === 0 ||
       comp.set_id !== resolvedSetId;
     const dataSource: DataSourceMode = isPbeCurated
       ? 'pbe_curated'
       : 'live_telemetry';
+    const gamesCount = isPbeCurated ? 0 : rawGamesCount;
 
     const curated = findCuratedOverride(curatedMap, 'comp', comp.comp_signature);
     const overrideRank = toTierRank(comp.tier_override);
@@ -1261,7 +1333,7 @@ function buildCompsAndParticipation(
 
       // Accumulate unit & item participation stats
       const unitSlug = normalizeEntitySlug(championId, 'unit') || championId.toLowerCase();
-      const weight = Math.max(1, gamesCount);
+      const weight = Math.max(1, rawGamesCount);
       let uStat = unitCompStats.get(unitSlug);
       if (!uStat) {
         uStat = {
@@ -1380,7 +1452,7 @@ function buildCompsAndParticipation(
       }
       const traitKey = TRAIT_KEY_ALIASES[normalizeTraitKey(resolved.id)] || normalizeTraitKey(resolved.id);
       if (traitKey) {
-        const weight = Math.max(1, gamesCount);
+        const weight = Math.max(1, rawGamesCount);
         const prevT = traitCompStats.get(traitKey) ?? {
           weightedPlacementSum: 0,
           weightTotal: 0,
@@ -2887,6 +2959,8 @@ export async function loadTierListHubData(
 
   let dbEntities: StaticEntity[] = [];
   let rawComps: MetaComp[] = fallbackComps;
+  let usedBaselineFallback = true;
+  let processedMatchesCount = 0;
   let entityTelemetry: EntityTelemetry[] = isSet19
     ? []
     : TFT18_BASELINE_TELEMETRY_UNITS;
@@ -2918,7 +2992,10 @@ export async function loadTierListHubData(
       return all;
     };
 
-    const fetchMetaComps = async (): Promise<MetaComp[]> => {
+    const fetchMetaComps = async (): Promise<{
+      comps: MetaComp[];
+      fromDb: boolean;
+    }> => {
       try {
         const { data, error } = await supabase
           .from('meta_comps')
@@ -2934,12 +3011,12 @@ export async function loadTierListHubData(
               !OUTDATED_MOCK_SIGNATURES.has(c.comp_signature) &&
               (!isSet19 || !/^tft18-/i.test(c.comp_signature))
           );
-          if (clean.length > 0) return clean;
+          if (clean.length > 0) return { comps: clean, fromDb: true };
         }
       } catch {
         // Fallback to baseline comps
       }
-      return fallbackComps;
+      return { comps: fallbackComps, fromDb: false };
     };
 
     const fetchTelemetry = async (): Promise<EntityTelemetry[]> => {
@@ -2975,18 +3052,41 @@ export async function loadTierListHubData(
       return [];
     };
 
-    const [fetchedEntities, fetchedComps, fetchedTelemetry, fetchedCurated] =
-      await Promise.all([
-        fetchAllStaticEntities(),
-        fetchMetaComps(),
-        fetchTelemetry(),
-        fetchCuratedTiers(),
-      ]);
+    const fetchProcessedMatchesCount = async (): Promise<number> => {
+      try {
+        const { count, error } = await supabase
+          .from('processed_matches')
+          .select('match_id', { count: 'exact', head: true })
+          .eq('set_id', resolvedSetId);
+        if (!error && typeof count === 'number') {
+          return count;
+        }
+      } catch {
+        // processed_matches unavailable
+      }
+      return 0;
+    };
+
+    const [
+      fetchedEntities,
+      fetchedCompsResult,
+      fetchedTelemetry,
+      fetchedCurated,
+      fetchedMatchCount,
+    ] = await Promise.all([
+      fetchAllStaticEntities(),
+      fetchMetaComps(),
+      fetchTelemetry(),
+      fetchCuratedTiers(),
+      fetchProcessedMatchesCount(),
+    ]);
 
     dbEntities = fetchedEntities;
-    rawComps = fetchedComps;
+    rawComps = fetchedCompsResult.comps;
+    usedBaselineFallback = !fetchedCompsResult.fromDb;
     entityTelemetry = fetchedTelemetry;
     curatedRecords = fetchedCurated;
+    processedMatchesCount = fetchedMatchCount;
   }
 
   const staticEntities = mergeStaticEntitiesForTooltip(
@@ -2998,6 +3098,8 @@ export async function loadTierListHubData(
   const globalMeanPlacement = computeGlobalWeightedMean(entityTelemetry);
   const telemetryMap = buildTelemetryLookup(entityTelemetry);
   const curatedMap = buildCuratedMap(curatedRecords);
+  const hasLiveProcessedMatches =
+    !usedBaselineFallback && processedMatchesCount > 0;
 
   const { compRows, unitCompStats, traitCompStats, itemCompStats } =
     buildCompsAndParticipation(
@@ -3005,7 +3107,8 @@ export async function loadTierListHubData(
       resolvedSetId,
       globalMeanPlacement,
       curatedMap,
-      resolverIndex
+      resolverIndex,
+      hasLiveProcessedMatches
     );
 
   const unitRows = buildUnitRows(
@@ -3057,15 +3160,58 @@ export async function loadTierListHubData(
     (t) => t && t.entity_type !== 'augment'
   );
 
+  let latestMs = 0;
+  let lastUpdated: string | null = null;
+  for (const c of rawComps) {
+    if (!c.updated_at) continue;
+    const ms = Date.parse(c.updated_at);
+    if (!Number.isNaN(ms) && ms > latestMs) {
+      latestMs = ms;
+      lastUpdated = c.updated_at;
+    }
+  }
+  for (const tel of cleanEntityTelemetry) {
+    if (!tel.updated_at) continue;
+    const ms = Date.parse(tel.updated_at);
+    if (!Number.isNaN(ms) && ms > latestMs) {
+      latestMs = ms;
+      lastUpdated = tel.updated_at;
+    }
+  }
+
+  const hasLiveCompTelemetry =
+    hasLiveProcessedMatches &&
+    compRows.some((c) => c.dataSource === 'live_telemetry');
+  const hasLiveUnitTelemetry =
+    hasLiveProcessedMatches &&
+    unitRows.some((u) => u.dataSource === 'live_telemetry');
+  const hasLiveItemTelemetry =
+    hasLiveProcessedMatches &&
+    itemRows.some((i) => i.dataSource === 'live_telemetry');
+  const hasLiveTraitTelemetry =
+    hasLiveProcessedMatches &&
+    traitRows.some((t) => t.dataSource === 'live_telemetry');
+
+  const dataSource: HubDataSource =
+    hasLiveCompTelemetry ||
+    hasLiveUnitTelemetry ||
+    hasLiveItemTelemetry ||
+    hasLiveTraitTelemetry
+      ? 'live_crawler'
+      : 'pbe_curated';
+
   return {
     activeSetId: resolvedSetId,
     setNumber,
     patchLabel,
+    dataSource,
+    processedMatchesCount,
+    lastUpdated,
     globalMeanPlacement,
     telemetryCoverage: {
-      hasLiveUnitTelemetry: unitRows.some((u) => u.dataSource === 'live_telemetry'),
-      hasLiveItemTelemetry: itemRows.some((i) => i.dataSource === 'live_telemetry'),
-      hasLiveTraitTelemetry: traitRows.some((t) => t.dataSource === 'live_telemetry'),
+      hasLiveUnitTelemetry,
+      hasLiveItemTelemetry,
+      hasLiveTraitTelemetry,
       hasCuratedOverrides,
     },
     comps: compRows,

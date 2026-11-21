@@ -3,11 +3,11 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { resolveItem, ItemMeta } from '@/lib/items';
+import { isProxySet18EmblemUrl } from '@/lib/adapters/item-resolver';
 import {
-  getSet19EmblemVisual,
-  isProxySet18EmblemUrl,
-} from '@/lib/adapters/item-resolver';
-import { EmblemCompositeIcon } from './EmblemCompositeIcon';
+  EmblemCompositeIcon,
+  resolveEmblemCrestVisual,
+} from './EmblemCompositeIcon';
 
 export interface ItemIconProps {
   item: string;
@@ -27,9 +27,9 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
   const [imgError, setImgError] = useState(false);
   const resolved: ItemMeta = resolveItem(item);
   const displayName = name || resolved.name;
-  const emblemVisual =
-    getSet19EmblemVisual(item, name) ??
-    getSet19EmblemVisual(resolved.id, resolved.name);
+  const emblemCrest =
+    resolveEmblemCrestVisual(item, name) ??
+    resolveEmblemCrestVisual(resolved.id, resolved.name);
   const safeIconUrl =
     resolved.icon_url && !isProxySet18EmblemUrl(resolved.icon_url)
       ? resolved.icon_url
@@ -44,14 +44,15 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
       className={`relative inline-flex items-center justify-center shrink-0 group select-none ${className}`}
       style={{ width: size, height: size }}
     >
-      {emblemVisual ? (
+      {emblemCrest ? (
         <EmblemCompositeIcon
-          emblemIdOrName={emblemVisual.id}
+          emblemIdOrName={emblemCrest.id}
           fallbackName={displayName}
           iconUrl={safeIconUrl}
           size={size}
-          roundedClassName="rounded-[3px]"
-          className="transition-transform duration-150 group-hover:scale-110"
+          roundedClassName={size <= 20 ? 'rounded-[3px]' : 'rounded-[4px]'}
+          showCraftPip={size >= 22}
+          className="transition-transform duration-150 group-hover:scale-105"
         />
       ) : (
         <div

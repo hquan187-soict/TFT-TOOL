@@ -9,8 +9,8 @@ import {
 } from '@/lib/player/playstyle-analyzer';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
-import { resolveTrait, resolveUnit } from '@/lib/adapters/entity-resolver';
 import { cn, getCostBorderColor } from '@/lib/utils';
+import { getLocalizedTraitName, getLocalizedUnitName } from './player-i18n';
 
 export interface PlayerFavoritesCardProps {
   topUnits: FavoriteUnitStat[];
@@ -123,13 +123,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
         ) : (
           <div className="space-y-1.5">
             {units.map((unit) => {
-              const resolvedUnit = resolveUnit(
-                unit.characterId || unit.nameEn || unit.nameVi,
-                { lang: language }
-              );
-              const displayName =
-                resolvedUnit?.name ||
-                (isEn ? unit.nameEn || unit.nameVi : unit.nameVi);
+              const displayName = getLocalizedUnitName(unit, language);
               const entityId = unit.characterId || unit.nameVi;
               const avgColor =
                 unit.avgPlacement <= 3.8
@@ -260,8 +254,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
         ) : (
           <div className="space-y-1.5">
             {traits.map((trait) => {
-              const resolved = resolveTrait(trait.traitId, { lang: language });
-              const displayName = resolved?.name || trait.nameVi;
+              const displayName = getLocalizedTraitName(trait, language);
               const entityId = trait.traitId || trait.nameVi;
               const avgColor =
                 trait.avgPlacement <= 3.8

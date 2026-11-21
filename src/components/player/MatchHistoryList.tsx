@@ -2,14 +2,18 @@
 
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Filter, RotateCcw, X } from 'lucide-react';
+import { Filter, Info, RotateCcw, X } from 'lucide-react';
 import { PlayerMatchDetail } from '@/lib/riot/types';
 import { ChampionCost } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
 import { resolveUnit } from '@/lib/adapters/entity-resolver';
-import { getLocalizedUnitName, getPlayerText } from './player-i18n';
+import {
+  getLocalizedUnitName,
+  getPlayerText,
+  parseActiveSetNumber,
+} from './player-i18n';
 import { MatchDetailCard } from './MatchDetailCard';
 
 export type PlacementFilterMode = 'all' | 'top4' | 'top1';
@@ -169,6 +173,35 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
 
   const hasActiveFilter = placementFilter !== 'all' || Boolean(activeChampionFilter);
 
+  // Detect live-server set vs active app preview set (set-agnostic)
+  const setMismatchContext = useMemo(() => {
+    const activeSetNumber = parseActiveSetNumber();
+    if (!activeSetNumber || matches.length === 0) return null;
+
+    const distinctSets = Array.from(
+      new Set(
+        matches
+          .map((m) => m.tftSetNumber)
+          .filter(
+            (n): n is number =>
+              typeof n === 'number' && Number.isFinite(n) && n > 0
+          )
+      )
+    ).sort((a, b) => b - a);
+
+    const mismatchedSets = distinctSets.filter((s) => s !== activeSetNumber);
+    if (mismatchedSets.length === 0) return null;
+
+    const liveSets = mismatchedSets
+      .map((s) => (language === 'en' ? `Set ${s}` : `Mùa ${s}`))
+      .join(', ');
+
+    return {
+      activeSet: activeSetNumber,
+      liveSets,
+    };
+  }, [matches, language]);
+
   const handleResetFilters = () => {
     setPlacementFilter('all');
     setChampionFilter(null);
@@ -291,6 +324,22 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
             )}
           </div>
         </div>
+
+        {/* Contextual Set Notice when Live Riot Matches differ from Active App Preview Set */}
+        {setMismatchContext && (
+          <div
+            role="note"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] leading-snug"
+          >
+            <Info className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+            <span>
+              {getPlayerText(language, 'mh_set_mismatch_notice', {
+                liveSets: setMismatchContext.liveSets,
+                activeSet: setMismatchContext.activeSet,
+              })}
+            </span>
+          </div>
+        )}
 
         {/* Quick Champion Chips Row (Top 8 most played in sample) */}
         {playedChampions.length > 0 && (
