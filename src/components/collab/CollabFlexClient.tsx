@@ -10,6 +10,7 @@ import { suggestCollabComps } from '@/lib/collab/collab-solver';
 import { CollabPoolPicker } from './CollabPoolPicker';
 import { CollabVerdictPanel } from './CollabVerdictPanel';
 import { CollabCompSuggestions } from './CollabCompSuggestions';
+import { CollabCheatSheet } from './CollabCheatSheet';
 import { cn } from '@/lib/utils';
 
 export interface CollabFlexClientProps {
@@ -147,6 +148,26 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
     setSelectedIds((prev) => prev.filter((id) => id.toLowerCase() !== lower));
   }, []);
 
+  const handleApplyPreset = useCallback(
+    (unitIds: string[]) => {
+      const next: string[] = [];
+      const seen = new Set<string>();
+      for (const rawId of unitIds) {
+        const lower = rawId.toLowerCase();
+        if (seen.has(lower)) continue;
+        const found = champByLowerId.get(lower);
+        if (!found || !isEligibleCollabCandidate(found)) continue;
+        seen.add(lower);
+        next.push(found.id);
+        if (next.length >= COLLAB_RULES.MAX_RANDOM_SLOTS) break;
+      }
+      if (next.length > 0) {
+        setSelectedIds(next);
+      }
+    },
+    [champByLowerId]
+  );
+
   const handleRandomize = useCallback(() => {
     const nextIds = pickRandomCollabUnits(
       champions,
@@ -218,9 +239,18 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
       sonaChampion,
       champions,
       traits,
-      metaComps
+      metaComps,
+      evaluation
     );
-  }, [canEvaluate, selectedChampions, sonaChampion, champions, traits, metaComps]);
+  }, [
+    canEvaluate,
+    selectedChampions,
+    sonaChampion,
+    champions,
+    traits,
+    metaComps,
+    evaluation,
+  ]);
 
   const unitsNeeded = Math.max(
     0,
@@ -323,6 +353,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
           selectedIds={selectedIds}
           onToggleUnit={handleToggleUnit}
           onRemoveUnit={handleRemoveUnit}
+          onApplyPreset={handleApplyPreset}
         />
 
         {/* Right: Evaluation Verdict + Comp Suggestions OR Calm Empty State */}
@@ -370,6 +401,9 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
           )}
         </div>
       </div>
+
+      {/* ── Collapsible Cashout & Sona BiS Cheat Sheet ──────────────────────── */}
+      <CollabCheatSheet />
     </div>
   );
 };

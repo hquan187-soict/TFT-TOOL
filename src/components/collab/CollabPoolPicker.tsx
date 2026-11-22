@@ -1,13 +1,18 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Lock, Plus, Search, X } from 'lucide-react';
+import { Check, Lock, Plus, Search, Sparkles, X } from 'lucide-react';
 import { StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { CustomTooltipInfoPayload } from '@/contexts/EntityTooltipContext';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { COLLAB_RULES, isEligibleCollabCandidate } from '@/lib/collab/types';
+import {
+  COLLAB_RULES,
+  isCollabUnlockable,
+  isEligibleCollabCandidate,
+} from '@/lib/collab/types';
+import { matchPresetGroups } from '@/lib/collab/preset-groups';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
 export interface CollabPoolPickerProps {
@@ -16,6 +21,7 @@ export interface CollabPoolPickerProps {
   selectedIds: string[];
   onToggleUnit: (championId: string) => void;
   onRemoveUnit: (championId: string) => void;
+  onApplyPreset: (unitIds: string[]) => void;
 }
 
 type CostFilter = 'all' | 1 | 2 | 3 | 4 | 5;
@@ -45,6 +51,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   selectedIds,
   onToggleUnit,
   onRemoveUnit,
+  onApplyPreset,
 }) => {
   const { language, t } = usePreferences();
   const isEn = language === 'en';
@@ -76,6 +83,11 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   const selectableChampions = useMemo(
     () => champions.filter(isEligibleCollabCandidate),
     [champions]
+  );
+
+  const presetMatches = useMemo(
+    () => matchPresetGroups(selectedChampions, champions),
+    [selectedChampions, champions]
   );
 
   const filteredChampions = useMemo(() => {
@@ -284,6 +296,35 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             );
           })}
         </div>
+
+        {/* Sleek Single-Line PBE Preset Group Matcher (>=2 units selected) */}
+        {presetMatches.length > 0 && (
+          <div className="rounded-[8px] px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--accent-border)] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Sparkles
+                className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate tabular-nums">
+                {t('collab_preset_match', {
+                  id: presetMatches[0].group.id,
+                  size: presetMatches[0].group.size,
+                })}
+              </span>
+            </div>
+
+            {!presetMatches[0].isExactFullMatch && (
+              <button
+                type="button"
+                onClick={() => onApplyPreset(presetMatches[0].resolvedIds)}
+                className="btn-gold-solid h-6 px-2.5 text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                {t('collab_preset_fill')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 3. Search + Cost Filters + Selectable Champion Grid */}
@@ -367,6 +408,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             {filteredChampions.map((champ) => {
               const isSelected = selectedSet.has(champ.id.toLowerCase());
               const isDisabled = !isSelected && isPoolFull;
+              const isFlexibleUnlockable = isCollabUnlockable(champ);
               const displayName = isEn
                 ? champ.name_en || champ.mechanics?.name_en || champ.name
                 : champ.name;
@@ -378,7 +420,14 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                   onClick={() => onToggleUnit(champ.id)}
                   disabled={isDisabled}
                   aria-pressed={isSelected}
-                  aria-label={`${displayName} (${champ.cost}g)`}
+                  aria-label={`${displayName} (${champ.cost}g)${
+                    isFlexibleUnlockable ? ` — ${t('collab_unlockable_badge')}` : ''
+                  }`}
+                  title={
+                    isFlexibleUnlockable
+                      ? `${displayName} · ${t('collab_unlockable_badge')}`
+                      : displayName
+                  }
                   className={cn(
                     'relative flex flex-col items-center justify-start rounded-[8px] py-1.5 px-1 border transition-all',
                     isSelected
@@ -388,6 +437,15 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)] cursor-pointer'
                   )}
                 >
+                  {isFlexibleUnlockable && (
+                    <span
+                      title={t('collab_unlockable_badge')}
+                      aria-hidden="true"
+                      className="absolute top-1 left-1 w-3.5 h-3.5 rounded-full bg-[var(--bg-surface)]/95 border border-[var(--border-strong)] text-[var(--accent-primary)] flex items-center justify-center z-20"
+                    >
+                      <Lock className="w-2 h-2" strokeWidth={2.5} />
+                    </span>
+                  )}
                   {isSelected && (
                     <span
                       aria-hidden="true"
