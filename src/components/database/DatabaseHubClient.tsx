@@ -11,15 +11,17 @@ import { ChampionInspectorTab } from './ChampionInspectorTab';
 import { ChampionDetailDrawer } from './ChampionDetailDrawer';
 import { TraitsCodexTab } from './TraitsCodexTab';
 import { ItemCodexTab } from './ItemCodexTab';
+import { Set19SpecialsTab } from './Set19SpecialsTab';
 import {
   Percent,
   Users,
   Hexagon,
   Grid3X3,
   Database,
+  Boxes,
 } from 'lucide-react';
 
-export type DatabaseTabKey = 'odds' | 'matrix' | 'champions' | 'traits';
+export type DatabaseTabKey = 'odds' | 'matrix' | 'champions' | 'traits' | 'specials';
 
 interface DatabaseHubClientProps {
   champions: StaticEntity[];
@@ -38,6 +40,7 @@ function resolveTabParam(rawTab: string | null): DatabaseTabKey {
   if (normalized === 'items' || normalized === 'matrix') return 'matrix';
   if (normalized === 'champions' || normalized === 'unlocks') return 'champions';
   if (normalized === 'traits') return 'traits';
+  if (normalized === 'specials') return 'specials';
   return 'odds';
 }
 
@@ -165,6 +168,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       label: t('db_tab_traits_set19'),
       icon: <Hexagon className="w-3.5 h-3.5" />,
     },
+    {
+      id: 'specials',
+      label: t('db_tab_specials'),
+      icon: <Boxes className="w-3.5 h-3.5" />,
+    },
   ];
 
   return (
@@ -197,11 +205,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         </div>
       </div>
 
-      {/* ── 4 Set 19 Visual Tabs Navigation Bar (1 clean row on md+/desktop, 2x2 on narrow mobile) ── */}
+      {/* ── Set 19 database tabs ── */}
       <div
         role="tablist"
         aria-label={t('db_tablist_aria', { set: setNumber })}
-        className="grid grid-cols-2 md:flex md:items-stretch gap-1.5 pb-1.5 border-b border-[var(--border-subtle)]"
+        className="grid grid-cols-2 md:flex md:flex-wrap xl:flex-nowrap md:items-stretch gap-1.5 pb-1.5 border-b border-[var(--border-subtle)]"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -296,6 +304,8 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
             onInspectChampion={(id) => setInspectedChampionId(id)}
           />
         )}
+
+        {activeTab === 'specials' && <Set19SpecialsTab entities={items} />}
       </div>
 
       {/* ── Universal Slide-Over Deep Champion Inspector Drawer ── */}

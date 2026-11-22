@@ -22,7 +22,8 @@ export type ItemCategory =
   | 'emblem'
   | 'artifact'
   | 'radiant'
-  | 'support';
+  | 'support'
+  | 'special';
 
 export type SupportedLanguage = 'vi' | 'en';
 
@@ -68,6 +69,7 @@ export interface BilingualEntityMetadata {
   is_hero_augment?: boolean;
   isPrismaticQuest?: boolean;
   isHeroAugment?: boolean;
+  bench_only?: boolean;
 }
 
 /**

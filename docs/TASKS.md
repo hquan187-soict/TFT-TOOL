@@ -379,3 +379,10 @@
     - [x] Synced all new symmetrical VI/EN keys in `src/lib/i18n.ts` and updated `/collab` metadata.
   - [x] **Step 3 — Build, Playwright QA (`1440×900`) & Docs Sync:**
     - [x] Verified `npx tsc --noEmit` (`0` errors), `npm run build` (exit `0`, `13/13` static pages), and Playwright MCP `1440×900` across Dark (`VI`) & Cream Stone Light (`EN`) covering `57` eligible units (`0` banned), Group #3 1-click autofill (`100/100` Tier S, 5 pillars, `Producer → Heartsteel`), Group #31 `Sona Tax` + `Jazz + Smeech` callouts, and `CollabCheatSheet` (`181/181` images loaded, `0` `4xx/5xx`, `0` console/hydration errors, `0` horizontal overflow), with `docs/HANDOFF.md` absent.
+
+- [x] **Task 35 (Feature Task 9 requested): Set 19 Special Items, Entities & Mechanics Codex (`/database`) and CDragon data hygiene (local only).**
+  - [x] STEP 1: Added typed 50-entry, seven-group VI/EN `SET19_SPECIALS` catalog; marked five Malzahar instruments `bench_only`, classified eight scroll/horn/contract/charm items as `special`, and excluded them from playable rosters and craftable recipes, including stale DB rows.
+  - [x] STEP 2: Added `/database?tab=specials` with compact search, eight filter pills, two-column matte list, owner/activation/PBE metadata, exact CDragon icon lookup with SVG fallback, and 12 VI/EN translation keys; kept four existing tabs intact.
+  - [x] STEP 3: `npx tsc --noEmit` and `npm run build` passed (exit 0, 13/13 static pages). Playwright MCP 1440×900 verified Dark/VI and Cream Stone Light/EN, 50 entries, all pills, bilingual search, 1 CDragon icon + 49 SVG, 0/94 bench units in Champions, 0 in `/collab`, eight special items absent from craft matrix, 0 console/hydration errors, 0 broken images and 0 HTTP 4xx/5xx. Screenshots and full checkpoint: `docs/HANDOFF.md`.
+  - [x] Ignored generated Playwright MCP screenshots and snapshots via `/.playwright-mcp/` in `.gitignore`; local QA images remain on disk.
+  - [ ] Follow-up when PBE is reachable: reconcile instrument prices (task specification 1–5g versus older strategy note 1g each), actual special IDs/icons and spec-only numeric effects against CDragon; verify Heartsteel emblem artwork.

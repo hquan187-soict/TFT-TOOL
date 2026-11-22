@@ -10,6 +10,7 @@ import {
 } from '@/lib/adapters/set19-ground-truth';
 import { getSetMechanicTables } from '@/lib/data/set-tables';
 import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
+import { isNonPlayableUnit, isSet19BenchOnlyUnit } from '@/lib/adapters/entity-resolver';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
 import DatabaseLoading from './loading';
 
@@ -22,26 +23,6 @@ export const metadata: Metadata = {
 export const revalidate = 300; // ISR: 5-minute edge cache
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
-
-const NON_PLAYABLE_UNIT_IDS = new Set<string>([
-  'tft_bluegolem',
-  'tft9_slime_crab',
-  'tft_trainingdummy',
-  'tft_voidspawn',
-  'tft_krug',
-  'tft_murkwolf',
-  'tft_murkwolfmini',
-  'tft_razorbeak',
-  'tft_razorbeakmini',
-  'tft_riftherald',
-  'tft_elderdragon',
-  'tft5_emblemarmorykey',
-  'tft_armorykeycompleted',
-  'tft_armorykeycomponent',
-  'tft_armorykeyornn',
-  'tft_armorykeysupport',
-  'tft6_mercenarychest',
-]);
 
 function isValidPngUrl(url?: string): boolean {
   if (!url) return false;
@@ -155,7 +136,13 @@ function mergeSet19Champions(liveChampions: StaticEntity[]): StaticEntity[] {
   const mergedById = new Map<string, StaticEntity>();
   for (const live of liveChampions) {
     const idLower = (live.id || '').toLowerCase();
-    if (!idLower || NON_PLAYABLE_UNIT_IDS.has(idLower)) continue;
+    if (
+      !idLower ||
+      isNonPlayableUnit(live.id) ||
+      live.mechanics?.bench_only ||
+      isSet19BenchOnlyUnit(live.name) ||
+      isSet19BenchOnlyUnit(live.name_en)
+    ) continue;
     if (
       live.cost < 1 ||
       live.cost > 7 ||

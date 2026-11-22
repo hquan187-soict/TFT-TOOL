@@ -15,6 +15,12 @@ import {
   Set19EmblemDef,
 } from './set19-ground-truth';
 
+/** Generated Set 19 items belong to the special catalog, even in stale database rows. */
+export function isSet19SpecialItem(id: string, nameVi?: string, nameEn?: string): boolean {
+  const value = `${id} ${nameVi || ''} ${nameEn || ''}`.toLowerCase();
+  return /scroll.?of.?the.?beast|scroll.?of.?heavenly.?prayer|horn.?of.?the.?traveler|record.?contract|cuộn quái thú|cuộn thỉnh nguyện|kèn của lữ khách|hợp đồng thu âm|energetic.?charm|fearless.?charm|passion.?charm|joyous.?charm|bùa chú năng động|bùa chú can đảm|bùa chú đam mê|bùa chú hân hoan/.test(value);
+}
+
 // ─── Known Item Canonical Icons & Aliases ───────────────────────────────────
 
 /**
@@ -1121,6 +1127,7 @@ export function buildDynamicItemRecipes(
     if (!ent || ent.entity_type !== 'item') continue;
     if (options?.setId && ent.set_id && ent.set_id !== options.setId) continue;
     if (excludeSet18 && /^(?:da_18_|da_|tft18_)/i.test(ent.id)) continue;
+    if (excludeSet18 && isSet19SpecialItem(ent.id, ent.name, ent.name_en || ent.mechanics?.name_en)) continue;
 
     if (ent.mechanics?.category === 'component') {
       const compSlug = normalizeItemKey(ent.id);
