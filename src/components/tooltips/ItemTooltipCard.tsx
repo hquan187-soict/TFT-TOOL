@@ -83,6 +83,12 @@ const CATEGORY_LABELS: Record<
     className:
       'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
   },
+  special: {
+    vi: 'Đặc Biệt',
+    en: 'Special',
+    className:
+      'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]',
+  },
   component: {
     vi: 'Thành Phần',
     en: 'Component',
@@ -381,7 +387,8 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
     resolved.category === 'emblem' ||
     (resolved.composition.length === 2 &&
       resolved.category !== 'radiant' &&
-      resolved.category !== 'artifact');
+      resolved.category !== 'artifact' &&
+      resolved.category !== 'special');
 
   const rawRecipeIds: string[] =
     resolved.composition.length >= 2

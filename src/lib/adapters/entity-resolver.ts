@@ -28,8 +28,10 @@ import {
   ITEM_NAMES_VI,
   getSet19EmblemVisual,
   isProxySet18EmblemUrl,
+  isSet19SpecialItem,
   normalizeItemKey,
 } from './item-resolver';
+export { isSet19SpecialItem } from './item-resolver';
 import {
   COMPONENT_NAME_TO_ID,
   ITEM_EN_FALLBACK_BY_KEY,
@@ -553,6 +555,7 @@ export function isNonPlayableUnit(rawSlug?: string | null): boolean {
   const trimmed = rawSlug.trim().toLowerCase();
   if (!trimmed) return true;
   if (NON_PLAYABLE_UNIT_EXACT.has(trimmed)) return true;
+  if (isSet19BenchOnlyUnit(trimmed)) return true;
   if (
     trimmed.includes('trainingdummy') ||
     trimmed.includes('armorykey') ||
@@ -566,6 +569,13 @@ export function isNonPlayableUnit(rawSlug?: string | null): boolean {
     return true;
   }
   return false;
+}
+
+/** Five Malzahar instruments are buyable bench objects, not combat champions. */
+export function isSet19BenchOnlyUnit(rawSlug?: string | null): boolean {
+  if (!rawSlug) return false;
+  const value = rawSlug.trim().toLowerCase();
+  return /(?:malzahar.*(?:mystic|instrument)|(?:mystic|mystical).*instrument|nhạc cụ huyền bí)/i.test(value);
 }
 
 /**
@@ -811,6 +821,7 @@ function inferItemCategory(
   legacyMeta?: ItemMeta,
   legacyBaseComp?: BaseComponent
 ): ItemCategory {
+  if (entity.set_id.toUpperCase().includes('19') && isSet19SpecialItem(entity.id, entity.name, entity.name_en || entity.mechanics?.name_en)) return 'special';
   if (entity.mechanics?.category) return entity.mechanics.category;
   const idLower = entity.id.toLowerCase();
   const slug = normalizeEntitySlug(entity.id, 'item');

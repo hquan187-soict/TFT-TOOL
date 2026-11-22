@@ -59,6 +59,7 @@ import {
   normalizeAugmentApiName,
 } from '../src/lib/adapters/entity-resolver';
 import { upsertSystemSyncStatus } from '../src/lib/sync/sync-status';
+import { isSet19BenchOnlyUnit, isSet19SpecialItem } from '../src/lib/adapters/entity-resolver';
 
 // Auto-load `.env` so `npx tsx scripts/sync-cdragon.ts` works with or without `--env-file=.env`
 function loadDotEnvIfNeeded(): void {
@@ -1079,6 +1080,7 @@ function isPlayableSetChampion(champ: CDragonChampion, setNum: string): boolean 
   const lower = api.toLowerCase();
 
   if (NON_PLAYABLE_UNIT_IDS.has(lower)) return false;
+  if (setNum === '19' && (isSet19BenchOnlyUnit(api) || isSet19BenchOnlyUnit(champ.name))) return false;
   if (
     lower.includes('trainingdummy') ||
     lower.includes('scuttler') ||
@@ -1323,7 +1325,9 @@ async function main(): Promise<void> {
   }
 
   for (const champ of viChampions) {
-    if (!isPlayableSetChampion(champ, setNum)) continue;
+    const isBenchOnly = isSet19 && champ.cost >= 1 && champ.cost <= 5 &&
+      (isSet19BenchOnlyUnit(champ.apiName) || isSet19BenchOnlyUnit(champ.name));
+    if (!isPlayableSetChampion(champ, setNum) && !isBenchOnly) continue;
 
     const id = champ.apiName.trim();
     if (entityMap.has(id)) continue;
@@ -1347,6 +1351,7 @@ async function main(): Promise<void> {
     const baseAd = champ.stats?.attackDamage ?? 50;
     const ability = buildStructuredAbility(champ, enChamp, iconUrl);
     const baseMechanic = resolveChampionMechanic(champ, ACTIVE_SET_ID, gtChamp);
+    if (isBenchOnly) baseMechanic.bench_only = true;
 
     const entity: StaticEntity = {
       id,
@@ -1476,7 +1481,12 @@ async function main(): Promise<void> {
   // ── C. Process Active Set Items (`entity_type: 'item'`) ────────────────────
   const activeSetItemIds =
     viSetData?.items && viSetData.items.length > 0
-      ? viSetData.items
+      ? Array.from(new Set([
+          ...viSetData.items,
+          ...(isSet19 ? (viRoot.items || [])
+            .filter((it) => it.apiName && isSet19SpecialItem(it.apiName, it.name, enItemMap.get(it.apiName)?.name))
+            .map((it) => it.apiName) : []),
+        ]))
       : isSet19
       ? Array.from(
           new Set<string>([
@@ -1489,7 +1499,8 @@ async function main(): Promise<void> {
                 (it) =>
                   it.apiName &&
                   (/^TFT5_Item_.*Radiant$/i.test(it.apiName) ||
-                    /^TFT19_Item_/i.test(it.apiName))
+                    /^TFT19_Item_/i.test(it.apiName) ||
+                    isSet19SpecialItem(it.apiName, it.name, enItemMap.get(it.apiName)?.name))
               )
               .map((it) => it.apiName),
           ])
@@ -1516,7 +1527,7 @@ async function main(): Promise<void> {
       iconLower.includes('/tft18/') ||
       id.startsWith('TFT_Assist_') ||
       id.includes('CypherArmoryItem') ||
-      id.includes('Consumable') ||
+      (id.includes('Consumable') && !isSet19SpecialItem(id, viItem.name, enItem?.name)) ||
       id.includes('Debug') ||
       id.includes('Blank') ||
       id.includes('EmptyBag') ||
@@ -1550,7 +1561,9 @@ async function main(): Promise<void> {
         category = 'support';
       }
     } else if (isSet19) {
-      if (SET19_CANONICAL_COMPONENTS.has(id) || tags.includes('component')) {
+      if (isSet19SpecialItem(id, viItem.name, enItem?.name)) {
+        category = 'special';
+      } else if (SET19_CANONICAL_COMPONENTS.has(id) || tags.includes('component')) {
         category = 'component';
       } else if (tags.includes('{ebcd1bac}') || (id.startsWith('TFT19_') && id.includes('Emblem'))) {
         category = 'emblem';
@@ -2014,6 +2027,7 @@ async function main(): Promise<void> {
     artifact: 0,
     radiant: 0,
     support: 0,
+    special: 0,
   };
   for (const it of itemsList) {
     const cat = it.mechanics.category;
@@ -2023,7 +2037,7 @@ async function main(): Promise<void> {
   console.log(`[CDragon Sync] Verified ${deduplicatedEntities.length} clean entities (0 leaked @...@/{...} tokens, 0 .tex/.dds URLs):`);
   console.log(`  - Champions : ${champsCount}`);
   console.log(`  - Traits    : ${traitsCount}`);
-  console.log(`  - Items     : ${itemsList.length} (component=${itemByCategory.component}, craftable=${itemByCategory.craftable}, emblem=${itemByCategory.emblem}, artifact=${itemByCategory.artifact}, radiant=${itemByCategory.radiant}, support=${itemByCategory.support})`);
+  console.log(`  - Items     : ${itemsList.length} (component=${itemByCategory.component}, craftable=${itemByCategory.craftable}, emblem=${itemByCategory.emblem}, artifact=${itemByCategory.artifact}, radiant=${itemByCategory.radiant}, support=${itemByCategory.support}, special=${itemByCategory.special})`);
   console.log(`  - Augments  : ${augsCount}`);
 
   if (!hasSupabaseCreds) {
