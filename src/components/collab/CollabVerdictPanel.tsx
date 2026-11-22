@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Coins, Layers, Music2 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { TierCrest } from '@/components/ui/TierCrest';
 import {
@@ -51,10 +51,10 @@ const TIER_TEXT_COLOR: Record<CollabTier, string> = {
   D: 'var(--tier-d)',
 };
 
-function getBarColor(score: number): string {
-  if (score >= 75) return 'var(--tier-c)';
-  if (score >= 55) return 'var(--tier-b)';
-  if (score >= 38) return 'var(--tier-a)';
+function getBarColor(pct: number): string {
+  if (pct >= 75) return 'var(--tier-c)';
+  if (pct >= 55) return 'var(--tier-b)';
+  if (pct >= 38) return 'var(--tier-a)';
   return 'var(--tier-s)';
 }
 
@@ -69,12 +69,13 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
   const pillars: Array<{ key: TranslationKey; data: CollabSubScore }> = [
     { key: 'collab_pillar_early_tempo', data: result.subScores.earlyTempo },
-    { key: 'collab_pillar_trait_overlap', data: result.subScores.traitOverlap },
+    { key: 'collab_pillar_trait_web', data: result.subScores.traitWeb },
+    { key: 'collab_pillar_carry_synergy', data: result.subScores.carrySynergy },
+    { key: 'collab_pillar_econ_to_ten', data: result.subScores.econToTen },
     {
-      key: 'collab_pillar_inspiration_pace',
-      data: result.subScores.inspirationPace,
+      key: 'collab_pillar_unlock_friction',
+      data: result.subScores.unlockFriction,
     },
-    { key: 'collab_pillar_meta_synergy', data: result.subScores.metaSynergy },
   ];
 
   return (
@@ -169,10 +170,52 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
         </div>
       </div>
 
-      {/* 2. 4 Hairline Metric Bars */}
+      {/* 2. Tactical Callout Pills (Sona Tax / Jazz + Smeech) */}
+      {(result.sonaTaxRecommended || result.jazzSmeechCombo) && (
+        <div className="px-4 py-2.5 flex flex-col gap-1.5 bg-[var(--bg-slot)]/45">
+          {result.sonaTaxRecommended && (
+            <div className="flex items-start gap-2 rounded-[8px] px-2.5 py-1.5 bg-[var(--accent-subtle)] border border-[var(--accent-border)]">
+              <Coins
+                className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[var(--accent-primary)] leading-tight">
+                  {t('collab_sona_tax_title')}
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+                  {t('collab_sona_tax_desc')}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {result.jazzSmeechCombo && (
+            <div className="flex items-start gap-2 rounded-[8px] px-2.5 py-1.5 bg-[var(--tier-c-bg)] border border-[var(--tier-c)]/35">
+              <Music2
+                className="w-3.5 h-3.5 text-[var(--tier-c)] shrink-0 mt-0.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[var(--tier-c)] leading-tight">
+                  {t('collab_jazz_smeech_title')}
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+                  {t('collab_jazz_smeech_desc')}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. 5 Hairline Metric Bars */}
       <div className="hairline-divide-y">
         {pillars.map(({ key, data }) => {
-          const barColor = getBarColor(data.score);
+          const pct = Math.round((data.score / data.maxScore) * 100);
+          const barColor = getBarColor(pct);
           return (
             <div key={key} className="px-4 py-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -185,7 +228,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                 >
                   {data.score}
                   <span className="text-[10px] font-normal text-[var(--text-muted)]">
-                    /100
+                    /{data.maxScore}
                   </span>
                 </span>
               </div>
@@ -195,13 +238,13 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                 role="progressbar"
                 aria-valuenow={data.score}
                 aria-valuemin={0}
-                aria-valuemax={100}
+                aria-valuemax={data.maxScore}
                 aria-label={t(key)}
               >
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
-                    width: `${Math.max(2, Math.min(100, data.score))}%`,
+                    width: `${Math.max(2, Math.min(100, pct))}%`,
                     backgroundColor: barColor,
                   }}
                 />

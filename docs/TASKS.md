@@ -356,3 +356,16 @@
   - [x] **Step 3 — Build, Review, Forensic Audit, Playwright QA & Docs Sync:**
     - [x] Verified `npx tsc --noEmit` (`0` errors, `0` `any`), `npm run build` (exit `0`, `Generating static pages (13/13)`, `/collab` dynamic route), Reviewer `APPROVE`, Auditor `CLEAN`, and Playwright MCP `1440×900` QA across Dark (`VI`) & Cream Stone Light (`EN`) covering Navbar dropdown, `Ctrl+K`, empty/`< 3`/randomize, expensive `4–5g` edge case, `?units=` sanitization, `Mở trong Xếp Cờ` -> `/builder?board=` (`10/10` BiS icons rendered), and soft-nav reset with `0` console/hydration/CSP errors on `/collab` & `/builder`.
     - [x] Synced `docs/PROGRESS.md` & `docs/TASKS.md` and verified `docs/HANDOFF.md` absent.
+
+- [x] **Task 34 (Feature Task 9): Upgrade Set 19 "Collab Flex Solver" (`/collab`) to Exact PBE 19.1 Datamined Rules (Local Only).**
+  - [x] **Step 1 — Eligibility Filter, 40-Preset-Group Matcher, 5-Pillar Evaluator & Solver (`src/lib/collab/{types,preset-groups,collab-evaluator,collab-solver}.ts`):**
+    - [x] Refined `isEligibleCollabCandidate` (`57/94` valid Set 19 units: excludes `Sona`, all `7g`, `>= 3`-trait units, all `5` Hyperpop units, and forbidden Capstone/Verticals & non-flexible unlockables), exported `FLEXIBLE_COLLAB_UNLOCKABLES` (`9` units) + `isCollabUnlockable`, `PRODUCER_BANDS`, `COLLAB_CASHOUT_TABLE`, and `SONA_GUIDE` (5 BiS + Anti-Shojin warning).
+    - [x] Built `src/lib/collab/preset-groups.ts` (`COLLAB_PRESET_GROUPS` seeded with verified PBE 19.1 Groups 1, 3, 12, 13, 14, 22, 24, 31, 37) and `matchPresetGroups()` (`>= 2` selected units).
+    - [x] Upgraded `evaluateCollabPool()` to exact 5-pillar 100-pt rubric (`25/25/20/20/10`), `S (85–100) / A (70–84) / B (55–69) / C (40–54) / D (<40)`, `sonaTaxRecommended`, and `jazzSmeechCombo`.
+    - [x] Upgraded `suggestCollabComps()` with `recommendProducerBand()`, Jazz/Smeech glue priority on 0-overlap pools, Sona Tax → Fast 10 tactical notes, and Anti-Shojin filtering on Sona's BiS.
+  - [x] **Step 2 — UI Enhancements & Bilingual i18n (`src/components/collab/*`, `src/app/collab/page.tsx`, `src/lib/i18n.ts`):**
+    - [x] Added subtle `Mở Khóa` badge on the 9 flexible unlockables & 1-click `Khớp Nhóm PBE #X` autofill bar (`Điền trọn bộ`) in `CollabPoolPicker.tsx`.
+    - [x] Rendered 5 hairline metric bars (`score/maxScore`) + Sona Tax & Jazz-Smeech tactical banners in `CollabVerdictPanel.tsx`, `Producer → <Band>` pills in `CollabCompSuggestions.tsx`, and collapsible `CollabCheatSheet.tsx` (Cashout Stage 2–5+ table, Sona BiS, Anti-Shojin warning).
+    - [x] Synced all new symmetrical VI/EN keys in `src/lib/i18n.ts` and updated `/collab` metadata.
+  - [x] **Step 3 — Build, Playwright QA (`1440×900`) & Docs Sync:**
+    - [x] Verified `npx tsc --noEmit` (`0` errors), `npm run build` (exit `0`, `13/13` static pages), and Playwright MCP `1440×900` across Dark (`VI`) & Cream Stone Light (`EN`) covering `57` eligible units (`0` banned), Group #3 1-click autofill (`100/100` Tier S, 5 pillars, `Producer → Heartsteel`), Group #31 `Sona Tax` + `Jazz + Smeech` callouts, and `CollabCheatSheet` (`181/181` images loaded, `0` `4xx/5xx`, `0` console/hydration errors, `0` horizontal overflow), with `docs/HANDOFF.md` absent.

@@ -37,7 +37,10 @@ import {
   COLLAB_RULES,
   CollabActiveTrait,
   CollabCompSuggestion,
+  CollabEvaluationResult,
   CollabSuggestedUnit,
+  PRODUCER_BANDS,
+  ProducerBand,
 } from './types';
 
 const FRONTLINE_SLOTS: ReadonlyArray<{ row: 0 | 1; col: 0 | 1 | 2 | 3 | 4 | 5 | 6 }> = [
@@ -127,10 +130,63 @@ const STYLE_PRIORITY: Record<CompTraitInfo['style'], number> = {
 };
 
 const SONA_DEFAULT_ITEMS: readonly string[] = [
-  'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_spearofshojin.png',
-  'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_jeweledgauntlet.png',
-  'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_archangelsstaff.png',
+  'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_adaptivehelm.png',
+  'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
+  'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rabadonsdeathcap.png',
 ];
+
+const JAZZ_GLUE_SLUGS = new Set<string>(['bard', 'galio', 'lucian', 'smeech']);
+
+const PRODUCER_BAND_TOKENS: ReadonlyArray<{ band: ProducerBand; token: string }> = [
+  { band: 'K/DA', token: 'kda' },
+  { band: 'Heartsteel', token: 'heartsteel' },
+  { band: 'Pentakill', token: 'pentakill' },
+  { band: 'True Damage', token: 'truedamage' },
+  { band: 'Ionic Spark', token: 'ionicspark' },
+];
+
+function recommendProducerBand(
+  activeTraits: CollabActiveTrait[],
+  boardUnits: CollabSuggestedUnit[]
+): ProducerBand {
+  const counts = new Map<ProducerBand, number>();
+  for (const band of PRODUCER_BANDS) {
+    counts.set(band, 0);
+  }
+
+  for (const unit of boardUnits) {
+    if (unit.isSona) continue;
+    const allTokens = [...(unit.traits || []), ...(unit.traitsEn || [])].map(
+      normalizeTraitKey
+    );
+    for (const entry of PRODUCER_BAND_TOKENS) {
+      if (allTokens.includes(entry.token)) {
+        counts.set(entry.band, (counts.get(entry.band) || 0) + 2);
+      }
+    }
+  }
+
+  for (const tr of activeTraits) {
+    const token = normalizeTraitKey(tr.name_en || tr.name);
+    for (const entry of PRODUCER_BAND_TOKENS) {
+      if (token === entry.token) {
+        const bonus = tr.style === 'gold' || tr.style === 'prismatic' ? 6 : 3;
+        counts.set(entry.band, (counts.get(entry.band) || 0) + tr.count + bonus);
+      }
+    }
+  }
+
+  let bestBand: ProducerBand = PRODUCER_BANDS[0];
+  let bestScore = -1;
+  for (const band of PRODUCER_BANDS) {
+    const score = counts.get(band) || 0;
+    if (score > bestScore) {
+      bestScore = score;
+      bestBand = band;
+    }
+  }
+  return bestBand;
+}
 
 function getChampionNameVi(c: StaticEntity): string {
   return c.name || c.id;
@@ -823,6 +879,12 @@ function buildMatchedMetaSuggestions(
       en: `Hold (${collabCount}) Collab through mid-game to farm free copy procs, then stabilize into ${compNameEn} at Lv ${targetLevel}.`,
     };
 
+    const hasSonaOnBoard = units.some((u) => u.isSona);
+    const producerBand =
+      hasSonaOnBoard || targetLevel >= 9
+        ? recommendProducerBand(activeTraits, units)
+        : undefined;
+
     suggestions.push({
       id: `meta-flex-${comp.comp_signature}`,
       sourceType: 'matched_meta',
@@ -844,6 +906,7 @@ function buildMatchedMetaSuggestions(
       overlapChampionsEn: overlapNamesEn,
       flexSwapNote,
       gameplayTip,
+      producerBand,
       builderUrl: buildBuilderUrl(title.vi, units),
       metaAvgPlacement: comp.avg_placement,
     });
@@ -858,7 +921,8 @@ function greedyFillBoard(
   allChampions: StaticEntity[],
   traitMap: Map<string, StaticEntity>,
   metaHints: Map<string, MetaUnitHint>,
-  mode: 'tempo_lv8' | 'cap_lv10'
+  mode: 'tempo_lv8' | 'cap_lv10',
+  prioritizeJazzSmeech = false
 ): Array<{ entity: StaticEntity; isCollab: boolean; isSona: boolean }> {
   const board = [...initialEntries];
   const usedIds = new Set(board.map((b) => b.entity.id.toLowerCase()));
@@ -1001,6 +1065,17 @@ function greedyFillBoard(
         score += Math.min(10, hint.appearances * 3);
       }
 
+      if (prioritizeJazzSmeech) {
+        const candSlug = normalizeUnitSlug(cand.id);
+        if (JAZZ_GLUE_SLUGS.has(candSlug)) {
+          if (candSlug === 'smeech' && mode === 'cap_lv10') {
+            score += 42;
+          } else if (candSlug !== 'smeech') {
+            score += 26;
+          }
+        }
+      }
+
       if (score > bestScore) {
         bestScore = score;
         bestCandidate = cand;
@@ -1051,9 +1126,12 @@ function decorateBoardUnits(
   const entries = board.map((b) => {
     const idLower = b.entity.id.toLowerCase();
     const hint = metaHints.get(idLower);
+    const sonaHintItems = (hint?.bisItems || []).filter(
+      (item) => !item.toLowerCase().includes('spearofshojin')
+    );
     const bisItems = b.isSona
-      ? hint?.bisItems && hint.bisItems.length > 0
-        ? hint.bisItems
+      ? sonaHintItems.length >= 3
+        ? sonaHintItems
         : [...SONA_DEFAULT_ITEMS]
       : hint?.bisItems || [];
 
@@ -1075,8 +1153,11 @@ function buildAutoTempo3Collab(
   pool: StaticEntity[],
   allChampions: StaticEntity[],
   traitMap: Map<string, StaticEntity>,
-  metaHints: Map<string, MetaUnitHint>
+  metaHints: Map<string, MetaUnitHint>,
+  evaluation?: CollabEvaluationResult | null
 ): CollabCompSuggestion {
+  const prioritizeJazzSmeech = Boolean(evaluation?.jazzSmeechCombo);
+  const sonaTaxRecommended = Boolean(evaluation?.sonaTaxRecommended);
   // Count trait overlap inside pool to reward shared-trait early trios
   const poolTraitFreq = new Map<string, number>();
   for (const c of pool) {
@@ -1124,7 +1205,8 @@ function buildAutoTempo3Collab(
     allChampions,
     traitMap,
     metaHints,
-    'tempo_lv8'
+    'tempo_lv8',
+    prioritizeJazzSmeech
   );
 
   const units = decorateBoardUnits(fullBoard, traitMap, metaHints);
@@ -1134,10 +1216,27 @@ function buildAutoTempo3Collab(
   const coreNamesVi = coreThree.map(getChampionNameVi).join(', ');
   const coreNamesEn = coreThree.map(getChampionNameEn).join(', ');
 
-  const title: BilingualText = {
-    vi: 'Khung Tempo 3 Collab (Cấp 8)',
-    en: 'Tempo 3 Collab Shell (Lv 8)',
-  };
+  const title: BilingualText = sonaTaxRecommended
+    ? {
+        vi: 'Nộp Thuế Sona 3 Collab → Fast 10',
+        en: 'Sona Tax 3 Collab → Fast 10',
+      }
+    : {
+        vi: 'Khung Tempo 3 Collab (Cấp 8)',
+        en: 'Tempo 3 Collab Shell (Lv 8)',
+      };
+
+  const tacticalNote: BilingualText | undefined = prioritizeJazzSmeech
+    ? {
+        vi: '0 trùng hệ: ưu tiên kẹp Jazz (Bard / Galio / Lucian) để ăn cộng hưởng mốc lẻ và chuẩn bị xoay sang Smeech + Sona.',
+        en: '0 overlap: prioritize Jazz glue (Bard / Galio / Lucian) for unique-trait value before capping around Smeech + Sona.',
+      }
+    : sonaTaxRecommended
+    ? {
+        vi: 'Chiến thuật Nộp Thuế Sona: đánh 3 Collab Stage 2–3 lấy đủ 15 Cảm Hứng + 2 lần In Tướng, sau đó tháo bài lên Cấp 10 đón Sona.',
+        en: 'Sona Tax plan: run 3 Collab in Stage 2–3 for 15 Inspirations + 2 cashouts, then pivot out to push Lv 10 Sona.',
+      }
+    : undefined;
 
   return {
     id: 'auto-tempo-3-collab',
@@ -1157,6 +1256,7 @@ function buildAutoTempo3Collab(
       vi: `Kích sớm (3) Hợp Tác với ${coreNamesVi} để nhận +8% SMCK/SMPT và farm bản sao mỗi 7 Cảm Hứng, giữ máu đẩy Cấp 8 ổn định bàn đấu.`,
       en: `Activate early (3) Collab with ${coreNamesEn} for +8% AD/AP and 7-Inspiration copies while preserving HP to stabilize at Lv 8.`,
     },
+    tacticalNote,
     builderUrl: buildBuilderUrl(title.vi, units),
   };
 }
@@ -1166,8 +1266,11 @@ function buildAutoCap5CollabSona(
   sona: StaticEntity,
   allChampions: StaticEntity[],
   traitMap: Map<string, StaticEntity>,
-  metaHints: Map<string, MetaUnitHint>
+  metaHints: Map<string, MetaUnitHint>,
+  evaluation?: CollabEvaluationResult | null
 ): CollabCompSuggestion {
+  const prioritizeJazzSmeech = Boolean(evaluation?.jazzSmeechCombo);
+  const sonaTaxRecommended = Boolean(evaluation?.sonaTaxRecommended);
   const poolTraitFreq = new Map<string, number>();
   for (const c of pool) {
     for (const tr of c.traits || []) {
@@ -1215,20 +1318,16 @@ function buildAutoCap5CollabSona(
     allChampions,
     traitMap,
     metaHints,
-    'cap_lv10'
+    'cap_lv10',
+    prioritizeJazzSmeech
   );
 
   const units = decorateBoardUnits(fullBoard, traitMap, metaHints);
   const activeTraits = computeBoardActiveTraits(fullBoard, traitMap);
   const carryUnits = units.filter((u) => u.isCarry).map((u) => u.name);
   const carryUnitsEn = units.filter((u) => u.isCarry).map((u) => u.nameEn);
+  const producerBand = recommendProducerBand(activeTraits, units);
 
-  // Identify strongest Band on board for Producer (Nhà Sản Xuất) tip
-  const bandTrait = activeTraits.find((tr) =>
-    BAND_TRAIT_TOKENS.has(normalizeTraitKey(tr.name_en || tr.name))
-  );
-  const bandLabelVi = bandTrait ? bandTrait.name : 'Ban Nhạc chủ lực';
-  const bandLabelEn = bandTrait ? bandTrait.name_en : 'your primary Band';
   const needEmblemNoteVi =
     selectedFour.length < 4
       ? ' (Hiện có 4 tướng Hợp Tác trên sân — cần thêm 1 Ấn Hợp Tác hoặc tướng Hợp Tác thứ 5 để đủ mốc 5).'
@@ -1238,10 +1337,27 @@ function buildAutoCap5CollabSona(
       ? ' (Currently 4 Collab units on board — requires 1 Collab Emblem or a 5th Collab unit to hit the (5) Collab breakpoint).'
       : '';
 
-  const title: BilingualText = {
-    vi: 'Khung Cap Sona 5 Collab (Cấp 9–10)',
-    en: 'Cap 5 Collab + Sona (Lv 9–10)',
-  };
+  const title: BilingualText = prioritizeJazzSmeech
+    ? {
+        vi: 'Khung Cap Jazz + Smeech + Sona (Cấp 10)',
+        en: 'Jazz + Smeech + Sona Cap (Lv 10)',
+      }
+    : {
+        vi: 'Khung Cap Sona 5 Collab (Cấp 9–10)',
+        en: 'Cap 5 Collab + Sona (Lv 9–10)',
+      };
+
+  const tacticalNote: BilingualText | undefined = prioritizeJazzSmeech
+    ? {
+        vi: 'Pool 0 trùng hệ tối ưu Jazz + Smeech (7g) + Sona (7g): kích tối đa nhiều hệ lẻ và găm Smeech/Bard giữ nhịp sát thương.',
+        en: '0-overlap pool unlocks Jazz + Smeech (7g) + Sona (7g): stack unique traits alongside Bard/Galio/Smeech.',
+      }
+    : sonaTaxRecommended
+    ? {
+        vi: 'Nộp Thuế Sona → Fast 10: chỉ giữ khung 3 Collab đến đủ 15 Cảm Hứng, sau đó xoay sang Sona 7g + carry 5 vàng.',
+        en: 'Sona Tax → Fast 10: keep 3 Collab only until 15 Inspirations, then pivot into 7g Sona + 5g cap.',
+      }
+    : undefined;
 
   return {
     id: 'auto-cap-5-collab-sona',
@@ -1256,9 +1372,11 @@ function buildAutoCap5CollabSona(
     carryUnitsEn:
       carryUnitsEn.length > 0 ? carryUnitsEn : [getChampionNameEn(sona)],
     gameplayTip: {
-      vi: `Đạt Cấp ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng để mở khóa Sona 7g, kích (5) Hợp Tác (+20% SMCK/SMPT) và chọn ${bandLabelVi} cho Nhà Sản Xuất.${needEmblemNoteVi}`,
-      en: `Reach Lv ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations to unlock 7g Sona, activate (5) Collab (+20% AD/AP), and link Producer to ${bandLabelEn}.${needEmblemNoteEn}`,
+      vi: `Đạt Cấp ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng để mở khóa Sona 7g, kích (5) Hợp Tác (+20% SMCK/SMPT) và chọn ${producerBand} cho Nhà Sản Xuất.${needEmblemNoteVi}`,
+      en: `Reach Lv ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations to unlock 7g Sona, activate (5) Collab (+20% AD/AP), and link Producer to ${producerBand}.${needEmblemNoteEn}`,
     },
+    producerBand,
+    tacticalNote,
     builderUrl: buildBuilderUrl(title.vi, units),
   };
 }
@@ -1268,7 +1386,8 @@ export function suggestCollabComps(
   sonaChampion: StaticEntity | null | undefined,
   allChampions: StaticEntity[],
   allTraits: StaticEntity[],
-  metaComps: MetaComp[]
+  metaComps: MetaComp[],
+  evaluation?: CollabEvaluationResult | null
 ): CollabCompSuggestion[] {
   // Deduplicate & exclude Sona from random pool
   const seenIds = new Set<string>();
@@ -1310,13 +1429,20 @@ export function suggestCollabComps(
     metaHints
   );
 
-  const autoTempo3 = buildAutoTempo3Collab(pool, allChampions, traitMap, metaHints);
+  const autoTempo3 = buildAutoTempo3Collab(
+    pool,
+    allChampions,
+    traitMap,
+    metaHints,
+    evaluation
+  );
   const autoCap5 = buildAutoCap5CollabSona(
     pool,
     sona,
     allChampions,
     traitMap,
-    metaHints
+    metaHints,
+    evaluation
   );
 
   return [...matchedMeta, autoTempo3, autoCap5].slice(0, 4);

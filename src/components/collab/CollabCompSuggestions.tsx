@@ -110,6 +110,13 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                       ({comp.collabCount}) {isEn ? 'Collab' : 'Hợp Tác'}
                     </span>
 
+                    {/* Recommended Producer Band Pill on Lv 9/10 Sona Comps */}
+                    {comp.producerBand && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold bg-[var(--cost-7-bg)] text-[var(--cost-7)] border border-[var(--cost-7)]/35 leading-none whitespace-nowrap">
+                        {t('collab_producer_label')} → {comp.producerBand}
+                      </span>
+                    )}
+
                     {/* Optional Meta Avg Placement */}
                     {isMetaFlex &&
                       typeof comp.metaAvgPlacement === 'number' &&
@@ -252,6 +259,13 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                   />
                   <span>{comp.gameplayTip[language]}</span>
                 </div>
+
+                {comp.tacticalNote && (
+                  <div className="flex items-start gap-1.5 text-[var(--accent-primary)] font-medium">
+                    <span aria-hidden="true" className="font-bold">•</span>
+                    <span>{comp.tacticalNote[language]}</span>
+                  </div>
+                )}
               </div>
             </article>
           );

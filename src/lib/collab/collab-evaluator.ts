@@ -1,12 +1,16 @@
 /**
- * TFT Tool — Set 19 Collab Pool Evaluator (4-Pillar Deterministic Scoring)
+ * TFT Tool — Set 19 Collab Pool Evaluator (Exact PBE 19.1 5-Pillar 100-Point Rubric)
  *
  * Evaluates a pool of 3–6 random Set 19 Collab champions alongside the locked
- * Sona (7g) anchor across 4 weighted pillars:
- * - earlyTempo (30%)      — Stage 2–3 (3) Collab activation & cost curve
- * - traitOverlap (30%)    — Shared non-unique traits & breakpoint cohesion
- * - inspirationPace (20%) — Damage-instance cadence (8 hits -> Inspiration, 7 -> Copy, 15 -> Sona)
- * - metaSynergy (20%)     — Overlap with real MetaComps & optional EntityTelemetry
+ * Sona (7g) anchor across 5 exact weighted pillars (sum = 100 pts):
+ * 1. earlyTempo (25 pts)     — >=3 non-unlockable 1–2g (+15), 1–2g frontline (+10), -5/unlockable in cheapest 3
+ * 2. traitWeb (25 pts)       — Lv 8–10 trait efficiency, natural shared pairs, glue units, dead 1-cost penalty
+ * 3. carrySynergy (20 pts)   — Strong 4–5g AD/AP carries vs 3g/tank ceiling
+ * 4. econToTen (20 pts)      — Econ/XP/HP-preserving engines (Bard, TF, Xayah, Illbeats, True Damage, Heartsteel, Ionic Spark)
+ * 5. unlockFriction (10 pts) — +5 for 6-unit flexible pools; penalties for Tibbers/Jinx or >=2 unlockables
+ *
+ * Tiers: S (85–100), A (70–84), B (55–69), C (40–54), D (<40).
+ * Tactical tags: `sonaTaxRecommended`, `jazzSmeechCombo`.
  *
  * STRICT MODE: No `any` allowed. 100% deterministic.
  */
@@ -22,7 +26,6 @@ import {
   normalizeTraitKey,
   resolveTraitEntity,
 } from '@/lib/adapters/trait-resolver';
-import { isUnlockableChampion } from '@/lib/adapters/set-mechanic';
 import {
   BilingualText,
   COLLAB_RULES,
@@ -32,14 +35,12 @@ import {
   CollabSharedTrait,
   CollabTier,
   CollabVerdict,
+  isCollabUnlockable,
+  normalizeCollabChampionKey,
 } from './types';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
-}
-
-function roundScore(value: number): number {
-  return Math.round(clamp(value, 0, 100));
 }
 
 function getChampionNameVi(champ: StaticEntity): string {
@@ -55,14 +56,6 @@ function formatNameList(names: string[], maxItems: number = 3): string {
   if (unique.length === 0) return '';
   if (unique.length <= maxItems) return unique.join(', ');
   return `${unique.slice(0, maxItems).join(', ')} (+${unique.length - maxItems})`;
-}
-
-function normalizeUnitSlug(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/^tft\d+_/, '')
-    .replace(/[^a-z0-9]/g, '');
 }
 
 const FRONTLINE_TRAIT_TOKENS = new Set<string>([
@@ -92,39 +85,62 @@ const FRONTLINE_TRAIT_TOKENS = new Set<string>([
   'disco',
 ]);
 
-const FAST_CADENCE_TRAIT_TOKENS = new Set<string>([
-  'swiftstriker',
-  'tockick',
-  'tockich',
-  'hitmaker',
-  'taohit',
-  'trickshot',
-  'xathuatsu',
-  'prodigy',
-  'thandong',
-  'arcanist',
-  'phapsu',
-  'hyperpop',
-  'edm',
-  'choreographer',
-  'biendao',
+const TANK_ONLY_SLUGS = new Set<string>([
+  'kennen',
+  'lillia',
+  'sett',
+  'taric',
+  'gragas',
+  'illaoi',
+  'nasus',
+  'amumu',
+  'braum',
+  'ksante',
+  'tibbers',
+  'galio',
+  'leona',
+  'shyvana',
+  'nunuwillump',
+  'drmundo',
+  'rell',
 ]);
 
-const DURABLE_TANK_TRAIT_TOKENS = new Set<string>([
-  'bodyguard',
-  'vesi',
-  'juggernaut',
-  'dungsi',
-  'frontman',
-  'chuxuong',
-  'encore',
-  'taidien',
-  'rnb',
-  'rb',
-  'country',
-  'dongque',
-  'recordmogul',
-  'trumphathanh',
+const GLUE_UNIT_SLUGS = new Set<string>([
+  'bard',
+  'galio',
+  'braum',
+  'illaoi',
+  'xayah',
+  'drmundo',
+  'rell',
+  'nunuwillump',
+]);
+
+const STRONG_CARRY_SLUGS = new Set<string>([
+  'ahri',
+  'jhin',
+  'graves',
+  'jinx',
+  'aurora',
+  'xayah',
+  'mel',
+  'zeri',
+  'missfortune',
+  'twistedfate',
+  'vladimir',
+]);
+
+const ECON_UNIT_SLUGS = new Set<string>([
+  'bard',
+  'twistedfate',
+  'xayah',
+]);
+
+const ECON_TRAIT_TOKENS = new Set<string>([
+  'illbeats',
+  'truedamage',
+  'heartsteel',
+  'ionicspark',
 ]);
 
 function isFrontlineUnit(champ: StaticEntity): boolean {
@@ -166,17 +182,17 @@ function isUniqueTraitEntity(traitEntity: StaticEntity | null, rawName: string):
 }
 
 export function scoreToCollabTier(score: number): CollabTier {
-  if (score >= 82) return 'S';
-  if (score >= 68) return 'A';
-  if (score >= 52) return 'B';
-  if (score >= 36) return 'C';
+  if (score >= 85) return 'S';
+  if (score >= 70) return 'A';
+  if (score >= 55) return 'B';
+  if (score >= 40) return 'C';
   return 'D';
 }
 
 function resolveVerdict(score: number): CollabVerdict {
-  if (score >= 76) return 'auto_play';
-  if (score >= 58) return 'flex_play';
-  if (score >= 40) return 'situational';
+  if (score >= 85) return 'auto_play';
+  if (score >= 70) return 'flex_play';
+  if (score >= 55) return 'situational';
   return 'skip';
 }
 
@@ -224,7 +240,6 @@ export function evaluateCollabPool(
   const earlyCount = costs.filter((c) => c <= 2).length;
   const midCount = costs.filter((c) => c === 3).length;
   const highCostCount = costs.filter((c) => c >= 4).length;
-  const costLe3Count = earlyCount + midCount;
   const avgCost =
     costs.length > 0
       ? Number((costs.reduce((acc, v) => acc + v, 0) / costs.length).toFixed(2))
@@ -238,44 +253,6 @@ export function evaluateCollabPool(
   };
 
   if (pool.length === 0) {
-    const emptySub: CollabEvaluationResult['subScores'] = {
-      earlyTempo: {
-        score: 0,
-        weight: 0.3,
-        label: { vi: 'Nhịp Đầu Trận', en: 'Early Tempo' },
-        detail: {
-          vi: 'Chưa có tướng Collab ngẫu nhiên được chọn.',
-          en: 'No random Collab champions selected yet.',
-        },
-      },
-      traitOverlap: {
-        score: 0,
-        weight: 0.3,
-        label: { vi: 'Trùng Tộc Hệ', en: 'Trait Overlap' },
-        detail: {
-          vi: 'Cần tối thiểu 3 tướng để phân tích trùng tộc hệ.',
-          en: 'Select at least 3 champions to evaluate trait overlap.',
-        },
-      },
-      inspirationPace: {
-        score: 0,
-        weight: 0.2,
-        label: { vi: 'Tốc Độ Cảm Hứng', en: 'Inspiration Pace' },
-        detail: {
-          vi: 'Chưa đủ dữ liệu nhịp sát thương.',
-          en: 'Insufficient units to estimate Inspiration pace.',
-        },
-      },
-      metaSynergy: {
-        score: 0,
-        weight: 0.2,
-        label: { vi: 'Khớp Meta', en: 'Meta Synergy' },
-        detail: {
-          vi: 'Chưa có khớp đội hình Meta.',
-          en: 'No Meta comp overlap computed.',
-        },
-      },
-    };
     return {
       score: 0,
       tier: 'D',
@@ -286,7 +263,55 @@ export function evaluateCollabPool(
         vi: 'Hãy chọn từ 3 đến 6 tướng Collab ngẫu nhiên để đánh giá sức mạnh pool.',
         en: 'Select 3 to 6 random Collab champions to evaluate pool strength.',
       },
-      subScores: emptySub,
+      subScores: {
+        earlyTempo: {
+          score: 0,
+          maxScore: 25,
+          label: { vi: 'Nhịp Đầu Trận', en: 'Early Tempo' },
+          detail: {
+            vi: 'Chưa có tướng Collab ngẫu nhiên được chọn.',
+            en: 'No random Collab champions selected yet.',
+          },
+        },
+        traitWeb: {
+          score: 0,
+          maxScore: 25,
+          label: { vi: 'Mạng Lưới Tộc Hệ', en: 'Trait Web' },
+          detail: {
+            vi: 'Cần tối thiểu 3 tướng để phân tích mạng lưới tộc hệ.',
+            en: 'Select at least 3 champions to evaluate trait web.',
+          },
+        },
+        carrySynergy: {
+          score: 0,
+          maxScore: 20,
+          label: { vi: 'Chủ Lực Gánh Đội', en: 'Carry Synergy' },
+          detail: {
+            vi: 'Chưa có dữ liệu chủ lực cuối trận.',
+            en: 'No late-game carry data available.',
+          },
+        },
+        econToTen: {
+          score: 0,
+          maxScore: 20,
+          label: { vi: 'Kinh Tế Lên 10', en: 'Econ to Lv 10' },
+          detail: {
+            vi: 'Chưa có động cơ kinh tế / giữ máu.',
+            en: 'No econ/HP-preserving engine detected.',
+          },
+        },
+        unlockFriction: {
+          score: 0,
+          maxScore: 10,
+          label: { vi: 'Độ Linh Hoạt & Mở Khóa', en: 'Unlock Friction' },
+          detail: {
+            vi: 'Chưa có dữ liệu độ khó mở khóa.',
+            en: 'No unlock friction evaluated.',
+          },
+        },
+      },
+      sonaTaxRecommended: false,
+      jazzSmeechCombo: false,
       strengths: [],
       weaknesses: [],
       sharedTraits: [],
@@ -294,55 +319,58 @@ export function evaluateCollabPool(
     };
   }
 
-  // ── 1. Early Tempo (30%) ──────────────────────────────────────────────────
-  const sortedCosts = [...costs].sort((a, b) => a - b);
-  const cheapestThree = sortedCosts.slice(0, Math.min(3, sortedCosts.length));
-  const cheapest3Avg =
-    cheapestThree.reduce((acc, v) => acc + v, 0) / cheapestThree.length;
-
-  const cheapest3Score = clamp(((4.5 - cheapest3Avg) / 3.2) * 88 + 10, 8, 98);
-  const avgCostFactor = clamp(((4.6 - avgCost) / 3.0) * 85 + 12, 8, 96);
-  const stage2Bonus = earlyCount >= 2 ? 6 : earlyCount === 1 ? 2 : 0;
-  const missingEarlyActivatorPenalty =
-    costLe3Count < 3 ? (3 - costLe3Count) * 8 : 0;
-  const lockedHighCostUnits = pool.filter(
-    (c) => (c.cost || 1) >= 4 && isUnlockableChampion(c.mechanics)
-  );
-  const lockedHighPenalty = Math.min(16, lockedHighCostUnits.length * 5);
-
-  const earlyTempoScore = roundScore(
-    0.65 * cheapest3Score +
-      0.35 * avgCostFactor +
-      stage2Bonus -
-      missingEarlyActivatorPenalty -
-      lockedHighPenalty
+  // ── Pillar 1: Early Tempo (max 25 pts) ────────────────────────────────────
+  const earlyUnits = pool.filter((c) => (c.cost || 1) <= 2);
+  const nonUnlockableEarly = earlyUnits.filter((c) => !isCollabUnlockable(c));
+  const earlyFrontlineUnits = earlyUnits.filter(isFrontlineUnit);
+  const cheapestThreeUnits = [...pool]
+    .sort((a, b) => (a.cost || 1) - (b.cost || 1))
+    .slice(0, Math.min(3, pool.length));
+  const unlockablesInCheapest3 = cheapestThreeUnits.filter((c) =>
+    isCollabUnlockable(c)
   );
 
-  const cheapNamesVi = formatNameList(
-    pool.filter((c) => (c.cost || 1) <= 3).map(getChampionNameVi)
-  );
-  const cheapNamesEn = formatNameList(
-    pool.filter((c) => (c.cost || 1) <= 3).map(getChampionNameEn)
-  );
-  const expensiveNamesVi = formatNameList(
-    pool.filter((c) => (c.cost || 1) >= 4).map(getChampionNameVi)
-  );
-  const expensiveNamesEn = formatNameList(
-    pool.filter((c) => (c.cost || 1) >= 4).map(getChampionNameEn)
+  const baseEarlyPts =
+    nonUnlockableEarly.length >= 3
+      ? 15
+      : nonUnlockableEarly.length === 2
+      ? 10
+      : nonUnlockableEarly.length === 1
+      ? 5
+      : 0;
+  const earlyTankPts =
+    earlyFrontlineUnits.length >= 1
+      ? 10
+      : pool.some((c) => (c.cost || 1) === 3 && isFrontlineUnit(c))
+      ? 4
+      : 0;
+  const unlockCheapestPenalty = unlockablesInCheapest3.length * 5;
+  const earlyTempoScore = Math.round(
+    clamp(baseEarlyPts + earlyTankPts - unlockCheapestPenalty, 0, 25)
   );
 
+  const cheapNamesVi = formatNameList(nonUnlockableEarly.map(getChampionNameVi));
+  const cheapNamesEn = formatNameList(nonUnlockableEarly.map(getChampionNameEn));
   const earlyTempoDetail: BilingualText =
-    costLe3Count >= 3
+    nonUnlockableEarly.length >= 3 && earlyFrontlineUnits.length >= 1
       ? {
-          vi: `${costLe3Count}/${pool.length} tướng giá 1–3v (${cheapNamesVi}), kích (3) Hợp Tác sớm ở Stage 2–3.`,
-          en: `${costLe3Count}/${pool.length} units cost 1–3g (${cheapNamesEn}), activating (3) Collab smoothly in Stage 2–3.`,
+          vi: `${nonUnlockableEarly.length} tướng 1–2v mở khóa sẵn (${cheapNamesVi}) cùng chống chịu tuyến trước giúp kích (3) Hợp Tác từ Stage 2.`,
+          en: `${nonUnlockableEarly.length} non-unlockable 1–2g units (${cheapNamesEn}) with frontline stability activate (3) Collab in Stage 2.`,
         }
       : {
-          vi: `Chỉ có ${costLe3Count} tướng 1–3v (TB ${avgCost}v); pool nặng 4–5v (${expensiveNamesVi}) làm chậm mốc (3) Hợp Tác.`,
-          en: `Only ${costLe3Count} unit(s) at 1–3g (avg ${avgCost}g); heavy 4–5g curve (${expensiveNamesEn}) stalls (3) Collab.`,
+          vi: `${nonUnlockableEarly.length} tướng 1–2v mở sẵn, ${earlyFrontlineUnits.length} chống chịu 1–2v${
+            unlockablesInCheapest3.length > 0
+              ? ` (−${unlockCheapestPenalty}đ do ${unlockablesInCheapest3.length} tướng Mở Khóa trong nhóm rẻ nhất)`
+              : ''
+          }.`,
+          en: `${nonUnlockableEarly.length} standard 1–2g unit(s), ${earlyFrontlineUnits.length} 1–2g frontline${
+            unlockablesInCheapest3.length > 0
+              ? ` (−${unlockCheapestPenalty} pts for ${unlockablesInCheapest3.length} unlockable in cheapest 3)`
+              : ''
+          }.`,
         };
 
-  // ── 2. Trait Overlap (30%) ────────────────────────────────────────────────
+  // ── Pillar 2: Trait Web (max 25 pts) ──────────────────────────────────────
   const traitBuckets = new Map<string, InternalTraitEntry>();
   const championConnectedCount = new Map<string, number>();
 
@@ -398,36 +426,6 @@ export function evaluateCollabPool(
     }
   }
 
-  let breakpointPts = 0;
-  let activeOverlapCount = 0;
-  for (const entry of sharedEntries) {
-    const count = entry.champions.length;
-    const minBp = entry.breakpoints[0] ?? 2;
-    if (count >= minBp) {
-      activeOverlapCount += 1;
-      // First active shared trait gives largest boost, subsequent stack diminishingly
-      breakpointPts += activeOverlapCount === 1 ? 28 : activeOverlapCount === 2 ? 20 : 14;
-      const secondBp = entry.breakpoints[1];
-      if (typeof secondBp === 'number' && count >= secondBp) {
-        breakpointPts += 10;
-      }
-    } else {
-      // Near-breakpoint (e.g. 2/3 of a Band)
-      breakpointPts += 12;
-    }
-  }
-
-  const connectedUnits = pool.filter(
-    (c) => (championConnectedCount.get(c.id) || 0) > 0
-  ).length;
-  const cohesionRatio = connectedUnits / pool.length;
-  const orphanCount = pool.length - connectedUnits;
-  const orphanPenalty = orphanCount >= 3 ? (orphanCount - 2) * 5 : 0;
-
-  const traitOverlapScore = roundScore(
-    12 + Math.min(54, breakpointPts) + cohesionRatio * 34 - orphanPenalty
-  );
-
   const sharedTraits: CollabSharedTrait[] = sharedEntries.map((entry) => ({
     id: entry.id,
     name: entry.name,
@@ -437,171 +435,211 @@ export function evaluateCollabPool(
     iconUrl: entry.iconUrl,
   }));
 
-  const traitOverlapDetail: BilingualText =
+  const glueUnitsInPool = pool.filter((c) =>
+    GLUE_UNIT_SLUGS.has(normalizeCollabChampionKey(c.id))
+  );
+  const deadOneCosts = pool.filter((c) => {
+    if ((c.cost || 1) !== 1) return false;
+    const isConnected = (championConnectedCount.get(c.id) || 0) > 0;
+    const isGlue = GLUE_UNIT_SLUGS.has(normalizeCollabChampionKey(c.id));
+    return !isConnected && !isGlue;
+  });
+
+  const sharedPairPts =
+    sharedEntries.length >= 2
+      ? 12
+      : sharedEntries.length === 1
+      ? 8
+      : 0;
+  const gluePts = Math.min(12, glueUnitsInPool.length * 4);
+  const baseTraitEfficiency =
+    sharedEntries.length > 0 || glueUnitsInPool.length > 0 ? 5 : 3;
+  const deadOneCostPenalty =
+    deadOneCosts.length >= 2 ? Math.min(10, deadOneCosts.length * 4) : 0;
+
+  const traitWebScore = Math.round(
+    clamp(baseTraitEfficiency + sharedPairPts + gluePts - deadOneCostPenalty, 0, 25)
+  );
+
+  const glueNamesVi = formatNameList(glueUnitsInPool.map(getChampionNameVi));
+  const glueNamesEn = formatNameList(glueUnitsInPool.map(getChampionNameEn));
+  const traitWebDetail: BilingualText =
     sharedTraits.length > 0
       ? {
           vi: `${sharedTraits.length} tộc/hệ trùng (${sharedTraits
             .slice(0, 2)
-            .map((t) => `${t.name} ${t.count}`)
-            .join(', ')}), ${connectedUnits}/${pool.length} tướng liên kết.`,
+            .map((tr) => `${tr.name} ${tr.count}`)
+            .join(', ')})${
+            glueUnitsInPool.length > 0 ? ` + tướng nối (${glueNamesVi})` : ''
+          }.`,
           en: `${sharedTraits.length} shared trait(s) (${sharedTraits
             .slice(0, 2)
-            .map((t) => `${t.nameEn} ${t.count}`)
-            .join(', ')}), ${connectedUnits}/${pool.length} units linked.`,
+            .map((tr) => `${tr.nameEn} ${tr.count}`)
+            .join(', ')})${
+            glueUnitsInPool.length > 0 ? ` + glue (${glueNamesEn})` : ''
+          }.`,
         }
       : {
-          vi: 'Các tướng chưa chia sẻ tộc/hệ chung nào, dễ dư slot chết khi kẹp bài.',
-          en: 'No shared non-unique traits among selected units, risking dead board slots.',
+          vi:
+            glueUnitsInPool.length > 0
+              ? `Không trùng tộc/hệ trực tiếp, bù lại có tướng nối linh hoạt (${glueNamesVi}).`
+              : '0 trùng tộc/hệ — dễ dư tướng 1 vàng chết slot nếu ép (5) Hợp Tác ở Lv 9–10.',
+          en:
+            glueUnitsInPool.length > 0
+              ? `0 shared traits, partially offset by flexible glue (${glueNamesEn}).`
+              : '0 shared traits — risks dead 1-cost slots at Lv 9–10.',
         };
 
-  // ── 3. Inspiration Pace (20%) ─────────────────────────────────────────────
-  // Every 8 damage instances dealt/taken -> 1 Inspiration; every 7 -> Copy; 15 + Lv10 -> Sona
-  const frontliners = pool.filter(isFrontlineUnit);
-  const backliners = pool.filter((c) => !isFrontlineUnit(c));
-
-  const minRoleCount = Math.min(frontliners.length, backliners.length);
-  const balanceScore =
-    frontliners.length > 0 && backliners.length > 0
-      ? clamp(58 + minRoleCount * 18, 55, 96)
-      : pool.length >= 3
-      ? 34
-      : 28;
-
-  let cadenceSum = 0;
-  for (const champ of pool) {
-    let unitCadence = 45;
-    const aspd = champ.stats?.attackSpeed ?? 0.7;
-    if (aspd >= 0.85) unitCadence += 22;
-    else if (aspd >= 0.75) unitCadence += 14;
-    else if (aspd >= 0.68) unitCadence += 6;
-
-    const maxMana = champ.stats?.maxMana ?? 80;
-    if (maxMana > 0 && maxMana <= 60) unitCadence += 18;
-    else if (maxMana > 0 && maxMana <= 80) unitCadence += 10;
-
-    const unitTraitTokens = [
-      ...(champ.traits || []),
-      ...(champ.mechanics?.traits_en || []),
-    ].map(normalizeTraitKey);
-    if (unitTraitTokens.some((t) => FAST_CADENCE_TRAIT_TOKENS.has(t))) {
-      unitCadence += 16;
-    }
-    if (unitTraitTokens.some((t) => DURABLE_TANK_TRAIT_TOKENS.has(t))) {
-      unitCadence += 14;
-    }
-    cadenceSum += clamp(unitCadence, 25, 100);
-  }
-  const avgCadenceScore = cadenceSum / pool.length;
-
-  const uptimeScore =
-    costLe3Count >= 3
-      ? 92
-      : costLe3Count === 2
-      ? 62
-      : costLe3Count === 1
-      ? 35
-      : 15;
-
-  const inspirationPaceScore = roundScore(
-    0.35 * balanceScore + 0.35 * avgCadenceScore + 0.30 * uptimeScore
+  // ── Pillar 3: Carry Synergy (max 20 pts) ──────────────────────────────────
+  const strongCarries = pool.filter((c) =>
+    STRONG_CARRY_SLUGS.has(normalizeCollabChampionKey(c.id))
+  );
+  const highCostUnits = pool.filter((c) => (c.cost || 1) >= 4);
+  const nonTankMidUnits = pool.filter(
+    (c) =>
+      (c.cost || 1) === 3 &&
+      !TANK_ONLY_SLUGS.has(normalizeCollabChampionKey(c.id))
   );
 
-  const inspirationDetail: BilingualText = {
-    vi: `${frontliners.length} tuyến trước / ${backliners.length} tuyến sau, ${costLe3Count} tướng kích sớm để gom mốc ${COLLAB_RULES.COPY_REWARD_INTERVAL} & ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng.`,
-    en: `${frontliners.length} frontline / ${backliners.length} backline, ${costLe3Count} early activator(s) for ${COLLAB_RULES.COPY_REWARD_INTERVAL}-copy & ${COLLAB_RULES.SONA_UNLOCK.inspirations}-Sona pace.`,
-  };
+  let carrySynergyScore = 3;
+  if (strongCarries.length >= 2) {
+    carrySynergyScore = 20;
+  } else if (strongCarries.length === 1) {
+    carrySynergyScore = 15;
+  } else if (highCostUnits.length >= 1) {
+    carrySynergyScore = 10;
+  } else if (nonTankMidUnits.length >= 1) {
+    carrySynergyScore = 6;
+  } else {
+    carrySynergyScore = 3;
+  }
+  carrySynergyScore = Math.round(clamp(carrySynergyScore, 0, 20));
 
-  // ── 4. Meta Synergy (20%) ─────────────────────────────────────────────────
+  const carryNamesVi = formatNameList(strongCarries.map(getChampionNameVi));
+  const carryNamesEn = formatNameList(strongCarries.map(getChampionNameEn));
+  const carrySynergyDetail: BilingualText =
+    strongCarries.length > 0
+      ? {
+          vi: `Có ${strongCarries.length} chủ lực 4–5v chuẩn (${carryNamesVi}) giữ đồ và gánh sát thương cuối trận.`,
+          en: `${strongCarries.length} premier 4–5g carry (${carryNamesEn}) to hold items and scale late.`,
+        }
+      : highCostUnits.length > 0
+      ? {
+          vi: `Có tướng 4–5v hỗ trợ (${formatNameList(highCostUnits.map(getChampionNameVi))}) nhưng thiếu chủ lực gánh sát thương thuần.`,
+          en: `Has 4–5g utility (${formatNameList(highCostUnits.map(getChampionNameEn))}) but lacks a pure late-game carry.`,
+        }
+      : {
+          vi: 'Trần tướng tối đa 3 vàng hoặc thuần chống chịu — cần chuyển đồ sang carry 4–5v ngoài pool.',
+          en: 'Pool caps at 3-cost or pure frontline — must pivot items to an external 4–5g carry.',
+        };
+
+  // ── Pillar 4: Econ to Lv 10 (max 20 pts) ──────────────────────────────────
+  const econEngineLabelsVi: string[] = [];
+  const econEngineLabelsEn: string[] = [];
+  const econKeysSeen = new Set<string>();
+
+  for (const champ of pool) {
+    const slug = normalizeCollabChampionKey(champ.id);
+    if (ECON_UNIT_SLUGS.has(slug) && !econKeysSeen.has(`u:${slug}`)) {
+      econKeysSeen.add(`u:${slug}`);
+      econEngineLabelsVi.push(getChampionNameVi(champ));
+      econEngineLabelsEn.push(getChampionNameEn(champ));
+    }
+
+    const traitList = [
+      ...(champ.traits || []),
+      ...(champ.mechanics?.traits_en || []),
+    ];
+    for (const tr of traitList) {
+      const token = normalizeTraitKey(tr);
+      if (ECON_TRAIT_TOKENS.has(token) && !econKeysSeen.has(`t:${token}`)) {
+        econKeysSeen.add(`t:${token}`);
+        const resolved = resolveTraitEntity(tr, traitMap);
+        econEngineLabelsVi.push(resolved?.name || tr);
+        econEngineLabelsEn.push(
+          resolved?.name_en || resolved?.mechanics?.name_en || tr
+        );
+      }
+    }
+  }
+
+  const econToTenScore = Math.round(
+    clamp(4 + econKeysSeen.size * 4, 0, 20)
+  );
+  const econToTenDetail: BilingualText =
+    econKeysSeen.size > 0
+      ? {
+          vi: `Kết nối ${econKeysSeen.size} động cơ kinh tế / giữ máu (${formatNameList(econEngineLabelsVi, 4)}) giúp đẩy Cấp 10 đón Sona.`,
+          en: `Connects ${econKeysSeen.size} econ/HP engine(s) (${formatNameList(econEngineLabelsEn, 4)}) toward Lv 10 Sona.`,
+        }
+      : {
+          vi: 'Không có Bard, TF, Xayah hay Heartsteel/Illbeats/True Damage/Ionic Spark hỗ trợ lên Cấp 10.',
+          en: 'No Bard, TF, Xayah, or Heartsteel/Illbeats/True Damage/Ionic Spark econ engine.',
+        };
+
+  // ── Pillar 5: Unlock Friction (max 10 pts) ────────────────────────────────
+  const unlockablesInPool = pool.filter((c) => isCollabUnlockable(c));
+  const hasTibbers = pool.some(
+    (c) => normalizeCollabChampionKey(c.id) === 'tibbers'
+  );
+  const hasJinx = pool.some(
+    (c) => normalizeCollabChampionKey(c.id) === 'jinx'
+  );
+
+  let rawUnlockScore = 5;
+  if (pool.length === 6) rawUnlockScore += 5;
+  if (hasTibbers) rawUnlockScore -= 3;
+  if (hasJinx) rawUnlockScore -= 3;
+  if (unlockablesInPool.length >= 2) rawUnlockScore -= 3;
+
+  const unlockFrictionScore = Math.round(clamp(rawUnlockScore, 0, 10));
+  const unlockNamesVi = formatNameList(unlockablesInPool.map(getChampionNameVi));
+  const unlockNamesEn = formatNameList(unlockablesInPool.map(getChampionNameEn));
+  const unlockFrictionDetail: BilingualText =
+    unlockablesInPool.length === 0
+      ? {
+          vi: `${pool.length === 6 ? 'Pool 6 tướng linh hoạt (+5đ), ' : ''}không có tướng Mở Khóa gây kẹt cửa hàng.`,
+          en: `${pool.length === 6 ? '6-unit flexible pool (+5 pts), ' : ''}zero unlockables slowing shop tempo.`,
+        }
+      : {
+          vi: `Có ${unlockablesInPool.length} tướng Mở Khóa (${unlockNamesVi})${
+            hasTibbers || hasJinx ? ' — điều kiện mở khó (Tibbers/Jinx)' : ''
+          }.`,
+          en: `Contains ${unlockablesInPool.length} unlockable(s) (${unlockNamesEn})${
+            hasTibbers || hasJinx ? ' — higher unlock friction (Tibbers/Jinx)' : ''
+          }.`,
+        };
+
+  // ── Total Score, Tier, Verdict & Tactical Flags ───────────────────────────
+  const totalScore = Math.round(
+    clamp(
+      earlyTempoScore +
+        traitWebScore +
+        carrySynergyScore +
+        econToTenScore +
+        unlockFrictionScore,
+      0,
+      100
+    )
+  );
+
+  const tier = scoreToCollabTier(totalScore);
+  const verdict = resolveVerdict(totalScore);
+
+  const sonaTaxRecommended =
+    tier === 'B' ||
+    (tier === 'C' && earlyTempoScore >= 15 && carrySynergyScore <= 10);
+  const jazzSmeechCombo = pool.length >= 3 && sharedTraits.length === 0;
+
+  // Optional meta synergy overlap note (telemetry/metaComps context)
   const poolIdSet = new Set(pool.map((c) => c.id.toLowerCase()));
-  const poolSlugSet = new Set(pool.map((c) => normalizeUnitSlug(c.id)));
+  const poolSlugSet = new Set(pool.map((c) => normalizeCollabChampionKey(c.id)));
   const poolById = new Map<string, StaticEntity>();
   const poolBySlug = new Map<string, StaticEntity>();
   for (const c of pool) {
     poolById.set(c.id.toLowerCase(), c);
-    poolBySlug.set(normalizeUnitSlug(c.id), c);
+    poolBySlug.set(normalizeCollabChampionKey(c.id), c);
   }
-  const poolTraitKeys = new Set<string>();
-  for (const c of pool) {
-    for (const tr of c.traits || []) {
-      if (!isHiddenOrDummyTrait(tr)) {
-        const res = resolveTraitEntity(tr, traitMap);
-        poolTraitKeys.add((res?.id || normalizeTraitKey(tr)).toLowerCase());
-      }
-    }
-  }
-
-  let bestCompMatchScore = 26;
-  let bestComp: MetaComp | null = null;
-  let bestOverlapUnits: string[] = [];
-  let bestOverlapUnitsEn: string[] = [];
-
-  const unitMetaPresence = new Map<string, { weightSum: number; appearances: number }>();
-
-  for (const comp of metaComps) {
-    const placement = comp.avg_placement > 0 ? comp.avg_placement : 4.2;
-    const compQuality = clamp((5.0 - placement) / 1.7, 0.55, 1.25);
-
-    const matchedNames: string[] = [];
-    const matchedNamesEn: string[] = [];
-    let matchedCarryOrTank = 0;
-
-    for (const cu of comp.core_units || []) {
-      const cuIdLower = cu.champion_id.toLowerCase();
-      const cuSlug = normalizeUnitSlug(cu.champion_id);
-      const roleWeight = cu.is_carry || cu.is_main_tank ? 1.4 : 1.0;
-
-      const prevPresence = unitMetaPresence.get(cuIdLower) || {
-        weightSum: 0,
-        appearances: 0,
-      };
-      unitMetaPresence.set(cuIdLower, {
-        weightSum: prevPresence.weightSum + compQuality * roleWeight,
-        appearances: prevPresence.appearances + 1,
-      });
-
-      if (poolIdSet.has(cuIdLower) || poolSlugSet.has(cuSlug)) {
-        const matchedChamp = poolById.get(cuIdLower) ?? poolBySlug.get(cuSlug);
-        matchedNames.push(
-          matchedChamp ? getChampionNameVi(matchedChamp) : cu.name || cu.champion_id
-        );
-        matchedNamesEn.push(
-          matchedChamp ? getChampionNameEn(matchedChamp) : cu.name || cu.champion_id
-        );
-        if (cu.is_carry || cu.is_main_tank) {
-          matchedCarryOrTank += 1;
-        }
-      }
-    }
-
-    let compTraitOverlap = 0;
-    for (const ct of comp.core_traits || []) {
-      const res = resolveTraitEntity(ct.trait_id || ct.name, traitMap);
-      const key = (res?.id || normalizeTraitKey(ct.trait_id || ct.name)).toLowerCase();
-      if (poolTraitKeys.has(key)) {
-        compTraitOverlap += 1;
-      }
-    }
-
-    const rawCompScore =
-      (matchedNames.length >= 3
-        ? 86 + (matchedNames.length - 3) * 6
-        : matchedNames.length === 2
-        ? 70
-        : matchedNames.length === 1
-        ? 46 + compTraitOverlap * 7
-        : 22 + compTraitOverlap * 6) +
-      matchedCarryOrTank * 5;
-
-    const weightedCompScore = clamp(rawCompScore * (0.78 + 0.22 * compQuality), 18, 98);
-    if (weightedCompScore > bestCompMatchScore) {
-      bestCompMatchScore = weightedCompScore;
-      bestComp = comp;
-      bestOverlapUnits = matchedNames;
-      bestOverlapUnitsEn = matchedNamesEn;
-    }
-  }
-
-  // Unit-level meta baseline (telemetry if present, otherwise derived from metaComps + cost)
   const telemetryByUnit = new Map<string, EntityTelemetry>();
   for (const row of telemetry) {
     if (row.entity_type === 'unit' && row.id) {
@@ -609,77 +647,46 @@ export function evaluateCollabPool(
     }
   }
 
-  let unitQualitySum = 0;
-  for (const champ of pool) {
-    const tel = telemetryByUnit.get(champ.id.toLowerCase());
-    if (tel) {
-      const tierBonus =
-        tel.tier === 'S'
-          ? 92
-          : tel.tier === 'A'
-          ? 80
-          : tel.tier === 'B'
-          ? 65
-          : tel.tier === 'C'
-          ? 48
-          : 34;
-      unitQualitySum += tierBonus;
-    } else {
-      const presence = unitMetaPresence.get(champ.id.toLowerCase());
-      if (presence && presence.appearances > 0) {
-        unitQualitySum += clamp(58 + presence.weightSum * 16, 52, 92);
-      } else {
-        // Non-meta flex unit still contributes based on cost/utility
-        const cost = champ.cost || 1;
-        unitQualitySum += cost >= 4 ? 54 : cost === 3 ? 48 : 44;
+  let bestComp: MetaComp | null = null;
+  let bestOverlapUnits: string[] = [];
+  let bestOverlapUnitsEn: string[] = [];
+  for (const comp of metaComps) {
+    const matchedVi: string[] = [];
+    const matchedEn: string[] = [];
+    for (const cu of comp.core_units || []) {
+      const cuLower = cu.champion_id.toLowerCase();
+      const cuSlug = normalizeCollabChampionKey(cu.champion_id);
+      if (poolIdSet.has(cuLower) || poolSlugSet.has(cuSlug)) {
+        const matchedChamp = poolById.get(cuLower) ?? poolBySlug.get(cuSlug);
+        matchedVi.push(
+          matchedChamp ? getChampionNameVi(matchedChamp) : cu.name || cu.champion_id
+        );
+        matchedEn.push(
+          matchedChamp ? getChampionNameEn(matchedChamp) : cu.name || cu.champion_id
+        );
       }
     }
+    if (matchedVi.length > bestOverlapUnits.length) {
+      bestOverlapUnits = matchedVi;
+      bestOverlapUnitsEn = matchedEn;
+      bestComp = comp;
+    }
   }
-  const avgUnitMetaQuality = unitQualitySum / pool.length;
-
-  const metaSynergyScore = roundScore(
-    metaComps.length > 0
-      ? 0.68 * bestCompMatchScore + 0.32 * avgUnitMetaQuality
-      : avgUnitMetaQuality
-  );
-
-  const metaSynergyDetail: BilingualText =
-    bestComp && bestOverlapUnits.length > 0
-      ? {
-          vi: `Trùng ${bestOverlapUnits.length} tướng (${formatNameList(bestOverlapUnits)}) với ${bestComp.custom_name || 'khung Meta'}.`,
-          en: `Shares ${bestOverlapUnitsEn.length} unit(s) (${formatNameList(bestOverlapUnitsEn)}) with ${bestComp.guide_notes?.custom_name_en || bestComp.custom_name || 'Meta shell'}.`,
-        }
-      : {
-          vi: 'Ít trùng lõi meta trực tiếp, cần xoay bài theo hướng khung tự dựng.',
-          en: 'Limited direct meta core overlap; best played via an auto-built flex shell.',
-        };
-
-  // ── 5. Aggregate Score, Tier, Verdict & Recommendation ────────────────────
-  const totalScore = roundScore(
-    0.30 * earlyTempoScore +
-      0.30 * traitOverlapScore +
-      0.20 * inspirationPaceScore +
-      0.20 * metaSynergyScore
-  );
-
-  const tier = scoreToCollabTier(totalScore);
-  const verdict = resolveVerdict(totalScore);
 
   let recommendation: CollabRecommendation;
   let recommendationLabel: BilingualText;
-
   if (totalScore < 40 || tier === 'D') {
     recommendation = 'skip';
     recommendationLabel = { vi: 'Bỏ qua', en: 'Skip' };
   } else if (
-    traitOverlapScore >= 70 &&
-    inspirationPaceScore >= 64 &&
+    traitWebScore >= 16 &&
+    carrySynergyScore >= 15 &&
     pool.length >= 4 &&
-    totalScore >= 70
+    totalScore >= 75
   ) {
     recommendation = 'five_collab_vertical';
     recommendationLabel = { vi: '5 Collab Vertical', en: '5 Collab Vertical' };
-  } else if (earlyTempoScore >= 60 && (metaSynergyScore >= 56 || totalScore >= 62)) {
+  } else if (earlyTempoScore >= 15 && totalScore >= 65) {
     recommendation = 'three_collab_fast_9';
     recommendationLabel = {
       vi: '3 Collab Tempo → Fast 9/10',
@@ -688,19 +695,24 @@ export function evaluateCollabPool(
   } else {
     recommendation = 'three_collab_econ_only';
     recommendationLabel = {
-      vi: 'Chỉ kẹp 3 Collab lấy tài nguyên',
-      en: 'Splash 3 Collab for Econ/Copies',
+      vi: sonaTaxRecommended
+        ? 'Nộp Thuế Sona → Fast 10'
+        : 'Kẹp 3 Collab lấy tài nguyên',
+      en: sonaTaxRecommended
+        ? 'Sona Tax → Fast 10'
+        : 'Splash 3 Collab for Econ/Copies',
     };
   }
 
-  // ── 6. Concrete Bilingual Strengths & Weaknesses ──────────────────────────
+  // ── Strengths & Weaknesses ────────────────────────────────────────────────
   const strengths: BilingualText[] = [];
   const weaknesses: BilingualText[] = [];
+  const frontliners = pool.filter(isFrontlineUnit);
+  const backliners = pool.filter((c) => !isFrontlineUnit(c));
 
-  // Strengths
-  if (earlyTempoScore >= 62 && cheapNamesVi) {
+  if (earlyTempoScore >= 18 && cheapNamesVi) {
     strengths.push({
-      vi: `Đầu trận mượt với ${cheapNamesVi} (TB ${avgCost}v): dễ kích (3) Hợp Tác từ Stage 2 để tích sớm mốc ${COLLAB_RULES.COPY_REWARD_INTERVAL} Cảm Hứng nhận bản sao.`,
+      vi: `Đầu trận mượt với ${cheapNamesVi} (TB ${avgCost}v): kích sớm (3) Hợp Tác từ Stage 2 để ăn bản sao mỗi ${COLLAB_RULES.COPY_REWARD_INTERVAL} Cảm Hứng.`,
       en: `Smooth opener via ${cheapNamesEn} (avg ${avgCost}g): hits (3) Collab in Stage 2 to farm ${COLLAB_RULES.COPY_REWARD_INTERVAL}-Inspiration copies early.`,
     });
   }
@@ -710,152 +722,120 @@ export function evaluateCollabPool(
     const topTraitEnNames = formatNameList(
       sharedEntries[0].champions.map(getChampionNameEn)
     );
-    const secondNoteVi =
-      sharedTraits.length > 1
-        ? ` cùng ${sharedTraits[1].name} (${sharedTraits[1].count})`
-        : '';
-    const secondNoteEn =
-      sharedTraits.length > 1
-        ? ` plus ${sharedTraits[1].nameEn} (${sharedTraits[1].count})`
-        : '';
     strengths.push({
-      vi: `Liên kết tộc hệ tự nhiên qua ${topTrait.name} (${topTrait.count}: ${formatNameList(topTrait.championNames)})${secondNoteVi}, tiết kiệm ô đội hình.`,
-      en: `Clean trait synergy via ${topTrait.nameEn} (${topTrait.count}: ${topTraitEnNames})${secondNoteEn}, minimizing dead board slots.`,
+      vi: `Mạng lưới tộc/hệ gọn qua ${topTrait.name} (${topTrait.count}: ${formatNameList(topTrait.championNames)}), tiết kiệm ô đội hình ở Cấp 8–10.`,
+      en: `Clean trait web via ${topTrait.nameEn} (${topTrait.count}: ${topTraitEnNames}), saving board slots at Lv 8–10.`,
     });
   }
 
-  if (frontliners.length > 0 && backliners.length > 0) {
-    const flNamesVi = formatNameList(frontliners.map(getChampionNameVi), 2);
-    const blNamesVi = formatNameList(backliners.map(getChampionNameVi), 2);
-    const flNamesEn = formatNameList(frontliners.map(getChampionNameEn), 2);
-    const blNamesEn = formatNameList(backliners.map(getChampionNameEn), 2);
+  if (strongCarries.length > 0) {
     strengths.push({
-      vi: `Cân bằng tuyến trước (${flNamesVi}) và tuyến sau (${blNamesVi}), kéo dài giao tranh để nổ ${COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES} lần sát thương/Cảm Hứng liên tục.`,
-      en: `Balanced frontline (${flNamesEn}) and backline (${blNamesEn}) sustains fights to farm ${COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES}-hit Inspiration procs reliably.`,
+      vi: `Sẵn chủ lực gánh đội ${carryNamesVi} giúp giữ máu Stage 4 trước khi lên Cấp 10 mở Sona 7g.`,
+      en: `Built-in 4–5g carry ceiling (${carryNamesEn}) stabilizes Stage 4 while pushing Lv 10 for 7g Sona.`,
+    });
+  }
+
+  if (econKeysSeen.size >= 2) {
+    strengths.push({
+      vi: `Động cơ kinh tế/giữ máu mạnh (${formatNameList(econEngineLabelsVi, 3)}) tối ưu nhịp Fast 10.`,
+      en: `Strong econ/HP engines (${formatNameList(econEngineLabelsEn, 3)}) accelerate Fast 10 timing.`,
     });
   }
 
   if (bestComp && bestOverlapUnits.length >= 2) {
     strengths.push({
-      vi: `Trùng ${bestOverlapUnits.length} khung tướng (${formatNameList(bestOverlapUnits)}) với bài Meta "${bestComp.custom_name || bestComp.comp_signature}" (TB hạng ${bestComp.avg_placement.toFixed(2)}).`,
-      en: `Overlaps ${bestOverlapUnitsEn.length} units (${formatNameList(bestOverlapUnitsEn)}) with Meta comp "${bestComp.guide_notes?.custom_name_en || bestComp.custom_name || bestComp.comp_signature}" (Avg ${bestComp.avg_placement.toFixed(2)}).`,
+      vi: `Trùng ${bestOverlapUnits.length} tướng (${formatNameList(bestOverlapUnits)}) với bài Meta "${bestComp.custom_name || bestComp.comp_signature}".`,
+      en: `Overlaps ${bestOverlapUnitsEn.length} unit(s) (${formatNameList(bestOverlapUnitsEn)}) with Meta comp "${bestComp.guide_notes?.custom_name_en || bestComp.custom_name || bestComp.comp_signature}".`,
     });
   }
 
   if (strengths.length < 2) {
-    const sonaNameVi = sona ? getChampionNameVi(sona) : 'Sona';
-    const sonaNameEn = sona ? getChampionNameEn(sona) : 'Sona';
-    const highestCostUnit = [...pool].sort((a, b) => (b.cost || 1) - (a.cost || 1))[0];
-    if (highestCostUnit) {
+    const sTierTel = pool.filter((c) => telemetryByUnit.get(c.id.toLowerCase())?.tier === 'S');
+    if (sTierTel.length > 0) {
       strengths.push({
-        vi: `Có quân bài trần lực muộn ${getChampionNameVi(highestCostUnit)} (${highestCostUnit.cost}v) để chuyển hóa sang ${sonaNameVi} 7v ở Cấp 10.`,
-        en: `Provides late-cap value via ${getChampionNameEn(highestCostUnit)} (${highestCostUnit.cost}g) when transitioning toward 7g ${sonaNameEn} at Lv 10.`,
+        vi: `Sở hữu quân bài Hạng S (${formatNameList(sTierTel.map(getChampionNameVi))}) dễ xoay sang bài chuẩn.`,
+        en: `Includes S-tier unit(s) (${formatNameList(sTierTel.map(getChampionNameEn))}) for smooth meta pivots.`,
+      });
+    } else if (frontliners.length > 0 && backliners.length > 0) {
+      strengths.push({
+        vi: `Cân bằng tuyến trước (${formatNameList(frontliners.map(getChampionNameVi), 2)}) và tuyến sau (${formatNameList(backliners.map(getChampionNameVi), 2)}).`,
+        en: `Balanced frontline (${formatNameList(frontliners.map(getChampionNameEn), 2)}) and backline (${formatNameList(backliners.map(getChampionNameEn), 2)}).`,
       });
     }
   }
 
-  if (strengths.length < 2 && pool.length > 0) {
-    const sampleVi = formatNameList(pool.map(getChampionNameVi), 3);
-    const sampleEn = formatNameList(pool.map(getChampionNameEn), 3);
-    strengths.push({
-      vi: `Vẫn có thể kẹp tạm 3 tướng (${sampleVi}) để lấy +${COLLAB_RULES.BREAKPOINTS.three.bonusAdApPct}% SMCK/SMPT và phần thưởng bản sao ở mốc ${COLLAB_RULES.COPY_REWARD_INTERVAL} Cảm Hứng.`,
-      en: `Can still splash 3 units (${sampleEn}) for +${COLLAB_RULES.BREAKPOINTS.three.bonusAdApPct}% AD/AP and a copy drop at ${COLLAB_RULES.COPY_REWARD_INTERVAL} Inspirations.`,
+  if (earlyTempoScore < 12) {
+    weaknesses.push({
+      vi: `Thiếu tướng 1–2v mở khóa sẵn hoặc thiếu chống chịu đầu trận (TB ${avgCost}v), rất chậm kích mốc (3) Hợp Tác.`,
+      en: `Lacks standard 1–2g units or early frontline (avg ${avgCost}g), stalling early (3) Collab activation.`,
     });
   }
 
-  // Weaknesses (explicit warning first if expensive 4-5g pool!)
-  if (earlyTempoScore < 45 || costLe3Count < 3) {
-    const expVi = expensiveNamesVi || formatNameList(pool.map(getChampionNameVi));
-    const expEn = expensiveNamesEn || formatNameList(pool.map(getChampionNameEn));
+  if (jazzSmeechCombo) {
     weaknesses.push({
-      vi: `Đội hình quá đắt đỏ (${expVi}, TB ${avgCost}v): rất chậm kích mốc (3) Hợp Tác ở Stage 2–3, thọt nhịp tích 7 Cảm Hứng nhận bản sao và khó đủ ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng mở khóa Sona.`,
-      en: `Heavy high-cost curve (${expEn}, avg ${avgCost}g): severely delays early (3) Collab stacking in Stage 2–3, slowing 7-Inspiration copies and Sona's ${COLLAB_RULES.SONA_UNLOCK.inspirations}-Inspiration unlock.`,
+      vi: '0 trùng tộc/hệ trong pool — không nên cố đấm ăn xôi (5) Hợp Tác; hãy tận dụng để kẹp Jazz (Bard/Galio/Lucian) + Smeech/Sona.',
+      en: '0 shared traits in pool — avoid forcing (5) Collab; leverage the spread with Jazz (Bard/Galio/Lucian) + Smeech/Sona.',
     });
   }
 
-  if (lockedHighCostUnits.length > 0) {
-    const lockedVi = formatNameList(lockedHighCostUnits.map(getChampionNameVi));
-    const lockedEn = formatNameList(lockedHighCostUnits.map(getChampionNameEn));
+  if (unlockablesInPool.length > 0) {
     weaknesses.push({
-      vi: `Chứa tướng phải mở khóa nhiệm vụ (${lockedVi}), không thể roll trực tiếp sớm ở cửa hàng.`,
-      en: `Includes quest-locked unit(s) (${lockedEn}) that cannot appear in early shops before unlocking.`,
+      vi: `Chứa ${unlockablesInPool.length} tướng Mở Khóa (${unlockNamesVi})${
+        hasTibbers || hasJinx ? ' — Tibbers/Jinx đòi hỏi điều kiện mở khó hơn bình thường' : ''
+      }.`,
+      en: `Includes ${unlockablesInPool.length} unlockable(s) (${unlockNamesEn})${
+        hasTibbers || hasJinx ? ' — Tibbers/Jinx add late unlock friction' : ''
+      }.`,
     });
   }
 
-  const orphans = pool.filter((c) => (championConnectedCount.get(c.id) || 0) === 0);
-  if (orphans.length >= 2) {
-    const orphanVi = formatNameList(orphans.map(getChampionNameVi));
-    const orphanEn = formatNameList(orphans.map(getChampionNameEn));
+  if (carrySynergyScore <= 10) {
     weaknesses.push({
-      vi: `${orphans.length} tướng lạc hệ (${orphanVi}) không trùng tộc hệ chung, dễ làm hở bài khi kẹp mốc (5) Hợp Tác.`,
-      en: `${orphans.length} orphan unit(s) (${orphanEn}) share no traits with the pool, creating dead slots if pushing (5) Collab.`,
+      vi: 'Thiếu chủ lực 4–5v gánh sát thương cuối trận; nên chơi theo hướng Nộp Thuế Sona 15 Cảm Hứng rồi tháo bài.',
+      en: 'Lacks a premier 4–5g carry; better played as Sona Tax (15 Inspirations) then pivoting out.',
     });
   }
 
-  if (frontliners.length === 0) {
-    const allBlVi = formatNameList(pool.map(getChampionNameVi));
-    const allBlEn = formatNameList(pool.map(getChampionNameEn));
+  if (weaknesses.length < 2 && deadOneCosts.length >= 2) {
     weaknesses.push({
-      vi: `Thiếu hoàn toàn chống chịu tuyến trước (${allBlVi} đều đánh xa), giao tranh nổ nhanh khiến khó tích đủ 8 lần sát thương/Cảm Hứng.`,
-      en: `Zero frontline tanks (${allBlEn} are all backline), causing fights to end too quickly for 8-hit Inspiration stacking.`,
-    });
-  } else if (backliners.length === 0) {
-    const allFlVi = formatNameList(pool.map(getChampionNameVi));
-    const allFlEn = formatNameList(pool.map(getChampionNameEn));
-    weaknesses.push({
-      vi: `Toàn bộ pool (${allFlVi}) đều cận chiến, thiếu sát thương tuyến sau trước khi có Sona 7v.`,
-      en: `Entire pool (${allFlEn}) is melee-locked, lacking reliable ranged DPS until 7g Sona comes online.`,
+      vi: `Có ${deadOneCosts.length} tướng 1 vàng không nối được tộc/hệ ở Lv 9–10 (${formatNameList(deadOneCosts.map(getChampionNameVi))}).`,
+      en: `${deadOneCosts.length} dead 1-cost slot(s) at Lv 9–10 (${formatNameList(deadOneCosts.map(getChampionNameEn))}).`,
     });
   }
 
   if (weaknesses.length < 2) {
-    if (highCostCount === 0) {
-      weaknesses.push({
-        vi: `Pool ${formatNameList(pool.map(getChampionNameVi))} thiếu tướng 4–5 vàng làm chủ lực cuối trận (TB ${avgCost}v), cần xoay sang carry đắt tiền ở Stage 4.`,
-        en: `Pool (${formatNameList(pool.map(getChampionNameEn))}) lacks natural 4–5g late-game carries (avg ${avgCost}g); pivot items onto a Stage 4 carry.`,
-      });
-    } else if (bestOverlapUnits.length <= 1) {
-      weaknesses.push({
-        vi: `Ít khớp trực tiếp với khung Meta phổ biến (tối đa ${bestOverlapUnits.length} tướng trùng), đòi hỏi xoay bài linh hoạt theo đồ rơi.`,
-        en: `Low direct Meta comp overlap (max ${bestOverlapUnits.length} shared unit), requiring flexible item slams.`,
-      });
-    } else {
-      weaknesses.push({
-        vi: `Mở khóa Sona 7v đòi hỏi Cấp ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng, nên ưu tiên chốt Top 4 bằng mốc (3) Hợp Tác nếu máu thấp.`,
-        en: `Unlocking 7g Sona requires Lv ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations; pivot out of (5) Collab if low HP.`,
-      });
-    }
-  }
-
-  if (weaknesses.length < 2) {
     weaknesses.push({
-      vi: `Đẩy mốc (5) Hợp Tác yêu cầu giữ nhiều tướng giá thấp trên sân đến cuối trận, dễ hụt trần lực nếu không kịp lên Cấp ${COLLAB_RULES.SONA_UNLOCK.level} mở ${sona ? getChampionNameVi(sona) : 'Sona'}.`,
-      en: `Pushing (5) Collab forces low-cost units onto late-game boards, risking cap loss if you miss Lv ${COLLAB_RULES.SONA_UNLOCK.level} ${sona ? getChampionNameEn(sona) : 'Sona'}.`,
+      vi: `Mở khóa Sona 7v đòi hỏi Cấp ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng — luôn giữ phương án xoay sang khung chuẩn nếu máu thấp.`,
+      en: `Unlocking 7g Sona demands Lv ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations — stay ready to pivot out if low HP.`,
     });
   }
 
-  // Rationale summary
   const sonaName = sona ? getChampionNameVi(sona) : 'Sona';
   const sonaNameEn = sona ? getChampionNameEn(sona) : 'Sona';
   const rationale: BilingualText =
-    verdict === 'auto_play'
+    tier === 'S'
       ? {
-          vi: `Pool Hợp Tác đạt Hạng ${tier} (${totalScore}/100): nhịp đầu trận tốt, trùng tộc hệ gọn và tốc độ tích Cảm Hứng cao — lý tưởng để farm bản sao và hướng tới ${sonaName} Cấp 10.`,
-          en: `Tier ${tier} (${totalScore}/100) Collab pool: strong early tempo, clean trait links, and fast Inspiration stacking — ideal to farm copies and cap around Lv 10 ${sonaNameEn}.`,
+          vi: `Pool Hợp Tác đạt Hạng S (${totalScore}/100): mở bài cực mượt, kết nối mạng lưới gọn và có sẵn chủ lực/kinh tế để hướng thẳng ${sonaName} Cấp 10.`,
+          en: `Tier S (${totalScore}/100) Collab pool: crisp Stage 2 opener, clean trait web, and carry/econ engines to cap around Lv 10 ${sonaNameEn}.`,
         }
-      : verdict === 'flex_play'
+      : tier === 'A'
       ? {
-          vi: `Pool Hợp Tác đạt Hạng ${tier} (${totalScore}/100): đủ nền tảng kẹp (3) Hợp Tác xoay sang bài Meta hoặc giữ nhịp lên Cấp 9–10.`,
-          en: `Tier ${tier} (${totalScore}/100) Collab pool: solid foundation to run (3) Collab into a Meta flex comp or fast 9/10.`,
+          vi: `Pool Hợp Tác đạt Hạng A (${totalScore}/100): đủ mạnh để đánh xoay bài (3)–(5) Hợp Tác hoặc kẹp khung Meta lên Cấp 9–10.`,
+          en: `Tier A (${totalScore}/100) Collab pool: strong enough to play (3)–(5) Collab flex or bridge into a Lv 9–10 Meta board.`,
         }
-      : verdict === 'situational'
+      : tier === 'B'
       ? {
-          vi: `Pool Hợp Tác ở mức trung bình (Hạng ${tier}, ${totalScore}/100): chỉ nên kẹp tạm (3) Hợp Tác lấy kinh tế/bản sao rồi xoay sang đội hình chuẩn.`,
-          en: `Situational Collab pool (Tier ${tier}, ${totalScore}/100): best used as a temporary (3) Collab econ/copy splash before pivoting.`,
+          vi: `Pool Hợp Tác Hạng B (${totalScore}/100): thích hợp "Nộp Thuế Sona" — kẹp 3 Hợp Tác Stage 2–3 lấy 15 Cảm Hứng + 2 mốc In Tướng rồi tháo bài đẩy Cấp 10.`,
+          en: `Tier B (${totalScore}/100) Collab pool: ideal for "Sona Tax" — run 3 Collab in Stage 2–3 for 15 Inspirations + 2 cashouts, then pivot to Fast 10.`,
+        }
+      : tier === 'C'
+      ? {
+          vi: `Pool Hợp Tác Hạng C (${totalScore}/100): chỉ nên kẹp tạm 3 Hợp Tác nếu ra sớm tự nhiên, tuyệt đối không cố lên (5) Hợp Tác.`,
+          en: `Tier C (${totalScore}/100) Collab pool: only splash 3 Collab on a natural opener; do not force (5) Collab.`,
         }
       : {
-          vi: `Pool Hợp Tác yếu (Hạng ${tier}, ${totalScore}/100): thiếu nhịp kích (3) Hợp Tác sớm hoặc rời rạc tộc hệ — nên bỏ qua để giữ máu.`,
-          en: `Weak Collab pool (Tier ${tier}, ${totalScore}/100): stalls early (3) Collab or lacks trait cohesion — recommend skipping to preserve HP.`,
+          vi: `Pool Hợp Tác Hạng D (${totalScore}/100): chậm nhịp, hở slot hoặc thiếu đầu ra cuối trận — nên bỏ qua để giữ máu.`,
+          en: `Tier D (${totalScore}/100) Collab pool: slow curve, dead slots, or weak cap — skip to preserve HP.`,
         };
 
   return {
@@ -868,29 +848,37 @@ export function evaluateCollabPool(
     subScores: {
       earlyTempo: {
         score: earlyTempoScore,
-        weight: 0.3,
+        maxScore: 25,
         label: { vi: 'Nhịp Đầu Trận', en: 'Early Tempo' },
         detail: earlyTempoDetail,
       },
-      traitOverlap: {
-        score: traitOverlapScore,
-        weight: 0.3,
-        label: { vi: 'Trùng Tộc Hệ', en: 'Trait Overlap' },
-        detail: traitOverlapDetail,
+      traitWeb: {
+        score: traitWebScore,
+        maxScore: 25,
+        label: { vi: 'Mạng Lưới Tộc Hệ', en: 'Trait Web' },
+        detail: traitWebDetail,
       },
-      inspirationPace: {
-        score: inspirationPaceScore,
-        weight: 0.2,
-        label: { vi: 'Tốc Độ Cảm Hứng', en: 'Inspiration Pace' },
-        detail: inspirationDetail,
+      carrySynergy: {
+        score: carrySynergyScore,
+        maxScore: 20,
+        label: { vi: 'Chủ Lực Gánh Đội', en: 'Carry Synergy' },
+        detail: carrySynergyDetail,
       },
-      metaSynergy: {
-        score: metaSynergyScore,
-        weight: 0.2,
-        label: { vi: 'Khớp Meta', en: 'Meta Synergy' },
-        detail: metaSynergyDetail,
+      econToTen: {
+        score: econToTenScore,
+        maxScore: 20,
+        label: { vi: 'Kinh Tế Lên 10', en: 'Econ to Lv 10' },
+        detail: econToTenDetail,
+      },
+      unlockFriction: {
+        score: unlockFrictionScore,
+        maxScore: 10,
+        label: { vi: 'Độ Linh Hoạt & Mở Khóa', en: 'Unlock Friction' },
+        detail: unlockFrictionDetail,
       },
     },
+    sonaTaxRecommended,
+    jazzSmeechCombo,
     strengths: strengths.slice(0, 3),
     weaknesses: weaknesses.slice(0, 3),
     sharedTraits,
