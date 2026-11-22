@@ -9,6 +9,7 @@ import {
   ClipboardText,
   Lightning,
   PushPin,
+  Sparkle,
   TrendUp,
   Wrench,
 } from '@phosphor-icons/react';
@@ -50,7 +51,7 @@ export interface CompCardProps {
   dataSource?: 'live_crawler' | 'pbe_curated';
 }
 
-export type DerivedTier = 'S' | 'A' | 'B' | 'C' | 'D';
+export type DerivedTier = 'S' | 'A' | 'B' | 'C' | 'D' | 'SPECIAL';
 
 export type EarnedStatusKind = 'pinned' | 'spicy' | 'trending';
 
@@ -63,9 +64,29 @@ export interface EarnedStatusBadge {
 // ─── Pure Exported Domain Helpers (UI & Verification Ready) ──────────────────
 
 export function deriveCompTier(comp: MetaComp): DerivedTier {
-  const raw = comp.tier_override;
+  const raw = (comp.tier_override || '').trim().toUpperCase();
+  if (
+    raw === 'SPECIAL' ||
+    raw === 'SPICY' ||
+    raw === 'DỊ' ||
+    raw === 'DI' ||
+    raw === 'PEAK'
+  ) {
+    return 'SPECIAL';
+  }
   if (raw === 'S' || raw === 'A' || raw === 'B' || raw === 'C' || raw === 'D') {
-    return raw;
+    return raw as DerivedTier;
+  }
+
+  // Tự động phân loại SPECIAL nếu comp được gán cờ is_spicy hoặc có từ khóa bài dị
+  const sig = (comp.comp_signature || '').toLowerCase();
+  const name = (comp.custom_name || '').toLowerCase();
+  if (
+    comp.guide_notes?.is_spicy ||
+    sig.includes('spicy') ||
+    name.includes('bài dị')
+  ) {
+    return 'SPECIAL';
   }
 
   const avg = Number(comp.avg_placement);
@@ -147,24 +168,32 @@ export function localizePlaystyle(
   language: SupportedLanguage
 ): string {
   const isEn = language === 'en';
-  switch (playstyle) {
-    case 'Fast 8':
-      return 'Fast 8';
-    case 'Slow Roll Lvl 5':
-      return 'Slow Roll Lv5';
-    case 'Slow Roll Lvl 6':
-      return 'Slow Roll Lv6';
-    case 'Slow Roll Lvl 7':
-      return 'Slow Roll Lv7';
-    case 'Hyper Roll':
-      return 'Hyper Roll';
-    case 'Lên 9 Exodia':
-      return isEn ? 'Fast 9 Exodia' : 'Lên 9 Exodia';
-    case 'Standard 4 Tiền':
-      return isEn ? 'Standard 4-Cost' : 'Chuẩn 4 Tiền';
-    default:
-      return playstyle || 'Standard';
+  const ps = (playstyle || '').trim();
+  const psLower = ps.toLowerCase();
+
+  if (psLower.includes('hero augment') || psLower.includes('lõi anh hùng')) {
+    return isEn ? 'Hero Slow Roll' : 'Lõi Anh Hùng';
   }
+  if (psLower === 'slow roll 5' || psLower === 'slow roll lvl 5' || psLower.includes('roll 5')) {
+    return isEn ? 'Reroll 1-Cost (Lv 5)' : 'Reroll 1V (Cấp 5)';
+  }
+  if (psLower === 'slow roll 6' || psLower === 'slow roll lvl 6' || psLower.includes('roll 6')) {
+    return isEn ? 'Reroll 2-Cost (Lv 6)' : 'Reroll 2V (Cấp 6)';
+  }
+  if (psLower === 'slow roll 7' || psLower === 'slow roll lvl 7' || psLower.includes('roll 7')) {
+    return isEn ? 'Reroll 3-Cost (Lv 7)' : 'Reroll 3V (Cấp 7)';
+  }
+  if (psLower === 'fast 8' || psLower === 'standard 4 tiền') {
+    return 'Fast 8';
+  }
+  if (psLower.includes('fast 9') || psLower.includes('exodia') || psLower.includes('fast 10')) {
+    return isEn ? 'Fast 9 / Exodia' : 'Fast 9 / Exodia';
+  }
+  if (psLower === 'hyper roll') {
+    return 'Hyper Roll';
+  }
+
+  return playstyle || 'Standard';
 }
 
 export function buildBuilderBoardUnits(
@@ -353,6 +382,12 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   const playstyleLabel = localizePlaystyle(comp.guide_notes?.playstyle, language);
 
+  const isHeroAugment = Boolean(
+    comp.guide_notes?.category === 'hero_augment' ||
+      comp.comp_signature.toLowerCase().includes('hero') ||
+      comp.custom_name?.toLowerCase().includes('lõi anh hùng')
+  );
+
   const regions = (comp.regions_seen ?? []) as RegionCode[];
   const regionLabel =
     regions.length === 0
@@ -531,6 +566,13 @@ export const CompCard: React.FC<CompCardProps> = ({
 
             {/* Playstyle + Region + At Most ONE Earned Status Pill */}
             <div className="flex items-center gap-1 mt-1 flex-wrap">
+              {isHeroAugment && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold border leading-none whitespace-nowrap bg-amber-500/[0.14] text-amber-500 dark:text-amber-400 border-amber-500/35">
+                  <Sparkle className="w-2.5 h-2.5 shrink-0" weight="fill" />
+                  {isEn ? 'Hero Augment' : 'Lõi Anh Hùng'}
+                </span>
+              )}
+
               {statusPill && (
                 <span
                   className={cn(

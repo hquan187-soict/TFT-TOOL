@@ -1087,13 +1087,13 @@ VALUES
 }'::jsonb
 ),
 
--- [06/40] REROLL_1G | Tier: B | Sona/Collab Tier: D
+-- [06/40] REROLL_1G | Tier: SPECIAL (Bài Dị) | Sona/Collab Tier: D
 (
   'tft19-reroll-1g-zoe-taric-beachpop',
   'TFT19',
   '19.1 PBE',
-  'Reroll 1V Zoe & Taric Beach Pop',
-  'B',
+  'Bài Dị: Reroll 1V Zoe & Taric Beach Pop',
+  'SPECIAL',
   false,
   210,
   4.42,
@@ -1283,8 +1283,9 @@ VALUES
   }
 ]'::jsonb,
   '{
-  "custom_name_en": "1-Cost Reroll Zoe & Taric Beach Pop",
+  "custom_name_en": "Spicy: 1-Cost Reroll Zoe & Taric Beach Pop",
   "category": "reroll_1g",
+  "is_spicy": true,
   "playstyle": "Slow Roll 5",
   "sona_collab_tier": "D",
   "sona_unlock_viable": false,
@@ -1756,13 +1757,13 @@ VALUES
 }'::jsonb
 ),
 
--- [09/40] REROLL_2G | Tier: B | Sona/Collab Tier: D
+-- [09/40] REROLL_2G | Tier: SPECIAL (Bài Dị) | Sona/Collab Tier: D
 (
   'tft19-reroll-2g-jax-lux-edm',
   'TFT19',
   '19.1 PBE',
-  'Reroll 2V Jax & Lux EDM Vệ Sĩ',
-  'B',
+  'Bài Dị: Reroll 2V Jax & Lux EDM Quạt Chả',
+  'SPECIAL',
   false,
   290,
   4.35,
@@ -1945,8 +1946,9 @@ VALUES
   }
 ]'::jsonb,
   '{
-  "custom_name_en": "2-Cost Reroll Jax & Lux EDM",
+  "custom_name_en": "Spicy: 2-Cost Reroll Jax & Lux EDM",
   "category": "reroll_2g",
+  "is_spicy": true,
   "playstyle": "Slow Roll 6",
   "sona_collab_tier": "D",
   "sona_unlock_viable": false,
@@ -3949,13 +3951,13 @@ VALUES
 }'::jsonb
 ),
 
--- [19/40] REROLL_3G | Tier: A | Sona/Collab Tier: C
+-- [19/40] REROLL_3G | Tier: SPECIAL (Bài Dị) | Sona/Collab Tier: C
 (
   'tft19-reroll-3g-bard-galio-jazz-reroll',
   'TFT19',
   '19.1 PBE',
-  'Reroll 3V Bard Kèn XP & Galio Jazz',
-  'A',
+  'Bài Dị: Reroll 3V Bard Kèn XP & Galio Jazz',
+  'SPECIAL',
   false,
   395,
   4.09,
@@ -4158,8 +4160,9 @@ VALUES
   }
 ]'::jsonb,
   '{
-  "custom_name_en": "3-Cost Reroll Bard & Galio Jazz",
+  "custom_name_en": "Spicy: 3-Cost Reroll Bard & Galio Jazz",
   "category": "reroll_3g",
+  "is_spicy": true,
   "playstyle": "Slow Roll 7 -> Fast 9",
   "sona_collab_tier": "C",
   "sona_unlock_viable": true,
@@ -5968,13 +5971,13 @@ VALUES
 }'::jsonb
 ),
 
--- [28/40] FAST_8 | Tier: A | Sona/Collab Tier: B
+-- [28/40] FAST_8 | Tier: SPECIAL (Bài Dị) | Sona/Collab Tier: B
 (
   'tft19-fast8-vayne-locke-rock-idol',
   'TFT19',
   '19.1 PBE',
-  'Fast 8 Vayne & Pyke Rock Tượng Thần',
-  'A',
+  'Bài Dị: Fast 8 Vayne & Pyke Rock Tượng Thần',
+  'SPECIAL',
   false,
   495,
   4.05,
@@ -6161,8 +6164,9 @@ VALUES
   }
 ]'::jsonb,
   '{
-  "custom_name_en": "Fast 8 Vayne & Pyke Rock",
+  "custom_name_en": "Spicy: Fast 8 Vayne & Pyke Rock Idol",
   "category": "fast_8",
+  "is_spicy": true,
   "playstyle": "Fast 8 -> Eco 85g Unlock Pyke",
   "sona_collab_tier": "B",
   "sona_unlock_viable": true,

@@ -66,6 +66,16 @@
   - [x] Implemented Zero-DB compressed Base64 URL parameter serialization (`?code=...`) with one-click "Sao chép Link Chia Sẻ" button.
   - [x] Verified with 24/24 automated test assertions in `scripts/verify-task6.ts`, `npm run typecheck` (0 errors), and `npm run build` (✓ 7/7 pages compiled).
 
+- [x] **Task 22.1: Meta Filter Toolbar & Comp Classification Overhaul (Granular Playstyle, Hero Augment Tag, Dropdown Tier & Region).**
+  - [x] Transformed flat Tier strip `[Tất Cả] [S] [A] [B] [C] [D]` into a compact popover dropdown (Tất Cả, Bài Dị / Special, S, A, B, C, D) with color tokens.
+  - [x] Transformed flat Region strip `[All] [VN2] [KR] [NA1] [EUW1]` into a compact popover dropdown `Khu Vực` / `Region` (All, VN2, KR, NA1, EUW1).
+  - [x] Granular Playstyle & Mode filter: separated into `Tất Cả`, `✨ Lõi Anh Hùng` (Hero Augment), `🔁 Reroll 1 Vàng`, `🔁 Reroll 2 Vàng`, `🔁 Reroll 3 Vàng`, `📈 Fast 8`, `👑 Fast 9 / Exodia`, `⭐ 7 Vàng`, `🔒 Mở Khóa`, `⚡ Bài Dị`, and `📌 Đã Ghim`.
+  - [x] Fixed `deriveCompTier` & `TierCrest`: enabled canonical `'SPECIAL'` tier mapping to render `/brand/tier-special.png` (PEAK / Special crest).
+  - [x] Cleanly separated Hero Augments (`hero_augment`) from Spicy off-meta comps in both database SQL scripts and frontend classification.
+  - [x] Added prominent `✨ Lõi Anh Hùng` badge on `CompCard` and normalized playstyle labels.
+  - [x] Expanded `TierRating` to include `'SPECIAL'`, updated `CompGuideNotes.category` in `src/types/tft.ts` and symmetrical VI/EN i18n keys.
+  - [x] Verified with `npx tsc --noEmit` (0 errors), `npm run build` (13/13 static routes), and Playwright browser QA.
+
 - [ ] **Task 7: Riot API Player Pipeline, 5-Axis Radar, Leaderboard, `/admin` Polish, Crawler Audit & Deployment (Local Complete; Live Deploy/Secrets Manual).**
   - [x] **Riot API Player Pipeline & Serverless Cache (`004_riot_serverless_cache.sql`):** Fixed `RIOT_API_KEY` quote/whitespace sanitization, regional routing split (`account-v1` on `asia`/`americas`/`europe`; `tft-match-v1` on `sea`/`asia`/`americas`/`europe`; `tft-summoner-v1` & `tft-league-v1/by-puuid` on `{region}`), Unicode `encodeURIComponent`, honest `400/401/403/404/429` error classification, exact `tft-match-v1` fields (`gold_left`, `last_round`, `level`, `placement`, `players_eliminated`, `total_damage_to_players`), and `riot_api_cache` (5m/30m TTL + in-memory fallback).
   - [x] **5-Axis Tactics.tools Playstyle Radar & Challenger Leaderboard:** Implemented `src/lib/player/playstyle-analyzer.ts` (deterministic `0–100` scores + `S–D` grades across `flexibility`, `econTempo`, `clutchCap`, `consistency`, `aggression`, histogram, favorites) and `GET /api/leaderboard` (`src/app/api/leaderboard/route.ts`, Top 25 per region, 30m cache).
