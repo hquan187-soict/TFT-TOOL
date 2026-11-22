@@ -28,7 +28,7 @@ export type SupportedLanguage = 'vi' | 'en';
 
 export type ChampionCost = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export type TierRating = 'S' | 'A' | 'B' | 'C' | 'D' | 'Spicy';
+export type TierRating = 'S' | 'A' | 'B' | 'C' | 'D' | 'Spicy' | 'SPECIAL';
 
 export type PlaystyleTag =
   | 'Fast 8'
@@ -248,6 +248,16 @@ export interface CompTraitInfo {
 
 export interface CompGuideNotes {
   playstyle: PlaystyleTag;
+  category?:
+    | 'hero_augment'
+    | 'reroll_1g'
+    | 'reroll_2g'
+    | 'reroll_3g'
+    | 'fast_8'
+    | 'exodia_fast9_10'
+    | 'collab_unlock'
+    | 'seven_cost'
+    | string;
   early_game?: string;           // Early game strategy notes
   roll_timing?: string;          // Level & roll timing guidelines
   early_game_units?: CompUnit[];

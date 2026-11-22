@@ -55,11 +55,25 @@ export function normalizeSearchFold(input: string): string {
 }
 
 export function computeIsSpicy(comp: MetaComp): boolean {
-  return Boolean(
-    comp.guide_notes?.is_spicy ||
-      comp.tier_override === 'Spicy' ||
-      (comp.games_count < 600 && comp.avg_placement < 3.65)
-  );
+  const rawTier = (comp.tier_override || '').trim().toUpperCase();
+  if (
+    rawTier === 'SPECIAL' ||
+    rawTier === 'SPICY' ||
+    rawTier === 'DỊ' ||
+    rawTier === 'DI' ||
+    rawTier === 'PEAK'
+  ) {
+    return true;
+  }
+  if (comp.guide_notes?.is_spicy) {
+    return true;
+  }
+  const sig = (comp.comp_signature || '').toLowerCase();
+  const name = (comp.custom_name || '').toLowerCase();
+  if (sig.includes('spicy') || name.includes('bài dị')) {
+    return true;
+  }
+  return false;
 }
 
 export { deriveCompTier };
@@ -181,15 +195,21 @@ export function filterAndSortComps(params: {
   const { comps, filters, haystackMap, isPinnedFn, resolverIndex } = params;
 
   const filtered = comps.filter((comp) => {
-    if (filters.tier !== 'all' && deriveCompTier(comp) !== filters.tier) {
-      return false;
+    if (filters.tier !== 'all') {
+      if (filters.tier === 'spicy' || filters.tier === 'SPECIAL') {
+        if (deriveCompTier(comp) !== 'SPECIAL' && !computeIsSpicy(comp)) {
+          return false;
+        }
+      } else if (deriveCompTier(comp) !== filters.tier) {
+        return false;
+      }
     }
 
     if (filters.region !== 'all' && !comp.regions_seen?.includes(filters.region)) {
       return false;
     }
 
-    if (filters.mode === 'spicy' && !computeIsSpicy(comp)) {
+    if (filters.mode === 'spicy' && deriveCompTier(comp) !== 'SPECIAL' && !computeIsSpicy(comp)) {
       return false;
     }
 
@@ -201,27 +221,68 @@ export function filterAndSortComps(params: {
       return false;
     }
 
-    if (filters.mode === 'fast8') {
-      const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
-      if (
-        !ps.includes('fast 8') &&
-        !ps.includes('lên 9') &&
-        !ps.includes('level 9') &&
-        !ps.includes('standard')
-      ) {
-        return false;
-      }
+    const sig = (comp.comp_signature || '').toLowerCase();
+    const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
+    const cat = (comp.guide_notes?.category || '').toLowerCase();
+    const name = (comp.custom_name || '').toLowerCase();
+
+    if (filters.mode === 'hero_augment') {
+      const isHero =
+        cat === 'hero_augment' ||
+        sig.includes('hero') ||
+        name.includes('lõi anh hùng') ||
+        ps.includes('hero');
+      if (!isHero) return false;
     }
 
-    if (filters.mode === 'slowroll') {
-      const ps = (comp.guide_notes?.playstyle || '').toLowerCase();
-      if (
-        !ps.includes('slow roll') &&
-        !ps.includes('reroll') &&
-        !ps.includes('hyper roll')
-      ) {
-        return false;
-      }
+    if (filters.mode === 'reroll_1g') {
+      const isReroll1g =
+        cat === 'reroll_1g' ||
+        sig.includes('reroll-1g') ||
+        ps.includes('roll 5') ||
+        ps.includes('roll lvl 5') ||
+        ps.includes('reroll 1');
+      if (!isReroll1g) return false;
+    }
+
+    if (filters.mode === 'reroll_2g') {
+      const isReroll2g =
+        cat === 'reroll_2g' ||
+        sig.includes('reroll-2g') ||
+        ps.includes('roll 6') ||
+        ps.includes('roll lvl 6') ||
+        ps.includes('reroll 2');
+      if (!isReroll2g) return false;
+    }
+
+    if (filters.mode === 'reroll_3g') {
+      const isReroll3g =
+        cat === 'reroll_3g' ||
+        sig.includes('reroll-3g') ||
+        ps.includes('roll 7') ||
+        ps.includes('roll lvl 7') ||
+        ps.includes('reroll 3');
+      if (!isReroll3g) return false;
+    }
+
+    if (filters.mode === 'fast8') {
+      const isFast8 =
+        cat === 'fast_8' ||
+        sig.includes('fast8') ||
+        (ps.includes('fast 8') && !ps.includes('fast 9') && !sig.includes('exodia'));
+      if (!isFast8) return false;
+    }
+
+    if (filters.mode === 'fast9') {
+      const isFast9 =
+        cat === 'exodia_fast9_10' ||
+        sig.includes('fast9') ||
+        sig.includes('exodia') ||
+        ps.includes('fast 9') ||
+        ps.includes('fast 10') ||
+        ps.includes('lên 9') ||
+        ps.includes('exodia');
+      if (!isFast9) return false;
     }
 
     if (filters.mode === 'cost7') {

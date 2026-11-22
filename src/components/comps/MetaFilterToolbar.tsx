@@ -6,6 +6,8 @@ import {
   ArrowsDownUp,
   CaretDown,
   Check,
+  Crown,
+  Globe,
   Lightning,
   Lock,
   MagnifyingGlass,
@@ -20,16 +22,20 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { cn } from '@/lib/utils';
 
-export type TierFilter = 'all' | 'S' | 'A' | 'B' | 'C' | 'D';
+export type TierFilter = 'all' | 'spicy' | 'SPECIAL' | 'S' | 'A' | 'B' | 'C' | 'D';
 export type RegionFilter = 'all' | RegionCode;
 export type ModeFilter =
   | 'all'
-  | 'spicy'
-  | 'pinned'
+  | 'hero_augment'
+  | 'reroll_1g'
+  | 'reroll_2g'
+  | 'reroll_3g'
   | 'fast8'
-  | 'slowroll'
+  | 'fast9'
   | 'cost7'
-  | 'unlock';
+  | 'unlock'
+  | 'spicy'
+  | 'pinned';
 export type SortOption = 'avg_placement' | 'pick_rate' | 'win_rate' | 'top4_rate';
 
 export interface MetaFilterState {
@@ -47,59 +53,116 @@ export interface MetaFilterToolbarProps {
   onChange: (next: MetaFilterState) => void;
 }
 
-const TIER_VALUES: TierFilter[] = ['all', 'S', 'A', 'B', 'C', 'D'];
+interface TierOption {
+  value: TierFilter;
+  labelVi: string;
+  labelEn: string;
+  color?: string;
+  bg?: string;
+}
 
-const TIER_TOKEN_MAP: Record<Exclude<TierFilter, 'all'>, { color: string; bg: string }> = {
-  S: { color: 'var(--tier-s)', bg: 'var(--tier-s-bg)' },
-  A: { color: 'var(--tier-a)', bg: 'var(--tier-a-bg)' },
-  B: { color: 'var(--tier-b)', bg: 'var(--tier-b-bg)' },
-  C: { color: 'var(--tier-c)', bg: 'var(--tier-c-bg)' },
-  D: { color: 'var(--tier-d)', bg: 'var(--tier-d-bg)' },
-};
+const TIER_OPTIONS: TierOption[] = [
+  { value: 'all', labelVi: 'Tất Cả Hạng', labelEn: 'All Tiers' },
+  {
+    value: 'SPECIAL',
+    labelVi: 'Bài Dị (Tier Special)',
+    labelEn: 'Spicy (Tier Special)',
+    color: '#14B8A6',
+    bg: 'rgba(20, 184, 166, 0.14)',
+  },
+  {
+    value: 'S',
+    labelVi: 'Hạng S (Tối Thượng)',
+    labelEn: 'Tier S (Optimal)',
+    color: 'var(--tier-s)',
+    bg: 'var(--tier-s-bg)',
+  },
+  {
+    value: 'A',
+    labelVi: 'Hạng A (Rất Mạnh)',
+    labelEn: 'Tier A (Strong)',
+    color: 'var(--tier-a)',
+    bg: 'var(--tier-a-bg)',
+  },
+  {
+    value: 'B',
+    labelVi: 'Hạng B (Ổn Định)',
+    labelEn: 'Tier B (Playable)',
+    color: 'var(--tier-b)',
+    bg: 'var(--tier-b-bg)',
+  },
+  {
+    value: 'C',
+    labelVi: 'Hạng C (Tình Huống)',
+    labelEn: 'Tier C (Situational)',
+    color: 'var(--tier-c)',
+    bg: 'var(--tier-c-bg)',
+  },
+  {
+    value: 'D',
+    labelVi: 'Hạng D (Yếu)',
+    labelEn: 'Tier D (Weak)',
+    color: 'var(--tier-d)',
+    bg: 'var(--tier-d-bg)',
+  },
+];
 
-const REGION_OPTIONS: { label: string; value: RegionFilter }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'VN2', value: 'vn2' },
-  { label: 'KR', value: 'kr' },
-  { label: 'NA1', value: 'na1' },
-  { label: 'EUW1', value: 'euw1' },
+interface RegionOption {
+  value: RegionFilter;
+  labelVi: string;
+  labelEn: string;
+  code: string;
+}
+
+const REGION_OPTIONS: RegionOption[] = [
+  { value: 'all', labelVi: 'Tất Cả Khu Vực', labelEn: 'All Regions', code: 'ALL' },
+  { value: 'vn2', labelVi: 'Việt Nam (VN2)', labelEn: 'Vietnam (VN2)', code: 'VN2' },
+  { value: 'kr', labelVi: 'Hàn Quốc (KR)', labelEn: 'Korea (KR)', code: 'KR' },
+  { value: 'na1', labelVi: 'Bắc Mỹ (NA1)', labelEn: 'North America (NA1)', code: 'NA1' },
+  { value: 'euw1', labelVi: 'Tây Âu (EUW1)', labelEn: 'Europe West (EUW1)', code: 'EUW1' },
 ];
 
 interface ModeChoice {
   value: ModeFilter;
   labelVi: string;
   labelEn: string;
+  badge?: string;
 }
 
 const MODE_OPTIONS: ModeChoice[] = [
-  { value: 'all', labelVi: 'Tất Cả', labelEn: 'All' },
-  { value: 'spicy', labelVi: 'Bài Dị', labelEn: 'Spicy' },
-  { value: 'pinned', labelVi: 'Đã Ghim', labelEn: 'Pinned' },
-  { value: 'fast8', labelVi: 'Fast 8 / Lên 9', labelEn: 'Fast 8 / Lvl 9' },
-  { value: 'slowroll', labelVi: 'Slow Roll', labelEn: 'Slow Roll' },
+  { value: 'all', labelVi: 'Tất Cả Lối Chơi', labelEn: 'All Playstyles' },
+  { value: 'hero_augment', labelVi: 'Lõi Anh Hùng', labelEn: 'Hero Augment', badge: 'HERO' },
+  { value: 'reroll_1g', labelVi: 'Reroll 1 Vàng', labelEn: '1-Cost Reroll' },
+  { value: 'reroll_2g', labelVi: 'Reroll 2 Vàng', labelEn: '2-Cost Reroll' },
+  { value: 'reroll_3g', labelVi: 'Reroll 3 Vàng', labelEn: '3-Cost Reroll' },
+  { value: 'fast8', labelVi: 'Fast 8', labelEn: 'Fast 8' },
+  { value: 'fast9', labelVi: 'Fast 9 / Exodia', labelEn: 'Fast 9 / Exodia' },
   { value: 'cost7', labelVi: 'Đội Hình 7 Vàng', labelEn: '7-Cost Exodia' },
   { value: 'unlock', labelVi: 'Mở Khóa Chuỗi', labelEn: 'Unlock Chains' },
+  { value: 'spicy', labelVi: 'Bài Dị', labelEn: 'Spicy' },
+  { value: 'pinned', labelVi: 'Đã Ghim', labelEn: 'Pinned' },
 ];
-
-function getModeLabel(mode: ModeFilter, language: SupportedLanguage): string {
-  const found = MODE_OPTIONS.find((opt) => opt.value === mode) ?? MODE_OPTIONS[0];
-  return language === 'vi' ? found.labelVi : found.labelEn;
-}
 
 function renderModeIcon(mode: ModeFilter): React.ReactNode {
   switch (mode) {
-    case 'spicy':
-      return <Lightning className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
-    case 'pinned':
-      return <PushPin className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
+    case 'hero_augment':
+      return <Sparkle className="w-3.5 h-3.5 shrink-0 text-amber-500" weight="fill" aria-hidden="true" />;
+    case 'reroll_1g':
+    case 'reroll_2g':
+    case 'reroll_3g':
+      return <ArrowsClockwise className="w-3.5 h-3.5 shrink-0 text-emerald-500" weight="duotone" aria-hidden="true" />;
     case 'fast8':
-      return <TrendUp className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
-    case 'slowroll':
-      return <ArrowsClockwise className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
+      return <TrendUp className="w-3.5 h-3.5 shrink-0 text-blue-500" weight="bold" aria-hidden="true" />;
+    case 'fast9':
+      return <Crown className="w-3.5 h-3.5 shrink-0 text-yellow-500" weight="fill" aria-hidden="true" />;
+    case 'spicy':
+      return <Lightning className="w-3.5 h-3.5 shrink-0 text-amber-500" weight="fill" aria-hidden="true" />;
+    case 'pinned':
+      return <PushPin className="w-3.5 h-3.5 shrink-0 text-sky-400" weight="fill" aria-hidden="true" />;
     case 'cost7':
-      return <Sparkle className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
+      return <Sparkle className="w-3.5 h-3.5 shrink-0 text-teal-400" weight="duotone" aria-hidden="true" />;
     case 'unlock':
-      return <Lock className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
+      return <Lock className="w-3.5 h-3.5 shrink-0 text-purple-400" weight="duotone" aria-hidden="true" />;
     case 'all':
     default:
       return <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />;
@@ -113,24 +176,53 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   onChange,
 }) => {
   const { language } = usePreferences();
-  const [isModeOpen, setIsModeOpen] = useState(false);
-  const modeMenuRef = useRef<HTMLDivElement>(null);
-  const modeTriggerRef = useRef<HTMLButtonElement>(null);
+
+  // Popover state for 3 menus
+  const [openDropdown, setOpenDropdown] = useState<'tier' | 'region' | 'mode' | null>(null);
+
+  const tierRef = useRef<HTMLDivElement>(null);
+  const regionRef = useRef<HTMLDivElement>(null);
+  const modeRef = useRef<HTMLDivElement>(null);
+
+  // Hover timer for smooth open/close without flickering
+  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleMouseEnter = (menu: 'tier' | 'region' | 'mode') => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenDropdown(menu);
+  };
+
+  const handleMouseLeave = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setOpenDropdown(null);
+    }, 180);
+  };
 
   useEffect(() => {
-    if (!isModeOpen) return;
+    if (!openDropdown) return;
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
-      if (modeMenuRef.current && target && !modeMenuRef.current.contains(target)) {
-        setIsModeOpen(false);
+      if (
+        tierRef.current &&
+        regionRef.current &&
+        modeRef.current &&
+        target &&
+        !tierRef.current.contains(target) &&
+        !regionRef.current.contains(target) &&
+        !modeRef.current.contains(target)
+      ) {
+        setOpenDropdown(null);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsModeOpen(false);
-        modeTriggerRef.current?.focus();
+        setOpenDropdown(null);
       }
     };
 
@@ -142,7 +234,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
       document.removeEventListener('touchstart', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isModeOpen]);
+  }, [openDropdown]);
 
   const updateFilter = <K extends keyof MetaFilterState>(
     key: K,
@@ -151,8 +243,31 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
     onChange({ ...filters, [key]: value });
   };
 
-  const allLabel = language === 'vi' ? 'Tất Cả' : 'All';
-  const activeModeLabel = getModeLabel(filters.mode, language);
+  // ── Labels computation ──────────────────────────────────────────────────
+  const activeTierOpt = TIER_OPTIONS.find((t) => t.value === filters.tier) ?? TIER_OPTIONS[0];
+  const activeRegionOpt = REGION_OPTIONS.find((r) => r.value === filters.region) ?? REGION_OPTIONS[0];
+  const activeModeOpt = MODE_OPTIONS.find((m) => m.value === filters.mode) ?? MODE_OPTIONS[0];
+
+  const tierTriggerLabel = (() => {
+    if (filters.tier === 'all') return language === 'vi' ? 'Hạng: Tất Cả' : 'Tier: All';
+    if (filters.tier === 'spicy' || filters.tier === 'SPECIAL') {
+      return language === 'vi' ? '⚡ Bài Dị' : '⚡ Special';
+    }
+    return `${language === 'vi' ? 'Hạng' : 'Tier'} ${filters.tier}`;
+  })();
+
+  const regionTriggerLabel = (() => {
+    if (filters.region === 'all') return language === 'vi' ? 'Khu Vực: Tất Cả' : 'Region: All';
+    return activeRegionOpt.code;
+  })();
+
+  const modeTriggerLabel = (() => {
+    if (filters.mode === 'all') return language === 'vi' ? 'Lối Chơi & Chế Độ' : 'Playstyle & Mode';
+    return language === 'vi' ? activeModeOpt.labelVi : activeModeOpt.labelEn;
+  })();
+
+  const hasActiveTier = filters.tier !== 'all';
+  const hasActiveRegion = filters.region !== 'all';
   const hasActiveMode = filters.mode !== 'all';
 
   const sortOptions: { value: SortOption; label: string }[] = [
@@ -169,83 +284,276 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
       aria-label={language === 'vi' ? 'Bộ lọc đội hình meta' : 'Meta composition filters'}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Tier Pills + Region Pills */}
+        {/* ── Left Cluster: Tier Dropdown + Region Dropdown + Mode/Playstyle Dropdown ── */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Tier Pills */}
+          {/* 1. TIER DROPDOWN */}
           <div
-            className="inline-flex items-center gap-0.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] p-0.5"
-            role="group"
-            aria-label={language === 'vi' ? 'Lọc theo hạng' : 'Filter by tier'}
+            ref={tierRef}
+            className="relative"
+            onMouseEnter={() => handleMouseEnter('tier')}
+            onMouseLeave={handleMouseLeave}
           >
-            {TIER_VALUES.map((tier) => {
-              const active = filters.tier === tier;
-              const isAll = tier === 'all';
-              const token = !isAll ? TIER_TOKEN_MAP[tier] : null;
+            <button
+              type="button"
+              onClick={() => setOpenDropdown((prev) => (prev === 'tier' ? null : 'tier'))}
+              aria-haspopup="menu"
+              aria-expanded={openDropdown === 'tier'}
+              aria-label={language === 'vi' ? `Lọc theo Hạng: ${tierTriggerLabel}` : `Filter by Tier: ${tierTriggerLabel}`}
+              className={cn(
+                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                hasActiveTier
+                  ? filters.tier === 'spicy' || filters.tier === 'SPECIAL'
+                    ? 'bg-teal-500/[0.15] text-teal-400 dark:text-teal-300 border-teal-500/40 font-bold'
+                    : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+              )}
+            >
+              {hasActiveTier && activeTierOpt.color && (
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: activeTierOpt.color }}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{tierTriggerLabel}</span>
+              <CaretDown
+                className={cn(
+                  'w-3 h-3 shrink-0 transition-transform duration-150 text-[var(--text-muted)]',
+                  openDropdown === 'tier' && 'rotate-180'
+                )}
+                weight="bold"
+                aria-hidden="true"
+              />
+            </button>
 
-              const activeStyle: React.CSSProperties | undefined =
-                active && token
-                  ? {
-                      color: token.color,
-                      backgroundColor: token.bg,
-                      borderColor: `color-mix(in srgb, ${token.color} 38%, transparent)`,
-                    }
-                  : undefined;
+            {/* Tier Popover Menu */}
+            <div
+              role="menu"
+              aria-hidden={openDropdown !== 'tier'}
+              className={cn(
+                'absolute left-0 top-full mt-1.5 w-48 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left transition-all duration-150 ease-out',
+                openDropdown === 'tier'
+                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
+              )}
+            >
+              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {language === 'vi' ? 'Chọn Hạng Đội Hình' : 'Select Tier'}
+              </div>
+              <div className="py-1">
+                {TIER_OPTIONS.map((opt) => {
+                  const active = filters.tier === opt.value;
+                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
 
-              return (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => updateFilter('tier', tier)}
-                  aria-pressed={active}
-                  style={activeStyle}
-                  className={cn(
-                    'inline-flex items-center justify-center rounded-[6px] text-[11px] font-bold leading-none py-1.5 transition-all duration-150 whitespace-nowrap select-none border active:scale-[0.985]',
-                    isAll ? 'min-w-[50px] px-2' : 'min-w-[26px] px-1.5 tabular-nums',
-                    active
-                      ? isAll
-                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] shadow-xs'
-                        : ''
-                      : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/70'
-                  )}
-                >
-                  {isAll ? allLabel : tier}
-                </button>
-              );
-            })}
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      onClick={() => {
+                        updateFilter('tier', opt.value);
+                        setOpenDropdown(null);
+                      }}
+                      className={cn(
+                        'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
+                        active
+                          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        {opt.color ? (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: opt.color }}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span className="w-2.5 h-2.5 rounded-full bg-[var(--text-muted)] shrink-0 opacity-40" />
+                        )}
+                        <span className="truncate">{label}</span>
+                      </span>
+                      {active && (
+                        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          {/* Region Pills */}
+          {/* 2. REGION DROPDOWN */}
           <div
-            className="inline-flex items-center gap-0.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] p-0.5"
-            role="group"
-            aria-label={language === 'vi' ? 'Lọc theo khu vực' : 'Filter by region'}
+            ref={regionRef}
+            className="relative"
+            onMouseEnter={() => handleMouseEnter('region')}
+            onMouseLeave={handleMouseLeave}
           >
-            {REGION_OPTIONS.map((opt) => {
-              const active = filters.region === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateFilter('region', opt.value)}
-                  aria-pressed={active}
-                  className={cn(
-                    'inline-flex items-center justify-center rounded-[6px] text-[11px] font-semibold leading-none px-2 py-1.5 transition-all duration-150 whitespace-nowrap select-none border active:scale-[0.985]',
-                    active
-                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs'
-                      : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/70'
-                  )}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => setOpenDropdown((prev) => (prev === 'region' ? null : 'region'))}
+              aria-haspopup="menu"
+              aria-expanded={openDropdown === 'region'}
+              aria-label={language === 'vi' ? `Lọc theo Khu vực: ${regionTriggerLabel}` : `Filter by Region: ${regionTriggerLabel}`}
+              className={cn(
+                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                hasActiveRegion
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+              )}
+            >
+              <Globe className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" weight="duotone" />
+              <span>{regionTriggerLabel}</span>
+              <CaretDown
+                className={cn(
+                  'w-3 h-3 shrink-0 transition-transform duration-150 text-[var(--text-muted)]',
+                  openDropdown === 'region' && 'rotate-180'
+                )}
+                weight="bold"
+                aria-hidden="true"
+              />
+            </button>
+
+            {/* Region Popover Menu */}
+            <div
+              role="menu"
+              aria-hidden={openDropdown !== 'region'}
+              className={cn(
+                'absolute left-0 top-full mt-1.5 w-48 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left transition-all duration-150 ease-out',
+                openDropdown === 'region'
+                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
+              )}
+            >
+              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {language === 'vi' ? 'Khu Vực Máy Chủ' : 'Server Region'}
+              </div>
+              <div className="py-1">
+                {REGION_OPTIONS.map((opt) => {
+                  const active = filters.region === opt.value;
+                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      onClick={() => {
+                        updateFilter('region', opt.value);
+                        setOpenDropdown(null);
+                      }}
+                      className={cn(
+                        'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
+                        active
+                          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                      )}
+                    >
+                      <span className="truncate">{label}</span>
+                      {active && (
+                        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 3. MODE & PLAYSTYLE DROPDOWN */}
+          <div
+            ref={modeRef}
+            className="relative"
+            onMouseEnter={() => handleMouseEnter('mode')}
+            onMouseLeave={handleMouseLeave}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenDropdown((prev) => (prev === 'mode' ? null : 'mode'))}
+              aria-haspopup="menu"
+              aria-expanded={openDropdown === 'mode'}
+              aria-label={language === 'vi' ? `Lối chơi & Chế độ: ${modeTriggerLabel}` : `Playstyle & Mode: ${modeTriggerLabel}`}
+              className={cn(
+                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                hasActiveMode
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+              )}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {renderModeIcon(filters.mode)}
+                <span>{modeTriggerLabel}</span>
+              </span>
+              <CaretDown
+                className={cn(
+                  'w-3 h-3 shrink-0 transition-transform duration-150',
+                  hasActiveMode ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]',
+                  openDropdown === 'mode' && 'rotate-180'
+                )}
+                weight="bold"
+                aria-hidden="true"
+              />
+            </button>
+
+            {/* Mode Popover Menu */}
+            <div
+              role="menu"
+              aria-hidden={openDropdown !== 'mode'}
+              className={cn(
+                'absolute left-0 top-full mt-1.5 w-56 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left transition-all duration-150 ease-out',
+                openDropdown === 'mode'
+                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
+              )}
+            >
+              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {language === 'vi' ? 'Lối Chơi & Chế Độ Lọc' : 'Playstyle & Filter Mode'}
+              </div>
+
+              <div className="py-1 max-h-[340px] overflow-y-auto">
+                {MODE_OPTIONS.map((opt) => {
+                  const active = filters.mode === opt.value;
+                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      onClick={() => {
+                        updateFilter('mode', opt.value);
+                        setOpenDropdown(null);
+                      }}
+                      className={cn(
+                        'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
+                        active
+                          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        {renderModeIcon(opt.value)}
+                        <span className="truncate">{label}</span>
+                      </span>
+                      {active && (
+                        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Right: Search, Sort, Mode Dropdown & Count */}
+        {/* ── Right Cluster: Search Input, Sort Selector & Result Count Pill ── */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 lg:flex-initial justify-end min-w-[240px]">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[160px] sm:w-[185px] lg:w-[195px]">
+          <div className="relative flex-1 min-w-[160px] sm:w-[185px] lg:w-[200px]">
             <MagnifyingGlass
               className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -278,7 +586,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             )}
           </div>
 
-          {/* Sort Selector (Unified CustomSelect) */}
+          {/* Sort Selector (CustomSelect) */}
           <CustomSelect
             options={sortOptions}
             value={filters.sort}
@@ -289,114 +597,6 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             icon={<ArrowsDownUp className="w-3 h-3" aria-hidden="true" />}
             align="right"
           />
-
-          {/* Mode / Playstyle Dropdown (Shifted cleanly to right side) */}
-          <div ref={modeMenuRef} className="relative shrink-0">
-            <button
-              ref={modeTriggerRef}
-              type="button"
-              onClick={() => setIsModeOpen((prev) => !prev)}
-              aria-haspopup="menu"
-              aria-expanded={isModeOpen}
-              aria-label={
-                language === 'vi'
-                  ? `Chế độ & Lối chơi: ${activeModeLabel}`
-                  : `Mode & Playstyle: ${activeModeLabel}`
-              }
-              className={cn(
-                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-colors duration-150 active:scale-[0.985]',
-                hasActiveMode
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold'
-                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-border)]'
-              )}
-            >
-              {hasActiveMode && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0"
-                  aria-hidden="true"
-                />
-              )}
-              <span>{activeModeLabel}</span>
-              <CaretDown
-                className={cn(
-                  'w-3 h-3 shrink-0 transition-transform duration-150',
-                  hasActiveMode ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]',
-                  isModeOpen && 'rotate-180'
-                )}
-                weight="bold"
-                aria-hidden="true"
-              />
-            </button>
-
-            {/* Popover Menu */}
-            <div
-              role="menu"
-              aria-hidden={!isModeOpen}
-              aria-label={language === 'vi' ? 'Chọn chế độ hoặc lối chơi' : 'Select mode or playstyle'}
-              className={cn(
-                'absolute right-0 top-full mt-1.5 w-52 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-right transition-all duration-150 ease-out',
-                isModeOpen
-                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
-              )}
-            >
-              <div className="px-4 py-2 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {language === 'vi' ? 'Chế Độ & Lối Chơi' : 'Mode & Playstyle'}
-              </div>
-
-              <div className="py-1">
-                {MODE_OPTIONS.map((opt) => {
-                  const active = filters.mode === opt.value;
-                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
-
-                  const itemStyle: React.CSSProperties | undefined =
-                    active && opt.value === 'cost7'
-                      ? {
-                          color: 'var(--cost-7)',
-                          backgroundColor: 'var(--cost-7-bg)',
-                        }
-                      : active && opt.value === 'unlock'
-                      ? {
-                          color: 'var(--tier-a)',
-                          backgroundColor: 'var(--tier-a-bg)',
-                        }
-                      : undefined;
-
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={active}
-                      tabIndex={isModeOpen ? 0 : -1}
-                      style={itemStyle}
-                      onClick={() => {
-                        updateFilter('mode', opt.value);
-                        setIsModeOpen(false);
-                        modeTriggerRef.current?.focus();
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none focus-visible:outline-none',
-                        active
-                          ? opt.value === 'cost7' || opt.value === 'unlock'
-                            ? 'font-bold'
-                            : 'bg-amber-500/[0.10] dark:bg-white/[0.08] text-[#B45309] dark:text-[#F5C518] font-bold'
-                          : 'text-[#18181B] dark:text-[#F4F4F5] hover:bg-amber-500/[0.10] dark:hover:bg-white/[0.08] hover:text-[#B45309] dark:hover:text-[#F5C518]'
-                      )}
-                    >
-                      <span className="inline-flex items-center gap-2 min-w-0">
-                        {renderModeIcon(opt.value)}
-                        <span className="truncate">{label}</span>
-                      </span>
-                      {active && (
-                        <Check className="w-3 h-3 shrink-0" weight="bold" aria-hidden="true" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
 
           {/* Result Count Pill */}
           <div

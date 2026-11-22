@@ -142,8 +142,8 @@ function resolveCompTierLabel(comp: MetaComp): {
   isSpicy: boolean;
   rank: TelemetryTierRank;
 } {
-  if (comp.tier_override === 'Spicy') {
-    return { label: 'Spicy', isSpicy: true, rank: 'S' };
+  if (comp.tier_override === 'Spicy' || comp.tier_override === 'SPECIAL') {
+    return { label: 'SPECIAL', isSpicy: true, rank: 'S' };
   }
   if (comp.tier_override) {
     return { label: comp.tier_override, isSpicy: false, rank: comp.tier_override };
