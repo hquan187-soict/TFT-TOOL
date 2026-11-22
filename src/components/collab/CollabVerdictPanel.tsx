@@ -1,0 +1,305 @@
+'use client';
+
+import React from 'react';
+import { AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
+import { TierCrest } from '@/components/ui/TierCrest';
+import {
+  CollabEvaluationResult,
+  CollabSubScore,
+  CollabTier,
+  CollabVerdict,
+} from '@/lib/collab/types';
+import { TranslationKey } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+
+export interface CollabVerdictPanelProps {
+  result: CollabEvaluationResult;
+}
+
+const VERDICT_META: Record<
+  CollabVerdict,
+  { key: TranslationKey; colorVar: string; bgVar: string }
+> = {
+  auto_play: {
+    key: 'collab_verdict_auto_play',
+    colorVar: 'var(--tier-s)',
+    bgVar: 'var(--tier-s-bg)',
+  },
+  flex_play: {
+    key: 'collab_verdict_flex_play',
+    colorVar: 'var(--tier-a)',
+    bgVar: 'var(--tier-a-bg)',
+  },
+  situational: {
+    key: 'collab_verdict_situational',
+    colorVar: 'var(--tier-b)',
+    bgVar: 'var(--tier-b-bg)',
+  },
+  skip: {
+    key: 'collab_verdict_skip',
+    colorVar: 'var(--tier-d)',
+    bgVar: 'var(--tier-d-bg)',
+  },
+};
+
+const TIER_TEXT_COLOR: Record<CollabTier, string> = {
+  S: 'var(--tier-s)',
+  A: 'var(--tier-a)',
+  B: 'var(--tier-b)',
+  C: 'var(--tier-c)',
+  D: 'var(--tier-d)',
+};
+
+function getBarColor(score: number): string {
+  if (score >= 75) return 'var(--tier-c)';
+  if (score >= 55) return 'var(--tier-b)';
+  if (score >= 38) return 'var(--tier-a)';
+  return 'var(--tier-s)';
+}
+
+export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
+  result,
+}) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
+
+  const verdictMeta = VERDICT_META[result.verdict];
+  const tierColor = TIER_TEXT_COLOR[result.tier];
+
+  const pillars: Array<{ key: TranslationKey; data: CollabSubScore }> = [
+    { key: 'collab_pillar_early_tempo', data: result.subScores.earlyTempo },
+    { key: 'collab_pillar_trait_overlap', data: result.subScores.traitOverlap },
+    {
+      key: 'collab_pillar_inspiration_pace',
+      data: result.subScores.inspirationPace,
+    },
+    { key: 'collab_pillar_meta_synergy', data: result.subScores.metaSynergy },
+  ];
+
+  return (
+    <section
+      aria-label={t('collab_verdict_title')}
+      className="surface-card hairline-divide-y"
+    >
+      {/* 1. Top Verdict Header */}
+      <div className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="flex items-start gap-3.5 min-w-0">
+          <TierCrest
+            tier={result.tier}
+            size="lg"
+            className="shrink-0 mt-0.5"
+            aria-label={`Tier ${result.tier}`}
+          />
+
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2 className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
+                {t('collab_verdict_title')}
+              </h2>
+
+              {/* Verdict Badge */}
+              <span
+                className="px-2 py-0.5 rounded-[6px] text-[11px] font-bold border leading-none whitespace-nowrap"
+                style={{
+                  color: verdictMeta.colorVar,
+                  backgroundColor: verdictMeta.bgVar,
+                  borderColor: `color-mix(in srgb, ${verdictMeta.colorVar} 35%, transparent)`,
+                }}
+              >
+                {t(verdictMeta.key)}
+              </span>
+
+              {/* Recommendation Pill */}
+              <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none whitespace-nowrap">
+                {result.recommendationLabel[language]}
+              </span>
+            </div>
+
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              {result.rationale[language]}
+            </p>
+
+            {/* Compact Cost Curve Telemetry */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)] tabular-nums pt-0.5">
+              <span>
+                {isEn ? 'Avg cost:' : 'Giá TB:'}{' '}
+                <strong className="text-[var(--text-primary)] font-semibold">
+                  {result.costStats.avgCost.toFixed(2)}g
+                </strong>
+              </span>
+              <span>
+                1–2g:{' '}
+                <strong className="text-[var(--text-primary)] font-semibold">
+                  {result.costStats.earlyCount}
+                </strong>
+              </span>
+              <span>
+                3g:{' '}
+                <strong className="text-[var(--text-primary)] font-semibold">
+                  {result.costStats.midCount}
+                </strong>
+              </span>
+              <span>
+                4g+:{' '}
+                <strong className="text-[var(--text-primary)] font-semibold">
+                  {result.costStats.highCostCount}
+                </strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Score Readout */}
+        <div className="shrink-0 flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-start gap-2 sm:gap-0.5 border-t sm:border-t-0 pt-2.5 sm:pt-0 border-[var(--divider-hairline)]">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {isEn ? 'Pool Score' : 'Điểm Pool'}
+          </span>
+          <div className="flex items-baseline gap-0.5 font-mono tabular-nums">
+            <span
+              className="text-2xl sm:text-[28px] font-extrabold leading-none tracking-tight"
+              style={{ color: tierColor }}
+            >
+              {result.score}
+            </span>
+            <span className="text-xs font-semibold text-[var(--text-muted)]">
+              /100
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. 4 Hairline Metric Bars */}
+      <div className="hairline-divide-y">
+        {pillars.map(({ key, data }) => {
+          const barColor = getBarColor(data.score);
+          return (
+            <div key={key} className="px-4 py-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  {t(key)}
+                </span>
+                <span
+                  className="text-xs font-mono font-bold tabular-nums shrink-0"
+                  style={{ color: barColor }}
+                >
+                  {data.score}
+                  <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                    /100
+                  </span>
+                </span>
+              </div>
+
+              <div
+                className="h-1.5 w-full rounded-full bg-[var(--bg-slot)] overflow-hidden"
+                role="progressbar"
+                aria-valuenow={data.score}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={t(key)}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${Math.max(2, Math.min(100, data.score))}%`,
+                    backgroundColor: barColor,
+                  }}
+                />
+              </div>
+
+              <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+                {data.detail[language]}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 3. 2-Column Strengths & Weaknesses */}
+      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
+        {/* Strengths */}
+        <div className="p-4 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--tier-c)]">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>{t('collab_strengths')}</span>
+          </div>
+          {result.strengths.length > 0 ? (
+            <ul className="space-y-1.5">
+              {result.strengths.map((item, idx) => (
+                <li
+                  key={`str-${idx}`}
+                  className="flex items-start gap-2 text-xs text-[var(--text-secondary)] leading-relaxed"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--tier-c)] mt-1.5 shrink-0"
+                  />
+                  <span>{item[language]}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-[var(--text-muted)]">
+              {isEn ? 'No standout strengths detected.' : 'Chưa có điểm mạnh nổi bật.'}
+            </p>
+          )}
+        </div>
+
+        {/* Weaknesses & Risks */}
+        <div className="p-4 space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--tier-s)]">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>{t('collab_weaknesses')}</span>
+          </div>
+          {result.weaknesses.length > 0 ? (
+            <ul className="space-y-1.5">
+              {result.weaknesses.map((item, idx) => (
+                <li
+                  key={`wk-${idx}`}
+                  className="flex items-start gap-2 text-xs text-[var(--text-secondary)] leading-relaxed"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-[var(--tier-s)] mt-1.5 shrink-0"
+                  />
+                  <span>{item[language]}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs text-[var(--text-muted)]">
+              {isEn ? 'No critical risks detected.' : 'Chưa phát hiện rủi ro lớn.'}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* 4. Compact Shared Traits Summary (if any) */}
+      {result.sharedTraits.length > 0 && (
+        <div className="px-4 py-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] mr-1">
+            <Layers className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+            {isEn ? 'Shared traits:' : 'Tộc hệ trùng:'}
+          </span>
+          {result.sharedTraits.map((tr) => (
+            <span
+              key={tr.id}
+              className={cn(
+                'inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] tabular-nums'
+              )}
+              title={tr.championNames.join(', ')}
+            >
+              <span className="font-bold text-[var(--accent-primary)]">
+                {tr.count}
+              </span>
+              <span>{isEn ? tr.nameEn : tr.name}</span>
+              <span className="text-[10px] text-[var(--text-muted)]">
+                ({tr.championNames.join(', ')})
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
