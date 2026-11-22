@@ -36,6 +36,7 @@ type NavKey = 'comps' | 'tier-list' | 'tools' | 'set19' | 'player';
 interface DropdownLinkDef {
   href: string;
   labelKey: TranslationKey;
+  badgeKey?: TranslationKey;
 }
 
 interface DesktopNavItem {
@@ -74,6 +75,7 @@ const DESKTOP_NAV_ITEMS: DesktopNavItem[] = [
     items: [
       { href: '/items', labelKey: 'nav_dd_tool_items' },
       { href: '/builder', labelKey: 'nav_dd_tool_builder' },
+      { href: '/collab', labelKey: 'nav_dd_tool_collab', badgeKey: 'nav_badge_set19' },
       { href: '/database#roll-calculator', labelKey: 'nav_dd_tool_roll' },
     ],
   },
@@ -100,6 +102,7 @@ const MOBILE_NAV_TABS: MobileNavTab[] = [
   { href: '/tier-list', labelKey: 'nav_tier_list' },
   { href: '/items', labelKey: 'nav_items' },
   { href: '/builder', labelKey: 'nav_builder' },
+  { href: '/collab', labelKey: 'nav_collab' },
   { href: '/database', labelKey: 'nav_set19' },
   { href: '/player', labelKey: 'nav_player' },
 ];
@@ -111,7 +114,13 @@ function resolveActiveKey(pathname: string | null): NavKey | null {
   if (!pathname) return null;
   if (pathname === '/') return 'comps';
   if (pathname.startsWith('/tier-list')) return 'tier-list';
-  if (pathname.startsWith('/items') || pathname.startsWith('/builder')) return 'tools';
+  if (
+    pathname.startsWith('/items') ||
+    pathname.startsWith('/builder') ||
+    pathname.startsWith('/collab')
+  ) {
+    return 'tools';
+  }
   if (pathname.startsWith('/database')) return 'set19';
   if (pathname.startsWith('/player')) return 'player';
   return null;
@@ -523,7 +532,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <div
                           role="menu"
                           aria-label={t(item.labelKey)}
-                          className={`min-w-[216px] rounded-[10px] p-1 overflow-hidden bg-[var(--dropdown-bg)] border border-[var(--border-strong)] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+                          className={`min-w-[232px] rounded-[10px] p-1 overflow-hidden bg-[var(--dropdown-bg)] border border-[var(--border-strong)] shadow-[0_12px_28px_rgba(24,24,27,0.14)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
                             isOpen
                               ? 'opacity-100 translate-y-0'
                               : 'opacity-0 -translate-y-1.5'
@@ -532,7 +541,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                           {item.items.map((subItem) => {
                             const subBasePath = subItem.href.split('?')[0].split('#')[0];
                             const isDirectSubMatch =
-                              (subBasePath === '/items' || subBasePath === '/builder') &&
+                              (subBasePath === '/items' ||
+                                subBasePath === '/builder' ||
+                                subBasePath === '/collab') &&
                               pathname?.startsWith(subBasePath);
 
                             return (
@@ -543,13 +554,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 role="menuitem"
                                 tabIndex={isOpen ? 0 : -1}
                                 onClick={closeAllMenus}
-                                className={`block w-full px-3.5 py-2.5 rounded-[7px] text-[13.5px] font-semibold tracking-tight whitespace-nowrap transition-colors focus:outline-none focus-visible:outline-none ${
+                                className={`flex items-center justify-between gap-2.5 w-full px-3.5 py-2.5 rounded-[7px] text-[13.5px] font-semibold tracking-tight whitespace-nowrap transition-colors focus:outline-none focus-visible:outline-none ${
                                   isDirectSubMatch
                                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
                                     : 'text-[var(--text-primary)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent-primary)] focus-visible:bg-[var(--accent-subtle)] focus-visible:text-[var(--accent-primary)]'
                                 }`}
                               >
-                                {t(subItem.labelKey)}
+                                <span>{t(subItem.labelKey)}</span>
+                                {subItem.badgeKey && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold tracking-wide bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                                    {t(subItem.badgeKey)}
+                                  </span>
+                                )}
                               </Link>
                             );
                           })}

@@ -14,6 +14,7 @@ import {
   Shield,
   Package,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -41,7 +42,7 @@ export interface CommandPaletteProps {
   metaComps?: MetaComp[];
 }
 
-type SearchResultGroup = 'player' | 'champions' | 'items' | 'traits' | 'comps';
+type SearchResultGroup = 'player' | 'tools' | 'champions' | 'items' | 'traits' | 'comps';
 
 interface SearchResultItem {
   id: string;
@@ -49,6 +50,7 @@ interface SearchResultItem {
   href: string;
   label: string;
   sublabel?: string;
+  badge?: string;
   iconUrl?: string;
   itemSlug?: string;
   cost?: number;
@@ -186,7 +188,7 @@ function getTierStyles(tier: TierRating): { color: string; backgroundColor: stri
   }
 }
 
-const GROUP_ORDER: SearchResultGroup[] = ['player', 'champions', 'items', 'traits', 'comps'];
+const GROUP_ORDER: SearchResultGroup[] = ['player', 'tools', 'champions', 'items', 'traits', 'comps'];
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   isOpen,
@@ -362,6 +364,68 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }
     }
 
+    // 1b. Tools & Solvers (/collab, /builder, /items)
+    const toolEntries: Array<{
+      id: string;
+      href: string;
+      label: string;
+      sublabel: string;
+      badge?: string;
+      keywords: string;
+    }> = [
+      {
+        id: 'tool:collab',
+        href: '/collab',
+        label: t('nav_dd_tool_collab'),
+        sublabel:
+          language === 'en'
+            ? 'Set 19 · Collab Flex Solver & Pool Tier Evaluator'
+            : 'Mùa 19 · Đánh giá pool Hợp Tác & gợi ý xoay bài',
+        badge: t('nav_badge_set19'),
+        keywords:
+          'collab xoay bai hop tac sona nha san xuat colab flex solver random pool evaluator',
+      },
+      {
+        id: 'tool:builder',
+        href: '/builder',
+        label: t('nav_dd_tool_builder'),
+        sublabel:
+          language === 'en'
+            ? '28-Hex Board · 94 Units & In-Game Team Code'
+            : 'Bàn cờ 28 ô · 94 tướng & Mã Đội hình in-game',
+        keywords:
+          'builder xep co xep doi hinh team planner board hex code ma doi',
+      },
+      {
+        id: 'tool:items',
+        href: '/items',
+        label: t('nav_dd_tool_items'),
+        sublabel:
+          language === 'en'
+            ? '10-Piece Bench · Slam Items & Carousel Priority'
+            : 'Hàng chờ mảnh đồ · Ghép đồ Slam & Ưu tiên Đi Chợ',
+        keywords:
+          'items xoay bai theo do ghep do trang bi item flex pivot slam bench carousel',
+      },
+    ];
+
+    const matchedTools: SearchResultItem[] = [];
+    for (const entry of toolEntries) {
+      const haystack = foldForSearch(
+        `${entry.label} ${entry.sublabel} ${entry.keywords} ${entry.href}`
+      );
+      if (!folded || haystack.includes(folded)) {
+        matchedTools.push({
+          id: entry.id,
+          group: 'tools',
+          href: entry.href,
+          label: entry.label,
+          sublabel: entry.sublabel,
+          badge: entry.badge,
+        });
+      }
+    }
+
     // 2. Meta Comps
     const matchedComps: SearchResultItem[] = [];
     for (const comp of effectiveComps) {
@@ -466,6 +530,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     // Assemble results strictly in GROUP_ORDER so results[activeIndex] always matches rendered flatIndex
     const grouped: Record<SearchResultGroup, SearchResultItem[]> = {
       player: matchedPlayers,
+      tools: matchedTools,
       champions: matchedChampions,
       items: matchedItems,
       traits: matchedTraits,
@@ -545,6 +610,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const groupOrder = GROUP_ORDER;
   const groupLabels: Record<SearchResultGroup, string> = {
     player: 'Riot ID',
+    tools: t('search_group_tools'),
     champions: t('search_group_champions'),
     items: t('search_group_items'),
     traits: t('search_group_traits'),
@@ -553,6 +619,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   const groupIcons: Record<SearchResultGroup, React.ReactNode> = {
     player: <UserSearch className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    tools: <Wrench className="w-3.5 h-3.5" strokeWidth={1.75} />,
     champions: <Users className="w-3.5 h-3.5" strokeWidth={1.75} />,
     items: <Package className="w-3.5 h-3.5" strokeWidth={1.75} />,
     traits: <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />,
@@ -662,6 +729,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             </div>
                           )}
 
+                          {item.group === 'tools' && (
+                            <div className="w-7 h-7 rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                              <Wrench className="w-4 h-4" strokeWidth={1.75} />
+                            </div>
+                          )}
+
                           {item.group === 'champions' && (
                             <div
                               className="w-7 h-7 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border"
@@ -741,6 +814,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                         {/* Right Meta */}
                         <div className="flex items-center gap-2 shrink-0">
+                          {item.group === 'tools' && item.badge && (
+                            <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[10px] font-bold text-[var(--accent-primary)]">
+                              {item.badge}
+                            </span>
+                          )}
+
                           {item.group === 'champions' && item.cost !== undefined && (
                             <span
                               className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-bold tabular-nums"

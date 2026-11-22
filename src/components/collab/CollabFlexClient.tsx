@@ -1,0 +1,375 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Link2, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
+import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
+import { usePreferences } from '@/context/PreferencesContext';
+import { COLLAB_RULES, isEligibleCollabCandidate } from '@/lib/collab/types';
+import { evaluateCollabPool } from '@/lib/collab/collab-evaluator';
+import { suggestCollabComps } from '@/lib/collab/collab-solver';
+import { CollabPoolPicker } from './CollabPoolPicker';
+import { CollabVerdictPanel } from './CollabVerdictPanel';
+import { CollabCompSuggestions } from './CollabCompSuggestions';
+import { cn } from '@/lib/utils';
+
+export interface CollabFlexClientProps {
+  champions: StaticEntity[];
+  traits: StaticEntity[];
+  metaComps: MetaComp[];
+  telemetry: EntityTelemetry[];
+  sonaChampion: StaticEntity;
+  initialUnitIds: string[];
+  activeSetId: string;
+}
+
+function pickRandomCollabUnits(champions: StaticEntity[], count: number): string[] {
+  const candidates = champions.filter(isEligibleCollabCandidate);
+  if (candidates.length === 0) return [];
+
+  // Fisher-Yates shuffle on shallow copy for varied Set 19 pool sampling
+  const shuffled = [...candidates];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = tmp;
+  }
+
+  // Ensure at least 2 early/mid (1g–3g) champions are included most of the time so random pulls test real flex lines
+  const earlyPool = shuffled.filter((c) => (c.cost || 1) <= 3);
+  const restPool = shuffled.filter((c) => (c.cost || 1) > 3);
+
+  const picked: StaticEntity[] = [];
+  const pickedIds = new Set<string>();
+
+  for (const unit of earlyPool.slice(0, Math.min(3, count))) {
+    picked.push(unit);
+    pickedIds.add(unit.id.toLowerCase());
+  }
+
+  for (const unit of [...restPool, ...earlyPool]) {
+    if (picked.length >= count) break;
+    const lower = unit.id.toLowerCase();
+    if (pickedIds.has(lower)) continue;
+    picked.push(unit);
+    pickedIds.add(lower);
+  }
+
+  return picked.slice(0, count).map((c) => c.id);
+}
+
+export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
+  champions,
+  traits,
+  metaComps,
+  telemetry,
+  sonaChampion,
+  initialUnitIds,
+  activeSetId,
+}) => {
+  const { language, t } = usePreferences();
+  const isEn = language === 'en';
+
+  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
+    initialUnitIds.slice(0, COLLAB_RULES.MAX_RANDOM_SLOTS)
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasMountedRef = useRef(false);
+
+  const champByLowerId = useMemo(() => {
+    const map = new Map<string, StaticEntity>();
+    for (const champ of champions) {
+      map.set(champ.id.toLowerCase(), champ);
+    }
+    return map;
+  }, [champions]);
+
+  const selectedChampions = useMemo(() => {
+    const list: StaticEntity[] = [];
+    for (const id of selectedIds) {
+      const champ = champByLowerId.get(id.toLowerCase());
+      if (champ) list.push(champ);
+    }
+    return list;
+  }, [selectedIds, champByLowerId]);
+
+  // Sync ?units= URL smoothly via replaceState without full page reload
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+
+    const url = new URL(window.location.href);
+    if (selectedIds.length > 0) {
+      url.searchParams.set('units', selectedIds.join(','));
+    } else {
+      url.searchParams.delete('units');
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(window.history.state, '', nextUrl);
+  }, [selectedIds]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleToggleUnit = useCallback(
+    (championId: string) => {
+      const lower = championId.toLowerCase();
+      const targetChamp = champByLowerId.get(lower);
+
+      setSelectedIds((prev) => {
+        const existsIdx = prev.findIndex((id) => id.toLowerCase() === lower);
+        if (existsIdx >= 0) {
+          return prev.filter((_, idx) => idx !== existsIdx);
+        }
+        if (!targetChamp || !isEligibleCollabCandidate(targetChamp)) {
+          return prev;
+        }
+        if (prev.length >= COLLAB_RULES.MAX_RANDOM_SLOTS) {
+          return prev;
+        }
+        return [...prev, targetChamp.id];
+      });
+    },
+    [champByLowerId]
+  );
+
+  const handleRemoveUnit = useCallback((championId: string) => {
+    const lower = championId.toLowerCase();
+    setSelectedIds((prev) => prev.filter((id) => id.toLowerCase() !== lower));
+  }, []);
+
+  const handleRandomize = useCallback(() => {
+    const nextIds = pickRandomCollabUnits(
+      champions,
+      COLLAB_RULES.MAX_RANDOM_SLOTS
+    );
+    setSelectedIds(nextIds);
+  }, [champions]);
+
+  const handleReset = useCallback(() => {
+    setSelectedIds([]);
+  }, []);
+
+  const handleCopyLink = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    const base = `${window.location.origin}/collab`;
+    const shareUrl =
+      selectedIds.length > 0
+        ? `${base}?units=${encodeURIComponent(selectedIds.join(','))}`
+        : base;
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = shareUrl;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopiedLink(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard permission denials silently
+    }
+  }, [selectedIds]);
+
+  const canEvaluate =
+    selectedChampions.length >= COLLAB_RULES.MIN_RANDOM_SLOTS;
+
+  const evaluation = useMemo(() => {
+    if (!canEvaluate) return null;
+    return evaluateCollabPool(
+      selectedChampions,
+      sonaChampion,
+      champions,
+      traits,
+      metaComps,
+      telemetry
+    );
+  }, [
+    canEvaluate,
+    selectedChampions,
+    sonaChampion,
+    champions,
+    traits,
+    metaComps,
+    telemetry,
+  ]);
+
+  const suggestions = useMemo(() => {
+    if (!canEvaluate) return [];
+    return suggestCollabComps(
+      selectedChampions,
+      sonaChampion,
+      champions,
+      traits,
+      metaComps
+    );
+  }, [canEvaluate, selectedChampions, sonaChampion, champions, traits, metaComps]);
+
+  const unitsNeeded = Math.max(
+    0,
+    COLLAB_RULES.MIN_RANDOM_SLOTS - selectedChampions.length
+  );
+
+  return (
+    <div className="space-y-4" data-set-id={activeSetId}>
+      {/* ── Header Strip ────────────────────────────────────────────────────── */}
+      <div className="surface-card-flat px-4 py-3 space-y-2.5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
+              {t('collab_title')}
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)] truncate">
+              {t('collab_subtitle')}
+            </p>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleRandomize}
+              className="btn-gold-solid h-8 px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+              <span>{t('collab_btn_random')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className={cn(
+                'h-8 px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap',
+                copiedLink
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)]'
+              )}
+            >
+              {copiedLink ? (
+                <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+              )}
+              <span>
+                {copiedLink
+                  ? t('collab_btn_copied')
+                  : t('collab_btn_copy_link')}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              disabled={selectedIds.length === 0}
+              className={cn(
+                'h-8 px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap',
+                selectedIds.length === 0
+                  ? 'bg-[var(--bg-slot)]/50 text-[var(--text-muted)] border-[var(--border-subtle)] opacity-50 cursor-not-allowed'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer'
+              )}
+            >
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+              <span>{t('collab_btn_reset')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Collab Rule Pills */}
+        <div className="hairline-divider pt-2.5 flex flex-wrap items-center gap-1.5">
+          {[
+            t('collab_rule_3'),
+            t('collab_rule_5'),
+            t('collab_rule_copy'),
+            t('collab_rule_sona'),
+          ].map((ruleText, idx) => (
+            <span
+              key={`rule-${idx}`}
+              className={cn(
+                'inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-semibold border tabular-nums whitespace-nowrap',
+                idx === 3
+                  ? 'bg-[var(--cost-7-bg)] text-[var(--cost-7)] border-[var(--cost-7)]/35'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+              )}
+            >
+              {ruleText}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Main 2-Column Desktop Layout (fits max-w-[1120px] cleanly) ───────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4 items-start">
+        {/* Left: Collab Pool Picker */}
+        <CollabPoolPicker
+          champions={champions}
+          sonaChampion={sonaChampion}
+          selectedIds={selectedIds}
+          onToggleUnit={handleToggleUnit}
+          onRemoveUnit={handleRemoveUnit}
+        />
+
+        {/* Right: Evaluation Verdict + Comp Suggestions OR Calm Empty State */}
+        <div className="min-w-0 space-y-4">
+          {!canEvaluate || !evaluation ? (
+            <section
+              aria-live="polite"
+              className="surface-card p-6 sm:p-8 flex flex-col items-center text-center space-y-3"
+            >
+              <div className="w-11 h-11 rounded-[10px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)]">
+                <Sparkles className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+              </div>
+
+              <div className="space-y-1 max-w-md">
+                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
+                  {t('collab_empty_title')}
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  {t('collab_empty_desc')}
+                </p>
+              </div>
+
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+                {isEn
+                  ? `Need ${unitsNeeded} more unit${unitsNeeded === 1 ? '' : 's'} to evaluate`
+                  : `Cần thêm ${unitsNeeded} tướng nữa để bắt đầu đánh giá`}
+              </div>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleRandomize}
+                  className="btn-gold-solid h-8 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+                  <span>{t('collab_btn_random')}</span>
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              <CollabVerdictPanel result={evaluation} />
+              <CollabCompSuggestions suggestions={suggestions} />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
