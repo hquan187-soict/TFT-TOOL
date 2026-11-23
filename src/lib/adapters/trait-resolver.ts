@@ -364,7 +364,10 @@ export function buildTraitEntityMap(
     if (entity.entity_type && entity.entity_type !== 'trait') continue;
     // Skip any corrupted/dummy DB row whose localized `name` is itself internal
     if (!entity.name || isHiddenOrDummyTrait(entity.name)) continue;
-    indexTraitEntity(map, entity);
+    const localIcon = activeSetId.toUpperCase().includes('19')
+      ? CANONICAL_SET19_TRAITS.find((trait) => trait.id.toLowerCase() === entity.id.toLowerCase())?.icon_url
+      : undefined;
+    indexTraitEntity(map, localIcon ? { ...entity, icon_url: localIcon } : entity);
   }
 
   return map;

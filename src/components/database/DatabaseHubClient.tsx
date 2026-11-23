@@ -12,6 +12,7 @@ import { ChampionDetailDrawer } from './ChampionDetailDrawer';
 import { TraitsCodexTab } from './TraitsCodexTab';
 import { ItemCodexTab } from './ItemCodexTab';
 import { Set19SpecialsTab } from './Set19SpecialsTab';
+import { Set19RewardsTab } from './Set19RewardsTab';
 import {
   Percent,
   Users,
@@ -19,9 +20,10 @@ import {
   Grid3X3,
   Database,
   Boxes,
+  Gift,
 } from 'lucide-react';
 
-export type DatabaseTabKey = 'odds' | 'matrix' | 'champions' | 'traits' | 'specials';
+export type DatabaseTabKey = 'odds' | 'rewards' | 'matrix' | 'champions' | 'traits' | 'specials';
 
 interface DatabaseHubClientProps {
   champions: StaticEntity[];
@@ -41,6 +43,7 @@ function resolveTabParam(rawTab: string | null): DatabaseTabKey {
   if (normalized === 'champions' || normalized === 'unlocks') return 'champions';
   if (normalized === 'traits') return 'traits';
   if (normalized === 'specials') return 'specials';
+  if (normalized === 'rewards') return 'rewards';
   return 'odds';
 }
 
@@ -153,6 +156,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       icon: <Percent className="w-3.5 h-3.5" />,
     },
     {
+      id: 'rewards',
+      label: t('db_tab_rewards'),
+      icon: <Gift className="w-3.5 h-3.5" />,
+    },
+    {
       id: 'matrix',
       label: t('db_tab_matrix_set19', { set: setNumber }),
       icon: <Grid3X3 className="w-3.5 h-3.5" />,
@@ -197,7 +205,9 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
             <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
-              {isLiveDb
+              {activeTab === 'rewards'
+                ? t('db_source_rewards')
+                : isLiveDb
                 ? t('db_source_live', { set: setNumber })
                 : t('db_source_truth', { set: setNumber })}
             </span>
@@ -209,7 +219,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       <div
         role="tablist"
         aria-label={t('db_tablist_aria', { set: setNumber })}
-        className="grid grid-cols-2 md:flex md:flex-wrap xl:flex-nowrap md:items-stretch gap-1.5 pb-1.5 border-b border-[var(--border-subtle)]"
+        className="grid grid-cols-2 md:flex md:flex-wrap md:items-stretch gap-1.5 pb-1.5 border-b border-[var(--border-subtle)]"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -220,7 +230,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               aria-selected={isActive}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`flex items-center justify-center md:justify-start gap-1.5 lg:gap-2 px-3 lg:px-4 py-2 rounded-[10px] text-[11px] lg:text-xs font-semibold leading-tight md:whitespace-nowrap min-w-0 border transition-all duration-200 ${
+              className={`flex items-center justify-center md:justify-start gap-1.5 lg:gap-2 px-3 lg:px-4 py-2 rounded-[10px] text-[11px] lg:text-xs font-semibold leading-tight min-w-0 border transition-all duration-200 ${
                 isActive
                   ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
                   : 'bg-transparent text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)]'
@@ -306,6 +316,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         )}
 
         {activeTab === 'specials' && <Set19SpecialsTab entities={items} />}
+        {activeTab === 'rewards' && <Set19RewardsTab items={items} champions={orderedChampions} />}
       </div>
 
       {/* ── Universal Slide-Over Deep Champion Inspector Drawer ── */}

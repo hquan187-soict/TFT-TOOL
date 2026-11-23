@@ -720,8 +720,8 @@ export function computeChampionConditionalBuilds(
       : archetype === 'ap_carry'
       ? [TFT_EMBLEM_ITEMS.arcanist_emblem, TFT_EMBLEM_ITEMS.prodigy_emblem, TFT_EMBLEM_ITEMS.kda_emblem]
       : archetype === 'melee_fighter'
-      ? [TFT_EMBLEM_ITEMS.renegade_emblem, TFT_EMBLEM_ITEMS.slayer_emblem, TFT_EMBLEM_ITEMS.juggernaut_emblem]
-      : [TFT_EMBLEM_ITEMS.bodyguard_emblem, TFT_EMBLEM_ITEMS.juggernaut_emblem, TFT_EMBLEM_ITEMS.heartsteel_emblem];
+      ? [TFT_EMBLEM_ITEMS.renegade_emblem, TFT_EMBLEM_ITEMS.slayer_emblem, TFT_EMBLEM_ITEMS.frontman_emblem]
+      : [TFT_EMBLEM_ITEMS.bodyguard_emblem, TFT_EMBLEM_ITEMS.frontman_emblem, TFT_EMBLEM_ITEMS.heartsteel_emblem];
 
   const archetypeEmblemFallbacks = rawFallbacks.filter(
     (fb): fb is ItemMeta => Boolean(fb && fb.id && fb.name)

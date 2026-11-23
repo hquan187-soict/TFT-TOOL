@@ -989,6 +989,7 @@ function mergeStaticEntitiesForTooltip(
         mechanics: {
           ...ent.mechanics,
           name_en: nameEn,
+          ...(embDef ? { composition: embDef.composition } : /^(?:tft19_item_)?(?:hyperpop|juggernaut|gufeng)emblem(?:item)?$/i.test(ent.id) ? { composition: [] } : {}),
           desc_vi: descVi || ent.mechanics?.desc_vi,
           desc_en: descEn || ent.mechanics?.desc_en,
         },
@@ -2098,7 +2099,7 @@ function buildItemRows(
       const canon = canonicalItemSlug(emb.id);
       const existing = itemMap.get(canon);
       if (existing) {
-        if (existing.recipeRaw.length === 0) existing.recipeRaw = [...emb.composition];
+        existing.recipeRaw = [...emb.composition];
         if (!existing.descVi) existing.descVi = emb.descriptionVi;
         if (!existing.descEn) existing.descEn = emb.descriptionEn;
         continue;
