@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getBaselineComps } from '@/lib/data/baseline-comps';
+import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   SET19_CHAMPIONS,
   SET19_EMBLEMS,
@@ -741,10 +741,10 @@ async function fetchItemsHubPayload(): Promise<{
   const items = mergeSet19Items(rawItems, ACTIVE_SET_ID);
 
   const traitMap = buildTraitEntityMap(traits, ACTIVE_SET_ID);
-  const metaComps = rawComps.map((comp) => ({
+  const metaComps = rawComps.map((comp) => enrichSet19CompSpecialItems({
     ...comp,
     core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
-  }));
+  }, champions));
 
   const itemTelemetryMap = buildItemTelemetryMap(
     items,

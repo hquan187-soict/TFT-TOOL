@@ -2,7 +2,7 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { CompUnit, HexPosition, SupportedLanguage } from '@/types/tft';
+import { BoardObjectType, BoardUnit, BuilderSpecialState, CompUnit, HexPosition, SupportedLanguage } from '@/types/tft';
 import {
   EntityResolverIndex,
   ResolvedItem,
@@ -12,6 +12,13 @@ import {
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { cn } from '@/lib/utils';
+import { getAdjacentHexes } from '@/lib/builder/hex-adjacency';
+import { SET19_SPECIALS } from '@/lib/data/set19-specials';
+import { BOARD_OBJECT_OPTIONS } from '@/components/builder/SpecialBoardToolbar';
+import { BoardObjectTile } from '@/components/builder/BoardObjectTile';
+import { isRakanUnit, reconcileBoardObjects, requiredBoardObjects } from '@/lib/builder/board-objects';
+import { isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
+import { ScrollText } from 'lucide-react';
 
 const FRONTLINE_ROWS = [0, 1] as const;
 const BACKLINE_ROWS = [2, 3] as const;
@@ -90,11 +97,32 @@ interface HexCellProps {
   row: number;
   col: number;
   zone: 'frontline' | 'backline';
-  unit?: HexPosition;
+  unit?: HexPosition | BoardUnit;
   coreMeta?: CoreUnitMeta;
   index: EntityResolverIndex;
   lang: SupportedLanguage;
   resolveByIconUrl?: (url: string) => ResolvedItem | null;
+  objectType?: BoardObjectType;
+  cloneUnit?: BoardUnit | null;
+  isAura?: boolean;
+  isSpotlight?: boolean;
+  isHereIAm?: boolean;
+}
+
+function SpecialCellOverlay({ objectType, cloneUnit, isAura, isSpotlight, isHereIAm, isEn }: Pick<HexCellProps, 'objectType' | 'cloneUnit' | 'isAura' | 'isSpotlight' | 'isHereIAm'> & { isEn: boolean }) {
+  const objectOption = BOARD_OBJECT_OPTIONS.find((option) => option.type === objectType);
+  const special = objectOption && SET19_SPECIALS.find((item) => item.id === objectOption.catalogId);
+  return <>
+    {(isAura || isSpotlight || isHereIAm) && <svg viewBox="0 0 56 64" className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true">
+      {isAura && <polygon points={INNER_BEVEL_POINTS} fill="rgba(245, 197, 24, 0.27)" stroke="var(--accent-primary)" strokeWidth="2" />}
+      {isSpotlight && <polygon points={OUTER_HEX_POINTS} fill="none" stroke="var(--accent-primary)" strokeWidth="2" />}
+      {isHereIAm && <polygon points={INNER_BEVEL_POINTS} fill="rgba(245, 197, 24, 0.23)" stroke="var(--accent-primary)" strokeWidth="2" />}
+    </svg>}
+    {isSpotlight && <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-sm bg-[var(--bg-surface)] px-0.5 text-[7px] font-bold text-[var(--accent-primary)]">{isEn ? 'Spotlight' : 'Tâm Điểm'}</span>}
+    {isHereIAm && <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-[var(--bg-surface)] px-1 text-[8px] font-bold text-[var(--accent-primary)]">+15% {isEn ? 'DMG/AS' : 'ST/AS'}</span>}
+    {objectOption && <span title={`${isEn ? special?.nameEn : special?.nameVi}: ${isEn ? special?.descriptionEn : special?.descriptionVi}`} className="pointer-events-none absolute inset-0 z-20"><BoardObjectTile type={objectType!} isEn={isEn} clone={cloneUnit} /></span>}
+    {objectType && !objectOption && <span className="pointer-events-none absolute inset-0 z-20"><BoardObjectTile type={objectType} isEn={isEn} clone={cloneUnit} /></span>}
+  </>;
 }
 
 const HexCell: React.FC<HexCellProps> = ({
@@ -104,6 +132,11 @@ const HexCell: React.FC<HexCellProps> = ({
   index,
   lang,
   resolveByIconUrl,
+  objectType,
+  cloneUnit,
+  isAura,
+  isSpotlight,
+  isHereIAm,
 }) => {
   const uid = useId().replace(/:/g, '');
   const [imgErr, setImgErr] = useState(false);
@@ -116,9 +149,8 @@ const HexCell: React.FC<HexCellProps> = ({
   const cost = resolvedUnit?.cost ?? unit?.cost ?? 1;
   const isCost7 = cost === 7;
   const strokePalette = getCostStrokePalette(cost);
-  const starLevel = coreMeta?.starLevel;
-  const isTwoSlot =
-    (unit?.slots_required ?? coreMeta?.slotsRequired ?? 1) === 2;
+  const starLevel = coreMeta?.starLevel ?? (unit && 'star_level' in unit ? unit.star_level : undefined);
+  const isTwoSlot = unit ? isTwoSlotUnit(unit) || coreMeta?.slotsRequired === 2 : false;
 
   const displayName =
     resolvedUnit?.name ||
@@ -139,12 +171,14 @@ const HexCell: React.FC<HexCellProps> = ({
         : coreMeta?.bisItems ?? [];
     if (rawItems.length === 0) return [];
     return rawItems.slice(0, 3).map((raw) => {
+      const special = SET19_SPECIALS.find((item) => item.group === 'equipable' && item.id === raw);
       const resolved =
         resolveItem(raw, { index, lang }) ?? resolveByIconUrl?.(raw) ?? null;
       return {
         raw,
-        id: resolved?.id ?? raw,
-        name: resolved?.name ?? raw,
+        id: special?.apiNameMatch ?? resolved?.id ?? raw,
+        name: special ? (lang === 'en' ? special.nameEn : special.nameVi) : resolved?.name ?? raw,
+        special,
       };
     });
   }, [unit?.items, coreMeta?.bisItems, index, lang, resolveByIconUrl]);
@@ -228,6 +262,7 @@ const HexCell: React.FC<HexCellProps> = ({
             fillOpacity="0.22"
           />
         </svg>
+        <SpecialCellOverlay objectType={objectType} isAura={isAura} isSpotlight={isSpotlight} isHereIAm={isHereIAm} isEn={lang === 'en'} />
       </div>
     );
   }
@@ -382,24 +417,14 @@ const HexCell: React.FC<HexCellProps> = ({
       {equippedItems.length > 0 && (
         <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
           {equippedItems.map((it, idx) => (
-            <EntityTrigger
-              key={`${it.id}-${idx}`}
-              type="item"
-              id={it.id}
-              ariaLabel={it.name}
-            >
-              <span className="inline-flex items-center justify-center rounded-[3px] shadow-[0_1px_3px_rgba(0,0,0,0.65)] ring-1 ring-[#0b0d12]/80">
-                <ItemIcon
-                  item={it.id}
-                  name={it.name}
-                  size={15}
-                  showTooltip={false}
-                />
-              </span>
+            it.special && !it.special.apiNameMatch ? <span key={`${it.id}-${idx}`} title={`${it.name}: ${lang === 'en' ? it.special.descriptionEn : it.special.descriptionVi}`} className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[3px] border border-[var(--accent-primary)] bg-[var(--bg-slot)] text-[var(--accent-primary)]"><ScrollText className="h-[11px] w-[11px]" aria-hidden="true" /></span> :
+            <EntityTrigger key={`${it.id}-${idx}`} type="item" id={it.id} ariaLabel={it.name}>
+              <span className="inline-flex items-center justify-center rounded-[3px] shadow-[0_1px_3px_rgba(0,0,0,0.65)] ring-1 ring-[#0b0d12]/80"><ItemIcon item={it.id} name={it.name} size={15} showTooltip={false} /></span>
             </EntityTrigger>
           ))}
         </div>
       )}
+      <SpecialCellOverlay objectType={objectType} cloneUnit={cloneUnit} isAura={isAura} isSpotlight={isSpotlight} isHereIAm={isHereIAm} isEn={lang === 'en'} />
     </div>
   );
 };
@@ -412,6 +437,10 @@ export interface CompHexBoardProps {
   resolveByIconUrl?: (url: string) => ResolvedItem | null;
   headerTitle?: string;
   headerSubtitle?: string;
+  boardObjects?: BuilderSpecialState['boardObjects'];
+  spotlightHex?: BuilderSpecialState['spotlightHex'];
+  hereIAmEnabled?: boolean;
+  hereIAmUnit?: BoardUnit | null;
 }
 
 export const CompHexBoard: React.FC<CompHexBoardProps> = ({
@@ -422,8 +451,27 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
   resolveByIconUrl,
   headerTitle,
   headerSubtitle,
+  boardObjects = [],
+  spotlightHex,
+  hereIAmEnabled = false,
+  hereIAmUnit,
 }) => {
   const isEn = language === 'en';
+  const boardChampions = useMemo(() => boardPositioning.map((position) => {
+    const core = coreUnits.find((unit) => unit.champion_id === position.champion_id);
+    const resolved = resolveUnit(position.champion_id, { index: resolverIndex });
+    return { champion_id: position.champion_id, name: core?.name || resolved?.nameEn || '', row: position.row, col: position.col, items: position.items?.length ? position.items : core?.bis_items ?? [], traits: resolved?.traitsEn ?? [] };
+  }), [boardPositioning, coreUnits, resolverIndex]);
+  const derivedObjects = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const unit of boardChampions) for (const trait of new Set(unit.traits)) counts.set(trait, (counts.get(trait) ?? 0) + 1);
+    return reconcileBoardObjects(boardObjects, boardChampions, requiredBoardObjects(boardChampions, [...counts].map(([traitName, count]) => ({ traitName, count }))));
+  }, [boardObjects, boardChampions]);
+  const rakan = boardChampions.find(isRakanUnit);
+  const rakanCore = rakan && coreUnits.find((unit) => unit.champion_id === rakan.champion_id);
+  const cloneUnit: BoardUnit | null = rakan ? { champion_id: rakan.champion_id, name: rakan.name, row: 0, col: 0, cost: rakanCore?.cost || 7, star_level: rakanCore?.star_level || 2, items: rakan.items, icon_url: rakanCore?.icon_url || resolveUnit(rakan.champion_id, { index: resolverIndex })?.iconUrl || '' } : null;
+  const objectMap = useMemo(() => new Map(derivedObjects.map((object) => [`${object.row}-${object.col}`, object])), [derivedObjects]);
+  const auraHexes = useMemo(() => new Set(derivedObjects.filter((object) => object.type === 'beach_instrument').flatMap((object) => getAdjacentHexes(object.row, object.col).map((hex) => `${hex.row}-${hex.col}`))), [derivedObjects]);
 
   const { posMap, coreMetaByUnitId } = useMemo(() => {
     const pMap = new Map<string, HexPosition>();
@@ -475,6 +523,7 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
             ? coreMetaByUnitId.get(resolved?.id ?? '') ??
               coreMetaByUnitId.get(unit.champion_id.toLowerCase())
             : undefined;
+          const object = objectMap.get(`${row}-${col}`);
 
           return (
             <HexCell
@@ -487,6 +536,11 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
               index={resolverIndex}
               lang={language}
               resolveByIconUrl={resolveByIconUrl}
+              objectType={object?.type}
+              cloneUnit={object?.type === 'rakan_clone' ? cloneUnit : null}
+              isAura={auraHexes.has(`${row}-${col}`)}
+              isSpotlight={spotlightHex?.row === row && spotlightHex?.col === col}
+              isHereIAm={hereIAmEnabled && row === 3 && col === 6}
             />
           );
         })}

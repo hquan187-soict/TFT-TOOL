@@ -6,7 +6,7 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getBaselineComps } from '@/lib/data/baseline-comps';
+import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   SET19_CHAMPIONS,
   SET19_TRAITS,
@@ -22,7 +22,7 @@ import BuilderLoading from './loading';
 export const metadata: Metadata = {
   title: 'Xếp Đội Hình TFT 28 Ô & Chia Sẻ Link | TFT.VN',
   description:
-    'Công cụ xếp đội hình TFT 28 ô chuẩn xác, tự động tính mốc tộc/hệ, ghép trang bị và tạo mã Team Planner / link chia sẻ tức thì.',
+    'Công cụ xếp đội hình TFT 28 ô, vật thể và ô đặc biệt Set 19, tự động tính mốc tộc/hệ, ghép trang bị và tạo link chia sẻ.',
 };
 
 export const revalidate = 300; // 5-minute ISR cache
@@ -241,7 +241,7 @@ async function fetchBuilderPayload(): Promise<{
     const metaComps = rawComps.map((comp) => ({
       ...comp,
       core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
-    }));
+    })).map((comp) => enrichSet19CompSpecialItems(comp, champions));
 
     return {
       champions,
@@ -275,28 +275,8 @@ export default async function BuilderPage({ searchParams }: BuilderPageProps) {
 
   const initialCode = resolvedParams.board || resolvedParams.code || '';
   const initialCompSignature = resolvedParams.comp || '';
-  const setNumber = ACTIVE_SET_ID.replace(/\D/g, '') || '19';
-
   return (
     <div className="space-y-4">
-      {/* Single-Row Header (py-3) */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">
-            Xếp Đội Hình 28 Ô
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)] truncate">
-            Kéo thả tướng, ghép trang bị, tự động tính mốc tộc/hệ (K/DA ★, Ấn +1, Baron 2 Ô) và chia sẻ mã đội.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums">
-            Mùa {setNumber} · {champions.length} Tướng · {traits.length} Tộc/Hệ
-          </span>
-        </div>
-      </div>
-
       {/* Builder Workspace Client */}
       <Suspense fallback={<BuilderLoading />}>
         <BuilderClient

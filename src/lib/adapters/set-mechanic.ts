@@ -188,6 +188,13 @@ export function isTwoSlotUnit(
   return id.includes('baron');
 }
 
+/** Finds the Set 19 Producer from active-set metadata instead of UI champion names. */
+export function isProducerUnit(championId: string, activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'): boolean {
+  return activeSetId.toUpperCase().includes('19') && SET19_CHAMPIONS.some(
+    (champion) => champion.id === championId && champion.traitsEn.includes('Producer')
+  );
+}
+
 // ============================================================================
 // SET 19 TYPED MECHANIC GETTERS (UNLOCKS, PRISMATIC QUESTS, SPECIAL BANDS)
 // ============================================================================

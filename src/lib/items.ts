@@ -835,6 +835,13 @@ export const TFT_ARTIFACT_ITEMS: Record<string, ItemMeta> = {
 // ── Special Items (Support & Radiant) ───────────────────────────────────────
 
 export const TFT_SPECIAL_ITEMS: Record<string, ItemMeta> = {
+  prismatic_crownguard: {
+    id: 'prismatic-crownguard',
+    name: 'Vương Miện Hoàng Gia Lăng Kính',
+    icon_url: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_crownguard.png',
+    description: 'Trang bị Ánh Sáng chống chịu.',
+    category: 'special',
+  },
   // Support
   support_locket: {
     id: 'TFT_Item_SupportLocket',

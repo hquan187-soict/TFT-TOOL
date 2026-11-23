@@ -12,7 +12,7 @@ import {
   CompDataSource,
   CompListClient,
 } from '@/components/comps/CompListClient';
-import { getBaselineComps } from '@/lib/data/baseline-comps';
+import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   buildItemEntityMap,
   normalizeItemKey,
@@ -415,7 +415,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
 
   const syncStatus = await syncStatusPromise;
   const usedBaselineFallback = rawComps.length === 0;
-  const sourceComps = usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps;
+  const sourceComps = (usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps).map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId);
   const allPbeEditorialComps =
     sourceComps.length > 0 &&

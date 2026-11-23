@@ -9,7 +9,8 @@
  */
 
 import { StaticEntity, MetaComp } from '@/types/tft';
-import { BuilderHexUnit } from '@/lib/builder-codec';
+import { BuilderHexUnit, encodeBoardState, decodeBoardState, DecodedBoardState } from '@/lib/builder-codec';
+import type { BuilderSpecialState } from '@/types/tft';
 import { CalculatedTraitSynergy, TraitStyle, calculateBoardTraits } from '@/lib/traits';
 import {
   SET19_CHAMPIONS,
@@ -21,11 +22,6 @@ import { isTwoSlotUnit, isUnlockableChampion } from '@/lib/adapters/set-mechanic
 import { normalizeItemKey } from '@/lib/adapters/item-resolver';
 import { TRAIT_KEY_ALIASES } from '@/lib/adapters/trait-resolver';
 import { TeamPlannerChampionRecord } from '@/lib/adapters/team-planner-code';
-import {
-  isWithinByteLimit,
-  MAX_BUILDER_PAYLOAD_BYTES,
-  stripControlChars,
-} from '@/lib/security/validators';
 
 export interface ExtendedBuilderUnit extends BuilderHexUnit {
   slotsRequired?: number;
@@ -39,29 +35,7 @@ export interface ExtendedTraitSynergy extends CalculatedTraitSynergy {
   emblemBonusCount?: number;
 }
 
-export interface DecodedSet19Board {
-  title: string;
-  rawUnits: Array<{
-    champion_id: string;
-    row: number;
-    col: number;
-    star_level: 1 | 2 | 3 | 4;
-    items: string[];
-  }>;
-}
-
-interface CompactUnitPayload {
-  c: string;
-  r: number;
-  k: number;
-  s?: number;
-  i?: string[];
-}
-
-interface CompactBoardPayload {
-  t?: string;
-  u: CompactUnitPayload[];
-}
+export type DecodedSet19Board = DecodedBoardState;
 
 function foldUnicode(input: string): string {
   return input
@@ -75,134 +49,18 @@ function normalizeLookupSlug(input: string): string {
   return foldUnicode(input.trim().toLowerCase()).replace(/[^a-z0-9]/g, '');
 }
 
-// ── 1. Base64URL Board Codec (100% compatible with builder-codec.ts + 4★) ──
+// ── 1. Base64URL Board Codec ────────────────────────────────────────────────
 
-/**
- * Encodes board state into a URL-safe Base64 string matching `{ t, u: [{ c, r, k, s, i }] }`.
- * Preserves `star_level === 4` in addition to 1★/2★/3★.
- */
 export function encodeSet19BoardState(
   title: string,
-  units: ExtendedBuilderUnit[]
+  units: ExtendedBuilderUnit[],
+  extras: BuilderSpecialState = {}
 ): string {
-  try {
-    const compact: CompactBoardPayload = {
-      t: title.trim() || undefined,
-      u: units.map((u) => {
-        const item: CompactUnitPayload = {
-          c: u.champion_id,
-          r: u.row,
-          k: u.col,
-        };
-        if (u.star_level !== 2) {
-          item.s = u.star_level;
-        }
-        if (u.items && u.items.length > 0) {
-          item.i = u.items.slice(0, 3);
-        }
-        return item;
-      }),
-    };
-
-    const jsonStr = JSON.stringify(compact);
-
-    if (typeof window !== 'undefined') {
-      const encoded = btoa(
-        encodeURIComponent(jsonStr).replace(/%([0-9A-F]{2})/g, (_, p1: string) =>
-          String.fromCharCode(parseInt(p1, 16))
-        )
-      );
-      return encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
-    return Buffer.from(jsonStr, 'utf-8').toString('base64url');
-  } catch (err) {
-    console.warn('[Set19BuilderCodec] Failed to encode board state:', err);
-    return '';
-  }
+  return encodeBoardState(title, units, extras);
 }
 
-/**
- * Decodes a URL-safe Base64 string back into board units and title, preserving `star_level === 4`.
- */
 export function decodeSet19BoardState(code: string): DecodedSet19Board | null {
-  if (!code || !code.trim()) return null;
-
-  const trimmedCode = code.trim();
-  if (!isWithinByteLimit(trimmedCode, MAX_BUILDER_PAYLOAD_BYTES)) {
-    return null;
-  }
-
-  try {
-    let b64 = trimmedCode.replace(/-/g, '+').replace(/_/g, '/');
-    while (b64.length % 4) b64 += '=';
-
-    let jsonStr = '';
-    if (typeof window !== 'undefined') {
-      const binStr = atob(b64);
-      jsonStr = decodeURIComponent(
-        Array.prototype.map
-          .call(binStr, (c: string) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-          .join('')
-      );
-    } else {
-      jsonStr = Buffer.from(b64, 'base64').toString('utf-8');
-    }
-
-    if (!isWithinByteLimit(jsonStr, MAX_BUILDER_PAYLOAD_BYTES * 2)) {
-      return null;
-    }
-
-    const parsed: unknown = JSON.parse(jsonStr);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return null;
-    }
-
-    const payload = parsed as Partial<CompactBoardPayload>;
-    if (payload.u !== undefined && !Array.isArray(payload.u)) {
-      return null;
-    }
-
-    const rawTitle =
-      typeof payload.t === 'string'
-        ? stripControlChars(payload.t).trim().slice(0, 80)
-        : '';
-    const title = rawTitle || 'Đội Hình Mới';
-
-    const rawUnits: DecodedSet19Board['rawUnits'] = [];
-    for (const entry of (payload.u || []).slice(0, 28)) {
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
-      const u = entry as Partial<CompactUnitPayload>;
-      if (typeof u.c !== 'string') continue;
-      const champId = stripControlChars(u.c).trim().slice(0, 64);
-      if (!champId) continue;
-
-      const rowNum = typeof u.r === 'number' && Number.isFinite(u.r) ? Math.trunc(u.r) : 0;
-      const colNum = typeof u.k === 'number' && Number.isFinite(u.k) ? Math.trunc(u.k) : 0;
-      const star: 1 | 2 | 3 | 4 =
-        u.s === 1 || u.s === 2 || u.s === 3 || u.s === 4 ? u.s : 2;
-      const items = Array.isArray(u.i)
-        ? u.i
-            .filter((it): it is string => typeof it === 'string')
-            .map((it) => stripControlChars(it).trim().slice(0, 64))
-            .filter((it) => it.length > 0)
-            .slice(0, 3)
-        : [];
-
-      rawUnits.push({
-        champion_id: champId,
-        row: Math.min(Math.max(rowNum, 0), 3),
-        col: Math.min(Math.max(colNum, 0), 6),
-        star_level: star,
-        items,
-      });
-    }
-
-    return { title, rawUnits };
-  } catch (err) {
-    console.warn('[Set19BuilderCodec] Failed to decode board state:', err);
-    return null;
-  }
+  return decodeBoardState(code);
 }
 
 // ── 2. Slot Capacity & Baron Nashor 2-Slot Helpers ─────────────────────────
@@ -233,10 +91,14 @@ export function getUnitSlotCount(unit: {
   champion_id?: string;
   name?: string;
 }): number {
+  if (isTwoSlotUnit(unit)) return 2;
   if (typeof unit.slotsRequired === 'number' && unit.slotsRequired >= 1) {
     return unit.slotsRequired;
   }
-  return isTwoSlotUnit(unit) ? 2 : 1;
+  if (typeof unit.slots_required === 'number' && unit.slots_required >= 1) {
+    return unit.slots_required;
+  }
+  return 1;
 }
 
 /**
@@ -244,7 +106,7 @@ export function getUnitSlotCount(unit: {
  */
 export function countBoardSlots(units: ExtendedBuilderUnit[]): number {
   return units.reduce(
-    (sum, u) => sum + (u.slotsRequired ?? (isTwoSlotUnit(u) ? 2 : 1)),
+    (sum, u) => sum + getUnitSlotCount(u),
     0
   );
 }
@@ -376,6 +238,7 @@ function buildEmblemTraitLookup(
     registerEmblem(emb.name, resolvedTrait);
     registerEmblem(emb.nameEn, resolvedTrait);
   }
+  registerEmblem('heartsteel-emblem', resolveSet19Trait('Heartsteel'));
 
   // 2. Live DB `allItems` (`mechanics.category === 'emblem'` & `associated_traits`)
   for (const item of allItems) {

@@ -13,6 +13,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { UnlockCrestIcon } from '@/components/ui/StatIcons';
 import { Lock, Search } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
 
 interface RosterPickerProps {
   champions: StaticEntity[];
@@ -34,6 +35,8 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
   champions,
   onSelectChampion,
 }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
   const [search, setSearch] = useState('');
   const [selectedCost, setSelectedCost] = useState<number>(0); // 0 = All
   const [selectedTrait, setSelectedTrait] = useState<string>('all');
@@ -71,6 +74,16 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
       }
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [playableChampions]);
+  const traitNamesEn = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const champion of playableChampions) {
+      champion.traits.forEach((trait, index) => {
+        const translated = champion.mechanics?.traits_en?.[index];
+        if (translated) names.set(trait, translated);
+      });
+    }
+    return names;
   }, [playableChampions]);
 
   // Filtered roster
@@ -133,7 +146,7 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
             }`}
           >
-            Tất Cả
+            {isEn ? 'All' : 'Tất Cả'}
           </button>
 
           {COSTS.map((cost) => {
@@ -168,10 +181,10 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/45'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
             }`}
-            title="Lọc các tướng Mở Khóa (Unlockables)"
+            title={isEn ? 'Show unlockable champions' : 'Lọc các tướng Mở Khóa'}
           >
             <UnlockCrestIcon size={12} />
-            <span>Mở Khóa</span>
+            <span>{isEn ? 'Unlockable' : 'Mở Khóa'}</span>
             <span className="text-[10px] font-mono opacity-80">({lockedCount})</span>
           </button>
         </div>
@@ -180,12 +193,12 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <CustomSelect
             options={[
-              { value: 'all', label: 'Tất cả tộc/hệ' },
-              ...allTraits.map((t) => ({ value: t, label: t })),
+              { value: 'all', label: isEn ? 'All traits' : 'Tất cả tộc/hệ' },
+              ...allTraits.map((trait) => ({ value: trait, label: isEn ? traitNamesEn.get(trait) || trait : trait })),
             ]}
             value={selectedTrait}
             onChange={setSelectedTrait}
-            ariaLabel="Lọc theo Tộc/Hệ"
+            ariaLabel={isEn ? 'Filter by trait' : 'Lọc theo Tộc/Hệ'}
             fixedWidthClass="w-[152px]"
             size="sm"
           />
@@ -196,7 +209,7 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tướng (VI / EN)..."
+              placeholder={isEn ? 'Search champions (VI / EN)...' : 'Tìm tướng (VI / EN)...'}
               className="w-full h-8 pl-8 pr-2.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded text-[11px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
             />
           </div>
@@ -208,11 +221,12 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
       </div>
 
       {/* Champion Grid */}
-      <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 lg:grid-cols-11 gap-1.5 max-h-[240px] overflow-y-auto p-1 scrollbar-thin">
+      <div className="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-8 2xl:grid-cols-9 gap-1.5 max-h-[240px] overflow-y-auto p-1 scrollbar-thin">
         {filteredChampions.map((champ) => (
           <RosterChampionTile
             key={champ.id}
             champion={champ}
+            isEn={isEn}
             onSelect={() => onSelectChampion(champ)}
             onDragStart={(e) => handleDragStart(e, champ)}
           />
@@ -221,7 +235,7 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
 
       {filteredChampions.length === 0 && (
         <div className="text-center py-6 text-[var(--text-muted)] text-xs">
-          Không tìm thấy tướng nào phù hợp với bộ lọc.
+          {isEn ? 'No champions match these filters.' : 'Không tìm thấy tướng nào phù hợp với bộ lọc.'}
         </div>
       )}
     </div>
@@ -232,12 +246,14 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
 
 interface RosterChampionTileProps {
   champion: StaticEntity;
+  isEn: boolean;
   onSelect: () => void;
   onDragStart: (e: React.DragEvent) => void;
 }
 
 const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
   champion,
+  isEn,
   onSelect,
   onDragStart,
 }) => {
@@ -274,7 +290,7 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
             {!imgError && champion.icon_url ? (
               <Image
                 src={champion.icon_url}
-                alt={champion.name}
+                alt={isEn ? champion.name_en || champion.name : champion.name}
                 width={40}
                 height={40}
                 className="w-full h-full object-cover scale-110"
@@ -292,7 +308,7 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
           {locked && (
             <span
               className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)] shadow-sm"
-              aria-label="Tướng Mở Khóa"
+              aria-label={isEn ? 'Unlockable champion' : 'Tướng Mở Khóa'}
             >
               <Lock className="w-2.5 h-2.5" aria-hidden="true" />
             </span>
@@ -301,14 +317,14 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
           {/* 2-Slot Badge (Baron Nashor) */}
           {twoSlots && (
             <span className="absolute -bottom-1 -right-1 z-10 px-1 py-[1px] rounded bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-[8px] font-black leading-none text-[var(--cost-7)] shadow-sm tabular-nums">
-              2 Ô
+              {isEn ? '2 Slots' : '2 Ô'}
             </span>
           )}
         </div>
       </EntityTrigger>
 
       <span className="text-[10px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-full text-center mt-1 leading-tight">
-        {champion.name}
+        {isEn ? champion.name_en || champion.name : champion.name}
       </span>
     </button>
   );

@@ -21,6 +21,7 @@ import {
   ItemRole,
 } from '@/lib/items/item-roles';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { SET19_SPECIALS } from '@/lib/data/set19-specials';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import {
   ADIcon,
@@ -35,6 +36,7 @@ import {
   AlertCircle,
   Boxes,
   Search,
+  ScrollText,
   Shield,
   Sparkles,
   Sword,
@@ -42,6 +44,7 @@ import {
 } from 'lucide-react';
 import { ExtendedBuilderUnit } from './builder-utils';
 import { cn } from '@/lib/utils';
+import { canEquipBoardItem } from '@/lib/builder/board-objects';
 
 interface ItemPickerProps {
   selectedUnit: ExtendedBuilderUnit | null;
@@ -55,7 +58,7 @@ type ItemArmoryCategory =
   | 'artifact'
   | 'special'
   | 'component';
-type SpecialSubFilter = 'all' | 'radiant' | 'support';
+type SpecialSubFilter = 'all' | 'radiant' | 'support' | 'set19';
 
 interface PickerItemTile {
   id: string;
@@ -64,7 +67,8 @@ interface PickerItemTile {
   iconUrl: string;
   description?: string;
   category: ItemArmoryCategory;
-  subType?: 'radiant' | 'support';
+  subType?: 'radiant' | 'support' | 'set19';
+  descriptionEn?: string;
   isReworked?: boolean;
   role: ConcreteItemRole;
 }
@@ -109,7 +113,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
   allItems = [],
   onEquipItem,
 }) => {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const isEn = language === 'en';
 
   const [search, setSearch] = useState('');
@@ -258,7 +262,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
 
     for (const item of allItems) {
       if (!item || item.entity_type !== 'item') continue;
-      const cat = item.mechanics?.category;
+      const cat = /prismatic.?crownguard/i.test(`${item.id} ${item.name_en || ''}`) || /Vương Miện Hoàng Gia Lăng Kính/i.test(item.name) ? 'radiant' : item.mechanics?.category;
       if (cat !== 'radiant' && cat !== 'support') continue;
       const lower = item.id.toLowerCase();
       if (seenIds.has(lower)) continue;
@@ -283,14 +287,24 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       });
     }
 
-    if (dbSpecials.length > 0) {
-      return dbSpecials.sort((a, b) => {
-        if (a.subType !== b.subType) return a.subType === 'radiant' ? -1 : 1;
-        return a.name.localeCompare(b.name, 'vi');
-      });
-    }
+    const set19Specials: PickerItemTile[] = SET19_SPECIALS.filter((item) => item.group === 'equipable').map((item) => {
+      const db = item.apiNameMatch ? dbItemById.get(item.apiNameMatch.toLowerCase()) : undefined;
+      return {
+        id: item.id,
+        name: item.nameVi,
+        nameEn: item.nameEn,
+        iconUrl: db?.icon_url && /\.png(?:\?|$)/i.test(db.icon_url) ? db.icon_url : '',
+        description: item.descriptionVi,
+        descriptionEn: item.descriptionEn,
+        category: 'special',
+        subType: 'set19',
+        role: 'utility',
+      };
+    });
 
-    return Object.values(TFT_SPECIAL_ITEMS).map((meta) => {
+    const fallbackSpecials = Object.values(TFT_SPECIAL_ITEMS).filter((meta) =>
+      !dbSpecials.some((item) => item.id.toLowerCase() === meta.id.toLowerCase())
+    ).map((meta): PickerItemTile => {
       const subType = meta.id.toLowerCase().includes('support') ? 'support' : 'radiant';
       return {
         id: meta.id,
@@ -307,7 +321,11 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         }),
       };
     });
-  }, [allItems]);
+    return [...dbSpecials, ...fallbackSpecials, ...set19Specials].sort((a, b) => {
+      if (a.subType !== b.subType) return a.subType === 'radiant' ? -1 : 1;
+      return a.name.localeCompare(b.name, 'vi');
+    });
+  }, [allItems, dbItemById]);
 
   // Tab 5: Base Components
   const componentList = useMemo<PickerItemTile[]>(() => {
@@ -338,6 +356,10 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
   );
   const supportCount = useMemo(
     () => specialList.filter((i) => i.subType === 'support').length,
+    [specialList]
+  );
+  const set19SpecialCount = useMemo(
+    () => specialList.filter((i) => i.subType === 'set19').length,
     [specialList]
   );
 
@@ -396,6 +418,9 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         }
         if (specialFilter === 'support') {
           return specialList.filter((i) => i.subType === 'support');
+        }
+        if (specialFilter === 'set19') {
+          return specialList.filter((i) => i.subType === 'set19');
         }
         return specialList;
       case 'component':
@@ -495,10 +520,13 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
     <button
       key={item.id}
       type="button"
-      draggable
+      draggable={Boolean(selectedUnit && canEquipBoardItem(item.id, selectedUnit))}
       onDragStart={(e) => handleDragStart(e, item)}
       onClick={() => onEquipItem(item.id)}
-      className="group relative flex flex-col items-center cursor-pointer p-1 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]"
+      disabled={Boolean(selectedUnit && !canEquipBoardItem(item.id, selectedUnit))}
+      title={item.subType === 'set19' ? `${isEn ? item.nameEn : item.name}: ${isEn ? item.descriptionEn : item.description}` : item.subType ? `${isEn ? item.nameEn || item.name : item.name} · ${item.subType}` : undefined}
+      aria-label={item.subType === 'set19' ? `${isEn ? item.nameEn : item.name}: ${isEn ? item.descriptionEn : item.description}` : undefined}
+      className="group relative flex flex-col items-center cursor-pointer p-1 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-35"
     >
       {item.isReworked && (
         <span
@@ -509,15 +537,22 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         </span>
       )}
 
-      <EntityTrigger type="item" id={item.id} focusable={false}>
-        <ItemIcon
-          item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
-          name={isEn && item.nameEn ? item.nameEn : item.name}
-          size={28}
-          showTooltip={false}
-          className="group-hover:scale-110 transition-transform"
-        />
-      </EntityTrigger>
+      {item.subType === 'set19' ? (
+        item.iconUrl ? <ItemIcon item={item.iconUrl} name={isEn && item.nameEn ? item.nameEn : item.name} size={28} showTooltip={false} /> :
+        <span className="flex h-7 w-7 items-center justify-center rounded-sm border border-[var(--border-strong)] text-[var(--accent-primary)]">
+          <ScrollText size={18} aria-hidden="true" />
+        </span>
+      ) : (
+        <EntityTrigger type="item" id={item.id} focusable={false}>
+          <ItemIcon
+            item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
+            name={isEn && item.nameEn ? item.nameEn : item.name}
+            size={28}
+            showTooltip={false}
+            className="group-hover:scale-110 transition-transform"
+          />
+        </EntityTrigger>
+      )}
 
       <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-full text-center mt-0.5 leading-tight">
         {isEn && item.nameEn ? item.nameEn : item.name}
@@ -584,6 +619,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
               onClick={() => {
                 setCategory(tab.id);
                 setSearch('');
+                setRoleFilter('all');
               }}
               className={cn(
                 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer',
@@ -641,6 +677,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                   { key: 'all', label: isEn ? 'All' : 'Tất cả', count: specialList.length },
                   { key: 'radiant', label: isEn ? 'Radiant' : 'Ánh Sáng', count: radiantCount },
                   { key: 'support', label: isEn ? 'Support' : 'Hỗ Trợ', count: supportCount },
+                  { key: 'set19', label: t('board_special_item'), count: set19SpecialCount },
                 ] as const
               ).map((sub) => {
                 const active = specialFilter === sub.key;
@@ -648,7 +685,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                   <button
                     key={sub.key}
                     type="button"
-                    onClick={() => setSpecialFilter(sub.key)}
+                    onClick={() => { setSpecialFilter(sub.key); setRoleFilter('all'); }}
                     className={cn(
                       'px-2 py-1 rounded-[6px] text-[10px] font-semibold transition-colors tabular-nums cursor-pointer',
                       active
@@ -683,14 +720,14 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                   {group.items.length}
                 </span>
               </div>
-              <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5">
+              <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-8 2xl:grid-cols-9 gap-1.5">
                 {group.items.map(renderItemTile)}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[240px] overflow-y-auto p-0.5 scrollbar-thin">
+        <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-8 2xl:grid-cols-9 gap-1.5 max-h-[240px] overflow-y-auto p-0.5 scrollbar-thin">
           {filteredItems.map(renderItemTile)}
         </div>
       )}

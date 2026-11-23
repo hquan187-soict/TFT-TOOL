@@ -111,7 +111,7 @@ const ROCK_MECHANIC_CARD: BandMechanicCardData = {
     'Triệu hồi Thần Tượng Địa Ngục (Infernal Idol) lên sân đấu. Thần Tượng nhận thêm Máu, Giáp và Kháng Phép tỉ lệ thuận theo tổng cấp sao (★) của các tướng Rock.',
   summaryEn:
     'Summons an Infernal Idol onto the battlefield. The Idol gains bonus Health, Armor, and Magic Resist scaling with the total star levels (★) of your Rock champions.',
-  breakpoints: [3, 4, 5, 7],
+  breakpoints: [3, 4, 6, 7],
   countingMode: 'units',
   iconUrl: TRAIT_ICON_BY_ID.get('tft19_rock') || '',
   milestones: [
@@ -124,7 +124,7 @@ const ROCK_MECHANIC_CARD: BandMechanicCardData = {
       rewardEn: 'Summons Infernal Idol scaling HP/Armor/MR with Rock stars.',
     },
     {
-      threshold: '4 / 5',
+      threshold: '4 / 6',
       labelVi: 'Hòa Âm Địa Ngục',
       labelEn: 'Infernal Chorus',
       rewardVi:
