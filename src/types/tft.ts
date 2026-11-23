@@ -240,6 +240,40 @@ export interface HexPosition {
   slots_required?: number;
 }
 
+export interface BoardUnit {
+  champion_id: string;
+  name: string;
+  row: number;
+  col: number;
+  cost: number;
+  star_level: 1 | 2 | 3 | 4;
+  items: string[];
+  icon_url: string;
+  traits?: string[];
+}
+
+export type BoardObjectType =
+  | 'beach_instrument'
+  | 'rakan_clone'
+  | 'rock_statue'
+  | 'zzrot_voidling'
+  | 'dummy_standard'
+  | 'dummy_tower'
+  | 'dummy_sacrificial';
+
+export interface BuilderSpecialState {
+  boardObjects?: Array<{ type: BoardObjectType; row: number; col: number }>;
+  spotlightHex?: { row: number; col: number } | null;
+  hereIAmEnabled?: boolean;
+  hereIAmUnit?: BoardUnit | null; // Legacy URL payload; decoded into the regular (4,7) hex.
+  traitConfig?: {
+    heartsteelBias?: string[];
+    trueDamageSide?: 'A' | 'B';
+    illbeatsMixer?: { hp: number; ad: number; ap: number; gold: number };
+    sonaBand?: string;
+  };
+}
+
 export interface CompTraitInfo {
   trait_id: string;
   name: string;

@@ -88,6 +88,7 @@ const DESKTOP_NAV_ITEMS: DesktopNavItem[] = [
       { href: '/database?tab=matrix', labelKey: 'nav_dd_set_matrix' },
       { href: '/database?tab=unlocks', labelKey: 'nav_dd_set_unlocks' },
       { href: '/database?tab=traits', labelKey: 'nav_dd_set_traits' },
+      { href: '/database?tab=specials', labelKey: 'db_tab_specials' },
     ],
   },
   {

@@ -566,7 +566,7 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
     const normKey = normalizeItemKey(item.id);
     const liveMatch = staticById.get(item.id.toLowerCase()) ?? staticByNorm.get(normKey);
     const fallbackEn = ITEM_EN_FALLBACK_BY_KEY[normKey];
-    const isRadiant = item.name.includes('Ánh Sáng') || normKey.endsWith('radiant');
+    const isRadiant = item.name.includes('Ánh Sáng') || normKey.endsWith('radiant') || /prismatic.?crownguard/i.test(item.id);
     const subLabelVi = isRadiant ? 'Trang Bị Ánh Sáng' : 'Trang Bị Hỗ Trợ';
     const subLabelEn = isRadiant ? 'Radiant Item' : 'Support Item';
 
@@ -659,7 +659,7 @@ export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): Unifie
     const isArtifact =
       category === 'artifact' || idLower.includes('artifact') || idLower.includes('ornn');
     const isRadiant =
-      category === 'radiant' || idLower.includes('radiant') || nameClean.includes('Ánh Sáng');
+      category === 'radiant' || idLower.includes('radiant') || nameClean.includes('Ánh Sáng') || /prismatic.?crownguard/i.test(`${idLower} ${dbItem.name_en || ''}`) || nameClean.includes('Vương Miện Hoàng Gia Lăng Kính');
     const isSupport = category === 'support' || idLower.includes('support');
 
     if (!isArtifact && !isRadiant && !isSupport) continue;

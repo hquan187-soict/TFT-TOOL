@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Coins, Users } from 'lucide-react';
 import { isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { usePreferences } from '@/context/PreferencesContext';
 import {
   ExtendedBuilderUnit,
   ExtendedTraitSynergy,
@@ -16,17 +17,20 @@ interface TraitSidebarProps {
   activeTraits: ExtendedTraitSynergy[];
   inactiveTraits: ExtendedTraitSynergy[];
   units: ExtendedBuilderUnit[];
+  objectSlots?: number;
 }
 
 export const TraitSidebar: React.FC<TraitSidebarProps> = ({
   activeTraits,
   inactiveTraits,
   units,
+  objectSlots = 0,
 }) => {
-  const totalSlotsUsed = countBoardSlots(units);
+  const { t } = usePreferences();
+  const totalSlotsUsed = countBoardSlots(units) + objectSlots;
   const maxSlots = getMaxBoardSlots(units);
   const hasTwoSlot = units.some((u) => isTwoSlotUnit(u));
-  const tacticianBonus = maxSlots - 10;
+  const tacticianBonus = getMaxBoardSlots(units) - 10;
 
   // 4★-aware gold value: 1★ = 1x, 2★ = 3x, 3★ = 9x, 4★ = 27x
   const totalGoldValue = units.reduce((acc, u) => {
@@ -42,7 +46,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
         <div className="p-2.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md">
           <div className="flex items-center gap-1.5 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
             <Users className="w-3 h-3 text-[var(--accent-primary)]" />
-            <span>Ô Đội Hình</span>
+            <span>{t('builder_slots')}</span>
           </div>
           <div className="mt-1 text-lg font-black font-mono text-[var(--text-primary)]">
             {totalSlotsUsed}{' '}
@@ -50,18 +54,19 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
               / {maxSlots}
             </span>
           </div>
-          {(hasTwoSlot || tacticianBonus > 0) && (
+          {(hasTwoSlot || tacticianBonus > 0 || objectSlots > 0) && (
             <div className="mt-0.5 flex flex-wrap gap-1">
               {hasTwoSlot && (
                 <span className="text-[9px] font-semibold text-[var(--cost-7)] leading-tight">
-                  Baron Nashor (2 Ô)
+                  {t('builder_baron_slots')}
                 </span>
               )}
               {tacticianBonus > 0 && (
                 <span className="text-[9px] font-semibold text-[var(--accent-primary)] leading-tight">
-                  +{tacticianBonus} Ô Chiến Thuật
+                  {t('builder_extra_slots', { count: tacticianBonus })}
                 </span>
               )}
+              {objectSlots > 0 && <span className="text-[9px] font-semibold text-[var(--accent-primary)] leading-tight">+{objectSlots} {t('builder_objects_slot')}</span>}
             </div>
           )}
         </div>
@@ -69,18 +74,18 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
         <div className="p-2.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md">
           <div className="flex items-center gap-1.5 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
             <Coins className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />
-            <span>Giá Trị Bàn Cờ</span>
+            <span>{t('builder_board_value')}</span>
           </div>
           <div
             className="mt-1 text-lg font-black font-mono"
             style={{ color: 'var(--tier-b)' }}
           >
             {totalGoldValue}{' '}
-            <span className="text-xs opacity-80 font-normal">vàng</span>
+            <span className="text-xs opacity-80 font-normal">{t('builder_gold')}</span>
           </div>
           {units.some((u) => u.star_level === 4) && (
             <div className="mt-0.5 text-[9px] font-semibold text-[var(--accent-primary)]">
-              Bao gồm tướng 4★ (27x)
+              {t('builder_four_star')}
             </div>
           )}
         </div>
@@ -89,7 +94,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
       {/* Trait Breakpoints Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider border-b border-[var(--border-subtle)] pb-1.5 tabular-nums">
-          <span>Tộc &amp; Hệ Kích Hoạt ({activeTraits.length})</span>
+          <span>{t('builder_active_traits', { count: activeTraits.length })}</span>
         </div>
 
         {/* Active Traits */}
@@ -101,7 +106,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
           </div>
         ) : (
           <div className="text-[var(--text-muted)] text-xs py-2 text-center">
-            Chưa có tộc/hệ nào đạt mốc kích hoạt.
+            {t('builder_no_active_traits')}
           </div>
         )}
 
@@ -109,7 +114,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
         {inactiveTraits.length > 0 && (
           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
             <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider tabular-nums">
-              Chưa Đạt Mốc ({inactiveTraits.length})
+              {t('builder_inactive_traits', { count: inactiveTraits.length })}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {inactiveTraits.map((t) => {
@@ -154,6 +159,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
 // ── Active Trait Row Component ──────────────────────────────────────────────
 
 const ActiveTraitRow: React.FC<{ trait: ExtendedTraitSynergy }> = ({ trait }) => {
+  const { t } = usePreferences();
   const isStars = trait.countingMode === 'stars';
   const suffix = isStars ? '★' : '';
 
@@ -204,7 +210,7 @@ const ActiveTraitRow: React.FC<{ trait: ExtendedTraitSynergy }> = ({ trait }) =>
             </span>
             {Boolean(trait.emblemBonusCount && trait.emblemBonusCount > 0) && (
               <span className="text-[9px] font-mono px-1 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] shrink-0">
-                +Ấn
+                {t('builder_emblem_bonus')}
               </span>
             )}
           </div>

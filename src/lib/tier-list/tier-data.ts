@@ -60,7 +60,7 @@ import {
   isUnlockableChampion,
 } from '@/lib/adapters/set-mechanic';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
-import { getBaselineComps } from '@/lib/data/baseline-comps';
+import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT18_BASELINE_TELEMETRY_UNITS } from '@/lib/data/baseline-telemetry';
 import {
   COMPONENT_NAME_TO_ID,
@@ -3094,6 +3094,7 @@ export async function loadTierListHubData(
     resolvedSetId,
     isSet19
   );
+  rawComps = rawComps.map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const resolverIndex = createEntityResolverIndex(staticEntities, resolvedSetId);
   const globalMeanPlacement = computeGlobalWeightedMean(entityTelemetry);
   const telemetryMap = buildTelemetryLookup(entityTelemetry);

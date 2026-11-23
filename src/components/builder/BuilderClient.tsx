@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { MetaComp, StaticEntity } from '@/types/tft';
+import { BoardObjectType, BuilderSpecialState, MetaComp, StaticEntity } from '@/types/tft';
 import { InteractiveHexBoard } from './InteractiveHexBoard';
 import { RosterPicker } from './RosterPicker';
 import { ItemPicker } from './ItemPicker';
 import { TraitSidebar } from './TraitSidebar';
+import { SpecialBoardToolbar } from './SpecialBoardToolbar';
+import { TraitSelectorPanel } from './TraitSelectorPanel';
 import {
   Share2,
   Trash2,
@@ -21,6 +23,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
+import { isProducerUnit } from '@/lib/adapters/set-mechanic';
+import { canEquipBoardItem, countsTowardTeamSlots, findFreeBoardHex, keepOneGuFengScroll, reconcileBoardObjects, requiredBoardObjects } from '@/lib/builder/board-objects';
 import {
   encodeTeamPlannerCode,
   decodeTeamPlannerCode,
@@ -51,11 +55,28 @@ interface ToastBanner {
   message: string;
 }
 
+function createBoardUnit(champ: StaticEntity, row: number, col: number): ExtendedBuilderUnit {
+  const flags = extractChampionMetaFlags(champ);
+  return {
+    champion_id: champ.id,
+    name: champ.name,
+    row,
+    col,
+    cost: champ.cost,
+    star_level: 2,
+    items: [],
+    icon_url: champ.icon_url,
+    traits: champ.traits || [],
+    slotsRequired: flags.slotsRequired,
+    isLocked: flags.isLocked,
+  };
+}
+
 function hydrateUnitsFromUrlToken(
   token: string,
   allChampions: StaticEntity[],
   champMap: Map<string, StaticEntity>
-): { title?: string; units: ExtendedBuilderUnit[] } | null {
+): { title?: string; units: ExtendedBuilderUnit[]; extras?: BuilderSpecialState } | null {
   const clean = token.trim();
   if (!clean) return null;
 
@@ -72,7 +93,7 @@ function hydrateUnitsFromUrlToken(
   const decoded = decodeSet19BoardState(clean);
   if (!decoded) return null;
 
-  const units: ExtendedBuilderUnit[] = decoded.rawUnits.map((u) => {
+  const hydrateUnit = (u: typeof decoded.rawUnits[number]): ExtendedBuilderUnit => {
     const entity =
       champMap.get(u.champion_id) ??
       champMap.get(u.champion_id.toLowerCase());
@@ -87,17 +108,31 @@ function hydrateUnitsFromUrlToken(
       col: u.col,
       cost: entity?.cost || 1,
       star_level: u.star_level,
-      items: u.items,
+      items: keepOneGuFengScroll(u.items),
       icon_url: entity?.icon_url || '',
       traits: entity?.traits || [],
       slotsRequired: flags.slotsRequired,
       isLocked: flags.isLocked,
     };
-  });
+  };
 
+  const hydratedUnits = decoded.rawUnits.map(hydrateUnit);
+  if (decoded.hereIAmUnit) {
+    const legacy = hydrateUnit(decoded.hereIAmUnit);
+    const occupied = new Set(hydratedUnits.map((unit) => `${unit.row}-${unit.col}`));
+    const target = [{ row: 3, col: 6 }, ...Array.from({ length: 28 }, (_, index) => ({ row: Math.floor(index / 7), col: index % 7 }))]
+      .find((hex) => !occupied.has(`${hex.row}-${hex.col}`));
+    if (target) hydratedUnits.push({ ...legacy, ...target });
+  }
   return {
     title: decoded.title,
-    units,
+    units: hydratedUnits,
+    extras: {
+      boardObjects: decoded.boardObjects,
+      spotlightHex: decoded.spotlightHex,
+      hereIAmEnabled: decoded.hereIAmEnabled,
+      traitConfig: decoded.traitConfig,
+    },
   };
 }
 
@@ -111,7 +146,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
 }) => {
   const searchParams = useSearchParams();
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
 
   const champMap = useMemo(
     () => buildChampionLookupMap(allChampions),
@@ -127,6 +162,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   const resolveInitialState = useCallback((): {
     title: string;
     units: ExtendedBuilderUnit[];
+    extras: BuilderSpecialState;
   } => {
     if (urlBoardOrCode) {
       const hydrated = hydrateUnitsFromUrlToken(
@@ -138,6 +174,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         return {
           title: hydrated.title || 'Đội Hình Mới',
           units: hydrated.units,
+          extras: hydrated.extras || {},
         };
       }
     }
@@ -151,17 +188,23 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         return {
           title: matchedComp.custom_name || 'Đội Hình Meta',
           units: buildUnitsFromMetaComp(matchedComp, allChampions),
+          extras: {},
         };
       }
     }
 
-    return { title: 'Đội Hình Mới', units: [] };
+    return { title: 'Đội Hình Mới', units: [], extras: {} };
   }, [urlBoardOrCode, urlCompSignature, allChampions, champMap, metaComps]);
 
   const initialState = useMemo(() => resolveInitialState(), [resolveInitialState]);
 
   const [title, setTitle] = useState<string>(() => initialState.title);
   const [units, setUnits] = useState<ExtendedBuilderUnit[]>(() => initialState.units);
+  const [boardObjects, setBoardObjects] = useState<NonNullable<BuilderSpecialState['boardObjects']>>(() => initialState.extras.boardObjects || []);
+  const [spotlightHex, setSpotlightHex] = useState<BuilderSpecialState['spotlightHex']>(() => initialState.extras.spotlightHex ?? null);
+  const [hereIAmEnabled, setHereIAmEnabled] = useState(() => initialState.extras.hereIAmEnabled || false);
+  const [traitConfig, setTraitConfig] = useState<NonNullable<BuilderSpecialState['traitConfig']>>(() => initialState.extras.traitConfig || {});
+  const [placementTool, setPlacementTool] = useState<'spotlight' | BoardObjectType | null>(null);
   const [selectedHex, setSelectedHex] = useState<{ row: number; col: number } | null>(
     null
   );
@@ -173,9 +216,17 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   const [toast, setToast] = useState<ToastBanner | null>(null);
   const [copiedLinkFlag, setCopiedLinkFlag] = useState(false);
   const [copiedExportFlag, setCopiedExportFlag] = useState(false);
+  const boardUnits = units;
+  const extras = useMemo<BuilderSpecialState>(() => ({
+    ...(boardObjects.length ? { boardObjects } : {}),
+    ...(spotlightHex ? { spotlightHex } : {}),
+    ...(hereIAmEnabled ? { hereIAmEnabled } : {}),
+    ...(Object.keys(traitConfig).length ? { traitConfig } : {}),
+  }), [boardObjects, spotlightHex, hereIAmEnabled, traitConfig]);
   const undoSnapshotRef = useRef<{
     title: string;
     units: ExtendedBuilderUnit[];
+    extras: BuilderSpecialState;
   } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -217,34 +268,38 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     const next = resolveInitialState();
     setTitle(next.title);
     setUnits(next.units);
+    setBoardObjects(next.extras.boardObjects || []);
+    setSpotlightHex(next.extras.spotlightHex ?? null);
+    setHereIAmEnabled(next.extras.hereIAmEnabled || false);
+    setTraitConfig(next.extras.traitConfig || {});
     setSelectedHex(null);
   }, [urlBoardOrCode, urlCompSignature, resolveInitialState]);
 
   // Auto-sync URL parameter `?board=...` without page reloads
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (units.length === 0) {
+    if (units.length === 0 && boardObjects.length === 0 && !spotlightHex && !hereIAmEnabled && Object.keys(traitConfig).length === 0) {
       selfSyncedBoardRef.current = '';
       if (!urlCompSignature) {
         window.history.replaceState(null, '', '/builder');
       }
       return;
     }
-    const encoded = encodeSet19BoardState(title, units);
+    const encoded = encodeSet19BoardState(title, units, extras);
     if (encoded) {
       selfSyncedBoardRef.current = encoded;
       window.history.replaceState(null, '', `/builder?board=${encoded}`);
     }
-  }, [title, units, urlCompSignature]);
+  }, [title, units, extras, boardObjects, spotlightHex, hereIAmEnabled, traitConfig, urlCompSignature]);
 
   // Currently selected unit for item equipping
   const selectedUnit = useMemo(() => {
     if (!selectedHex) return null;
     return (
-      units.find((u) => u.row === selectedHex.row && u.col === selectedHex.col) ??
+      boardUnits.find((u) => u.row === selectedHex.row && u.col === selectedHex.col) ??
       null
     );
-  }, [selectedHex, units]);
+  }, [selectedHex, boardUnits]);
 
   const traitIconMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -260,80 +315,65 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
   // Real-time Set 19 Smart Trait Calculation (Emblems +1, K/DA Stars, 47 Traits)
   const { activeTraits, inactiveTraits } = useMemo(() => {
-    return calculateSet19BoardTraits(units, traitIconMap, allItems, activeSetId);
-  }, [units, traitIconMap, allItems, activeSetId]);
+    const countedUnits = traitConfig.sonaBand
+      ? boardUnits.map((unit) => isProducerUnit(unit.champion_id, activeSetId)
+          ? { ...unit, traits: [...(unit.traits || []), traitConfig.sonaBand!] }
+          : unit)
+      : boardUnits;
+    return calculateSet19BoardTraits(countedUnits, traitIconMap, allItems, activeSetId);
+  }, [boardUnits, traitConfig.sonaBand, traitIconMap, allItems, activeSetId]);
+  const sidebarTraits = useMemo(() => {
+    if (language === 'vi') return { activeTraits, inactiveTraits };
+    const names = new Map(allTraits.map((trait) => [trait.id.toLowerCase(), trait.name_en || trait.name]));
+    const translate = (trait: typeof activeTraits[number]) => ({
+      ...trait,
+      traitName: names.get(trait.traitId?.toLowerCase() || '') || trait.traitName,
+    });
+    return { activeTraits: activeTraits.map(translate), inactiveTraits: inactiveTraits.map(translate) };
+  }, [activeTraits, inactiveTraits, allTraits, language]);
+
+  const requiredObjects = useMemo(() => requiredBoardObjects(units, activeTraits, allItems), [units, activeTraits, allItems]);
+  const missingObjects = Math.max(0, requiredObjects.length - boardObjects.filter((object) => !object.type.startsWith('dummy_')).length);
+  useEffect(() => {
+    setBoardObjects((current) => {
+      const next = reconcileBoardObjects(current, units, requiredObjects);
+      return next.length === current.length && next.every((object, index) => object.type === current[index].type && object.row === current[index].row && object.col === current[index].col) ? current : next;
+    });
+  }, [units, requiredObjects]);
 
   // ── Board Handlers ──────────────────────────────────────────────────────────
 
   const handleSelectHex = useCallback(
     (row: number, col: number) => {
       setSelectedHex({ row, col });
-      const unitOnHex = units.find((u) => u.row === row && u.col === col);
+      const unitOnHex = boardUnits.find((u) => u.row === row && u.col === col);
       if (unitOnHex) {
         setActiveTab('items');
       }
     },
-    [units]
+    [boardUnits]
   );
 
   const handleSelectChampion = useCallback(
     (champ: StaticEntity) => {
       setUnits((prev) => {
-        let targetRow = selectedHex?.row;
-        let targetCol = selectedHex?.col;
-
-        if (targetRow === undefined || targetCol === undefined) {
-          const occupied = new Set(prev.map((u) => `${u.row}-${u.col}`));
-          foundEmpty: for (let r = 0; r < 4; r++) {
-            for (let c = 0; c < 7; c++) {
-              if (!occupied.has(`${r}-${c}`)) {
-                targetRow = r;
-                targetCol = c;
-                break foundEmpty;
-              }
-            }
-          }
-        }
-
-        if (targetRow === undefined || targetCol === undefined) {
-          return prev;
-        }
-
-        const filtered = prev.filter(
-          (u) => !(u.row === targetRow && u.col === targetCol)
-        );
-        const flags = extractChampionMetaFlags(champ);
-
-        const newUnit: ExtendedBuilderUnit = {
-          champion_id: champ.id,
-          name: champ.name,
-          row: targetRow,
-          col: targetCol,
-          cost: champ.cost,
-          star_level: 2,
-          items: [],
-          icon_url: champ.icon_url,
-          traits: champ.traits || [],
-          slotsRequired: flags.slotsRequired,
-          isLocked: flags.isLocked,
-        };
-
-        setSelectedHex({ row: targetRow, col: targetCol });
-        return [...filtered, newUnit];
+        const target = findFreeBoardHex(prev, boardObjects, selectedHex);
+        if (!target) return prev;
+        setSelectedHex(target);
+        return [...prev, createBoardUnit(champ, target.row, target.col)];
       });
     },
-    [selectedHex]
+    [selectedHex, boardObjects]
   );
 
   const handleEquipItem = useCallback(
     (itemId: string) => {
       if (!selectedHex) return;
-
       setUnits((prev) =>
         prev.map((u) => {
           if (u.row === selectedHex.row && u.col === selectedHex.col) {
             const currentItems = u.items || [];
-            if (currentItems.length >= 3) return u;
+            if (currentItems.length >= 3 || !canEquipBoardItem(itemId, u)) return u;
             return {
               ...u,
               items: [...currentItems, itemId],
@@ -395,6 +435,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   const handleMoveUnit = useCallback(
     (fromRow: number, fromCol: number, toRow: number, toCol: number) => {
       if (fromRow === toRow && fromCol === toCol) return;
+      if (boardObjects.some((object) => object.row === toRow && object.col === toCol)) return;
 
       setUnits((prev) => {
         const fromUnit = prev.find((u) => u.row === fromRow && u.col === fromCol);
@@ -427,7 +468,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
       setSelectedHex({ row: toRow, col: toCol });
     },
-    []
+    [boardObjects]
   );
 
   const handleDropChampion = useCallback(
@@ -436,29 +477,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         champMap.get(championId) ?? champMap.get(championId.toLowerCase());
       if (!champ) return;
 
-      const flags = extractChampionMetaFlags(champ);
-
       setUnits((prev) => {
-        const filtered = prev.filter((u) => !(u.row === row && u.col === col));
-        const newUnit: ExtendedBuilderUnit = {
-          champion_id: champ.id,
-          name: champ.name,
-          row,
-          col,
-          cost: champ.cost,
-          star_level: 2,
-          items: [],
-          icon_url: champ.icon_url,
-          traits: champ.traits || [],
-          slotsRequired: flags.slotsRequired,
-          isLocked: flags.isLocked,
-        };
-        return [...filtered, newUnit];
+        const target = findFreeBoardHex(prev, boardObjects, { row, col });
+        if (!target) return prev;
+        setSelectedHex(target);
+        return [...prev, createBoardUnit(champ, target.row, target.col)];
       });
-
-      setSelectedHex({ row, col });
     },
-    [champMap]
+    [champMap, boardObjects]
   );
 
   const handleDropItem = useCallback((row: number, col: number, itemId: string) => {
@@ -466,7 +492,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       prev.map((u) => {
         if (u.row === row && u.col === col) {
           const currentItems = u.items || [];
-          if (currentItems.length >= 3) return u;
+          if (currentItems.length >= 3 || !canEquipBoardItem(itemId, u)) return u;
           return {
             ...u,
             items: [...currentItems, itemId],
@@ -478,6 +504,30 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     setSelectedHex({ row, col });
   }, []);
 
+  const handlePlaceSpecial = useCallback((row: number, col: number) => {
+    if (!placementTool || row < 0 || row > 3 || col < 0 || col > 6) return;
+    if (placementTool === 'spotlight') {
+      setSpotlightHex((prev) => prev?.row === row && prev?.col === col ? null : { row, col });
+    } else {
+      const type = placementTool;
+      if (units.some((unit) => unit.row === row && unit.col === col) || boardObjects.some((object) => object.row === row && object.col === col)) return;
+      setBoardObjects((prev) => type === 'beach_instrument'
+        ? prev.map((object, index) => index === prev.findIndex((candidate) => candidate.type === type) ? { ...object, row, col } : object)
+        : prev.length >= 28 ? prev : [...prev, { type, row, col }]);
+    }
+    setPlacementTool(null);
+  }, [placementTool, units, boardObjects]);
+
+  const handleDropObject = useCallback((row: number, col: number, type: BoardObjectType, from?: { row: number; col: number }) => {
+    if (units.some((unit) => unit.row === row && unit.col === col) || boardObjects.some((object) => object.row === row && object.col === col)) return;
+    setBoardObjects((current) => {
+      if (from) return current.map((object) => object.row === from.row && object.col === from.col && object.type === type ? { ...object, row, col } : object);
+      if (type === 'beach_instrument') return current.map((object, index) => index === current.findIndex((candidate) => candidate.type === type) ? { ...object, row, col } : object);
+      if (!['dummy_standard', 'dummy_tower', 'dummy_sacrificial'].includes(type) || current.length >= 28) return current;
+      return [...current, { type, row, col }];
+    });
+  }, [units, boardObjects]);
+
   // ── Top Bar Actions ─────────────────────────────────────────────────────────
 
   const handleImportPlannerCode = (e?: React.FormEvent) => {
@@ -486,7 +536,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     if (!raw) {
       showToast({
         type: 'error',
-        message: 'Vui lòng dán mã Team Planner (ví dụ: 02...TFTSet19).',
+        message: language === 'vi' ? 'Vui lòng dán mã Team Planner (ví dụ: 02...TFTSet19).' : 'Paste a Team Planner code (for example, 02...TFTSet19).',
       });
       return;
     }
@@ -495,8 +545,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     if (!decoded.version || decoded.champions.length === 0) {
       showToast({
         type: 'error',
-        message:
-          'Mã Team Planner không hợp lệ hoặc không nhận diện được tướng nào (hỗ trợ 02...TFTSet19 / TFTSet18).',
+        message: language === 'vi'
+          ? 'Mã Team Planner không hợp lệ hoặc không nhận diện được tướng nào (hỗ trợ 02...TFTSet19 / TFTSet18).'
+          : 'Invalid Team Planner code or no recognized champions (supports 02...TFTSet19 / TFTSet18).',
       });
       return;
     }
@@ -505,12 +556,16 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     if (placedUnits.length === 0) {
       showToast({
         type: 'error',
-        message: 'Không thể ghép tướng từ mã vào danh sách tướng hiện tại.',
+        message: language === 'vi' ? 'Không thể ghép tướng từ mã vào danh sách tướng hiện tại.' : 'No champions from this code match the current roster.',
       });
       return;
     }
 
     setUnits(placedUnits);
+    setBoardObjects([]);
+    setSpotlightHex(null);
+    setHereIAmEnabled(false);
+    setTraitConfig({});
     setSelectedHex(null);
     setShowImportPanel(false);
     setImportCodeInput('');
@@ -519,7 +574,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     }
     showToast({
       type: 'success',
-      message: `Đã nhập ${placedUnits.length} tướng từ mã ${decoded.setId || 'Team Planner'} và tự động xếp vị trí tiền/hậu phương!`,
+      message: language === 'vi'
+        ? `Đã nhập ${placedUnits.length} tướng từ mã ${decoded.setId || 'Team Planner'} và tự động xếp vị trí tiền/hậu phương!`
+        : `Imported ${placedUnits.length} champions from ${decoded.setId || 'Team Planner'} and placed them on the board.`,
     });
   };
 
@@ -532,37 +589,45 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       setTimeout(() => setCopiedExportFlag(false), 2500);
       showToast({
         type: 'success',
-        message: `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`,
+        message: language === 'vi'
+          ? `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`
+          : `Copied in-game code: ${plannerCode} — Paste it into TFT Team Planner.`,
       });
     });
   };
 
   const handleCopyBase64Link = () => {
     if (typeof window === 'undefined') return;
-    const encoded = encodeSet19BoardState(title, units);
-    const fullUrl = encoded
-      ? `${window.location.origin}/builder?board=${encoded}`
-      : `${window.location.origin}/builder`;
+    const encoded = encodeSet19BoardState(title, units, extras);
+    if (!encoded) {
+      showToast({ type: 'error', message: language === 'vi' ? 'Bàn cờ vượt giới hạn chia sẻ 16 KB.' : 'Board exceeds the 16 KB sharing limit.' });
+      return;
+    }
+    const fullUrl = `${window.location.origin}/builder?board=${encoded}`;
 
     navigator.clipboard.writeText(fullUrl).then(() => {
       setCopiedLinkFlag(true);
       setTimeout(() => setCopiedLinkFlag(false), 2500);
       showToast({
         type: 'success',
-        message: 'Đã sao chép link bàn cờ (/builder?board=...) vào clipboard!',
+        message: language === 'vi' ? 'Đã sao chép link bàn cờ vào clipboard!' : 'Board link copied to clipboard!',
       });
     });
   };
 
   const handleClearBoard = () => {
-    if (units.length === 0) return;
-    undoSnapshotRef.current = { title, units };
+    if (boardUnits.length === 0 && boardObjects.length === 0 && !spotlightHex && !hereIAmEnabled && Object.keys(traitConfig).length === 0) return;
+    undoSnapshotRef.current = { title, units, extras };
     setUnits([]);
+    setBoardObjects([]);
+    setSpotlightHex(null);
+    setHereIAmEnabled(false);
+    setTraitConfig({});
     setSelectedHex(null);
     showToast(
       {
         type: 'undo',
-        message: `Đã xóa ${units.length} tướng khỏi bàn cờ.`,
+        message: language === 'vi' ? `Đã xóa ${boardUnits.length} tướng khỏi bàn cờ.` : `Cleared ${boardUnits.length} units from the board.`,
       },
       5000
     );
@@ -573,12 +638,23 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     if (!snap) return;
     setTitle(snap.title);
     setUnits(snap.units);
+    setBoardObjects(snap.extras.boardObjects || []);
+    setSpotlightHex(snap.extras.spotlightHex ?? null);
+    setHereIAmEnabled(snap.extras.hereIAmEnabled || false);
+    setTraitConfig(snap.extras.traitConfig || {});
     undoSnapshotRef.current = null;
     setToast(null);
   };
 
   return (
     <div className="w-full space-y-4">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">{t('builder_heading')}</h1>
+          <p className="text-xs text-[var(--text-secondary)] truncate">{t('builder_subtitle')}</p>
+        </div>
+        <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums shrink-0">{t('builder_set_summary', { set: activeSetId.replace(/\D/g, '') || '19', champions: allChampions.length, traits: allTraits.length })}</span>
+      </div>
       {/* Top Action Header Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 sm:p-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg shadow-sm">
         {/* Editable Title */}
@@ -608,10 +684,10 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
                 : 'bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
-            title="Nhập mã Team Planner từ trong game (02...TFTSet19 / TFTSet18)"
+            title={t('builder_import')}
           >
             <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-            <span>Nhập Mã In-Game</span>
+            <span>{t('builder_import')}</span>
           </button>
 
           {/* Xuất Mã In-Game (Export) */}
@@ -621,17 +697,17 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             disabled={units.length === 0}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--tier-b-bg)] hover:opacity-90 border border-[var(--border-strong)] text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ color: 'var(--tier-b)' }}
-            title="Xuất và sao chép mã Team Planner để dán vào client TFT"
+            title={t('builder_export')}
           >
             {copiedExportFlag ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>Đã Xuất Mã!</span>
+                <span>{t('builder_exported')}</span>
               </>
             ) : (
               <>
                 <Upload className="w-3.5 h-3.5" />
-                <span>Xuất Mã In-Game</span>
+                <span>{t('builder_export')}</span>
               </>
             )}
           </button>
@@ -641,17 +717,17 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={handleCopyBase64Link}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--accent-primary)] hover:opacity-90 text-[var(--bg-page)] text-xs font-bold transition-all shadow-sm"
-            title="Sao chép đường dẫn /builder?board=... chia sẻ toàn bộ bàn cờ"
+            title={t('builder_copy_link')}
           >
             {copiedLinkFlag ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>Đã Chép Link!</span>
+                <span>{t('builder_copied_link')}</span>
               </>
             ) : (
               <>
                 <Share2 className="w-3.5 h-3.5" />
-                <span>Sao Chép Link Base64</span>
+                <span>{t('builder_copy_link')}</span>
               </>
             )}
           </button>
@@ -660,12 +736,12 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           <button
             type="button"
             onClick={handleClearBoard}
-            disabled={units.length === 0}
+            disabled={boardUnits.length === 0 && boardObjects.length === 0 && !spotlightHex && !hereIAmEnabled && Object.keys(traitConfig).length === 0}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--tier-s-bg)] border border-[var(--border-subtle)] hover:border-[var(--tier-s)]/40 text-[var(--text-secondary)] hover:text-[var(--tier-s)] text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Xóa toàn bộ tướng khỏi bàn cờ"
+            title={t('builder_clear')}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Xóa Bàn Cờ</span>
+            <span className="hidden sm:inline">{t('builder_clear')}</span>
           </button>
         </div>
       </div>
@@ -678,13 +754,13 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         >
           <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--accent-primary)] shrink-0">
             <Copy className="w-3.5 h-3.5" />
-            <span>Dán Mã Team Planner:</span>
+            <span>{t('builder_paste_code')}</span>
           </div>
           <input
             type="text"
             value={importCodeInput}
             onChange={(e) => setImportCodeInput(e.target.value)}
-            placeholder="024b14b2...TFTSet19 hoặc 023ff403...TFTSet18"
+            placeholder="024b14b2...TFTSet19 / 023ff403...TFTSet18"
             className="flex-1 h-8 px-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded font-mono text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
             autoFocus
           />
@@ -693,13 +769,13 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
               type="submit"
               className="h-8 px-3.5 rounded bg-[var(--accent-primary)] text-[var(--bg-page)] text-xs font-bold hover:opacity-90 transition-opacity"
             >
-              Nhập Đội Hình
+              {t('builder_import_team')}
             </button>
             <button
               type="button"
               onClick={() => setShowImportPanel(false)}
               className="h-8 w-8 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center"
-              aria-label="Đóng khung nhập mã"
+              aria-label={t('builder_close_import')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -734,14 +810,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 className="flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[11px] font-bold text-[var(--accent-primary)] hover:opacity-90"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Hoàn tác</span>
+                <span>{t('builder_undo')}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setToast(null)}
               className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              aria-label="Đóng thông báo"
+              aria-label={t('builder_close_notice')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -749,12 +825,30 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         </div>
       )}
 
-      {/* Main Workspace Grid (Hex Board + Trait Sidebar) */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        {/* Center / Left: Interactive 28-Hex Board */}
-        <div className="lg:col-span-3 space-y-4">
+      {/* Board and pickers share the primary workspace. */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        <div className="min-w-0 space-y-4">
+          <SpecialBoardToolbar
+            activeTool={placementTool}
+            onSelectTool={(tool) => setPlacementTool((current) => current === tool ? null : tool)}
+            hereIAmEnabled={hereIAmEnabled}
+            onToggleHereIAm={() => {
+              setHereIAmEnabled((current) => !current);
+            }}
+            boardObjects={boardObjects}
+            spotlightHex={spotlightHex}
+            onClearSpotlight={() => setSpotlightHex(null)}
+          />
+          {missingObjects > 0 && <p role="status" className="text-[11px] text-[var(--accent-primary)]">{language === 'vi' ? `Cần thêm ${missingObjects} ô trống để hiện đủ đơn vị triệu hồi.` : `Free ${missingObjects} hexes to show all summons.`}</p>}
           <InteractiveHexBoard
             units={units}
+            boardObjects={boardObjects}
+            spotlightHex={spotlightHex}
+            hereIAmEnabled={hereIAmEnabled}
+            placementTool={placementTool}
+            onPlaceSpecial={handlePlaceSpecial}
+            onDropObject={handleDropObject}
+            onRemoveObject={(row, col) => setBoardObjects((current) => current.filter((object) => object.row !== row || object.col !== col || !object.type.startsWith('dummy_')))}
             selectedHex={selectedHex}
             allItems={allItems}
             onSelectHex={handleSelectHex}
@@ -766,8 +860,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             onDropItem={handleDropItem}
           />
 
-          {/* Drawer / Picker Tabs */}
-          <div className="space-y-2">
+        </div>
+
+        <div className="min-w-0 space-y-2">
             <div className="flex items-center gap-1 border-b border-[var(--border-subtle)] pb-1">
               <button
                 type="button"
@@ -779,7 +874,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <span>Danh Sách Tướng ({allChampions.length})</span>
+                <span>{t('builder_roster', { count: allChampions.length })}</span>
               </button>
 
               <button
@@ -792,7 +887,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 }`}
               >
                 <Sword className="w-3.5 h-3.5" style={{ color: 'var(--tier-b)' }} />
-                <span>Kho Trang Bị &amp; Ấn</span>
+                <span>{t('builder_armory')}</span>
               </button>
             </div>
 
@@ -809,30 +904,31 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 onEquipItem={handleEquipItem}
               />
             )}
-          </div>
         </div>
 
-        {/* Right: Trait Synergies & Team Telemetry */}
-        <div className="lg:col-span-1">
-          <div className="sticky top-[72px] space-y-4">
+        <div className="xl:col-span-2 grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
             <TraitSidebar
+              activeTraits={sidebarTraits.activeTraits}
+              inactiveTraits={sidebarTraits.inactiveTraits}
+              units={boardUnits}
+              objectSlots={boardObjects.filter((object) => countsTowardTeamSlots(object.type)).length}
+            />
+          <div className="space-y-4">
+            <TraitSelectorPanel
+              units={boardUnits}
               activeTraits={activeTraits}
-              inactiveTraits={inactiveTraits}
-              units={units}
+              traitConfig={traitConfig}
+              onChange={setTraitConfig}
             />
 
             {/* Zero-DB Sharing Guidance Note */}
             <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-[11px] text-[var(--text-secondary)] space-y-1">
               <div className="font-bold text-[var(--text-primary)] flex items-center gap-1">
                 <Share2 className="w-3 h-3 text-[var(--accent-primary)]" />
-                <span>Chia sẻ tức thì (Zero-DB)</span>
+                <span>{t('builder_share_title')}</span>
               </div>
               <p className="leading-relaxed">
-                Toàn bộ bàn cờ, vị trí ô, cấp sao (1★–4★) và trang bị được mã hóa trực tiếp vào URL{' '}
-                <code className="font-mono text-[10px] text-[var(--accent-primary)]">
-                  ?board=...
-                </code>
-                . Bạn cũng có thể nhập hoặc xuất trực tiếp mã Team Planner trong game!
+                {t('builder_share_desc')}
               </p>
             </div>
           </div>

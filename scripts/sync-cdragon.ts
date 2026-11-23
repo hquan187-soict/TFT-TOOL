@@ -1561,7 +1561,9 @@ async function main(): Promise<void> {
         category = 'support';
       }
     } else if (isSet19) {
-      if (isSet19SpecialItem(id, viItem.name, enItem?.name)) {
+      if (/prismatic.?crownguard/i.test(`${id} ${enItem?.name || ''}`) || /Vương Miện Hoàng Gia Lăng Kính/i.test(viItem.name)) {
+        category = 'radiant';
+      } else if (isSet19SpecialItem(id, viItem.name, enItem?.name)) {
         category = 'special';
       } else if (SET19_CANONICAL_COMPONENTS.has(id) || tags.includes('component')) {
         category = 'component';

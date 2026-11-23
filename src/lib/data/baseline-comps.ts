@@ -1,5 +1,33 @@
 import { MetaComp } from '@/types/tft';
-import { SET19_BASELINE_COMPS } from '@/lib/adapters/set19-ground-truth';
+import { SET19_BASELINE_COMPS, SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
+import type { StaticEntity } from '@/types/tft';
+
+export function enrichSet19CompSpecialItems(comp: MetaComp, champions: StaticEntity[] = []): MetaComp {
+  if (comp.set_id !== 'TFT19') return comp;
+  const isBard = (id: string, name?: string) => /(?:^|_)Bard$/i.test(id) || name?.toLowerCase() === 'bard';
+  const isGuFeng = (id: string, name?: string) => {
+    const entity = champions.find((champion) => champion.id === id || champion.name === name || champion.name_en === name);
+    const fallback = SET19_CHAMPIONS.find((champion) => champion.id === id || champion.name === name || champion.nameEn === name);
+    return [...(entity?.traits ?? []), ...(fallback?.traits ?? []), ...(fallback?.traitsEn ?? [])].some((trait) => /^(?:TFT19_GuFeng|Gu Feng|Cổ Phong)$/i.test(trait));
+  };
+  const withSpecials = (id: string, name: string | undefined, items: string[]) => {
+    if (isBard(id, name)) return [...items.filter((item) => item !== 'bard-horn').slice(0, 2), 'bard-horn'];
+    if (isGuFeng(id, name)) {
+      const scroll = items.find((item) => item === 'beast-scroll' || item === 'heavenly-scroll') ?? 'beast-scroll';
+      return [...items.filter((item) => item !== 'beast-scroll' && item !== 'heavenly-scroll').slice(0, 2), scroll];
+    }
+    return items;
+  };
+  const coreById = new Map(comp.core_units.map((unit) => [unit.champion_id, unit]));
+  return {
+    ...comp,
+    core_units: comp.core_units.map((unit) => ({ ...unit, bis_items: withSpecials(unit.champion_id, unit.name, unit.bis_items ?? []) })),
+    board_positioning: comp.board_positioning.map((position) => ({
+      ...position,
+      items: withSpecials(position.champion_id, coreById.get(position.champion_id)?.name, position.items ?? coreById.get(position.champion_id)?.bis_items ?? []),
+    })),
+  };
+}
 
 export { SET19_BASELINE_COMPS };
 
@@ -11,7 +39,7 @@ export function getBaselineComps(
   setId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
 ): MetaComp[] {
   if (setId.toUpperCase().includes('19')) {
-    return SET19_BASELINE_COMPS;
+    return SET19_BASELINE_COMPS.map((comp) => enrichSet19CompSpecialItems(comp));
   }
   return TFT18_BASELINE_COMPS;
 }

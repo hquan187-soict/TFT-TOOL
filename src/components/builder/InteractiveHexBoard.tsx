@@ -3,13 +3,18 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { getCostBorderColor, cn } from '@/lib/utils';
-import { ChampionCost, StaticEntity } from '@/types/tft';
+import { BoardObjectType, BuilderSpecialState, ChampionCost, StaticEntity } from '@/types/tft';
 import { isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
-import { Lock, X } from 'lucide-react';
+import { Lock, ScrollText, X } from 'lucide-react';
 import { ExtendedBuilderUnit } from './builder-utils';
+import { getAdjacentHexes } from '@/lib/builder/hex-adjacency';
+import { SET19_SPECIALS } from '@/lib/data/set19-specials';
+import { BOARD_OBJECT_OPTIONS, SpecialPlacementTool } from './SpecialBoardToolbar';
+import { BoardObjectTile } from './BoardObjectTile';
+import { isRakanUnit } from '@/lib/builder/board-objects';
 
 interface InteractiveHexBoardProps {
   units: ExtendedBuilderUnit[];
@@ -22,6 +27,13 @@ interface InteractiveHexBoardProps {
   onMoveUnit: (fromRow: number, fromCol: number, toRow: number, toCol: number) => void;
   onDropChampion: (row: number, col: number, championId: string) => void;
   onDropItem: (row: number, col: number, itemId: string) => void;
+  boardObjects?: BuilderSpecialState['boardObjects'];
+  spotlightHex?: BuilderSpecialState['spotlightHex'];
+  hereIAmEnabled?: boolean;
+  placementTool?: SpecialPlacementTool;
+  onPlaceSpecial?: (row: number, col: number) => void;
+  onDropObject?: (row: number, col: number, type: BoardObjectType, from?: { row: number; col: number }) => void;
+  onRemoveObject?: (row: number, col: number) => void;
 }
 
 const FRONTLINE_ROWS = [0, 1] as const;
@@ -70,6 +82,13 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
   onMoveUnit,
   onDropChampion,
   onDropItem,
+  boardObjects = [],
+  spotlightHex,
+  hereIAmEnabled = false,
+  placementTool = null,
+  onPlaceSpecial,
+  onDropObject,
+  onRemoveObject,
 }) => {
   const { language } = usePreferences();
   const isEn = language === 'en';
@@ -85,6 +104,10 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
     return map;
   }, [units]);
 
+  const objectMap = useMemo(() => new Map(boardObjects.map((object) => [`${object.row}-${object.col}`, object])), [boardObjects]);
+  const rakan = units.find(isRakanUnit);
+  const auraHexes = useMemo(() => new Set(boardObjects.filter((object) => object.type === 'beach_instrument').flatMap((object) => getAdjacentHexes(object.row, object.col).map((hex) => `${hex.row}-${hex.col}`))), [boardObjects]);
+
   const itemEntityMap = useMemo(() => {
     const map = new Map<string, StaticEntity>();
     for (const it of allItems) {
@@ -95,11 +118,11 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
     return map;
   }, [allItems]);
 
-  const handleDragStart = (e: React.DragEvent, row: number, col: number) => {
+  const handleDragStart = (e: React.DragEvent, row: number, col: number, objectType?: BoardObjectType) => {
     setDraggedCoord({ row, col });
     e.dataTransfer.setData(
       'text/plain',
-      JSON.stringify({ type: 'board-unit', row, col })
+      JSON.stringify(objectType ? { type: 'board-object', objectType, row, col } : { type: 'board-unit', row, col })
     );
   };
 
@@ -119,6 +142,7 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
         col?: number;
         championId?: string;
         itemId?: string;
+        objectType?: BoardObjectType;
       };
 
       if (data.type === 'board-unit' && data.row !== undefined && data.col !== undefined) {
@@ -127,6 +151,10 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
         onDropChampion(toRow, toCol, data.championId);
       } else if (data.type === 'item' && data.itemId) {
         onDropItem(toRow, toCol, data.itemId);
+      } else if (data.type === 'board-object' && data.objectType && data.row !== undefined && data.col !== undefined) {
+        onDropObject?.(toRow, toCol, data.objectType, { row: data.row, col: data.col });
+      } else if (data.type === 'toolbar-object' && data.objectType) {
+        onDropObject?.(toRow, toCol, data.objectType);
       }
     } catch (err) {
       console.warn('Drop error:', err);
@@ -154,6 +182,7 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
           const isSelected = selectedHex?.row === row && selectedHex?.col === col;
           const isDraggingSource =
             draggedCoord?.row === row && draggedCoord?.col === col;
+          const object = objectMap.get(`${row}-${col}`);
 
           return (
             <HexCell
@@ -166,11 +195,17 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
               isDraggingSource={isDraggingSource}
               itemEntityMap={itemEntityMap}
               isEn={isEn}
-              onClick={() => onSelectHex(row, col)}
+              objectType={object?.type}
+              cloneUnit={object?.type === 'rakan_clone' ? rakan : null}
+              isAura={auraHexes.has(`${row}-${col}`)}
+              isSpotlight={spotlightHex?.row === row && spotlightHex?.col === col}
+              isHereIAm={hereIAmEnabled && row === 3 && col === 6}
+              onRemoveObject={() => onRemoveObject?.(row, col)}
+              onClick={() => placementTool && onPlaceSpecial ? onPlaceSpecial(row, col) : onSelectHex(row, col)}
               onRemoveUnit={() => onRemoveUnit(row, col)}
               onCycleStar={() => onCycleStarLevel(row, col)}
               onRemoveItem={(itemIdx) => onRemoveItem(row, col, itemIdx)}
-              onDragStart={(e) => handleDragStart(e, row, col)}
+              onDragStart={(e) => handleDragStart(e, row, col, object?.type)}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, row, col)}
             />
@@ -304,6 +339,12 @@ interface HexCellProps {
   isDraggingSource: boolean;
   itemEntityMap: Map<string, StaticEntity>;
   isEn: boolean;
+  objectType?: BoardObjectType;
+  cloneUnit?: ExtendedBuilderUnit | null;
+  isAura?: boolean;
+  isSpotlight?: boolean;
+  isHereIAm?: boolean;
+  onRemoveObject?: () => void;
   onClick: () => void;
   onRemoveUnit: () => void;
   onCycleStar: () => void;
@@ -322,6 +363,12 @@ const HexCell: React.FC<HexCellProps> = ({
   isDraggingSource,
   itemEntityMap,
   isEn,
+  objectType,
+  cloneUnit,
+  isAura = false,
+  isSpotlight = false,
+  isHereIAm = false,
+  onRemoveObject,
   onClick,
   onRemoveUnit,
   onCycleStar,
@@ -362,6 +409,8 @@ const HexCell: React.FC<HexCellProps> = ({
   const frameGradId = `builder-hex-stroke-${uid}`;
   const emptyShadeId = `builder-hex-empty-${uid}`;
   const zoneAccent = zone === 'frontline' ? 'var(--tier-c)' : 'var(--accent-primary)';
+  const objectOption = BOARD_OBJECT_OPTIONS.find((option) => option.type === objectType);
+  const objectSpecial = objectOption && SET19_SPECIALS.find((special) => special.id === objectOption.catalogId);
 
   return (
     <div
@@ -373,7 +422,7 @@ const HexCell: React.FC<HexCellProps> = ({
       }}
       onDragOver={onDragOver}
       onDrop={onDrop}
-      draggable={Boolean(unit)}
+      draggable={Boolean(unit || objectType)}
       onDragStart={onDragStart}
       className={cn(
         'relative group shrink-0 cursor-pointer transition-transform duration-150 w-[54px] h-[62px]',
@@ -388,16 +437,14 @@ const HexCell: React.FC<HexCellProps> = ({
           : undefined,
       }}
       title={
-        unit
-          ? isEn
-            ? `${unit.name} (${unit.cost}g, ${starLevel}★) — Right-click to remove`
-            : `${unit.name} (${unit.cost}g, ${starLevel}★) — Chuột phải để xóa`
+        unit ? undefined : objectType
+          ? isEn ? 'Occupied board object — drag to move' : 'Vật thể chiếm ô — kéo để đổi vị trí'
           : isEn
           ? `Empty hex (${row + 1}, ${col + 1}) — Click or drag unit`
           : `Ô trống (${row + 1}, ${col + 1}) — Nhấp hoặc kéo tướng vào ô`
       }
     >
-      {!unit ? (
+      {!unit && !objectType ? (
         /* Empty Recessed SVG Hex Slot (Cream Stone Light Mode Safe via --bg-slot) */
         <svg
           viewBox="0 0 56 64"
@@ -434,15 +481,9 @@ const HexCell: React.FC<HexCellProps> = ({
             fillOpacity={isSelected ? '0.8' : '0.25'}
           />
         </svg>
-      ) : (
+      ) : unit ? (
         /* Occupied Champion Hex Tile */
         <>
-          <EntityTrigger
-            type="unit"
-            id={unit.champion_id}
-            focusable={false}
-            className="block w-full h-full"
-          >
             <div className="relative w-full h-full">
               <div
                 className="absolute inset-0 overflow-hidden flex items-center justify-center bg-[var(--bg-slot)]"
@@ -537,7 +578,6 @@ const HexCell: React.FC<HexCellProps> = ({
                 />
               </svg>
             </div>
-          </EntityTrigger>
 
           {/* Star Badge on Top (outside clip-path) */}
           <button
@@ -588,6 +628,8 @@ const HexCell: React.FC<HexCellProps> = ({
             <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
               {unit.items.slice(0, 3).map((itemUrlOrId, idx) => {
                 const dbItem = itemEntityMap.get(itemUrlOrId.toLowerCase());
+                const specialItem = SET19_SPECIALS.find((item) => item.group === 'equipable' && item.id === itemUrlOrId);
+                const specialIcon = specialItem?.apiNameMatch ? itemEntityMap.get(specialItem.apiNameMatch.toLowerCase())?.icon_url : undefined;
                 return (
                   <div
                     key={`${itemUrlOrId}-${idx}`}
@@ -601,20 +643,16 @@ const HexCell: React.FC<HexCellProps> = ({
                       onRemoveItem(idx);
                     }}
                     className="cursor-pointer hover:opacity-80 transition-opacity rounded-[3px] ring-1 ring-[var(--border-strong)] shadow-sm"
-                    title={
-                      isEn
-                        ? 'Click or right-click to unequip'
-                        : 'Nhấp hoặc chuột phải để gỡ trang bị'
-                    }
+                    title={specialItem
+                      ? `${isEn ? specialItem.nameEn : specialItem.nameVi}: ${isEn ? specialItem.descriptionEn : specialItem.descriptionVi} — ${isEn ? 'Click to unequip' : 'Nhấp để gỡ'}`
+                      : isEn ? 'Click or right-click to unequip' : 'Nhấp hoặc chuột phải để gỡ trang bị'}
                   >
-                    <EntityTrigger type="item" id={itemUrlOrId} focusable={false}>
-                      <ItemIcon
-                        item={dbItem?.icon_url || itemUrlOrId}
-                        name={dbItem?.name}
-                        size={15}
-                        showTooltip={false}
-                      />
-                    </EntityTrigger>
+                    {specialItem ? (
+                      specialIcon ? <ItemIcon item={specialIcon} name={isEn ? specialItem.nameEn : specialItem.nameVi} size={15} showTooltip={false} /> :
+                      <span className="flex h-[15px] w-[15px] items-center justify-center rounded-[3px] border border-[var(--accent-primary)] bg-[var(--bg-slot)] text-[var(--accent-primary)]"><ScrollText className="h-[11px] w-[11px]" aria-hidden="true" /></span>
+                    ) : <EntityTrigger type="item" id={itemUrlOrId} focusable={false}>
+                      <ItemIcon item={dbItem?.icon_url || itemUrlOrId} name={dbItem?.name} size={15} showTooltip={false} />
+                    </EntityTrigger>}
                   </div>
                 );
               })}
@@ -635,7 +673,19 @@ const HexCell: React.FC<HexCellProps> = ({
             <X className="w-2.5 h-2.5" />
           </button>
         </>
+      ) : objectType ? <BoardObjectTile type={objectType} isEn={isEn} clone={cloneUnit} /> : null}
+      {(isAura || isSpotlight || isHereIAm) && (
+        <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
+          <svg viewBox="0 0 56 64" className="h-full w-full" overflow="visible">
+            {isAura && <polygon points={INNER_BEVEL_POINTS} fill="rgba(245, 197, 24, 0.27)" stroke="var(--accent-primary)" strokeWidth="2" />}
+            {isSpotlight && <polygon points={OUTER_HEX_POINTS} fill="none" stroke="var(--accent-primary)" strokeWidth="2" />}
+            {isHereIAm && <polygon points={INNER_BEVEL_POINTS} fill="rgba(245, 197, 24, 0.23)" stroke="var(--accent-primary)" strokeWidth="2" />}
+          </svg>
+        </div>
       )}
+      {isSpotlight && <span className="pointer-events-none absolute bottom-1 left-1 z-20 rounded-sm bg-[var(--bg-surface)] px-0.5 text-[7px] font-bold text-[var(--accent-primary)]">{isEn ? 'Spotlight' : 'Tâm Điểm'}</span>}
+      {isHereIAm && <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-[var(--bg-surface)] px-1 text-[8px] font-bold text-[var(--accent-primary)]">+15% {isEn ? 'DMG/AS' : 'ST/AS'}</span>}
+      {objectOption && objectType?.startsWith('dummy_') && <button type="button" onClick={(event) => { event.stopPropagation(); onRemoveObject?.(); }} title={`${isEn ? objectSpecial?.nameEn : objectSpecial?.nameVi}: ${isEn ? objectSpecial?.descriptionEn : objectSpecial?.descriptionVi} — ${isEn ? 'Click to remove' : 'Nhấp để gỡ'}`} aria-label={`${isEn ? 'Remove' : 'Gỡ'} ${isEn ? objectSpecial?.nameEn : objectSpecial?.nameVi}`} className="absolute top-0 right-0 z-30 flex h-4 min-w-4 items-center justify-center rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-0.5 text-[var(--tier-c)] shadow-sm hover:bg-[var(--bg-elevated)]"><X className="h-2.5 w-2.5" /></button>}
     </div>
   );
 };

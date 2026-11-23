@@ -1459,7 +1459,7 @@ export const SET19_TRAITS: Set19TraitDef[] = [
     descriptionVi: 'Triệu hồi Thần Tượng Địa Ngục (Infernal Idol) trên sân. Thần tượng nhận thêm Máu, Giáp và Kháng Phép tỉ lệ thuận theo tổng cấp sao tướng Rock.',
     descriptionEn: 'Summons an Infernal Idol scaling with total star levels of Rock champions.',
     iconUrl: `${TRAIT_ICON_BASE}/trait_icon_18_monolith.png`,
-    breakpoints: [3, 4, 5, 7],
+    breakpoints: [3, 4, 6, 7],
     isUnique: false,
     type: 'band',
   },

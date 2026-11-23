@@ -386,3 +386,20 @@
   - [x] STEP 3: `npx tsc --noEmit` and `npm run build` passed (exit 0, 13/13 static pages). Playwright MCP 1440×900 verified Dark/VI and Cream Stone Light/EN, 50 entries, all pills, bilingual search, 1 CDragon icon + 49 SVG, 0/94 bench units in Champions, 0 in `/collab`, eight special items absent from craft matrix, 0 console/hydration errors, 0 broken images and 0 HTTP 4xx/5xx. Screenshots and full checkpoint: `docs/HANDOFF.md`.
   - [x] Ignored generated Playwright MCP screenshots and snapshots via `/.playwright-mcp/` in `.gitignore`; local QA images remain on disk.
   - [ ] Follow-up when PBE is reachable: reconcile instrument prices (task specification 1–5g versus older strategy note 1g each), actual special IDs/icons and spec-only numeric effects against CDragon; verify Heartsteel emblem artwork.
+
+- [x] **Task 36 (Feature Task 10): Set 19 Team Builder and CompHexBoard specials (local only).**
+  - [x] STEP 1: Extended the optional 16 KB board URL codec with objects, Spotlight, Here I Am, and trait config; rejected invalid coordinates, types, limits, and Producer bands; preserved old CompCard and `/collab` URLs; added staggered-hex adjacency and Baron two-slot checks.
+  - [x] STEP 2: Added compact board tools, Beach Pop aura, board objects, the Here I Am highlight on regular hex (4,7), read-only CompHexBoard support, five catalog Special items, contextual True Damage/Illbeats/Heartsteel/Sona controls, Sona +1 trait count, and VI/EN Builder labels.
+  - [x] STEP 3: `npm run typecheck`, final `npm run build` (exit 0, 13/13 static pages), `git diff --check`, and Impeccable detector passed. Playwright MCP at 1440×900 verified Dark/VI and Light/EN interactions, new URL round-trip, old CompCard (`?code=`) and `/collab` (`?board=`) links, and read-only board fixture; final isolated tab: 0 console/CSP/hydration warnings, 399 requests 2xx/3xx, 119 images loaded, 0 horizontal overflow. Screenshots and Supabase DNS fallback note are in `docs/HANDOFF.md`.
+
+- [x] **Task 37 (Feature Task 10 correction): physical board objects and automatic summons (local UI, nine live comp rows updated).**
+  - [x] Here I Am highlights the existing (4,7) hex without increasing team capacity; old shared 29th-hex URLs migrate their unit onto an available regular hex.
+  - [x] Full-hex draggable dummies/instruments block champions; Beach Pop 3/5 spawns one/two instruments with gold in-bounds neighbor aura; Rakan creates two faded item-mirroring clones; Rock 3/4/6/7 creates an idol; each Zz'Rot creates one positionable Voidling. Only instruments/dummies use team capacity.
+  - [x] Moved three user assets into `public/builder/`; moved Prismatic Crownguard to Radiant catalog; restricted Bard Horn and Gu Feng scrolls to eligible holders; updated sync classification for future Riot/CDragon ingestion.
+  - [x] Inspected all 40 live TFT19 `meta_comps` rows and updated the nine affected rows, preserving the other 31; read-back found zero remaining mismatches. Runtime enrichment also covers future imported rows.
+  - [x] `npm run typecheck`, `node --import tsx scripts/test-builder-board-objects.ts`, `npm run build` (13/13 pages), and focused Chrome DevTools QA passed; see `docs/HANDOFF.md` for exact checks and remaining source uncertainty.
+
+- [x] **Task 38 (Team Builder follow-up): unobstructed board dragging, additive champion placement, exclusive Gu Feng scrolls, and two-column workspace.**
+  - [x] Removed the expanded champion hover card and native title from occupied builder hexes; clicking another roster champion or dropping it on an occupied hex now places it in the next free hex without replacing the existing unit.
+  - [x] Limited each Gu Feng champion to one scroll across item clicks, drops, shared URL hydration, and runtime composition enrichment. Updated the five affected live `meta_comps` rows; read-back found no double-scroll holder among all 40 Set 19 rows.
+  - [x] Put the board and champion/item picker in equal desktop columns; moved board stats, trait settings, and sharing below them. Verified desktop and mobile layout, board drag, additive placement, item picker restriction, and zero browser errors.

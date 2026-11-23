@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getBaselineComps } from '@/lib/data/baseline-comps';
+import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   SET19_CHAMPIONS,
   SET19_TRAITS,
@@ -368,10 +368,10 @@ async function fetchDatabasePayload(): Promise<{
       compRes.data && compRes.data.length > 0
         ? (compRes.data as MetaComp[])
         : fallbackComps
-    ).map((comp) => ({
+    ).map((comp) => enrichSet19CompSpecialItems({
       ...comp,
       core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
-    }));
+    }, mergedChamps));
 
     return {
       champions: mergedChamps,
