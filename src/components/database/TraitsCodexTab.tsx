@@ -41,7 +41,7 @@ interface TraitsCodexTabProps {
   onInspectChampion: (championId: string) => void;
 }
 
-type TraitCategoryFilter = 'all' | 'band' | 'unique' | 'class' | 'craftable_emblem';
+type TraitCategoryFilter = 'all' | 'band' | 'unique' | 'class' | 'emblem';
 
 interface ResolvedTraitEntry {
   id: string;
@@ -55,6 +55,7 @@ interface ResolvedTraitEntry {
   breakpoints: number[];
   tierEffects: TraitEffectTier[];
   emblem?: Set19EmblemDef;
+  uncraftableEmblemIcon?: string;
   champions: StaticEntity[];
 }
 
@@ -96,6 +97,15 @@ const QUEST_STARTER_IDS: Record<string, [string, string]> = {
 const EMBLEM_BY_TRAIT_ID = new Map<string, Set19EmblemDef>(
   SET19_EMBLEMS.map((e) => [e.traitId.toLowerCase(), e])
 );
+
+const UNCRAFTABLE_EMBLEM_ICONS: Record<string, string> = {
+  tft19_choreographer: '/emblem/choreographer.png',
+  tft19_hyperpop: '/emblem/hyperpop.png',
+  tft19_jazz: '/emblem/jazz.png',
+  tft19_juggernaut: '/emblem/juggernaut.png',
+  tft19_manager: '/emblem/manager.png',
+  tft19_truedamage: '/emblem/true-damage.png',
+};
 
 const TRAIT_ICON_BY_ID = new Map<string, string>(
   SET19_TRAITS.map((t) => [t.id.toLowerCase(), t.iconUrl])
@@ -454,6 +464,12 @@ function TraitCard({
               </span>
             </div>
           )}
+          {trait.uncraftableEmblemIcon && (
+            <div className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--bg-slot)]/80 px-2 py-1 text-[11px] text-[var(--text-secondary)] shrink-0 self-start">
+              <ItemIcon item={trait.uncraftableEmblemIcon} name={isEn ? `${trait.nameEn} Emblem` : `Ấn ${trait.name}`} size={20} showTooltip={false} />
+              <span>{isEn ? 'Emblem · Uncraftable' : 'Ấn · Không ghép được'}</span>
+            </div>
+          )}
         </div>
 
         {/* Localized Effect Summary */}
@@ -686,12 +702,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         nameEn: dbMatch?.name_en || dbMatch?.mechanics?.name_en || st.nameEn,
         category: st.type,
         countingMode: st.countingMode || 'units',
-        icon_url:
-          dbMatch?.icon_url &&
-          !dbMatch.icon_url.includes('placeholder') &&
-          !/\.(tex|dds)$/i.test(dbMatch.icon_url)
-            ? dbMatch.icon_url
-            : st.iconUrl,
+        icon_url: st.iconUrl,
         descriptionVi: isCleanTraitText(dbMatch?.stats?.descriptionVi)
           ? dbMatch!.stats.descriptionVi!
           : st.descriptionVi,
@@ -722,6 +733,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                   : `Activate ${count} ${st.nameEn}`,
               })),
         emblem,
+        uncraftableEmblemIcon: UNCRAFTABLE_EMBLEM_ICONS[st.id.toLowerCase()],
         champions: associated,
       };
     });
@@ -733,7 +745,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       band: resolvedTraits.filter((t) => t.category === 'band').length,
       unique: resolvedTraits.filter((t) => t.category === 'unique').length,
       class: resolvedTraits.filter((t) => t.category === 'class').length,
-      craftable_emblem: resolvedTraits.filter((t) => Boolean(t.emblem)).length,
+      emblem: resolvedTraits.filter((t) => Boolean(t.emblem || t.uncraftableEmblemIcon)).length,
     };
   }, [resolvedTraits]);
 
@@ -743,7 +755,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       if (categoryFilter === 'band' && tr.category !== 'band') return false;
       if (categoryFilter === 'unique' && tr.category !== 'unique') return false;
       if (categoryFilter === 'class' && tr.category !== 'class') return false;
-      if (categoryFilter === 'craftable_emblem' && !tr.emblem) return false;
+      if (categoryFilter === 'emblem' && !tr.emblem && !tr.uncraftableEmblemIcon) return false;
 
       if (q) {
         const nameMatch =
@@ -805,8 +817,8 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
     { id: 'unique', label: t('db_traits_cat_unique', { count: counts.unique }) },
     { id: 'class', label: t('db_traits_cat_class', { count: counts.class }) },
     {
-      id: 'craftable_emblem',
-      label: t('db_traits_cat_emblem', { count: counts.craftable_emblem }),
+      id: 'emblem',
+      label: t('db_traits_cat_emblem', { count: counts.emblem }),
     },
   ];
 

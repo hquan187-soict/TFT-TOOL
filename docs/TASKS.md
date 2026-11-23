@@ -403,3 +403,13 @@
   - [x] Removed the expanded champion hover card and native title from occupied builder hexes; clicking another roster champion or dropping it on an occupied hex now places it in the next free hex without replacing the existing unit.
   - [x] Limited each Gu Feng champion to one scroll across item clicks, drops, shared URL hydration, and runtime composition enrichment. Updated the five affected live `meta_comps` rows; read-back found no double-scroll holder among all 40 Set 19 rows.
   - [x] Put the board and champion/item picker in equal desktop columns; moved board stats, trait settings, and sharing below them. Verified desktop and mobile layout, board drag, additive placement, item picker restriction, and zero browser errors.
+
+- [x] **Task 39: Set 19 reward odds reference on `/database` (local only).**
+  - [x] Added `Tỉ Lệ Phần Thưởng` to the Mùa 19 dropdown and database tabs. Transcribed the supplied screenshots for Hyperpop, True Damage, Ionic Spark, Seraphine, and Miss Fortune; excluded Collab.
+  - [x] Rendered compact milestone/probability tables with source labeling, responsive layout, item icons where exact live entities match, and safe icon fallbacks.
+  - [x] Generated a focused Graphify knowledge graph for the database route, navigation, reward data and UI at `artifacts/set19-rewards-graph/`.
+  - [x] Verified data structure, typecheck, Chrome tab switching and navigation, desktop/mobile width, and browser console. The tables are screenshot snapshots, not a live Riot API feed.
+  - [ ] Reconcile reward values with an authoritative patch data source when one becomes available; add Collab only when requested.
+  - [x] Audited reward visuals: `public/rewards` is empty; the tab currently resolves exact item names only, while gold, consumables, champion pools, charms, and section headers use generic icons. Identified numeric Seraphine rules as a layout issue rather than missing artwork.
+  - [x] After the user supplied artwork, mapped unique reward assets, reused champion/item icons where accurate, and verified image loading in Chrome.
+  - [x] Mapped supplied reward, trait, and emblem images; added Twisted Fate rewards/odds, champion and emblem pool previews with hover details, and corrected all 16 craftable emblem recipes. Verified local image loading, mobile layout, TypeScript, and focused data checks. Missing four reward art categories use generic fallback icons as requested; Collab remains deferred.

@@ -70,14 +70,14 @@ function runAssertions() {
   assert(pentakill && pentakill.name === 'Ấn Pentakill' && pentakill.recipe?.[0] === 'Xẻng Vàng' && pentakill.recipe?.[1] === 'Kiếm B.F', 'Spatula + BF = Ấn Pentakill');
 
   const rock = TFT_EMBLEM_ITEMS['rock_emblem'];
-  assert(rock && rock.name === 'Ấn Rock' && rock.recipe?.[0] === 'Xẻng Vàng' && rock.recipe?.[1] === 'Cung Gỗ', 'Spatula + Bow = Ấn Rock');
+  assert(rock && rock.name === 'Ấn Rock' && rock.recipe?.[0] === 'Xẻng Vàng' && rock.recipe?.[1] === 'Găng Đấu Tập', 'Spatula + Gloves = Ấn Rock');
 
-  const guFeng = TFT_EMBLEM_ITEMS['gu_feng_emblem'];
-  assert(guFeng && guFeng.name === 'Ấn Cổ Phong' && guFeng.recipe?.[0] === 'Xẻng Vàng' && guFeng.recipe?.[1] === 'Đai Khổng Lồ', 'Spatula + Belt = Ấn Cổ Phong');
+  const illbeats = TFT_EMBLEM_ITEMS['illbeats_emblem'];
+  assert(illbeats && illbeats.name === 'Ấn Illbeats' && illbeats.recipe?.[0] === 'Xẻng Vàng' && illbeats.recipe?.[1] === 'Đai Khổng Lồ', 'Spatula + Belt = Ấn Illbeats');
 
   // Frying Pan Recipes (Set 19)
   const slayer = TFT_EMBLEM_ITEMS['slayer_emblem'];
-  assert(slayer && slayer.name === 'Ấn Đồ Tể' && slayer.recipe?.[0] === 'Chảo Vàng' && slayer.recipe?.[1] === 'Kiếm B.F', 'Pan + BF = Ấn Đồ Tể');
+  assert(slayer && slayer.name === 'Ấn Đồ Tể' && slayer.recipe?.[0] === 'Chảo Vàng' && slayer.recipe?.[1] === 'Áo Choàng Bạc', 'Pan + Cloak = Ấn Đồ Tể');
 
   const swiftstriker = TFT_EMBLEM_ITEMS['swiftstriker_emblem'];
   assert(swiftstriker && swiftstriker.name === 'Ấn Tốc Kích' && swiftstriker.recipe?.[0] === 'Chảo Vàng' && swiftstriker.recipe?.[1] === 'Cung Gỗ', 'Pan + Bow = Ấn Tốc Kích');

@@ -360,7 +360,7 @@ export function resolveEmblemCrestVisual(
         nameEn: `${trait.nameEn} Emblem`,
         traitId: trait.id,
         traitIconUrl: trait.iconUrl,
-        iconUrl: trait.iconUrl,
+        iconUrl: ({ tft19_choreographer: '/emblem/choreographer.png', tft19_hyperpop: '/emblem/hyperpop.png', tft19_jazz: '/emblem/jazz.png', tft19_juggernaut: '/emblem/juggernaut.png', tft19_manager: '/emblem/manager.png', tft19_truedamage: '/emblem/true-damage.png' } as Record<string, string>)[trait.id.toLowerCase()] ?? trait.iconUrl,
         baseComponentId: 'Uncraftable',
         accentType: trait.type,
         isCraftable: false,

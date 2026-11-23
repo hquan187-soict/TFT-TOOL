@@ -18,7 +18,7 @@ import {
   computeChampionConditionalBuilds,
   RecommendedBuildRow,
 } from '@/lib/adapters/champion-builds';
-import { normalizeEntitySlug } from '@/lib/adapters/entity-resolver';
+import { normalizeEntitySlug, resolveTrait } from '@/lib/adapters/entity-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -392,6 +392,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               <div className="flex items-center gap-1.5 flex-wrap">
                 {displayTraits.map((tLabel, tIdx) => {
                   const rawTrait = rawTraits[tIdx] || tLabel;
+                  const traitIcon = resolveTrait(rawTrait)?.iconUrl;
                   return (
                     <button
                       key={`${rawTrait}-${tIdx}`}
@@ -405,7 +406,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
                     >
                       <EntityTrigger type="trait" id={rawTrait} focusable={false}>
-                        <span>{tLabel}</span>
+                        <span className="inline-flex items-center gap-1">{traitIcon && <Image src={traitIcon} alt="" width={14} height={14} unoptimized />} {tLabel}</span>
                       </EntityTrigger>
                     </button>
                   );

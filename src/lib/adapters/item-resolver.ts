@@ -210,7 +210,7 @@ export function isAuthenticSet19EmblemPng(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return false;
   if (isProxySet18EmblemUrl(url)) return false;
   const lower = url.toLowerCase();
-  return lower.includes('/spatula/set19/') || lower.includes('tft19_emblem_');
+  return lower.startsWith('/emblem/') || lower.includes('/spatula/set19/') || lower.includes('tft19_emblem_');
 }
 
 function foldEmblemKey(input: string): string {
@@ -1140,7 +1140,9 @@ export function buildDynamicItemRecipes(
 
     const cat = ent.mechanics?.category;
     if (cat !== 'craftable' && cat !== 'emblem') continue;
-    const comp = ent.mechanics?.composition;
+    const emblem = excludeSet18 ? getSet19EmblemVisual(ent.id, ent.name)?.emblemDef : undefined;
+    if (excludeSet18 && cat === 'emblem' && !emblem && /emblem/i.test(ent.id)) continue;
+    const comp = emblem?.composition ?? ent.mechanics?.composition;
     if (!Array.isArray(comp) || comp.length !== 2) continue;
 
     const slugA = normalizeItemKey(comp[0]);

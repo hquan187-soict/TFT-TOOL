@@ -1,0 +1,220 @@
+/** Snapshot transcribed from the Set 19 reward screenshots supplied by the user. */
+export interface Set19RewardRow {
+  label: string;
+  chance?: string;
+  rewards: string[];
+}
+
+export interface Set19RewardGroup {
+  titleVi: string;
+  subtitleVi?: string;
+  rows: Set19RewardRow[];
+}
+
+export interface Set19RewardTable {
+  id: 'hyperpop' | 'true-damage' | 'ionic-spark' | 'seraphine' | 'miss-fortune' | 'twisted-fate';
+  titleVi: string;
+  summaryVi: string;
+  notesVi?: string[];
+  groups: Set19RewardGroup[];
+}
+
+export interface Set19RewardPool {
+  kind: 'champion' | 'emblem';
+  total: number;
+  members: readonly { name: string; copies?: number }[];
+}
+
+/** Hyperpop pools from the supplied screenshot; the five-champion pool also uses the TFT Flow Set 19 table. */
+export const SET19_REWARD_POOLS: Readonly<Record<string, Set19RewardPool>> = {
+  '2–3 bản sao của 1 trong 8 tướng': {
+    kind: 'champion', total: 8,
+    members: [
+      { name: 'Elise', copies: 3 }, { name: 'Sett', copies: 3 },
+      { name: 'Zoe', copies: 3 }, { name: 'Yunara', copies: 3 },
+      { name: 'Renekton', copies: 2 }, { name: 'Illaoi', copies: 2 },
+      { name: 'Lucian', copies: 2 }, { name: 'Karthus', copies: 2 },
+    ],
+  },
+  '1 trong 5 tướng': {
+    kind: 'champion', total: 5,
+    members: [
+      { name: 'Ahri' }, { name: 'Garen' }, { name: 'Xayah' },
+      { name: 'Locke' }, { name: 'Shyvana' },
+    ],
+  },
+  '1 trong 8 tướng': {
+    kind: 'champion', total: 8,
+    members: [
+      { name: 'Dr. Mundo' }, { name: 'Miss Fortune' },
+      { name: 'Nidalee' }, { name: 'Nunu & Willump' },
+    ],
+  },
+  '1 trong 8 tướng ×2': {
+    kind: 'champion', total: 8,
+    members: [
+      { name: 'Dr. Mundo' }, { name: 'Miss Fortune' },
+      { name: 'Nidalee' }, { name: 'Nunu & Willump' },
+    ],
+  },
+  '1 trong 5 ấn': {
+    kind: 'emblem', total: 5,
+    members: [
+      { name: 'Arcanist' }, { name: 'Choreographer' },
+      { name: 'Frontman' }, { name: 'Hitmaker' },
+      { name: 'Swiftstriker' },
+    ],
+  },
+};
+
+const row = (label: string, ...rewards: string[]): Set19RewardRow => ({ label, rewards });
+const option = (chance: string, ...rewards: string[]): Set19RewardRow => ({ label: '', chance, rewards });
+
+export const SET19_REWARD_TABLES: readonly Set19RewardTable[] = [
+  {
+    id: 'twisted-fate',
+    titleVi: 'Phần thưởng Twisted Fate',
+    summaryVi: 'Nội tại Wildcard Cortado: khi bắt đầu giao tranh, rút một lá bài cho mỗi tướng trong cửa hàng. Nếu đã làm mới cửa hàng ở vòng này, nhận phần thưởng.',
+    notesVi: ['Phần thưởng bài đặc biệt được xét theo thứ tự từ trên xuống.', 'Tỷ lệ bài đặc biệt không nằm trong bảng tỷ lệ cấp độ (dưới 0,01%).'],
+    groups: [
+      { titleVi: 'Phần thưởng', rows: [
+        row('1 hoặc 2 lá cùng giá', '1 / 1 / 100 vàng theo Twisted Fate 1 / 2 / 3 sao'),
+        row('3 lá cùng giá', 'Tướng ngẫu nhiên'),
+        row('4 lá cùng giá', 'Hộp Bí Ẩn'),
+        row('5 lá cùng giá', 'Hộp Bí Ẩn Hoàng Gia'),
+      ] },
+      { titleVi: '5 lá cùng giá', subtitleVi: 'Nếu sở hữu 3–5 bản Twisted Fate, Twisted Fate không xuất hiện trong phần thưởng.', rows: [
+        option('33%', 'Gói Trang Bị Hoàn Chỉnh', '12 vàng'),
+        option('33%', 'Gói Trang Bị Thành Phần', '2 Twisted Fate', '5 vàng'),
+        option('33%', 'Rương Trang Bị May Mắn', '10 vàng'),
+      ] },
+      { titleVi: '4 lá cùng giá', rows: [
+        option('33%', '2 Tướng 4 vàng'), option('33%', '8 vàng'), option('33%', 'Trang bị mảnh thành phần ngẫu nhiên'),
+      ] },
+      { titleVi: '3 lá cùng giá', rows: [
+        option('75%', 'Tướng 3 vàng'), option('20%', 'Tướng 4 vàng'), option('5%', 'Tướng 5 vàng'),
+      ] },
+      { titleVi: 'Bài đặc biệt', rows: [
+        row("Nothin' But a Bunch of Jokers · 5 Twisted Fate", '3 Twisted Fate 3 sao'),
+        row('Perfect 5 of a Kind · 5 bản sao cùng tướng', '9 bản sao của tướng đó', 'Trang bị hoàn chỉnh ngẫu nhiên'),
+        row('Partner in Crime · 4 Graves trở lên', 'Graves', 'Ấn Beach Pop', 'Búa Rèn', 'Eternal Pact'),
+        row('FOUR! · đúng 4 Jhin', '4 Kiếm B.F.', '4 lượt làm mới cửa hàng', '4 vàng'),
+        row('Lucky 7s · 3 tướng 7 vàng liên tiếp', '40 vàng', 'Baron Nashor, Sona, Smeech hoặc Rakan; tính cả bản trùng'),
+        row('Royal Flush · 5 tướng hoàng gia khác nhau', 'Vương Miện Chiến Thuật', 'Ashe, Viego, Qiyana, Wukong, Elise, Baron Nashor, Swain hoặc Mel'),
+        row('fire started · đủ đội hình K/DA', 'Hellfire Hatchet', 'Búa Rèn', "Evelynn, Ahri, Akali K/DA và Kai'Sa"),
+      ] },
+      { titleVi: 'Tỷ lệ theo cấp', subtitleVi: 'Thứ tự: 5 lá / 4 lá / 3 lá / tối đa 2 lá cùng giá.', rows: [
+        row('Cấp 3', '23,8% / 41,0% / 35,2% / 0%'),
+        row('Cấp 4', '5,3% / 23,6% / 49,4% / 21,7%'),
+        row('Cấp 5', '2,3% / 15,9% / 48,8% / 33,0%'),
+        row('Cấp 6', '1,4% / 12,0% / 45,2% / 41,5%'),
+        row('Cấp 7', '1,7% / 12,9% / 42,8% / 42,6%'),
+        row('Cấp 8', '0,6% / 7,3% / 36,0% / 56,2%'),
+        row('Cấp 9', '0,5% / 6,0% / 31,6% / 61,9%'),
+        row('Cấp 10', '1,2% / 9,8% / 37,9% / 51,1%'),
+        row('Cấp 11', '3,7% / 20,6% / 50,7% / 25,0%'),
+      ] },
+    ],
+  },
+  {
+    id: 'hyperpop',
+    titleVi: 'Phần thưởng Hyperpop',
+    summaryVi: 'Tướng Hyperpop nhận Máu và Tốc Độ Đánh. Sau giao tranh người chơi, họ tạo 4/6/12/40 Phấn Khích theo cấp sao và thêm 1 cho mỗi lần tham gia hạ gục. Đạt mốc mới sẽ nhận thưởng.',
+    notesVi: ['(2) 100 Máu, 10% Tốc Độ Đánh', '(3) 150 Máu, 15% Tốc Độ Đánh, 1,5× Phấn Khích', '(4) 200 Máu, 20% Tốc Độ Đánh, 2,5× Phấn Khích', '(5) 350 Máu, 33% Tốc Độ Đánh, 3× Phấn Khích'],
+    groups: [{
+      titleVi: 'Tổng Phấn Khích',
+      rows: [
+        row('5', '1 vàng'),
+        row('15', 'Máy Sao Chép Tướng Tí Hon'),
+        row('50', '2 vàng'),
+        row('100', '3 vàng'),
+        row('200', 'Máy Sao Chép Tướng Cỡ Nhỏ'),
+        row('350', '2–3 bản sao của 1 trong 8 tướng'),
+        row('450', '2 vàng', '2 Nam Châm Ma Thuật'),
+        row('600', 'Máy Sao Chép Tướng Cỡ Nhỏ'),
+        row('750', 'Trang bị mảnh thành phần ngẫu nhiên'),
+        row('900', '9 vàng'),
+        row('1.050', '1 trong 5 tướng'),
+        row('1.300', '3 vàng', 'Gói Trang Bị Thành Phần'),
+        row('1.600', '1 trong 5 tướng', '1 trong 8 tướng'),
+        row('2.050', '2 trang bị mảnh thành phần ngẫu nhiên'),
+        row('2.500', '1 trong 5 ấn'),
+        row('2.900', '1 trong 8 tướng ×2'),
+        row('3.350', 'Gói Trang Bị Tạo Tác'),
+        row('4.100', '50 vàng'),
+        row('4.800', '20 vàng', 'Vương Miện Chiến Thuật'),
+        row('5.500', 'Gói Trang Bị Tạo Tác', 'Trang bị Ánh Sáng ngẫu nhiên', '50 vàng', 'Nam Châm Ma Thuật'),
+        row('6.200', 'Chuyển tất cả trang bị thành Trang bị Ánh Sáng', '80 vàng', '2 Vương Miện Chiến Thuật'),
+      ],
+    }],
+  },
+  {
+    id: 'true-damage',
+    titleVi: 'Phần thưởng True Damage',
+    summaryVi: 'Phe A nhận Bling khi thắng giao tranh người chơi; phe B nhận khi thua. Cứ mỗi 4 vòng, chọn đổi Bling lấy phần thưởng hoặc tiếp tục tích lũy. Lượng Bling quyết định bậc thưởng.',
+    notesVi: [
+      'Phe A: thắng nhận 15/20/30 Bling ở mốc (3)/(5)/Kim Cương; tướng địch gục nhận 2/4/10 Bling. Cả hạ gục do ai hạ cũng được tính.',
+      'Phe B: thua nhận 24 Bling, tăng 4 mỗi trận thua; thắng mất 20% Bling và đưa chuỗi thua về 0.',
+      'Chỉ chuỗi thua ở phe B bị xóa khi thắng; chuyển sang phe A vẫn giữ chuỗi. Các giá trị không tăng theo giai đoạn.',
+      'Ảnh ghi các lựa chọn cùng bậc với xác suất hiển thị; tổng 33% ở bậc ba lựa chọn do làm tròn.',
+    ],
+    groups: [
+      { titleVi: '0–29 Bling', subtitleVi: 'Giá trị ước tính: 1 vàng', rows: [option('50%', 'Nam Châm Ma Thuật'), option('50%', 'Búa Rèn')] },
+      { titleVi: '30–59 Bling', subtitleVi: 'Giá trị ước tính: 2 vàng', rows: [option('33%', '2 vàng'), option('33%', 'Tướng 2 vàng'), option('33%', 'Qiyana')] },
+      { titleVi: '60–99 Bling', subtitleVi: 'Giá trị ước tính: 5 vàng', rows: [option('33%', 'Tướng 2 vàng', 'Tướng 3 vàng'), option('33%', '5 vàng'), option('33%', 'Máy Sao Chép Tướng Cỡ Nhỏ')] },
+      { titleVi: '100–149 Bling', subtitleVi: 'Giá trị ước tính: 8 vàng', rows: [option('25%', 'Trang bị mảnh thành phần ngẫu nhiên'), option('25%', '9 vàng'), option('25%', '3 Tướng 3 vàng'), option('25%', '3 vàng', '2 Tướng 3 vàng True Damage')] },
+      { titleVi: '150–224 Bling', subtitleVi: 'Giá trị ước tính: 12 vàng', rows: [option('25%', '6 vàng', '2 Tướng 3 vàng'), option('25%', '6 vàng'), option('25%', 'Trang bị mảnh thành phần ngẫu nhiên', '4 vàng'), option('25%', 'Qiyana', 'Ekko', 'Trang bị mảnh thành phần ngẫu nhiên')] },
+      { titleVi: '225–299 Bling', subtitleVi: 'Giá trị ước tính: 18 vàng', rows: [option('25%', '2 vàng', 'Biểu Tượng ngẫu nhiên'), option('25%', 'Trang bị mảnh thành phần ngẫu nhiên', 'Tướng 4 vàng', '4 vàng'), option('25%', '2 trang bị mảnh thành phần ngẫu nhiên'), option('25%', 'Trang bị mảnh thành phần ngẫu nhiên', '12 vàng')] },
+      { titleVi: '300–399 Bling', subtitleVi: 'Giá trị ước tính: 26 vàng', rows: [option('25%', '2 trang bị mảnh thành phần ngẫu nhiên', '10 vàng'), option('25%', '2 Tướng 4 vàng', '1 vàng', 'Trang bị mảnh thành phần ngẫu nhiên'), option('25%', 'Trang bị hoàn chỉnh ngẫu nhiên', '10 vàng', 'Búa Rèn'), option('25%', 'Ấn True Damage', '2 vàng', 'Trang bị mảnh thành phần ngẫu nhiên')] },
+      { titleVi: '400–499 Bling', subtitleVi: 'Giá trị ước tính: 40 vàng', rows: [option('20%', '4 trang bị mảnh thành phần ngẫu nhiên', '8 vàng'), option('20%', '2 Tướng 4 vàng', 'Rương Trang Bị May Mắn', 'Trang bị hoàn chỉnh ngẫu nhiên (gồm Ấn)'), option('20%', 'Xẻng Vàng', 'Chảo Vàng', '15 vàng'), option('20%', 'Ấn True Damage', '2 trang bị mảnh thành phần ngẫu nhiên', '2 Tướng 5 vàng'), option('20%', 'Gói Trang Bị Tạo Tác', 'Trang bị hoàn chỉnh ngẫu nhiên (gồm Ấn)', '4 vàng')] },
+      { titleVi: '500–599 Bling', subtitleVi: 'Giá trị ước tính: 65 vàng', rows: [option('25%', '45 vàng', 'Rương Trang Bị Ánh Sáng May Mắn'), option('25%', 'Vương Miện Chiến Thuật', '10 vàng', 'Rương Trang Bị Ánh Sáng May Mắn'), option('25%', '2 Tướng 5 vàng', 'Rương Trang Bị Ánh Sáng May Mắn', 'Trang bị Ánh Sáng ngẫu nhiên', 'Búa Rèn'), option('25%', '8 vàng', 'Rương Trang Bị Ánh Sáng May Mắn')] },
+      { titleVi: '600–799 Bling', subtitleVi: 'Giá trị ước tính: 100 vàng', rows: [option('25%', 'Vương Miện Chiến Thuật', '25 vàng', '2 Rương Trang Bị Ánh Sáng May Mắn', 'Nam Châm Ma Thuật'), option('25%', 'Tướng 5 vàng 2 sao', '10 vàng', 'Rương Trang Bị Ánh Sáng May Mắn', '3 trang bị hoàn chỉnh ngẫu nhiên', 'Nam Châm Ma Thuật'), option('25%', 'Bàn Tay Công Lý', 'Móng Vuốt Sterak Ánh Sáng', '20 vàng', 'Yasuo', 'Yone', 'Áo Choàng Thủy Ngân', '2 Nam Châm Ma Thuật'), option('25%', '30 vàng', '2 Gói Trang Bị Hoàn Chỉnh', 'Akali (True Damage)', 'Vô Cực Kiếm Ánh Sáng', 'Nam Châm Ma Thuật')] },
+      { titleVi: '800–999 Bling', subtitleVi: 'Giá trị ước tính: 200 vàng', rows: [option('33%', 'Nunu & Willump', 'Găng Đấu Sĩ', 'Bùa Thăng Hoa', '2 Vương Miện Chiến Thuật', '2 Rương Trang Bị Ánh Sáng May Mắn', '50 vàng'), option('33%', '5 trang bị Ánh Sáng ngẫu nhiên', 'Nam Châm Hoàng Kim', '5 Nam Châm Ma Thuật', '30 vàng', 'Tướng 5 vàng 2 sao'), option('33%', 'Vi', 'Vô Cực Kiếm Ánh Sáng', 'Bàn Tay Công Lý Ánh Sáng', 'Áo Choàng Bóng Tối Ánh Sáng', 'Akali (True Damage)', '45 vàng', 'Vương Miện Chiến Thuật')] },
+      { titleVi: '1000+ Bling', subtitleVi: 'Giá trị ước tính: 500 vàng', rows: [option('50%', '100 vàng', '8 Máy Sao Chép Tướng', '3 trang bị Ánh Sáng ngẫu nhiên', 'Trang bị Linh Thú ngẫu nhiên'), option('50%', 'Tướng 5 vàng 3 sao', 'Trang bị Linh Thú ngẫu nhiên', 'Bùa Xanh Ánh Sáng')] },
+    ],
+  },
+  {
+    id: 'ionic-spark',
+    titleVi: 'Phần thưởng Ionic Spark',
+    summaryVi: 'Người hâm mộ cổ vũ thành viên Ionic Spark bằng quà mỗi 4 giây. Thành viên nhận thêm Máu. Ở mốc (7), sau mỗi 2 giao tranh người chơi, nhận vàng và 1 vật phẩm tiêu thụ.',
+    notesVi: ['(3) 100 Máu; lá thư hồi 2% Máu và cho 7% Tốc Độ Đánh', '(5) 225 Máu; quà cá nhân hóa cho 22% Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật', '(7) 450 Máu; mỗi 2 giao tranh người chơi nhận một gói', '(10) Người hâm mộ tràn lên sân khấu', 'Ảnh cho biết mỗi trong 4 gói xuất hiện một lần theo thứ tự ngẫu nhiên; hết vòng thì bắt đầu lại.'],
+    groups: [{ titleVi: 'Gói giao sau mỗi 2 giao tranh', rows: [row('Có trong mọi gói', '5 vàng'), row('Một trong số này, tùy gói', 'Energetic Charm', 'Passion Charm', 'Joyous Charm', 'Fearless Charm')] }],
+  },
+  {
+    id: 'seraphine',
+    titleVi: 'Quà của Seraphine',
+    summaryVi: 'Sau giao tranh, Seraphine thu hút người theo dõi và tặng một tướng. Nâng một tướng khác nhau lên 3 sao để mở phần thưởng Tân Binh; nâng bốn tướng khác nhau lên 3 sao để mở Siêu Sao.',
+    notesVi: [
+      'Quỹ tăng sau mỗi giao tranh người chơi khi Seraphine ở trên sân. Giá tướng được trừ khỏi quỹ sau khi tặng.',
+      '75% thử chọn tướng đang trên sân, rồi đến hàng chờ nếu không đủ điều kiện; các tướng trong lựa chọn phải đáp ứng quỹ và giới hạn bản sao.',
+      'Nếu không tìm được ứng viên, chọn ngẫu nhiên tướng bạn chưa có. Tướng đã nhận không xuất hiện lại trong 2 lần tặng tiếp theo.',
+      'Trước giai đoạn 3, quỹ không đủ nên lần nào cũng nhận tướng 1 vàng chưa có.',
+    ],
+    groups: [
+      { titleVi: 'Số tiền cộng vào quỹ', rows: [row('Giai đoạn 2', '+1'), row('Giai đoạn 3', '+1,5'), row('Giai đoạn 4', '+2'), row('Giai đoạn 5', '+2,5'), row('Giai đoạn 6', '+3'), row('Giai đoạn 7 trở đi', '+3')] },
+      { titleVi: 'Giá và điều kiện theo mức vàng', subtitleVi: 'Số bản sao: 1 sao tính 1, 2 sao tính 3, 3 sao tính 9.', rows: [
+        row('1 vàng', 'Từ sân đấu: trừ 1,5; loại khi có 7+ bản', 'Ngẫu nhiên: trừ 1; quỹ luôn đủ'),
+        row('2 vàng', 'Từ sân đấu: trừ 3; loại khi có 7+ bản', 'Ngẫu nhiên: trừ 2; cần quỹ 4+'),
+        row('3 vàng', 'Từ sân đấu: trừ 4; loại khi có 7+ bản', 'Ngẫu nhiên: trừ 3; cần quỹ 6+'),
+        row('4 vàng', 'Từ sân đấu: trừ 5; loại khi có 2+ bản', 'Ngẫu nhiên: trừ 4; cần quỹ 8+'),
+        row('5 vàng', 'Từ sân đấu: trừ 6; loại khi có 2+ bản', 'Ngẫu nhiên: trừ 5; cần quỹ 10+'),
+      ] },
+      { titleVi: 'Thưởng khi nâng 3 sao', rows: [option('100%', 'Tân Binh · 1 tướng khác nhau lên 3 sao', 'Máy Sao Chép Tướng Cỡ Nhỏ'), option('100%', 'Siêu Sao · 4 tướng khác nhau lên 3 sao', 'Gói Trang Bị Thành Phần', '5 vàng')] },
+    ],
+  },
+  {
+    id: 'miss-fortune',
+    titleVi: 'Phần thưởng Miss Fortune',
+    summaryVi: '8-Bit ghi nhận sát thương đội gây ra; sát thương của Miss Fortune được tính gấp ba. Khi vượt mốc điểm cao, nhận một phần thưởng.',
+    groups: [{ titleVi: 'Điểm cao', rows: [
+      row('50.000', '4 vàng'),
+      row('80.000', 'Máy Sao Chép Tướng Cỡ Nhỏ', '4 vàng'),
+      row('125.000', 'Tướng 5 vàng', 'Tướng 4 vàng'),
+      row('175.000', 'Găng Đạo Tặc'),
+      row('275.000', 'Trang bị hoàn chỉnh ngẫu nhiên', '2 Búa Rèn'),
+      row('500.000', 'Gói Trang Bị Tạo Tác'),
+      row('700.000', 'Ngọn Giáo Shojin Ánh Sáng', 'Vô Cực Kiếm Ánh Sáng', 'Kiếm Tử Thần Ánh Sáng', 'Nam Châm Hoàng Kim'),
+      row('1.000.000', '9 Máy Sao Chép Tướng'),
+    ] }],
+  },
+];

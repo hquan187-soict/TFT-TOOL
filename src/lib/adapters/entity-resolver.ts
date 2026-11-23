@@ -1392,9 +1392,10 @@ export function createEntityResolverIndex(
           nameVi,
           nameEn,
           iconUrl:
-            ent.icon_url && !ent.icon_url.includes('placeholder')
+            (activeSetId.toUpperCase().includes('19') && seed?.icon) ||
+            (ent.icon_url && !ent.icon_url.includes('placeholder')
               ? ent.icon_url
-              : seed?.icon || ent.icon_url,
+              : seed?.icon || ent.icon_url),
           isUnique,
           entity: ent,
         });

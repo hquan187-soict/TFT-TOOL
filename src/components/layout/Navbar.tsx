@@ -85,6 +85,7 @@ const DESKTOP_NAV_ITEMS: DesktopNavItem[] = [
     href: '/database',
     items: [
       { href: '/database?tab=odds', labelKey: 'nav_dd_set_odds' },
+      { href: '/database?tab=rewards', labelKey: 'db_tab_rewards' },
       { href: '/database?tab=matrix', labelKey: 'nav_dd_set_matrix' },
       { href: '/database?tab=unlocks', labelKey: 'nav_dd_set_unlocks' },
       { href: '/database?tab=traits', labelKey: 'nav_dd_set_traits' },
