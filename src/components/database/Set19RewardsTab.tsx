@@ -2,13 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Gift } from 'lucide-react';
-import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
+import { Gift, Heart } from 'lucide-react';
+import { SET19_CHAMPIONS, SET19_EMBLEMS } from '@/lib/adapters/set19-ground-truth';
 import { SET19_REWARD_POOLS, SET19_REWARD_TABLES, Set19RewardPool } from '@/lib/data/set19-reward-tables';
+import { SET19_AUGMENT_REWARDS, SET19_AUGMENT_ENGLISH, augmentTextEn } from '@/lib/data/set19-augment-rewards';
 import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
 import { getCostBorderColor } from '@/lib/utils';
 import { StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { Set19Encounters } from './Set19Encounters';
 
 const HEADER_ICONS: Record<string, string> = {
   hyperpop: '/rewards/hyperpop.png',
@@ -20,6 +23,15 @@ const HEADER_ICONS: Record<string, string> = {
 
 const REWARD_ASSETS: readonly [RegExp, string][] = [
   [/^\d+(?:[.,]\d+)? vàng$/i, 'gold'],
+  [/^\d+[–-]\d+ vàng$/i, 'gold'],
+  [/^\d+ XP$/i, 'XP'],
+  [/^(?:\d+ )?tướng 1 vàng/i, '1-cost'],
+  [/^(?:\d+ )?tướng 2 vàng/i, '2-cost'],
+  [/^(?:\d+ )?mảnh trang bị ngẫu nhiên/i, 'random-component'],
+  [/^(?:\d+ )?lượt đổi cửa hàng$/i, 'shop-reroll'],
+  [/^trứng vàng$/i, 'golden-egg'],
+  [/^(?:\d+ )?ấn ngẫu nhiên$/i, 'random-emblem'],
+  [/^nâng cấp tuyệt phẩm$/i, 'upgrade-radiant-item'],
   [/^máy sao chép tướng tí hon$/i, 'tiny-duplicator'],
   [/^máy sao chép tướng cỡ nhỏ$/i, 'lesser-duplicator'],
   [/^máy sao chép tướng$/i, 'champion-duplicator'],
@@ -34,6 +46,7 @@ const REWARD_ASSETS: readonly [RegExp, string][] = [
   [/^trang bị ánh sáng ngẫu nhiên$/i, 'random-radiant-item'],
   [/^rương trang bị may mắn$/i, 'lucky-item-chest'],
   [/^rương trang bị ánh sáng may mắn$/i, 'lucky-radiant-chest'],
+  [/^rương trang bị may mắn ánh sáng$/i, 'lucky-radiant-chest'],
   [/^biểu tượng ngẫu nhiên$/i, 'random-emblem'],
   [/^trang bị linh thú ngẫu nhiên$/i, 'random-tactician-item'],
   [/^energetic charm$/i, 'energetic-charm'],
@@ -48,6 +61,29 @@ const REWARD_ASSETS: readonly [RegExp, string][] = [
 
 type ChampionVisual = { src: string; cost: number };
 
+function HardCommitTable() {
+  const { language } = usePreferences();
+  const en = language === 'en';
+  const traitName = (name: string) => { const champion = SET19_CHAMPIONS.find(unit => unit.traits.includes(name)); return en ? champion?.traitsEn[champion.traits.indexOf(name)] ?? name : name; };
+  const [trait, setTrait] = useState<string | null>(null);
+  const eligible = useMemo(() => {
+    const names = new Set(SET19_CHAMPIONS.flatMap((champion) => champion.traits));
+    return [...names].filter((name) => [1, 2, 3, 4, 5].every((cost) => SET19_CHAMPIONS.some((champion) => champion.cost === cost && champion.traits.includes(name))));
+  }, []);
+  const shown = trait ? eligible.filter((name) => name === trait) : eligible;
+  return <div className="space-y-2 p-3">
+    <div className="flex flex-wrap gap-1" role="group" aria-label="Chọn Ấn Hard Commit">
+      <button type="button" aria-pressed={!trait} onClick={() => setTrait(null)} className={`rounded border px-2 py-1 text-[11px] font-semibold ${!trait ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}`}>{en ? 'View all' : 'Xem tất cả'}</button>
+      {eligible.map((name) => <button key={name} type="button" aria-pressed={trait === name} onClick={() => setTrait(name)} className={`rounded border px-2 py-1 text-[11px] ${trait === name ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{traitName(name)}</button>)}
+    </div>
+    <div className="overflow-x-auto rounded border border-[var(--border-subtle)]"><table className="w-full min-w-[36rem] text-left text-[11px]">
+      <thead className="bg-[var(--bg-elevated)] text-[var(--text-muted)]"><tr><th scope="col" className="px-2 py-1.5">{en ? 'Emblem' : 'Ấn'}</th>{[2, 3, 4, 5].map((stage) => <th key={stage} scope="col" className="px-2 py-1.5">{en ? 'Stage' : 'Giai đoạn'} {stage}</th>)}</tr></thead>
+      <tbody className="divide-y divide-[var(--border-subtle)]">{shown.map((name) => <tr key={name}><th scope="row" className="px-2 py-2 font-semibold text-[var(--text-primary)]">{traitName(name)}</th>{[2, 3, 4, 5].map((stage) => <td key={stage} className="px-2 py-2"><div className="flex flex-wrap gap-1.5">{SET19_CHAMPIONS.filter((champion) => champion.cost === stage && champion.traits.includes(name)).map((champion) => <EntityTrigger key={champion.id} type="unit" id={champion.id} ariaLabel={`${champion.name}, ${champion.cost} vàng`}><span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] pr-1 text-[var(--text-secondary)]"><RewardIcon src={champion.icon} cost={champion.cost} size={48}/>{champion.name}</span></EntityTrigger>)}</div></td>)}</tr>)}</tbody>
+    </table></div>
+    <p className="text-[11px] text-[var(--text-muted)]">{en ? 'Based on current Set 19 champion data. Hover or focus a champion for details.' : 'Bảng lọc theo tướng 1–5 vàng trong dữ liệu Mùa 19 hiện có. Rê chuột hoặc dùng Tab trên tướng để xem chi tiết.'}</p>
+  </div>;
+}
+
 function RewardIcon({ src, cost, size = 22 }: { src?: string; cost?: number; size?: number }) {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
@@ -55,7 +91,7 @@ function RewardIcon({ src, cost, size = 22 }: { src?: string; cost?: number; siz
       className="shrink-0 rounded-[4px] border object-cover"
       style={{ width: size, height: size, borderColor: cost ? getCostBorderColor(cost) : 'var(--border-subtle)' }} />;
   }
-  return <Gift aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />;
+  return <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />;
 }
 
 function PoolReward({ label, pool, champions }: { label: string; pool: Set19RewardPool; champions: Map<string, ChampionVisual> }) {
@@ -87,6 +123,10 @@ function PoolReward({ label, pool, champions }: { label: string; pool: Set19Rewa
 
 export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; champions: StaticEntity[] }) {
   const { language } = usePreferences();
+  const [category, setCategory] = useState<'traits' | 'augments' | 'encounters'>('traits');
+  const [augmentId, setAugmentId] = useState<string>(SET19_AUGMENT_REWARDS[0].id);
+  const [cheatTier, setCheatTier] = useState<'Bạc' | 'Vàng' | 'Kim cương'>('Bạc');
+  const [stage, setStage] = useState(0);
   const [selectedId, setSelectedId] = useState<(typeof SET19_REWARD_TABLES)[number]['id']>('hyperpop');
   const table = SET19_REWARD_TABLES.find((entry) => entry.id === selectedId) ?? SET19_REWARD_TABLES[0];
   const groups = table.groups.length === 1 && (table.id === 'hyperpop' || table.id === 'miss-fortune')
@@ -116,15 +156,69 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
   const rewardIcon = (reward: string) => {
     const plain = reward.replace(/^\d+\s+/, '');
     const normalized = plain.toLowerCase();
-    const champion = championIcons.get(normalized.replace(/\s+3 sao$/, '').replace('akali (true damage)', 'akali true damage'));
+    const champion = championIcons.get(normalized.replace(/\s+3 sao$/, '').replace('akali (true damage)', 'akali true damage').replace('akali (k/da)', 'akali k/da'));
     const asset = REWARD_ASSETS.find(([pattern]) => pattern.test(reward) || pattern.test(plain))?.[1];
     const emblem = normalized === 'ấn true damage' ? '/emblem/true-damage.png' : normalized === 'ấn beach pop' ? '/emblem/beach-pop.png' : undefined;
-    return { src: asset ? `/rewards/${asset}.png` : emblem ?? champion?.src ?? iconByName.get(normalized), cost: champion?.cost };
+    const knownItem = ({ 'vô cực lực': 'tam luyện kiếm', 'nghịch lý zhonya': 'lưỡng cực zhonya', 'chùy phản kích': 'chùy đoản côn' } as Record<string, string>)[normalized];
+    return { src: asset ? `/rewards/${asset}.png` : emblem ?? champion?.src ?? iconByName.get(normalized) ?? (knownItem && iconByName.get(knownItem)), cost: champion?.cost };
   };
   const isEn = language === 'en';
+  const selectedAugment = SET19_AUGMENT_REWARDS.find((entry) => entry.id === augmentId) ?? SET19_AUGMENT_REWARDS[0];
+  const hasStagePicker = ['booster-pack', 'booster-box', 'expected-unexpectedness', 'reunion-show'].includes(selectedAugment.id);
+  const augmentGroups = hasStagePicker ? selectedAugment.groups.slice(stage, stage + 1) : selectedAugment.groups;
+  const renderAugmentReward = (reward: string) => {
+    const goldOrChampion = /^(\d+) vàng hoặc tướng (\d+) vàng$/i.exec(reward);
+    if (goldOrChampion) return <span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><RewardIcon src="/rewards/gold.png" size={40}/>{goldOrChampion[1]} vàng <span className="text-[var(--text-muted)]">{isEn ? 'or' : 'hoặc'}</span><RewardIcon src={`/rewards/${goldOrChampion[2]}-cost.png`} cost={Number(goldOrChampion[2])} size={40}/>tướng {goldOrChampion[2]} vàng</span>;
+    const pair = /^(.*?) · (.*?)$/.exec(reward);
+    const pairedChampion = pair && SET19_CHAMPIONS.find((champion) => champion.name === pair[1]);
+    if (pair && pairedChampion) {
+      const trait = pairedChampion.traitsEn[pairedChampion.traits.indexOf(pair[2])] ?? pair[2];
+      const emblemName = trait.toLowerCase().replace('heartsteel', 'heart-steel').replace('k/da', 'kda').replaceAll(' ', '-');
+      const emblem = SET19_EMBLEMS.find((item) => item.nameEn.toLowerCase() === `${trait.toLowerCase()} emblem`);
+      return <span className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><EntityTrigger type="unit" id={pairedChampion.id} ariaLabel={pairedChampion.name}><RewardIcon src={pairedChampion.icon} cost={pairedChampion.cost} size={40}/></EntityTrigger><EntityTrigger type="info" id={emblem?.id ?? pair[2]} infoData={{ id: emblem?.id ?? pair[2], title: `Ấn ${pair[2]}`, subtitle: emblem?.descriptionVi ?? `Người mang nhận thêm tộc/hệ ${pair[2]}.`, rows: emblem ? [{ label: 'Công thức', value: emblem.recipeVi.join(' + ') }] : [] }} ariaLabel={`Ấn ${pair[2]}`}><RewardIcon src={`/emblem/${emblemName}.png`} size={40}/></EntityTrigger><span>{pairedChampion.name}<br/><span className="text-[var(--text-muted)]">Ấn {pair[2]}</span></span></span>;
+    }
+    const alternative = /^(\d+ )?tướng (\d(?:, \d)+) vàng(?: (\d) sao)?$/i.exec(reward);
+    if (alternative) return <span className="inline-flex flex-wrap items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><span>{alternative[1] ?? ''}tướng</span>{alternative[2].split(', ').map((cost, index) => <span key={`${cost}-${index}`} className="inline-flex items-center gap-1">{index > 0 && <span className="text-[var(--text-muted)]">{['reunion-show', 'high-rolling'].includes(selectedAugment.id) ? 'hoặc' : '·'}</span>}<RewardIcon src={`/rewards/${cost}-cost.png`} cost={Number(cost)} size={40}/><span>{cost} vàng</span></span>)}{alternative[3] && <span>{alternative[3]} sao</span>}</span>;
+    const icon = rewardIcon(reward);
+    const isHealth = /máu/i.test(reward) && !/^\+/.test(reward);
+    if (/^\+.*máu/i.test(reward)) icon.src = '/rewards/health.png';
+    const quantity = /^(\d+) ấn ngẫu nhiên$/i.exec(reward)?.[1];
+    return <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]">{(isHealth || icon.src) && <span className="relative shrink-0">{isHealth ? <Heart aria-hidden="true" fill="#e5484d" stroke="#f87171" className="h-10 w-10 p-1"/> : <RewardIcon src={icon.src} cost={icon.cost} size={40}/ >}{quantity && <span className="absolute -bottom-1 -right-1 rounded bg-[var(--bg-page)] px-0.5 text-[10px] font-bold">×{quantity}</span>}</span>}<span className="break-words">{isEn ? augmentTextEn(reward) : reward}</span></span>;
+  };
 
   return (
     <section aria-label={isEn ? 'Reward odds' : 'Tỉ lệ phần thưởng'} className="space-y-3">
+      <div className="flex gap-1 border-b border-[var(--border-subtle)] pb-2" role="group" aria-label="Nhóm phần thưởng">
+        <button type="button" onClick={() => setCategory('traits')} aria-pressed={category === 'traits'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'traits' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Traits & champions' : 'Tộc hệ & tướng'}</button>
+        <button type="button" onClick={() => setCategory('augments')} aria-pressed={category === 'augments'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'augments' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? '20 augments' : '20 lõi'}</button>
+        <button type="button" onClick={() => setCategory('encounters')} aria-pressed={category === 'encounters'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'encounters' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Encounters' : 'Sự kiện'}</button>
+      </div>
+      {category === 'encounters' ? <Set19Encounters /> : category === 'augments' ? <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4" role="group" aria-label="Chọn lõi">
+          {SET19_AUGMENT_REWARDS.map((entry) => <button key={entry.id} type="button" aria-pressed={augmentId === entry.id} onClick={() => { setAugmentId(entry.id); setStage(0); }} className={`flex min-h-16 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm font-semibold leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${augmentId === entry.id ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}><Image src={`/arguments/${({ 'stats-on-stats': 'tons-of-stats', 'bundle-o-shrooms': "Bundle-o'-Shrooms", 'magic-roll': 'Magic-roll', 'cheat-code': 'cheat-code', 'slightly-magic-roll': 'slightly-magic-roll', 'reunion-show': 'Reunion-Show', 'booster-pack': 'Booster-Pack', 'booster-box': 'Booster-Box', 'backline-blueprint': 'Backline Blueprint' } as Record<string,string>)[entry.id] ?? entry.titleEn.replaceAll(' ', '-')}.png`} alt="" width={40} height={40} unoptimized className="h-10 w-10 shrink-0 object-contain"/><span>{isEn ? entry.titleEn : entry.titleVi}</span></button>)}
+        </div>
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <div className="border-b border-[var(--border-subtle)] px-3 py-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">{selectedAugment.id === 'reunion-show' && <Image src={`/arguments/${stage === 1 ? 'Reunion-Show-II' : 'Reunion-Show'}.png`} alt="" width={40} height={40} unoptimized className="h-10 w-10 object-contain"/>}{selectedAugment.id === 'reunion-show' && stage === 1 ? (isEn ? 'Reunion Show II' : 'Chương Trình Đoàn Tụ II') : (isEn ? selectedAugment.titleEn : selectedAugment.titleVi)}</h2>
+            <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{isEn ? SET19_AUGMENT_ENGLISH[selectedAugment.id]?.description ?? selectedAugment.descriptionEn : selectedAugment.descriptionVi}</p>
+            {(isEn ? SET19_AUGMENT_ENGLISH[selectedAugment.id]?.notes ?? selectedAugment.notesEn : selectedAugment.notesVi)?.map((note) => <p key={note} className="mt-1 text-[11px] leading-4 text-[var(--text-muted)]">{note}</p>)}
+          </div>
+          {selectedAugment.id === 'cheat-code' && <div className="flex gap-1 border-b border-[var(--border-subtle)] px-3 py-2" role="group" aria-label="Bậc lõi Cheat Code">
+            {(['Bạc', 'Vàng', 'Kim cương'] as const).map((tier) => <button key={tier} type="button" aria-pressed={cheatTier === tier} onClick={() => setCheatTier(tier)} className={`rounded px-2.5 py-1 text-[11px] font-semibold ${cheatTier === tier ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? augmentTextEn(tier) : tier}</button>)}
+          </div>}
+          {hasStagePicker && <div className="flex flex-wrap gap-1 border-b border-[var(--border-subtle)] px-3 py-2" role="group" aria-label="Chọn giai đoạn">
+            {selectedAugment.groups.map((group, index) => <button key={group.titleVi} type="button" aria-pressed={stage === index} onClick={() => setStage(index)} className={`rounded px-3 py-1.5 text-xs font-semibold ${stage === index ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? group.titleEn ?? augmentTextEn(group.titleVi) : group.titleVi}</button>)}
+          </div>}
+          {selectedAugment.id === 'hard-commit' && <HardCommitTable />}
+          <div className={`grid gap-px bg-[var(--border-subtle)] ${['call-to-chaos', 'magic-roll'].includes(selectedAugment.id) || augmentGroups.length > 1 && !hasStagePicker ? 'lg:grid-cols-2' : ''}`}>
+            {augmentGroups.map((group) => <div key={group.titleVi} className={`min-w-0 bg-[var(--bg-surface)] ${selectedAugment.id === 'call-to-chaos' && augmentGroups.length === 1 ? 'lg:col-span-2' : ''}`}>
+              <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"><h3 className="text-xs font-semibold text-[var(--text-primary)]">{isEn ? group.titleEn ?? augmentTextEn(group.titleVi) : group.titleVi}</h3>{group.subtitleVi && <p className="text-[11px] text-[var(--text-muted)]">{isEn ? group.subtitleEn ?? augmentTextEn(group.subtitleVi) : group.subtitleVi}</p>}</div>
+              <div className={`divide-y divide-[var(--border-subtle)] ${selectedAugment.id === 'call-to-chaos' ? 'lg:grid lg:grid-cols-2' : ''}`}>{group.rows.filter((row) => selectedAugment.id !== 'cheat-code' || row.label === cheatTier).map((row, index) => <div key={`${row.label}-${index}`} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 px-3 py-2 text-xs leading-5 sm:grid-cols-[5rem_minmax(0,1fr)]"><span className="self-center font-semibold tabular-nums text-[var(--accent-primary)]">{selectedAugment.id === 'cheat-code' ? '' : row.chance ?? (isEn ? row.labelEn ?? augmentTextEn(row.label) : row.label)}</span><div className="flex min-w-0 flex-wrap items-center gap-2">{row.rewards.map((reward, rewardIndex) => <span key={`${reward}-${rewardIndex}`} className="inline-flex items-center gap-2">{rewardIndex > 0 && ['reunion-show', 'high-rolling'].includes(selectedAugment.id) && /tướng/i.test(reward) && /tướng/i.test(row.rewards[rewardIndex - 1]) && <span className="text-[var(--text-muted)]">{isEn ? 'or' : 'hoặc'}</span>}{renderAugmentReward(reward)}</span>)}</div></div>)}</div>
+            </div>)}
+          </div>
+        </div>
+        <p className="text-[11px] text-[var(--text-muted)]">Nguồn: ảnh bảng lõi Mùa 19 bạn cung cấp. Tỉ lệ là dữ liệu tham khảo theo bản chụp, có thể thay đổi qua bản vá.</p>
+      </div> : <>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={isEn ? 'Reward type' : 'Loại phần thưởng'}>
         {SET19_REWARD_TABLES.map((entry) => (
           <button key={entry.id} type="button" aria-pressed={selectedId === entry.id} onClick={() => setSelectedId(entry.id)} className={`rounded-md border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${selectedId === entry.id ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>
@@ -184,6 +278,7 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
         </div>
         <p className="text-[11px] leading-4 text-[var(--text-muted)]">{isEn ? 'Source: user-provided Set 19 screenshots (Vietnamese). Snapshot values may change with PBE patches; reward odds are shown exactly as supplied.' : 'Nguồn: ảnh Mùa 19 bạn cung cấp. Số liệu là bản tham khảo và có thể đổi theo bản PBE; xác suất hiển thị đúng theo ảnh.'}</p>
       </div>
+      </>}
     </section>
   );
 }
