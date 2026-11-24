@@ -1290,9 +1290,12 @@ export function createEntityResolverIndex(
                     }
                   : undefined),
               descriptionVi:
-                ent.stats?.descriptionVi ?? gtChamp.ability?.description,
+                ent.stats?.descriptionVi ??
+                ent.mechanics?.desc_vi ??
+                gtChamp.ability?.description,
               descriptionEn:
                 ent.stats?.descriptionEn ??
+                ent.mechanics?.desc_en ??
                 gtChamp.ability?.description_en ??
                 gtChamp.ability?.description,
             }

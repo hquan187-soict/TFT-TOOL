@@ -30,7 +30,7 @@ import {
 import { CollabFlexClient } from '@/components/collab/CollabFlexClient';
 
 export const metadata: Metadata = {
-  title: 'Xoay Bài Theo Collab (Mùa 19) | TFT.VN',
+  title: 'Xoay Bài Theo Collab (Mùa 19) | TFT Tool',
   description:
     'Đánh giá pool tướng Hợp Tác (Collab) ngẫu nhiên Mùa 19 theo 5 trụ cột PBE 19.1, khớp nhanh 40 nhóm tướng, chấm hạng S–D và gợi ý đội hình mở khóa Sona 7 Vàng.',
 };

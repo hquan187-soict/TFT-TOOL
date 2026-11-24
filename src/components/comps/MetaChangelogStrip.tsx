@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
 import { SupportedLanguage, TierRating } from '@/types/tft';
 
 function normalizeShiftCrestTier(
@@ -11,8 +12,11 @@ function normalizeShiftCrestTier(
   return tier === 'Spicy' ? 'SPECIAL' : tier;
 }
 
-function formatShiftTierLabel(tier: TierRating): string {
-  return tier === 'Spicy' ? 'PEAK' : tier;
+function formatShiftTierLabel(tier: TierRating, isEn: boolean): string {
+  if (tier === 'Spicy') {
+    return isEn ? 'Spicy' : 'Bài Dị';
+  }
+  return tier;
 }
 import {
   MetaBalanceChange,
@@ -98,7 +102,7 @@ const BalanceTagBadge: React.FC<{
 
   return (
     <span
-      className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[9px] font-bold uppercase tracking-wider shrink-0 tabular-nums"
+      className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-bold uppercase tracking-wider shrink-0 tabular-nums leading-none"
       style={{ backgroundColor: spec.bg, color: spec.color }}
     >
       {spec.label}
@@ -205,42 +209,44 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
       className="surface-card-flat overflow-hidden"
     >
       {/* Collapsed Header Bar (~42px, single-row, zero bloat) */}
-      <div className="min-h-[42px] px-3.5 py-1.5 flex items-center justify-between gap-2.5 flex-wrap sm:flex-nowrap">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
-          {/* Warm Gold Pulse Dot + Title */}
+      <div className="min-h-[42px] px-3.5 py-1.5 flex items-center justify-between gap-2 flex-nowrap">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
+          {/* Static Accent Dot + Title */}
           <div className="inline-flex items-center gap-2 shrink-0">
-            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-55" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)]" />
-            </span>
+            <span
+              className="inline-flex rounded-full h-2 w-2 bg-[var(--accent-primary)] shrink-0"
+              aria-hidden="true"
+            />
             <span className="text-xs font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-              {isEn ? 'Meta Shifts' : 'Biến động Meta'} · {changelog.patch}
+              {isEn ? 'Meta Shifts' : 'Biến động Meta'}
             </span>
           </div>
 
           <span
-            className="hidden sm:inline-block h-3.5 w-px bg-[var(--divider-hairline)] shrink-0"
+            className="inline-block h-3.5 w-px bg-[var(--divider-hairline)] shrink-0"
             aria-hidden="true"
           />
 
-          {/* Scannable Inline Shift Pills */}
-          <div className="hidden md:flex items-center gap-1.5 min-w-0 overflow-hidden">
-            {previewShifts.map((shift) => {
+          {/* Scannable Inline Shift Pills (show lead shift on mobile + full strip on md+) */}
+          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+            {previewShifts.map((shift, idx) => {
               const shortTitle = (isEn ? shift.nameEn : shift.nameVi).split('&')[0].trim();
               return (
                 <button
                   key={shift.compSignature}
                   type="button"
                   onClick={() => onSelectCompName?.(shortTitle)}
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] transition-colors shrink-0 cursor-pointer"
+                  className={`${
+                    idx === 0 ? 'inline-flex' : 'hidden md:inline-flex'
+                  } items-center gap-1 sm:gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:bg-[var(--accent-subtle)] hover:border-[var(--accent-border)] text-[11px] transition-colors shrink-0 cursor-pointer`}
                   title={isEn ? shift.reasonEn : shift.reasonVi}
                 >
                   <ShiftArrowBadge direction={shift.direction} />
-                  <span className="font-semibold text-[var(--text-primary)] max-w-[130px] truncate">
+                  <span className="font-semibold text-[var(--text-primary)] max-w-[82px] sm:max-w-[130px] truncate">
                     {shortTitle}
                   </span>
-                  <span className="font-mono text-[10px] font-bold tabular-nums text-[var(--text-secondary)]">
-                    {formatShiftTierLabel(shift.fromTier)}→{formatShiftTierLabel(shift.toTier)}
+                  <span className="font-mono text-[11px] font-bold tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                    {formatShiftTierLabel(shift.fromTier, isEn)}→{formatShiftTierLabel(shift.toTier, isEn)}
                   </span>
                 </button>
               );
@@ -262,7 +268,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                   id={unitOrItem?.id ?? chg.entityId}
                   ariaLabel={label}
                 >
-                  <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] transition-colors shrink-0">
+                  <span className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-transparent border border-dashed border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] transition-colors shrink-0 cursor-help">
                     <BalanceTagBadge type={chg.changeType} isEn={isEn} />
                     <span className="font-medium text-[var(--text-secondary)] truncate max-w-[90px]">
                       {label}
@@ -274,11 +280,17 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
           </div>
         </div>
 
-        {/* Provenance + Toggle Button */}
+        {/* AI Meta Link + Toggle Button */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-[5px] bg-[var(--bg-slot)] text-[10px] font-semibold text-[var(--text-muted)] whitespace-nowrap">
-            {isEn ? changelog.provenanceLabelEn : changelog.provenanceLabelVi}
-          </span>
+          <Link
+            href="/ai-meta"
+            prefetch={true}
+            className="hidden sm:inline-flex items-center gap-1 h-7 px-2 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap"
+            title={isEn ? 'Open AI Meta Insights (LightGBM)' : 'Mở phân tích AI Meta (LightGBM)'}
+          >
+            <Sparkles className="w-3 h-3 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+            <span>AI Meta</span>
+          </Link>
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
@@ -311,10 +323,10 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
           {/* Left Column: Tier Shifts */}
           <div className="lg:col-span-6 p-3.5 sm:px-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {isEn ? 'Composition Tier Shifts' : 'Thay đổi hạng đội hình'}
               </span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                 {changelog.dateIso}
               </span>
             </div>
@@ -358,10 +370,10 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
           {/* Right Column: Notable Buff / Nerf (Hairline separated) */}
           <div className="lg:col-span-6 p-3.5 sm:px-4 border-t lg:border-t-0 lg:border-l border-[var(--divider-hairline)] space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {isEn ? 'Notable Buffs & Nerfs' : 'Buff / Nerf đáng chú ý'}
               </span>
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-[11px] text-[var(--text-muted)]">
                 {isEn ? 'Hover icon for details' : 'Rê chuột xem chỉ số'}
               </span>
             </div>

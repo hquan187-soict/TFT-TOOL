@@ -9,7 +9,7 @@ export interface BrandLogoProps {
   /** 'md' = 32×32px Pengu mark (Navbar), 'sm' = 22×22px Pengu mark (Footer) */
   size?: BrandLogoSize;
   className?: string;
-  /** Whether to render the TFT.VN wordmark beside the Pengu mark */
+  /** Whether to render the TFT Tool wordmark beside the Pengu mark */
   showWordmark?: boolean;
 }
 
@@ -38,7 +38,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         isSm ? 'gap-1.5' : 'gap-2',
         className
       )}
-      aria-label={showWordmark ? undefined : 'TFT.VN'}
+      aria-label={showWordmark ? undefined : 'TFT Tool'}
     >
       <span
         className="relative inline-flex items-center justify-center shrink-0"
@@ -116,7 +116,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           )}
         >
           <span className="text-[var(--text-primary)] transition-colors">TFT</span>
-          <span className="text-[#B47D12] dark:text-[#F5C451] transition-colors">.VN</span>
+          <span className="text-[#B47D12] dark:text-[#F5C451] transition-colors ml-0.5">Tool</span>
         </span>
       )}
     </span>

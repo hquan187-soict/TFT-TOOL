@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import { Disc3, Music, ScrollText, Sparkles } from 'lucide-react';
 import { ChampionCost, CompUnit, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import {
@@ -10,7 +11,19 @@ import {
   resolveItem,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
+import { SET19_SPECIALS } from '@/lib/data/set19-specials';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+
+const SET19_SPECIAL_BY_ID = new Map(SET19_SPECIALS.map((s) => [s.id, s]));
+
+type SpecialFallbackKind = 'scroll' | 'horn' | 'contract' | 'generic';
+
+function resolveSpecialFallbackKind(rawId: string): SpecialFallbackKind {
+  if (rawId === 'beast-scroll' || rawId === 'heavenly-scroll') return 'scroll';
+  if (rawId === 'bard-horn') return 'horn';
+  if (rawId === 'record-contract') return 'contract';
+  return 'generic';
+}
 
 export interface CompUnitPortraitProps {
   unit: CompUnit;
@@ -27,6 +40,10 @@ export function formatCompactUnitName(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) return '';
 
+  if (/^ngộ\s+không$/i.test(trimmed)) return 'Wukong';
+  if (/^dr\.\s*mundo$/i.test(trimmed)) return 'Mundo';
+  if (/^tahm\s+kench$/i.test(trimmed)) return 'T. Kench';
+  if (/^mordekaiser$/i.test(trimmed)) return 'Morde';
   if (/^akali\s+k\/da$/i.test(trimmed)) return 'Akali K/DA';
   if (/^akali\s+true\s+damage$/i.test(trimmed)) return 'Akali TD';
   if (/^baron\s+nashor$/i.test(trimmed)) return 'Baron';
@@ -60,6 +77,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
   resolveByIconUrl,
 }) => {
   const [imgErr, setImgErr] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const resolvedUnit = useMemo(
     () =>
@@ -74,8 +92,17 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
     () => formatCompactUnitName(displayName),
     [displayName]
   );
+  const fallbackInitials = useMemo(() => {
+    const cleaned = displayName.replace(/[^A-Za-zÀ-ỹ0-9]/g, '');
+    return (cleaned || displayName).slice(0, 2).toUpperCase();
+  }, [displayName]);
   const cost: ChampionCost = resolvedUnit?.cost ?? unit.cost ?? 1;
   const iconUrl = resolvedUnit?.iconUrl || unit.icon_url;
+
+  useEffect(() => {
+    setImgErr(false);
+    setImgLoaded(false);
+  }, [iconUrl]);
   const borderColor = getCostBorderColor(cost);
   const isCost7 = cost === 7;
 
@@ -100,32 +127,54 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         resolveItem(raw, { index, lang: language }) ??
         resolveByIconUrl?.(raw) ??
         null;
+      const special = !resolved ? SET19_SPECIAL_BY_ID.get(raw) : undefined;
       return {
         id: resolved?.id ?? raw,
-        name: resolved?.name ?? raw,
+        name:
+          resolved?.name ??
+          (special
+            ? language === 'en'
+              ? special.nameEn
+              : special.nameVi
+            : raw),
         iconUrl: resolved?.iconUrl || (raw.startsWith('http') ? raw : ''),
+        fallbackKind: resolveSpecialFallbackKind(raw),
       };
     });
   }, [unit.bis_items, index, language, resolveByIconUrl]);
 
   return (
-    <div className="w-[54px] xl:w-[58px] flex flex-col items-center shrink-0 select-none">
-      {/* Dedicated 12px Star Micro-Header Above Portrait (Aligned Baseline Across Row) */}
+    <div className="w-[52px] xl:w-[54px] flex flex-col items-center shrink-0 select-none">
+      {/* Dedicated 12px Star Micro-Header Above Portrait (SVG icons -> zero sub-10px text) */}
       <div className="h-3 mb-0.5 flex items-center justify-center">
-        {unit.star_level === 4 && (
+        {(unit.star_level === 3 || unit.star_level === 4) && (
           <span
-            className="text-[9px] font-black leading-none tracking-[-0.05em] text-cyan-400 whitespace-nowrap"
-            aria-label={language === 'en' ? '4-star unit' : 'Tướng 4 sao'}
+            role="img"
+            className={cn(
+              'inline-flex items-center gap-[1px]',
+              unit.star_level === 4 ? 'text-cyan-400' : 'text-[#eab308]'
+            )}
+            aria-label={
+              unit.star_level === 4
+                ? language === 'en'
+                  ? '4-star unit'
+                  : 'Tướng 4 sao'
+                : language === 'en'
+                ? '3-star unit'
+                : 'Tướng 3 sao'
+            }
           >
-            ★★★★
-          </span>
-        )}
-        {unit.star_level === 3 && (
-          <span
-            className="text-[9px] font-black leading-none tracking-[-0.04em] text-[#eab308] whitespace-nowrap"
-            aria-label={language === 'en' ? '3-star unit' : 'Tướng 3 sao'}
-          >
-            ★★★
+            {Array.from({ length: unit.star_level }).map((_, starIdx) => (
+              <svg
+                key={starIdx}
+                viewBox="0 0 12 12"
+                fill="currentColor"
+                className="w-2.5 h-2.5 shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M6 0.8L7.55 3.94L11.02 4.45L8.51 6.89L9.1 10.35L6 8.72L2.9 10.35L3.49 6.89L0.98 4.45L4.45 3.94L6 0.8Z" />
+              </svg>
+            ))}
           </span>
         )}
       </div>
@@ -140,10 +189,8 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         >
           <div
             className={cn(
-              'relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 hover:scale-105',
-              isCost7 && 'cost-7-prismatic',
-              unit.is_carry &&
-                'ring-[1.5px] ring-[#F5C451]/85 ring-offset-1 ring-offset-[var(--bg-surface)]'
+              'relative w-[42px] h-[42px] xl:w-[44px] xl:h-[44px] rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 hover:scale-105',
+              isCost7 && 'cost-7-prismatic'
             )}
             style={{
               border: isCost7
@@ -151,20 +198,30 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
                 : `2px solid ${borderColor}`,
             }}
           >
-            {!imgErr && iconUrl ? (
+            {(!imgLoaded || imgErr || !iconUrl) && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center bg-[var(--bg-slot)] text-[11px] font-bold tracking-tight text-[var(--text-secondary)] select-none"
+              >
+                {fallbackInitials}
+              </div>
+            )}
+            {!imgErr && iconUrl && (
               <Image
                 src={iconUrl}
                 alt={displayName}
-                width={48}
-                height={48}
-                className="w-full h-full object-cover"
+                width={44}
+                height={44}
+                loading="eager"
+                decoding="async"
+                className="relative z-10 w-full h-full object-cover"
                 unoptimized
-                onError={() => setImgErr(true)}
+                onLoad={() => setImgLoaded(true)}
+                onError={() => {
+                  setImgErr(true);
+                  setImgLoaded(false);
+                }}
               />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-bold text-[var(--text-primary)]">
-                {displayName.slice(0, 3)}
-              </div>
             )}
           </div>
         </EntityTrigger>
@@ -209,7 +266,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         {/* 2-Slot Unit Badge (Outside overflow-hidden, top-left) */}
         {slotsRequired === 2 && (
           <span
-            className="pointer-events-none absolute -top-1 -left-1 z-20 px-1 py-[1px] rounded-[4px] bg-teal-500/95 text-neutral-950 border border-[#111318]/75 font-black text-[7px] leading-tight uppercase tracking-tighter shadow-xs"
+            className="pointer-events-none absolute -top-1 -left-1 z-20 px-1 py-[1px] rounded-[4px] bg-teal-500/95 text-neutral-950 border border-[#111318]/75 font-black text-[11px] leading-[12px] uppercase tracking-tighter shadow-xs"
             title={
               language === 'en'
                 ? '2-slot board unit'
@@ -220,9 +277,9 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
           </span>
         )}
 
-        {/* Up to 3 16x16px BiS Item Icons Overlapping Bottom 4px Rim (Siblings for 0ms Tooltip Swap) */}
+        {/* Up to 3 16x16px BiS Item Icons Overlapping Bottom 4px Rim (keyboard-focusable for desktop tooltips) */}
         {dockedItems.length > 0 && (
-          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-[1px] z-20">
+          <div className="pointer-events-none md:pointer-events-auto absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-[1px] z-20">
             {dockedItems.map((it, idx) => (
               <EntityTrigger
                 key={`${it.id}-${idx}`}
@@ -230,7 +287,10 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
                 id={it.id}
                 ariaLabel={it.name}
               >
-                <span className="w-4 h-4 rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[#111318] ring-1 ring-[#111318]/80 flex items-center justify-center shadow-xs">
+                <span
+                  title={it.name}
+                  className="w-4 h-4 rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[#111318] ring-1 ring-[#111318]/80 flex items-center justify-center shadow-xs"
+                >
                   {it.iconUrl ? (
                     <Image
                       src={it.iconUrl}
@@ -240,10 +300,14 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
                       className="w-full h-full object-cover"
                       unoptimized
                     />
+                  ) : it.fallbackKind === 'scroll' ? (
+                    <ScrollText className="w-2.5 h-2.5 text-amber-400" aria-hidden="true" />
+                  ) : it.fallbackKind === 'horn' ? (
+                    <Music className="w-2.5 h-2.5 text-[#F5C518]" aria-hidden="true" />
+                  ) : it.fallbackKind === 'contract' ? (
+                    <Disc3 className="w-2.5 h-2.5 text-purple-400" aria-hidden="true" />
                   ) : (
-                    <span className="text-[7px] font-bold text-[var(--text-secondary)]">
-                      {it.name.slice(0, 1)}
-                    </span>
+                    <Sparkles className="w-2.5 h-2.5 text-[var(--accent-primary)]" aria-hidden="true" />
                   )}
                 </span>
               </EntityTrigger>
@@ -252,12 +316,23 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         )}
       </div>
 
-      {/* Clean Compact Unit Name (Locked Width -> Zero Layout Shift) */}
+      {/* Clean Compact Unit Name (Carry marker pip keeps cost borders pure) */}
       <span
-        className="mt-2 w-full text-[11px] leading-tight font-medium text-[var(--text-secondary)] truncate text-center"
+        className={cn(
+          'mt-1.5 w-full text-[11px] leading-tight flex items-center justify-center gap-1 min-w-0',
+          unit.is_carry
+            ? 'font-bold text-[var(--text-primary)]'
+            : 'font-medium text-[var(--text-secondary)]'
+        )}
         title={displayName}
       >
-        {compactName}
+        {unit.is_carry && (
+          <span
+            aria-hidden="true"
+            className="w-1.5 h-1.5 rounded-full bg-[#F5C451] shrink-0"
+          />
+        )}
+        <span className="truncate">{compactName}</span>
       </span>
     </div>
   );

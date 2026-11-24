@@ -34,7 +34,7 @@
   --divider-hairline: rgba(255, 255, 255, 0.06);
   --text-primary: #ECEEF2;
   --text-secondary: #A0A6B2;
-  --text-muted: #6E7582;
+  --text-muted: #8B93A3;
   --accent-primary: #F5C518;
   --accent-hover: #FDE047;
   --accent-subtle: rgba(245, 197, 24, 0.09);
@@ -66,7 +66,7 @@
   --font-jetbrains-mono: 'JetBrains Mono';
 
   /* Desaturated Pastel Tier Tokens (S–D) */
-  --tier-s: #D95C5C;
+  --tier-s: #F48484;
   --tier-s-bg: rgba(217, 92, 92, 0.14);
   --tier-a: #D98A46;
   --tier-a-bg: rgba(217, 138, 70, 0.14);
@@ -151,7 +151,17 @@
   --divider-hairline: rgba(24, 24, 27, 0.07);
   --text-primary: #18181B;
   --text-secondary: #52525B;
-  --text-muted: #71717A;
+  --text-muted: #5B5B63;
+  --tier-s: #B91C1C;
+  --tier-s-bg: rgba(185, 28, 28, 0.12);
+  --tier-a: #C2410C;
+  --tier-a-bg: rgba(194, 65, 12, 0.12);
+  --tier-b: #A16207;
+  --tier-b-bg: rgba(161, 98, 7, 0.12);
+  --tier-c: #0F766E;
+  --tier-c-bg: rgba(15, 118, 110, 0.12);
+  --tier-d: #4B5563;
+  --tier-d-bg: rgba(75, 85, 99, 0.12);
   --accent-primary: #B45309;
   --accent-hover: #D97706;
   --accent-subtle: rgba(180, 83, 9, 0.09);
@@ -637,15 +647,15 @@ body {
 @keyframes cost7PrismaticBorderDark {
   0%, 100% {
     border-color: #2DD4BF;
-    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.28), 0 0 12px rgba(45, 212, 191, 0.26);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.28), 0 2px 8px rgba(45, 212, 191, 0.24);
   }
   33% {
     border-color: #38BDF8;
-    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28), 0 0 12px rgba(56, 189, 248, 0.24);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.28), 0 2px 8px rgba(56, 189, 248, 0.22);
   }
   66% {
     border-color: #A78BFA;
-    box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.26), 0 0 12px rgba(167, 139, 250, 0.22);
+    box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.26), 0 2px 8px rgba(167, 139, 250, 0.2);
   }
 }
 
@@ -732,7 +742,7 @@ body {
   .cost-7-prismatic,
   .champion-cost-7 {
     animation: none;
-    box-shadow: 0 0 0 1px var(--cost-7-glow), 0 0 10px var(--cost-7-bg);
+    box-shadow: 0 0 0 1px var(--cost-7-glow), 0 2px 8px var(--cost-7-bg);
   }
 
   .cost-7-prismatic::after,
@@ -740,4 +750,13 @@ body {
     animation: none;
     opacity: 0.45;
   }
+}
+
+/* Hidden Scrollbar Utility for Horizontal Tabs & Portrait Rails */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

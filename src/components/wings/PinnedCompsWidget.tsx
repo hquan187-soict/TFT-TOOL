@@ -62,7 +62,7 @@ function getTierBadgeStyle(tier: TierRating, language: 'vi' | 'en'): TierBadgeSt
     case 'Spicy':
     default:
       return {
-        label: language === 'vi' ? 'DỊ' : 'SPICY',
+        label: language === 'vi' ? 'Bài Dị' : 'Spicy',
         color: 'var(--accent-primary)',
         backgroundColor: 'var(--accent-subtle)',
         borderColor: 'var(--border-strong)',
@@ -293,7 +293,7 @@ export const PinnedCompsWidget: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="min-w-[24px] h-6 px-1.5 rounded-md border text-[11px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums"
+                      className="min-w-[24px] h-6 px-1.5 rounded-md border text-[11px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums whitespace-nowrap"
                       style={{
                         color: tierStyle.color,
                         backgroundColor: tierStyle.backgroundColor,

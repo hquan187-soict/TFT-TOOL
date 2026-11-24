@@ -2225,10 +2225,10 @@ export const SET19_EMBLEMS: Set19EmblemDef[] = [
   {
     id: 'TFT19_Item_HitmakerEmblemItem',
     key: 'hitmaker_emblem',
-    name: 'Ấn Hitmaker',
+    name: 'Ấn Tạo Hit',
     nameEn: 'Hitmaker Emblem',
     traitId: 'TFT19_Hitmaker',
-    traitVi: 'Hitmaker',
+    traitVi: 'Tạo Hit',
     traitEn: 'Hitmaker',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_BFSword'],
     recipeVi: ['Chảo Vàng', 'Kiếm B.F'],
@@ -2237,7 +2237,7 @@ export const SET19_EMBLEMS: Set19EmblemDef[] = [
     baseComponentId: 'FryingPan',
     accentType: 'class',
     isCompositeEmblem: false,
-    descriptionVi: 'Người mang nhận thêm Hitmaker.',
+    descriptionVi: 'Người mang nhận thêm tộc Tạo Hit.',
     descriptionEn: 'The holder gains the Hitmaker trait.',
   },
 

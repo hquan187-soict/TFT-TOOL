@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Pin, Wrench, X } from 'lucide-react';
+import { Pin, SlidersHorizontal, X } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { Navbar } from './Navbar';
@@ -236,7 +236,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Wrench
+                  <SlidersHorizontal
                     className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
                     strokeWidth={1.75}
                   />

@@ -1,17 +1,23 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EntityTelemetry,
   MetaComp,
   StaticEntity,
 } from '@/types/tft';
 import { CompCard, deriveCompTier } from './CompCard';
-import { MetaFilterState, MetaFilterToolbar } from './MetaFilterToolbar';
+import {
+  MetaFilterState,
+  MetaFilterToolbar,
+  ModeFilter,
+  RegionFilter,
+  SortOption,
+  TierFilter,
+} from './MetaFilterToolbar';
 import { MetaChangelogStrip } from './MetaChangelogStrip';
-import { AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
 import { getMetaChangelog } from '@/data/meta-changelog';
-import { ChevronDown, ChevronUp, Layers, SearchX } from 'lucide-react';
+import { ChevronDown, ChevronUp, Layers, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
@@ -28,8 +34,8 @@ export type CompDataSource = 'live_crawler' | 'pbe_curated';
 
 export interface CompListClientProps {
   comps: MetaComp[];
-  staticEntities: StaticEntity[];
-  entityTelemetry: EntityTelemetry[];
+  staticEntities?: StaticEntity[];
+  entityTelemetry?: EntityTelemetry[];
   lastUpdated: string | null;
   totalGamesAnalyzed: number;
   patchLabel: string;
@@ -216,8 +222,7 @@ export function filterAndSortComps(params: {
 
     if (
       filters.mode === 'pinned' &&
-      !isPinnedFn(comp.comp_signature) &&
-      !comp.is_pinned
+      !isPinnedFn(comp.comp_signature)
     ) {
       return false;
     }
@@ -428,18 +433,69 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     search: '',
   });
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const hasHydratedQueryRef = useRef(false);
 
-  // Hydrate `?search=` deep links (client-side so the page stays ISR-cacheable)
+  // Hydrate URL query params on mount (client-side so `/` stays ISR-cacheable)
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('search');
-    if (q && q.trim()) {
-      setFilters((prev) => (prev.search === q ? prev : { ...prev, search: q }));
-    }
+    const params = new URLSearchParams(window.location.search);
+    const tierParam = params.get('tier');
+    const regionParam = params.get('region');
+    const modeParam = params.get('mode');
+    const sortParam = params.get('sort');
+    const searchParam = params.get('search');
+
+    const validTiers: TierFilter[] = ['all', 'spicy', 'SPECIAL', 'S', 'A', 'B', 'C', 'D'];
+    const validRegions: RegionFilter[] = ['all', 'vn2', 'kr', 'na1', 'euw1'];
+    const validModes: ModeFilter[] = [
+      'all',
+      'hero_augment',
+      'reroll_1g',
+      'reroll_2g',
+      'reroll_3g',
+      'fast8',
+      'fast9',
+      'cost7',
+      'unlock',
+      'spicy',
+      'pinned',
+    ];
+    const validSorts: SortOption[] = ['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'];
+
+    setFilters((prev) => ({
+      tier: tierParam && validTiers.includes(tierParam as TierFilter) ? (tierParam as TierFilter) : prev.tier,
+      region:
+        regionParam && validRegions.includes(regionParam as RegionFilter)
+          ? (regionParam as RegionFilter)
+          : prev.region,
+      mode: modeParam && validModes.includes(modeParam as ModeFilter) ? (modeParam as ModeFilter) : prev.mode,
+      sort: sortParam && validSorts.includes(sortParam as SortOption) ? (sortParam as SortOption) : prev.sort,
+      search: searchParam && searchParam.trim() ? searchParam : prev.search,
+    }));
+    hasHydratedQueryRef.current = true;
   }, []);
-  // Sync homepage entities & telemetry into global Singleton Tooltip Engine
+
+  // Sync active filters to URL query string without navigation reload
+  useEffect(() => {
+    if (!hasHydratedQueryRef.current) return;
+    const params = new URLSearchParams();
+    if (filters.tier !== 'all') params.set('tier', filters.tier);
+    if (filters.region !== 'all') params.set('region', filters.region);
+    if (filters.mode !== 'all') params.set('mode', filters.mode);
+    if (filters.sort !== 'avg_placement') params.set('sort', filters.sort);
+    if (filters.search.trim()) params.set('search', filters.search.trim());
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  }, [filters]);
+  // Sync homepage entities & telemetry into global Singleton Tooltip Engine when explicitly provided
   const syncStaticData = tooltipCtx?.syncStaticData;
   useEffect(() => {
-    if (syncStaticData) {
+    if (
+      syncStaticData &&
+      ((staticEntities && staticEntities.length > 0) ||
+        (entityTelemetry && entityTelemetry.length > 0))
+    ) {
       syncStaticData(staticEntities, entityTelemetry);
     }
   }, [syncStaticData, staticEntities, entityTelemetry]);
@@ -449,10 +505,11 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     setVisibleCount(PAGE_SIZE);
   }, [filters]);
 
-  const resolverIndex = useMemo(
-    () => createEntityResolverIndex(staticEntities, activeSetId),
+  const fallbackResolverIndex = useMemo(
+    () => createEntityResolverIndex(staticEntities ?? [], activeSetId),
     [staticEntities, activeSetId]
   );
+  const resolverIndex = tooltipCtx?.resolverIndex ?? fallbackResolverIndex;
 
   const haystackMap = useMemo(() => {
     const map = new Map<string, CompSearchHaystack>();
@@ -505,11 +562,21 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       ? 'Dữ liệu PBE từ CommunityDragon tự động đồng bộ mỗi 12 giờ. Trận đấu rank thật sẽ tự kích hoạt khi Mùa 19 ra mắt chính thức.'
       : `PBE data from CommunityDragon auto-syncs every 12 hours. Live ranked matches will auto-activate when Set ${setNumber} launches officially.`;
 
+  const resetFilters = () => {
+    setFilters({
+      tier: 'all',
+      region: 'all',
+      mode: 'all',
+      sort: 'avg_placement',
+      search: '',
+    });
+  };
+
   return (
-    <div className="space-y-3">
-      {/* ── Single-Line Telemetry Title Bar ── */}
-      <div className="surface-card px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate">
+    <div className="space-y-2.5">
+      {/* ── Single-Line Telemetry Title Bar (Zero Duplicate Set/Count Badges) ── */}
+      <div className="surface-card px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+        <h1 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate leading-tight">
           {language === 'vi' ? 'Đội Hình Meta' : 'Meta Compositions'}
         </h1>
 
@@ -539,18 +606,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           ) : (
             <>
               <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                PBE Curated
-              </span>
-              <span className="text-[var(--text-muted)]" aria-hidden="true">
-                ·
-              </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {comps.length}
-                </span>
-                <span className="text-[var(--text-muted)]">
-                  {language === 'vi' ? 'giáo án tuyển chọn' : 'editorial comps'}
-                </span>
+                {language === 'vi' ? 'Giáo án PBE' : 'PBE Curated'}
               </span>
               <span className="text-[var(--text-muted)]" aria-hidden="true">
                 ·
@@ -562,7 +618,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 className="relative inline-flex items-center gap-1 whitespace-nowrap group cursor-help focus-visible:outline-none rounded-sm"
               >
                 <span className="text-[var(--text-muted)]">
-                  {language === 'vi' ? 'Đồng bộ PBE:' : 'PBE Sync:'}
+                  {language === 'vi' ? 'Đồng bộ:' : 'Sync:'}
                 </span>
                 <span className="font-semibold text-[var(--text-primary)] underline decoration-dotted decoration-[var(--border-strong)] underline-offset-4">
                   {formattedUpdated}
@@ -570,21 +626,19 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 <span
                   id="pbe-sync-tooltip"
                   role="tooltip"
-                  className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-150 absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)] shadow-lg"
+                  className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-150 absolute right-0 top-full mt-2 z-50 w-64 sm:w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)] shadow-lg"
                 >
                   {pbeSyncTooltip}
                 </span>
               </span>
+              <span className="text-[var(--text-muted)]" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                {language === 'vi' ? '*Ước tính PBE' : '*PBE est.'}
+              </span>
             </>
           )}
-          <span className="text-[var(--text-muted)]" aria-hidden="true">
-            ·
-          </span>
-          <span className="font-semibold text-[var(--accent-primary)] whitespace-nowrap">
-            {language === 'vi'
-              ? `Mùa ${setNumber} · ${cleanPatch}`
-              : `Set ${setNumber} · ${cleanPatch}`}
-          </span>
         </div>
       </div>
 
@@ -604,23 +658,22 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         }
       />
 
-      {/* ── AI Meta Insights Panel (Supabase public.tft_meta id = 1) ── */}
-      <AiMetaInsightsPanel
-        staticEntities={staticEntities}
-        activeSetId={activeSetId}
-        defaultLimit={10}
-      />
-
       {/* ── Single-Bar Filter & Sort Toolbar ── */}
-      <MetaFilterToolbar
-        filters={filters}
-        totalCount={comps.length}
-        filteredCount={filteredAndSorted.length}
-        onChange={setFilters}
-      />
+      <div ref={toolbarRef}>
+        <MetaFilterToolbar
+          filters={filters}
+          totalCount={comps.length}
+          filteredCount={filteredAndSorted.length}
+          onChange={setFilters}
+        />
+      </div>
 
-      {/* ── Comp Cards Stream ── */}
-      {filteredAndSorted.length === 0 ? (
+      {/* ── Comp Cards Stream (Semantic h2 landmark above h3 cards) ── */}
+      <section aria-labelledby="meta-comps-heading">
+        <h2 id="meta-comps-heading" className="sr-only">
+          {language === 'vi' ? 'Danh sách đội hình Meta' : 'Meta Compositions List'}
+        </h2>
+        {filteredAndSorted.length === 0 ? (
         <div className="surface-card flex flex-col items-center justify-center py-14 text-center p-6">
           <div className="w-10 h-10 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] mb-3">
             <SearchX className="w-5 h-5" />
@@ -633,6 +686,14 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               ? 'Thử điều chỉnh bộ lọc hoặc xóa từ khóa tìm kiếm'
               : 'Try adjusting filters or clear your search query'}
           </div>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-4 h-9 px-3.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--accent-border)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{language === 'vi' ? 'Đặt lại bộ lọc' : 'Reset filters'}</span>
+          </button>
         </div>
       ) : (
         <div className="space-y-2">
@@ -649,6 +710,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           ))}
         </div>
       )}
+      </section>
 
       {/* ── Pagination & Load More Row ── */}
       {filteredAndSorted.length > PAGE_SIZE && (
@@ -721,7 +783,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 type="button"
                 onClick={() => {
                   setVisibleCount(PAGE_SIZE);
-                  window.scrollTo({ top: 120, behavior: 'smooth' });
+                  toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
               >

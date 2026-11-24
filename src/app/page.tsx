@@ -322,8 +322,6 @@ function computeHonestLastUpdated(
 
 interface HomePageData {
   comps: MetaComp[];
-  staticEntities: StaticEntity[];
-  entityTelemetry: EntityTelemetry[];
   lastUpdated: string | null;
   totalGamesAnalyzed: number;
   patchLabel: string;
@@ -453,8 +451,6 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
 
   return {
     comps,
-    staticEntities,
-    entityTelemetry,
     lastUpdated,
     totalGamesAnalyzed,
     patchLabel,
@@ -467,8 +463,6 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
 export default async function HomePage() {
   const {
     comps,
-    staticEntities,
-    entityTelemetry,
     lastUpdated,
     totalGamesAnalyzed,
     patchLabel,
@@ -478,8 +472,6 @@ export default async function HomePage() {
   return (
     <CompListClient
       comps={comps}
-      staticEntities={staticEntities}
-      entityTelemetry={entityTelemetry}
       lastUpdated={lastUpdated}
       totalGamesAnalyzed={totalGamesAnalyzed}
       patchLabel={patchLabel}
