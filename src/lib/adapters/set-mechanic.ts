@@ -417,7 +417,7 @@ export function getSet19PrismaticQuests(options?: {
     return {
       id: dbEnt?.id || aug.id,
       traitId: meta?.traitId || 'TFT19_Trait',
-      traitName: meta?.traitName || aug.name.replace(/\s*Prismatic Tour$/i, ''),
+      traitName: meta?.traitName || aug.nameEn.replace(/\s*Prismatic Tour$/i, ''),
       nameVi,
       nameEn,
       descriptionVi,

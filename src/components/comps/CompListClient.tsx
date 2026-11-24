@@ -16,7 +16,7 @@ import {
   TierFilter,
 } from './MetaFilterToolbar';
 import { MetaChangelogStrip } from './MetaChangelogStrip';
-import { getMetaChangelog } from '@/data/meta-changelog';
+import { getMetaChangelog, MetaTierShift } from '@/data/meta-changelog';
 import { ChevronDown, ChevronUp, Layers, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -175,6 +175,90 @@ export function buildCompSearchHaystack(
   const raw = Array.from(tokens).join(' | ');
   const folded = normalizeSearchFold(raw);
   return { raw, folded };
+}
+
+const SHIFT_STOP_WORDS = new Set([
+  'tft19',
+  'tft18',
+  'lv',
+  'lv11',
+  'level',
+  'cap',
+  '7g',
+  '7',
+  'vang',
+  'cost',
+  'va',
+]);
+
+export function resolveChangelogShiftQuery(
+  shift: MetaTierShift,
+  comps: MetaComp[],
+  haystackMap: Map<string, CompSearchHaystack>,
+  language: 'vi' | 'en'
+): string {
+  const exact = comps.find((c) => c.comp_signature === shift.compSignature);
+  if (exact) {
+    const title =
+      language === 'en'
+        ? exact.guide_notes?.custom_name_en || exact.custom_name
+        : exact.custom_name || exact.guide_notes?.custom_name_en;
+    if (title && title.trim()) return title.trim();
+    return exact.comp_signature;
+  }
+
+  const rawTokens = [
+    ...shift.compSignature.split(/[-_\s]+/),
+    ...shift.nameVi.split(/[\s&/(),]+/),
+    ...shift.nameEn.split(/[\s&/(),]+/),
+  ]
+    .map((tok) => normalizeSearchFold(tok))
+    .filter((tok) => tok.length >= 3 && !SHIFT_STOP_WORDS.has(tok));
+
+  const uniqueTokens = Array.from(new Set(rawTokens));
+
+  let bestComp: MetaComp | null = null;
+  let bestScore = 0;
+  let bestHitToken = '';
+
+  for (const comp of comps) {
+    const haystack = haystackMap.get(comp.comp_signature);
+    if (!haystack) continue;
+    let score = 0;
+    let hitTok = '';
+    for (const tok of uniqueTokens) {
+      if (haystack.folded.includes(tok)) {
+        score += 1;
+        if (!hitTok || tok.length > hitTok.length) {
+          hitTok = tok;
+        }
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestComp = comp;
+      bestHitToken = hitTok;
+    }
+  }
+
+  if (bestComp) {
+    const title =
+      language === 'en'
+        ? bestComp.guide_notes?.custom_name_en || bestComp.custom_name
+        : bestComp.custom_name || bestComp.guide_notes?.custom_name_en;
+    if (title && title.trim()) return title.trim();
+    if (bestHitToken) return bestHitToken;
+    return bestComp.comp_signature;
+  }
+
+  // Fallback: single most informative token that still matches at least one comp, or primary unit keyword
+  for (const tok of uniqueTokens) {
+    if (comps.some((c) => haystackMap.get(c.comp_signature)?.folded.includes(tok))) {
+      return tok;
+    }
+  }
+
+  return (language === 'en' ? shift.nameEn : shift.nameVi).split('&')[0].trim();
 }
 
 export function matchesCompSearch(
@@ -460,7 +544,12 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       'spicy',
       'pinned',
     ];
-    const validSorts: SortOption[] = ['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'];
+    const resolvedInitialDataSource: CompDataSource =
+      dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
+    const validSorts: SortOption[] =
+      resolvedInitialDataSource === 'pbe_curated'
+        ? ['avg_placement', 'win_rate', 'top4_rate']
+        : ['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'];
 
     setFilters((prev) => ({
       tier: tierParam && validTiers.includes(tierParam as TierFilter) ? (tierParam as TierFilter) : prev.tier,
@@ -473,7 +562,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       search: searchParam && searchParam.trim() ? searchParam : prev.search,
     }));
     hasHydratedQueryRef.current = true;
-  }, []);
+  }, [dataSource, totalGamesAnalyzed]);
 
   // Sync active filters to URL query string without navigation reload
   useEffect(() => {
@@ -524,17 +613,38 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     [comps]
   );
 
+  const resolvedDataSource: CompDataSource =
+    dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
+  const effectiveFilters: MetaFilterState = useMemo(
+    () =>
+      resolvedDataSource === 'pbe_curated' && filters.sort === 'pick_rate'
+        ? { ...filters, sort: 'avg_placement' }
+        : filters,
+    [filters, resolvedDataSource]
+  );
+
   const filteredAndSorted = useMemo(
     () =>
       filterAndSortComps({
         comps,
-        filters,
+        filters: effectiveFilters,
         haystackMap,
         isPinnedFn: isPinned,
         resolverIndex,
       }),
-    [comps, filters, haystackMap, isPinned, resolverIndex]
+    [comps, effectiveFilters, haystackMap, isPinned, resolverIndex]
   );
+
+  const activeChangelog = useMemo(() => getMetaChangelog(activeSetId), [activeSetId]);
+  const activeShiftSignature = useMemo(() => {
+    const current = effectiveFilters.search.trim();
+    if (!current) return null;
+    const match = activeChangelog.tierShifts.find(
+      (shift) =>
+        resolveChangelogShiftQuery(shift, comps, haystackMap, language) === current
+    );
+    return match?.compSignature ?? null;
+  }, [activeChangelog, comps, effectiveFilters.search, haystackMap, language]);
 
   const displayedComps = useMemo(
     () => filteredAndSorted.slice(0, visibleCount),
@@ -552,8 +662,6 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       ? patchLabel || `${setNumber}.1`
       : `${setNumber}.${patchParts[1] || '1'}`;
   const formattedUpdated = formatLastUpdated(lastUpdated, language, isMounted);
-  const resolvedDataSource: CompDataSource =
-    dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
   const isLiveCrawler =
     resolvedDataSource === 'live_crawler' && totalGamesAnalyzed > 0;
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
@@ -644,27 +752,54 @@ export const CompListClient: React.FC<CompListClientProps> = ({
 
       {/* ── Compact Editorial Meta Changelog Strip ── */}
       <MetaChangelogStrip
-        changelog={getMetaChangelog(activeSetId)}
+        changelog={activeChangelog}
         resolverIndex={resolverIndex}
         language={language}
+        activeShiftSignature={activeShiftSignature}
         onSelectCompName={(compName) =>
           setFilters((prev) => ({
             ...prev,
             tier: 'all',
             region: 'all',
             mode: 'all',
-            search: compName,
+            search: prev.search.trim() === compName.trim() ? '' : compName,
           }))
         }
+        onSelectShift={(shift) => {
+          if (shift.compSignature === activeShiftSignature) {
+            setFilters((prev) => ({
+              ...prev,
+              tier: 'all',
+              region: 'all',
+              mode: 'all',
+              search: '',
+            }));
+            return;
+          }
+          const query = resolveChangelogShiftQuery(
+            shift,
+            comps,
+            haystackMap,
+            language
+          );
+          setFilters((prev) => ({
+            ...prev,
+            tier: 'all',
+            region: 'all',
+            mode: 'all',
+            search: query,
+          }));
+        }}
       />
 
       {/* ── Single-Bar Filter & Sort Toolbar ── */}
       <div ref={toolbarRef}>
         <MetaFilterToolbar
-          filters={filters}
+          filters={effectiveFilters}
           totalCount={comps.length}
           filteredCount={filteredAndSorted.length}
           onChange={setFilters}
+          dataSource={resolvedDataSource}
         />
       </div>
 
@@ -679,7 +814,11 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             <SearchX className="w-5 h-5" />
           </div>
           <div className="text-sm font-bold text-[var(--text-primary)]">
-            {t('no_results')}
+            {filters.search.trim()
+              ? language === 'vi'
+                ? `Không tìm thấy đội hình khớp "${filters.search.trim()}"`
+                : `No compositions matching "${filters.search.trim()}"`
+              : t('no_results')}
           </div>
           <div className="text-xs mt-1 text-[var(--text-muted)]">
             {language === 'vi'
@@ -697,13 +836,14 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         </div>
       ) : (
         <div className="space-y-2">
-          {displayedComps.map((comp) => (
+          {displayedComps.map((comp, idx) => (
             <CompCard
               key={comp.comp_signature}
               comp={comp}
               defaultExpanded={false}
               isSpicy={computeIsSpicy(comp)}
               isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
+              suppressEditorialBadge={idx >= 2}
               totalGamesAnalyzed={isLiveCrawler ? totalGamesAnalyzed : 0}
               dataSource={resolvedDataSource}
             />

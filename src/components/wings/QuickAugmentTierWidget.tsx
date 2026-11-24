@@ -186,6 +186,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
   const [tierFilter, setTierFilter] = useState<TierFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
   const [specialFilter, setSpecialFilter] = useState<SpecialFilter>('all');
+  const [browseAll, setBrowseAll] = useState(false);
 
   const hasPropEntities = Boolean(staticEntities && staticEntities.length > 0);
 
@@ -287,6 +288,8 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
 
       const mech = ent.mechanics;
       const gtMatch = gtById.get(idLower) ?? gtByName.get(nameVi.toLowerCase());
+      const resolvedNameVi =
+        gtMatch?.isPrismaticQuest && gtMatch.name ? gtMatch.name : nameVi;
       const isPrismaticQuest = Boolean(
         mech?.is_prismatic_quest ||
           mech?.isPrismaticQuest ||
@@ -313,9 +316,9 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
 
       candidates.push({
         id: ent.id,
-        nameVi,
+        nameVi: resolvedNameVi,
         nameEn,
-        searchFolded: foldSearchText(`${nameVi} ${nameEn}`),
+        searchFolded: foldSearchText(`${resolvedNameVi} ${nameVi} ${nameEn}`),
         descVi,
         descEn,
         iconUrl,
@@ -362,11 +365,13 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
   );
 
   const trimmedQuery = query.trim();
-  const hasActiveFilter =
+  const hasSpecificFilter =
     trimmedQuery.length >= 2 ||
     tierFilter !== 'all' ||
     rarityFilter !== 'all' ||
     specialFilter !== 'all';
+  const hasActiveFilter = browseAll || hasSpecificFilter;
+  const isAllBrowseActive = browseAll && !hasSpecificFilter;
 
   const filteredEntries = useMemo(() => {
     if (!hasActiveFilter) return [];
@@ -459,7 +464,13 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setQuery(val);
+            if (val.trim().length >= 2) {
+              setBrowseAll(false);
+            }
+          }}
           placeholder={t('wing_augment_placeholder')}
           aria-label={t('wing_augment_placeholder')}
           className="w-full min-h-[32px] h-8 pl-8 pr-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus:outline-none text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors"
@@ -481,14 +492,21 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
         <div className="flex items-center gap-1 flex-wrap">
           <button
             type="button"
+            aria-pressed={isAllBrowseActive}
             onClick={() => {
+              if (isAllBrowseActive) {
+                setBrowseAll(false);
+                return;
+              }
+              setQuery('');
               setTierFilter('all');
               setRarityFilter('all');
               setSpecialFilter('all');
+              setBrowseAll(true);
             }}
             className={`px-2 py-0.5 rounded text-[10.5px] font-semibold border transition-colors ${
-              tierFilter === 'all' && rarityFilter === 'all' && specialFilter === 'all'
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+              isAllBrowseActive
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40 font-bold'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
           >
@@ -499,9 +517,10 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
             type="button"
             title={language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
             aria-label={language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
-            onClick={() =>
-              setSpecialFilter((prev) => (prev === 'quest' ? 'all' : 'quest'))
-            }
+            onClick={() => {
+              setBrowseAll(false);
+              setSpecialFilter((prev) => (prev === 'quest' ? 'all' : 'quest'));
+            }}
             className={`px-2 py-0.5 rounded text-[10.5px] font-bold border transition-colors ${
               specialFilter === 'quest'
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
@@ -513,9 +532,10 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
 
           <button
             type="button"
-            onClick={() =>
-              setSpecialFilter((prev) => (prev === 'hero' ? 'all' : 'hero'))
-            }
+            onClick={() => {
+              setBrowseAll(false);
+              setSpecialFilter((prev) => (prev === 'hero' ? 'all' : 'hero'));
+            }}
             className={`px-2 py-0.5 rounded text-[10.5px] font-bold border transition-colors ${
               specialFilter === 'hero'
                 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/50'
@@ -532,7 +552,10 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                 <button
                   key={tierVal}
                   type="button"
-                  onClick={() => setTierFilter((prev) => (prev === tierVal ? 'all' : tierVal))}
+                  onClick={() => {
+                    setBrowseAll(false);
+                    setTierFilter((prev) => (prev === tierVal ? 'all' : tierVal));
+                  }}
                   className={`px-2 py-0.5 rounded text-[10.5px] font-bold border transition-colors ${
                     active
                       ? 'border-current'
@@ -562,9 +585,10 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                 title={item.title}
                 aria-label={item.title}
                 aria-pressed={active}
-                onClick={() =>
-                  setRarityFilter((prev) => (prev === item.key ? 'all' : item.key))
-                }
+                onClick={() => {
+                  setBrowseAll(false);
+                  setRarityFilter((prev) => (prev === item.key ? 'all' : item.key));
+                }}
                 className={`py-0.5 px-1.5 rounded text-[10.5px] font-bold border transition-colors text-center ${
                   active
                     ? item.key === '3'
@@ -599,6 +623,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
               setTierFilter('all');
               setRarityFilter('all');
               setSpecialFilter('all');
+              setBrowseAll(false);
             }}
             className="inline-flex items-center px-2.5 py-1 rounded text-[10.5px] font-semibold bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)]/50 transition-colors cursor-pointer"
           >
@@ -644,12 +669,12 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    {entry.isPrismaticQuest && (
+                    {entry.isPrismaticQuest && specialFilter !== 'quest' && (
                       <span className="px-1 py-0.5 rounded text-[9px] font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
                         {t('wing_augment_quest')}
                       </span>
                     )}
-                    {entry.isHeroAugment && (
+                    {entry.isHeroAugment && specialFilter !== 'hero' && (
                       <span className="px-1 py-0.5 rounded text-[9px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
                         {t('wing_augment_hero')}
                       </span>

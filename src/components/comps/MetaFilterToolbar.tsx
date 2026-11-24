@@ -52,6 +52,7 @@ export interface MetaFilterToolbarProps {
   totalCount: number;
   filteredCount: number;
   onChange: (next: MetaFilterState) => void;
+  dataSource?: 'live_crawler' | 'pbe_curated';
 }
 
 interface TierOption {
@@ -179,11 +180,14 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   totalCount,
   filteredCount,
   onChange,
+  dataSource = 'live_crawler',
 }) => {
   const { language } = usePreferences();
+  const isPbeCurated = dataSource === 'pbe_curated';
 
-  // Popover state for 3 menus + mobile collapsible filter drawer
+  // Popover state for 3 menus + mobile collapsible filter drawer + PBE region hint
   const [openDropdown, setOpenDropdown] = useState<'tier' | 'region' | 'mode' | null>(null);
+  const [pbeRegionHintOpen, setPbeRegionHintOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const tierRef = useRef<HTMLDivElement>(null);
@@ -191,7 +195,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   const modeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!openDropdown) return;
+    if (!openDropdown && !pbeRegionHintOpen) return;
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
@@ -205,12 +209,14 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
         !modeRef.current.contains(target)
       ) {
         setOpenDropdown(null);
+        setPbeRegionHintOpen(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpenDropdown(null);
+        setPbeRegionHintOpen(false);
       }
     };
 
@@ -222,7 +228,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
       document.removeEventListener('touchstart', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [openDropdown]);
+  }, [openDropdown, pbeRegionHintOpen]);
 
   const updateFilter = <K extends keyof MetaFilterState>(
     key: K,
@@ -247,6 +253,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   })();
 
   const regionTriggerLabel = (() => {
+    if (isPbeCurated && filters.region === 'all') {
+      return language === 'vi' ? 'Khu Vực: PBE' : 'Region: PBE';
+    }
     if (filters.region === 'all') return language === 'vi' ? 'Khu Vực: Tất Cả' : 'Region: All';
     return activeRegionOpt.code;
   })();
@@ -277,7 +286,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
   const sortOptions: { value: SortOption; label: string }[] = [
     { value: 'avg_placement', label: language === 'vi' ? 'Hạng TB' : 'Avg Place' },
-    { value: 'pick_rate', label: language === 'vi' ? 'Độ Phổ Biến' : 'Pick Rate' },
+    ...(!isPbeCurated
+      ? [{ value: 'pick_rate' as const, label: language === 'vi' ? 'Độ Phổ Biến' : 'Pick Rate' }]
+      : []),
     { value: 'win_rate', label: language === 'vi' ? 'Tỉ Lệ Thắng' : 'Win Rate' },
     { value: 'top4_rate', label: language === 'vi' ? 'Tỉ Lệ Top 4' : 'Top 4' },
   ];
@@ -350,7 +361,8 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             onChange={(next) => updateFilter('sort', next as SortOption)}
             ariaLabel={language === 'vi' ? 'Sắp xếp đội hình' : 'Sort compositions'}
             fixedWidthClass="w-[108px]"
-            size="sm"
+            triggerClassName="h-9"
+            size="md"
             align="right"
           />
         </div>
@@ -402,136 +414,179 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               />
             </button>
 
-            {/* Tier Popover Menu */}
-            <div
-              role="menu"
-              aria-hidden={openDropdown !== 'tier'}
-              className={cn(
-                'absolute left-0 top-full mt-1.5 w-48 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left transition-all duration-150 ease-out',
-                openDropdown === 'tier'
-                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
-              )}
-            >
-              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {language === 'vi' ? 'Chọn Hạng Đội Hình' : 'Select Tier'}
-              </div>
-              <div className="py-1">
-                {TIER_OPTIONS.map((opt) => {
-                  const active = filters.tier === opt.value;
-                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+            {/* Tier Popover Menu (conditionally mounted so 0 focusables inside hidden DOM) */}
+            {openDropdown === 'tier' && (
+              <div
+                role="menu"
+                className="absolute left-0 top-full mt-1.5 w-48 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left"
+              >
+                <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {language === 'vi' ? 'Chọn Hạng Đội Hình' : 'Select Tier'}
+                </div>
+                <div className="py-1">
+                  {TIER_OPTIONS.map((opt) => {
+                    const active = filters.tier === opt.value;
+                    const label = language === 'vi' ? opt.labelVi : opt.labelEn;
 
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={active}
-                      onClick={() => {
-                        updateFilter('tier', opt.value);
-                        setOpenDropdown(null);
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
-                        active
-                          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                      )}
-                    >
-                      <span className="inline-flex items-center gap-2 min-w-0">
-                        {opt.color ? (
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: opt.color }}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <span className="w-2.5 h-2.5 rounded-full bg-[var(--text-muted)] shrink-0 opacity-40" />
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          updateFilter('tier', opt.value);
+                          setOpenDropdown(null);
+                        }}
+                        className={cn(
+                          'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none focus-visible:bg-[var(--bg-elevated)] focus-visible:text-[var(--text-primary)]',
+                          active
+                            ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                         )}
-                        <span className="truncate">{label}</span>
-                      </span>
-                      {active && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
-                      )}
-                    </button>
-                  );
-                })}
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          {opt.color ? (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: opt.color }}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <span className="w-2.5 h-2.5 rounded-full bg-[var(--text-muted)] shrink-0 opacity-40" />
+                          )}
+                          <span className="truncate">{label}</span>
+                        </span>
+                        {active && (
+                          <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* 2. REGION DROPDOWN */}
-          <div ref={regionRef} className="relative">
+          {/* 2. REGION DROPDOWN (Soft-locked in PBE Curated mode, focusable for keyboard/touch hint) */}
+          <div
+            ref={regionRef}
+            className="relative"
+            onBlur={(e) => {
+              if (
+                pbeRegionHintOpen &&
+                regionRef.current &&
+                !regionRef.current.contains(e.relatedTarget as Node | null)
+              ) {
+                setPbeRegionHintOpen(false);
+              }
+            }}
+          >
             <button
               type="button"
-              onClick={() => setOpenDropdown((prev) => (prev === 'region' ? null : 'region'))}
-              aria-haspopup="menu"
-              aria-expanded={openDropdown === 'region'}
+              aria-disabled={isPbeCurated || undefined}
+              aria-describedby={isPbeCurated ? 'pbe-region-lock-desc' : undefined}
+              onClick={() => {
+                if (isPbeCurated) {
+                  setOpenDropdown(null);
+                  setPbeRegionHintOpen((prev) => !prev);
+                  return;
+                }
+                setOpenDropdown((prev) => (prev === 'region' ? null : 'region'));
+              }}
+              aria-haspopup={isPbeCurated ? undefined : 'menu'}
+              aria-expanded={isPbeCurated ? pbeRegionHintOpen : openDropdown === 'region'}
+              title={
+                isPbeCurated
+                  ? language === 'vi'
+                    ? 'Mở khi có dữ liệu Rank chính thức (đang hiển thị Giáo án PBE)'
+                    : 'Unlocks when live ranked telemetry is active (PBE Curated mode)'
+                  : undefined
+              }
               aria-label={language === 'vi' ? `Lọc theo Khu vực: ${regionTriggerLabel}` : `Filter by Region: ${regionTriggerLabel}`}
               className={cn(
-                'h-9 md:h-[32px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-xs font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
-                hasActiveRegion
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs'
-                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+                'h-9 md:h-[32px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-xs font-semibold whitespace-nowrap select-none transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                isPbeCurated
+                  ? 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] opacity-75 cursor-help hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)]'
+                  : hasActiveRegion
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs active:scale-[0.985]'
+                  : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)] active:scale-[0.985]'
               )}
             >
               <Globe className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" weight="duotone" />
               <span>{regionTriggerLabel}</span>
-              <CaretDown
-                className={cn(
-                  'w-3 h-3 shrink-0 transition-transform duration-150 text-[var(--text-muted)]',
-                  openDropdown === 'region' && 'rotate-180'
-                )}
-                weight="bold"
-                aria-hidden="true"
-              />
+              {!isPbeCurated && (
+                <CaretDown
+                  className={cn(
+                    'w-3 h-3 shrink-0 transition-transform duration-150 text-[var(--text-muted)]',
+                    openDropdown === 'region' && 'rotate-180'
+                  )}
+                  weight="bold"
+                  aria-hidden="true"
+                />
+              )}
             </button>
 
-            {/* Region Popover Menu */}
-            <div
-              role="menu"
-              aria-hidden={openDropdown !== 'region'}
-              className={cn(
-                'absolute left-0 top-full mt-1.5 w-48 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left transition-all duration-150 ease-out',
-                openDropdown === 'region'
-                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
-              )}
-            >
-              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {language === 'vi' ? 'Khu Vực Máy Chủ' : 'Server Region'}
-              </div>
-              <div className="py-1">
-                {REGION_OPTIONS.map((opt) => {
-                  const active = filters.region === opt.value;
-                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+            {isPbeCurated && (
+              <span id="pbe-region-lock-desc" className="sr-only">
+                {language === 'vi'
+                  ? 'Mở khi có dữ liệu Rank chính thức (đang hiển thị Giáo án PBE).'
+                  : 'Unlocks when live ranked telemetry is active (PBE Curated mode).'}
+              </span>
+            )}
 
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={active}
-                      onClick={() => {
-                        updateFilter('region', opt.value);
-                        setOpenDropdown(null);
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
-                        active
-                          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                      )}
-                    >
-                      <span className="truncate">{label}</span>
-                      {active && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
-                      )}
-                    </button>
-                  );
-                })}
+            {isPbeCurated && pbeRegionHintOpen && (
+              <div
+                role="status"
+                className="absolute left-0 top-full mt-1.5 w-60 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]"
+              >
+                {language === 'vi'
+                  ? 'Mở khi có dữ liệu Rank chính thức (đang hiển thị Giáo án PBE).'
+                  : 'Unlocks when live ranked telemetry is active (PBE Curated mode).'}
               </div>
-            </div>
+            )}
+
+            {/* Region Popover Menu */}
+            {!isPbeCurated && openDropdown === 'region' && (
+              <div
+                role="menu"
+                className="absolute left-0 top-full mt-1.5 w-48 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left"
+              >
+                <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {language === 'vi' ? 'Khu Vực Máy Chủ' : 'Server Region'}
+                </div>
+                <div className="py-1">
+                  {REGION_OPTIONS.map((opt) => {
+                    const active = filters.region === opt.value;
+                    const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          updateFilter('region', opt.value);
+                          setOpenDropdown(null);
+                        }}
+                        className={cn(
+                          'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none focus-visible:bg-[var(--bg-elevated)] focus-visible:text-[var(--text-primary)]',
+                          active
+                            ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                        )}
+                      >
+                        <span className="truncate">{label}</span>
+                        {active && (
+                          <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 3. MODE & PLAYSTYLE DROPDOWN (Grouped, click-only) */}
@@ -565,59 +620,55 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             </button>
 
             {/* Mode Popover Menu */}
-            <div
-              role="menu"
-              aria-hidden={openDropdown !== 'mode'}
-              className={cn(
-                'absolute left-0 top-full mt-1.5 w-56 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left transition-all duration-150 ease-out',
-                openDropdown === 'mode'
-                  ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
-                  : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
-              )}
-            >
-              <div className="max-h-[360px] overflow-y-auto divide-y divide-[var(--divider-hairline)]">
-                {MODE_GROUPS.map((group) => {
-                  const groupItems = MODE_OPTIONS.filter((opt) => opt.group === group.id);
-                  return (
-                    <div key={group.id} className="py-1">
-                      <div className="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        {language === 'vi' ? group.labelVi : group.labelEn}
+            {openDropdown === 'mode' && (
+              <div
+                role="menu"
+                className="absolute left-0 top-full mt-1.5 w-56 z-50 rounded-[10px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.55)] p-0 overflow-hidden origin-top-left"
+              >
+                <div className="max-h-[360px] overflow-y-auto divide-y divide-[var(--divider-hairline)]">
+                  {MODE_GROUPS.map((group) => {
+                    const groupItems = MODE_OPTIONS.filter((opt) => opt.group === group.id);
+                    return (
+                      <div key={group.id} className="py-1">
+                        <div className="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          {language === 'vi' ? group.labelVi : group.labelEn}
+                        </div>
+                        {groupItems.map((opt) => {
+                          const active = filters.mode === opt.value;
+                          const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={active}
+                              onClick={() => {
+                                updateFilter('mode', opt.value);
+                                setOpenDropdown(null);
+                              }}
+                              className={cn(
+                                'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none focus-visible:bg-[var(--bg-elevated)] focus-visible:text-[var(--text-primary)]',
+                                active
+                                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                              )}
+                            >
+                              <span className="inline-flex items-center gap-2 min-w-0">
+                                {renderModeIcon(opt.value)}
+                                <span className="truncate">{label}</span>
+                              </span>
+                              {active && (
+                                <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
-                      {groupItems.map((opt) => {
-                        const active = filters.mode === opt.value;
-                        const label = language === 'vi' ? opt.labelVi : opt.labelEn;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={active}
-                            onClick={() => {
-                              updateFilter('mode', opt.value);
-                              setOpenDropdown(null);
-                            }}
-                            className={cn(
-                              'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
-                              active
-                                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
-                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                            )}
-                          >
-                            <span className="inline-flex items-center gap-2 min-w-0">
-                              {renderModeIcon(opt.value)}
-                              <span className="truncate">{label}</span>
-                            </span>
-                            {active && (
-                              <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {hasAnyFilter && (

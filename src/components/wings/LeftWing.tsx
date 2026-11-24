@@ -5,7 +5,6 @@ import { PanelLeftClose } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { cn } from '@/lib/utils';
 import { PinnedCompsWidget } from './PinnedCompsWidget';
-import { FriendsWatchlistWidget } from './FriendsWatchlistWidget';
 import { UnlockGuideWidget } from './UnlockGuideWidget';
 
 export interface LeftWingProps {
@@ -59,10 +58,6 @@ export const LeftWing: React.FC<LeftWingProps> = ({
       <div className="h-px bg-[var(--border-subtle)]" role="separator" />
 
       <UnlockGuideWidget />
-
-      <div className="h-px bg-[var(--border-subtle)]" role="separator" />
-
-      <FriendsWatchlistWidget />
     </aside>
   );
 };

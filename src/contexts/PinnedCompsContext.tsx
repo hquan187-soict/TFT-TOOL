@@ -212,7 +212,7 @@ function resolveCompDisplayNameEn(comp: MetaComp): string | undefined {
 
 function buildPinnedSnapshot(comp: MetaComp): PinnedCompSnapshot {
   const coreUnits: PinnedCoreUnitSnapshot[] = (comp.core_units || [])
-    .slice(0, 8)
+    .slice(0, 10)
     .map((unit) => {
       const resolved = resolveUnit(unit.champion_id);
       return {
