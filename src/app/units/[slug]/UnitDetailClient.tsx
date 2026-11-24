@@ -38,6 +38,7 @@ import {
   type TierUnitRow,
 } from '@/lib/tier-list/tier-data';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { TraitBadge } from '@/components/ui/TraitBadge';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import {
@@ -66,12 +67,6 @@ export interface UnitDetailClientProps {
   activeSetId: string;
   setNumber: string;
   patchLabel: string;
-}
-
-function isUsableImageUrl(url?: string): url is string {
-  return Boolean(
-    url && !url.includes('placeholder') && !/\.(tex|dds)$/i.test(url)
-  );
 }
 
 function getAvgPlacementClass(avg: number): string {
@@ -742,26 +737,17 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   {resolvedTraits.map((tr) => {
                     const traitName = isEn ? tr.nameEn : tr.nameVi;
                     return (
-                      <EntityTrigger
+                      <TraitBadge
                         key={tr.id}
-                        type="trait"
-                        id={tr.id}
-                        ariaLabel={traitName}
-                      >
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-default">
-                          {isUsableImageUrl(tr.iconUrl) && (
-                            <Image
-                              src={tr.iconUrl}
-                              alt={traitName}
-                              width={14}
-                              height={14}
-                              className="w-3.5 h-3.5 object-contain invert dark:invert-0 shrink-0"
-                              unoptimized
-                            />
-                          )}
-                          <span>{traitName}</span>
-                        </span>
-                      </EntityTrigger>
+                        trait={{
+                          trait_id: tr.id,
+                          name: traitName,
+                          icon_url: tr.iconUrl,
+                          style: 'neutral',
+                        }}
+                        showCount={false}
+                        size="md"
+                      />
                     );
                   })}
                 </div>

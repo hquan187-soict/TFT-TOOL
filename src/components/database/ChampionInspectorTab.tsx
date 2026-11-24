@@ -18,6 +18,7 @@ import { SET19_CHAMPIONS, SET19_TRAITS } from '@/lib/adapters/set19-ground-truth
 import { resolveTrait } from '@/lib/adapters/entity-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
@@ -673,7 +674,15 @@ function ChampionGridTile({
                       className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-[6px] border border-white/15 text-white/95 whitespace-nowrap"
                       style={{ backgroundColor: 'rgba(13, 16, 23, 0.78)' }}
                     >
-                      {traitIcon && <Image src={traitIcon} alt="" width={14} height={14} unoptimized />}
+                      {traitIcon && (
+                        <TraitIcon
+                          iconUrl={traitIcon}
+                          name={traitLabel}
+                          size={20}
+                          variant="bare"
+                          tone="light"
+                        />
+                      )}
                       {traitLabel}
                     </span>
                   </EntityTrigger>

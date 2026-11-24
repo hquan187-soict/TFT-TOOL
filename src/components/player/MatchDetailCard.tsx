@@ -12,6 +12,7 @@ import {
 import { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
 import { resolveItem } from '@/lib/adapters/entity-resolver';
@@ -341,7 +342,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
           <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0 pt-2 lg:pt-0 lg:pl-3 border-t lg:border-t-0 lg:border-l border-[var(--divider-hairline)] lg:max-w-[218px]">
             <div className="flex flex-wrap lg:justify-end gap-1">
               {match.traits.slice(0, 5).map((trait, idx) => (
-                <TraitBadge
+                <MatchTraitBadge
                   key={`${match.matchId}-${trait.traitId || trait.nameVi}-${idx}`}
                   trait={trait}
                   language={language}
@@ -505,27 +506,31 @@ const MatchUnitAvatar: React.FC<{
 
 // ── Trait Badge Component wrapped in EntityTrigger ───────────────────────────
 
-const TraitBadge: React.FC<{
+const MatchTraitBadge: React.FC<{
   trait: PlayerTraitMatch;
   language: SupportedLanguage;
 }> = ({ trait, language }) => {
-  const [iconError, setIconError] = useState(false);
   const traitDisplayName = getLocalizedTraitName(trait, language);
 
   let styleClasses =
     'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
+  let visualStyle: 'prismatic' | 'gold' | 'silver' | 'bronze' | 'neutral' = 'neutral';
   if (trait.style >= 5) {
     styleClasses =
-      'bg-sky-500/15 text-sky-700 dark:text-sky-200 border-sky-500/35';
+      'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/35';
+    visualStyle = 'prismatic';
   } else if (trait.style === 4 || trait.style === 3) {
     styleClasses =
       'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35';
+    visualStyle = 'gold';
   } else if (trait.style === 2) {
     styleClasses =
       'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]';
+    visualStyle = 'silver';
   } else if (trait.style === 1) {
     styleClasses =
       'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/35';
+    visualStyle = 'bronze';
   }
 
   return (
@@ -536,20 +541,19 @@ const TraitBadge: React.FC<{
       ariaLabel={`${trait.numUnits} ${traitDisplayName}`}
     >
       <span
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${styleClasses} shrink-0`}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium border ${styleClasses} shrink-0`}
       >
-        {!iconError && trait.iconUrl && (
-          <Image
-            src={trait.iconUrl}
-            alt=""
-            width={12}
-            height={12}
-            className="w-3 h-3 object-contain shrink-0 opacity-85"
-            unoptimized
-            onError={() => setIconError(true)}
+        {trait.iconUrl && (
+          <TraitIcon
+            iconUrl={trait.iconUrl}
+            name={traitDisplayName}
+            size={22}
+            style={visualStyle}
+            variant="bare"
+            tone="adaptive"
           />
         )}
-        <span className="font-bold font-mono text-[9px] tabular-nums">
+        <span className="font-bold font-mono text-[10px] tabular-nums">
           {trait.numUnits}
         </span>
         <span className="truncate max-w-[85px]">{traitDisplayName}</span>

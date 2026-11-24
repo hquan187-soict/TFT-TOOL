@@ -14,6 +14,7 @@ import { TFT18_TRAIT_BREAKPOINTS } from '@/lib/traits';
 import { TFT18_CODEX_TRAITS } from '@/lib/data/tft18-codex';
 import { getCostBorderColor } from '@/lib/utils';
 import { ScrollText } from 'lucide-react';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import {
   getAvgPlaceColorClass,
   sanitizeTooltipText,
@@ -32,7 +33,7 @@ function isUsableImageUrl(url?: string): url is string {
   );
 }
 
-function TraitThumb({
+function UnitMiniAvatar({
   src,
   alt,
   size,
@@ -182,14 +183,13 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       {/* Header: Icon + Name + Active Count + Optional Avg Place */}
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
-            <TraitThumb
-              src={resolved.iconUrl || codexTrait?.icon_url}
-              alt={resolved.name}
-              size={22}
-              className="object-contain"
-            />
-          </div>
+          <TraitIcon
+            iconUrl={resolved.iconUrl || codexTrait?.icon_url}
+            name={resolved.name}
+            size={32}
+            variant="tile"
+            tone="adaptive"
+          />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
@@ -337,7 +337,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                   }`}
                   style={isCost7 ? undefined : { borderColor }}
                 >
-                  <TraitThumb
+                  <UnitMiniAvatar
                     src={unit.iconUrl}
                     alt={unitName}
                     size={24}

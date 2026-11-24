@@ -11,11 +11,11 @@ import {
   CornerDownLeft,
   Sparkles,
   Swords,
-  Shield,
   Package,
   Users,
   Wrench,
 } from 'lucide-react';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -771,23 +771,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           )}
 
                           {item.group === 'traits' && (
-                            <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-                              {item.iconUrl ? (
-                                <Image
-                                  src={item.iconUrl}
-                                  alt={item.label}
-                                  width={18}
-                                  height={18}
-                                  className="w-4 h-4 object-contain invert dark:invert-0"
-                                  unoptimized
-                                />
-                              ) : (
-                                <Shield
-                                  className="w-3.5 h-3.5 text-[var(--text-secondary)]"
-                                  strokeWidth={1.75}
-                                />
-                              )}
-                            </div>
+                            <TraitIcon
+                              iconUrl={item.iconUrl}
+                              name={item.label}
+                              size={28}
+                              variant="tile"
+                              tone="adaptive"
+                            />
                           )}
 
                           {item.group === 'comps' && item.tier && (

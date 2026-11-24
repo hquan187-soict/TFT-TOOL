@@ -21,6 +21,7 @@ import {
 import { normalizeEntitySlug, resolveTrait } from '@/lib/adapters/entity-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import {
   ADIcon,
@@ -406,7 +407,18 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
                     >
                       <EntityTrigger type="trait" id={rawTrait} focusable={false}>
-                        <span className="inline-flex items-center gap-1">{traitIcon && <Image src={traitIcon} alt="" width={14} height={14} unoptimized />} {tLabel}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          {traitIcon && (
+                            <TraitIcon
+                              iconUrl={traitIcon}
+                              name={tLabel}
+                              size={22}
+                              variant="bare"
+                              tone="adaptive"
+                            />
+                          )}
+                          <span>{tLabel}</span>
+                        </span>
                       </EntityTrigger>
                     </button>
                   );

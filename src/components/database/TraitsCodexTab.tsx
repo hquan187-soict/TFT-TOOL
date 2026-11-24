@@ -28,9 +28,10 @@ import {
 import { usePreferences } from '@/context/PreferencesContext';
 import { getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { UnlockCrestIcon } from '@/components/ui/StatIcons';
-import { Search, X, Hexagon, Crown, Music } from 'lucide-react';
+import { Search, X, Crown, Music } from 'lucide-react';
 
 interface TraitsCodexTabProps {
   traits: StaticEntity[];
@@ -189,44 +190,6 @@ function getTierStyleClasses(style: TraitEffectTier['style']): string {
   }
 }
 
-function TraitIconBox({
-  iconUrl,
-  name,
-  size = 'md',
-}: {
-  iconUrl: string;
-  name: string;
-  size?: 'sm' | 'md';
-}) {
-  const [err, setErr] = useState(false);
-  const boxCls = size === 'sm' ? 'w-7 h-7' : 'w-10 h-10';
-  const imgPx = size === 'sm' ? 18 : 26;
-
-  return (
-    <div
-      className={`${boxCls} rounded-md bg-[var(--bg-slot)] flex items-center justify-center shrink-0 overflow-hidden`}
-    >
-      {!err && iconUrl && !iconUrl.includes('placeholder') ? (
-        <Image
-          src={iconUrl}
-          alt={name}
-          width={imgPx}
-          height={imgPx}
-          className="object-contain invert dark:invert-0"
-          style={{ width: imgPx, height: imgPx }}
-          unoptimized
-          onError={() => setErr(true)}
-        />
-      ) : (
-        <Hexagon
-          className={size === 'sm' ? 'w-4 h-4' : 'w-5 h-5'}
-          style={{ color: 'var(--tier-b)' }}
-        />
-      )}
-    </div>
-  );
-}
-
 function TraitUnitAvatar({
   iconUrl,
   name,
@@ -368,16 +331,16 @@ function TraitCard({
     trait.category === 'band'
       ? {
           label: isEn ? 'ORIGIN' : 'TỘC',
-          cls: 'text-sky-700 dark:text-sky-300 bg-sky-500/12',
+          cls: 'text-sky-700 dark:text-sky-300 bg-sky-500/15',
         }
       : trait.category === 'class'
       ? {
           label: isEn ? 'CLASS' : 'HỆ',
-          cls: 'text-emerald-800 dark:text-emerald-300 bg-emerald-500/12',
+          cls: 'text-emerald-800 dark:text-emerald-300 bg-emerald-500/15',
         }
       : {
           label: isEn ? 'UNIQUE' : 'ĐỘC NHẤT',
-          cls: 'text-amber-800 dark:text-amber-300 bg-amber-500/12',
+          cls: 'text-amber-800 dark:text-amber-300 bg-amber-500/15',
         };
 
   return (
@@ -386,7 +349,7 @@ function TraitCard({
         {/* Header: Trait Icon + Name + Category + Highlighted Breakpoints + Emblem Recipe */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
           <EntityTrigger type="trait" id={trait.id} className="flex items-center gap-3 min-w-0">
-            <TraitIconBox iconUrl={trait.icon_url} name={primaryName} />
+            <TraitIcon iconUrl={trait.icon_url} name={primaryName} size={34} variant="tile" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -900,11 +863,12 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                     {/* Trait Icon + Name */}
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <EntityTrigger type="trait" id={quest.traitId}>
-                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] cursor-default">
-                          <TraitIconBox
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] cursor-default">
+                          <TraitIcon
                             iconUrl={traitIcon}
                             name={quest.traitName}
-                            size="sm"
+                            size={28}
+                            variant="bare"
                           />
                           <span className="text-xs font-bold text-[var(--text-primary)]">
                             {quest.traitName}
@@ -995,7 +959,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                     id={band.traitId}
                     className="flex items-center gap-2.5 min-w-0"
                   >
-                    <TraitIconBox iconUrl={band.iconUrl} name={bandName} />
+                    <TraitIcon iconUrl={band.iconUrl} name={bandName} size={34} variant="tile" />
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">

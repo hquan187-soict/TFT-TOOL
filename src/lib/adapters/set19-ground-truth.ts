@@ -3024,7 +3024,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
         unlock_category: 'chase',
         unlock_condition_vi: 'Đạt Cấp 10 và kích hoạt đủ lần Truyền Cảm Hứng của hệ Hợp Tác / Collab',
         bis_items: [
-          `${ITEM_CDN}/tft_item_spearofshojin.png`,
+          `${ITEM_CDN}/tft_item_adaptivehelm.png`,
           `${ITEM_CDN}/tft_item_jeweledgauntlet.png`,
           `${ITEM_CDN}/tft_item_archangelsstaff.png`,
         ],
@@ -3095,7 +3095,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
       { champion_id: 'TFT19_Yone', row: 1, col: 5, cost: 4, icon_url: `${LOL_CDN}/777.png`, items: [] },
       { champion_id: 'TFT19_Janna', row: 3, col: 1, cost: 5, icon_url: `${LOL_CDN}/40.png`, items: [], is_locked: true },
       { champion_id: 'TFT19_Xayah', row: 3, col: 3, cost: 4, icon_url: `${LOL_CDN}/498.png`, items: [`${ITEM_CDN}/tft_item_guinsoosrageblade.png`, `${ITEM_CDN}/tft_item_infinityedge.png`, `${ITEM_CDN}/tft_item_lastwhisper.png`] },
-      { champion_id: 'TFT19_Sona', row: 3, col: 4, cost: 7, icon_url: `${LOL_CDN}/37.png`, items: [`${ITEM_CDN}/tft_item_spearofshojin.png`, `${ITEM_CDN}/tft_item_jeweledgauntlet.png`, `${ITEM_CDN}/tft_item_archangelsstaff.png`], is_locked: true },
+      { champion_id: 'TFT19_Sona', row: 3, col: 4, cost: 7, icon_url: `${LOL_CDN}/37.png`, items: [`${ITEM_CDN}/tft_item_adaptivehelm.png`, `${ITEM_CDN}/tft_item_jeweledgauntlet.png`, `${ITEM_CDN}/tft_item_archangelsstaff.png`], is_locked: true },
     ],
     guide_notes: {
       playstyle: 'Fast 9 / Lên 11',

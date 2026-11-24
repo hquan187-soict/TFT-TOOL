@@ -40,7 +40,8 @@ export type PlaystyleTag =
   | 'Hyper Roll'
   | 'Lên 9 Exodia'
   | 'Fast 9 / Lên 11'
-  | 'Standard 4 Tiền';
+  | 'Standard 4 Tiền'
+  | (string & {});
 
 export type RegionCode = 'vn2' | 'kr' | 'na1' | 'euw1';
 export type RegionalRouting = 'sea' | 'asia' | 'americas' | 'europe';
@@ -283,13 +284,14 @@ export interface CompTraitInfo {
 }
 
 export interface CompGuideNotes {
-  playstyle: PlaystyleTag;
+  playstyle: PlaystyleTag | (string & {});
   category?:
     | 'hero_augment'
     | 'reroll_1g'
     | 'reroll_2g'
     | 'reroll_3g'
     | 'fast_8'
+    | 'exodia_9_10'
     | 'exodia_fast9_10'
     | 'collab_unlock'
     | 'seven_cost'
@@ -302,6 +304,9 @@ export interface CompGuideNotes {
   item_priority?: string[];
   custom_name_en?: string;       // Optional English auto/curated title
   is_spicy?: boolean;            // Optional explicit low-sample Spicy flag
+  sona_unlock_viable?: boolean;  // Whether comp can realistically reach Lv 10 to unlock Sona
+  sona_collab_tier?: TelemetryTier; // S-D rating for Sona Collab compatibility
+  sona_collab_note?: string;     // Vietnamese note explaining Sona Lv 10 viability
   unlock_chains?: (
     | string
     | {

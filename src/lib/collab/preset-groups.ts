@@ -1,14 +1,14 @@
 /**
- * TFT Tool — Set 19 PBE 19.1 Collab Preset Group Registry & 2-Unit Matcher
+ * TFT Tool — Set 19 PBE Collab 40 Preset Group Registry & Smart Narrowing
  *
- * Seeds verified PBE 19.1 Collab pools (Groups 1, 3, 12, 13, 14, 22, 24, 31, 37)
- * inside a clean 40-group registry architecture. Adding the remaining datamined
- * groups only requires appending `{ id, units, size, notes }` entries below.
+ * Derives all 40 verified Set 19 PBE Collab presets directly from
+ * `src/data/tft19-collab-groups.ts` and provides real-time >=1-unit Smart Narrowing.
  *
  * STRICT MODE: No `any` allowed.
  */
 
 import { StaticEntity } from '@/types/tft';
+import { COLLAB_GROUPS } from '@/data/tft19-collab-groups';
 import {
   BilingualText,
   isEligibleCollabCandidate,
@@ -18,6 +18,7 @@ import {
 export interface CollabPresetGroup {
   id: number;
   units: readonly string[];
+  unlockables: readonly string[];
   size: 5 | 6;
   notes?: BilingualText;
 }
@@ -30,154 +31,43 @@ export interface CollabPresetMatch {
   isExactFullMatch: boolean;
 }
 
+export interface CollabNarrowingResult {
+  matchingGroups: CollabPresetMatch[];
+  validNextUnitIds: Set<string>;
+  exactGroup: CollabPresetMatch | null;
+}
+
+const GROUP_NOTES_BY_ID: Partial<Record<number, BilingualText>> = {
+  3: {
+    vi: 'Pool S-Tier chuẩn PBE: Kennen + Sett giữ Stage 2 + Bard/TF lên 10 + Karthus/Evelynn',
+    en: 'Benchmark PBE S-Tier pool: Kennen + Sett Stage 2 opener + Bard/TF Lv 10 econ',
+  },
+  14: {
+    vi: 'Khung Ionic Spark / True Damage mượt đầu trận, trần Ezreal + Jinx',
+    en: 'Smooth Ionic Spark / True Damage opener scaling into Ezreal + Jinx',
+  },
+  31: {
+    vi: 'Taric + Varus + Vayne/Miss Fortune dễ xoay bài Fast 9/10',
+    en: 'Taric + Varus + Vayne/Miss Fortune flex line into Fast 9/10',
+  },
+  38: {
+    vi: 'Nộp thuế Stage 2 bằng Kayn + Renekton + Braum (tránh Renata/Evelynn bị khóa), lên 10 bằng Dr. Mundo',
+    en: 'Stage 2 Sona Tax with Kayn + Renekton + Braum (avoid locked Renata/Evelynn), Dr. Mundo Lv 10 econ',
+  },
+};
+
 /**
- * 40-Preset-Group Registry (seeded with verified PBE 19.1 groups;
- * append additional datamined groups #1..#40 directly here).
+ * All 40 fixed Set 19 Collab preset groups derived from the single source of truth.
  */
-export const COLLAB_PRESET_GROUPS: readonly CollabPresetGroup[] = [
-  {
-    id: 1,
-    size: 6,
-    units: [
-      'TFT19_Lillia',
-      'TFT19_Elise',
-      'TFT19_Gragas',
-      'TFT19_KaiSa',
-      'TFT19_Ahri',
-      'TFT19_Aurora',
-    ],
-    notes: {
-      vi: 'Khung K/DA + Ionic Spark mượt đầu trận, trần Ahri + Aurora',
-      en: 'Smooth K/DA + Ionic Spark opener scaling into Ahri + Aurora',
-    },
-  },
-  {
-    id: 3,
-    size: 6,
-    units: [
-      'TFT19_Kennen',
-      'TFT19_Sett',
-      'TFT19_Illaoi',
-      'TFT19_Bard',
-      'TFT19_Ahri',
-      'TFT19_Xayah',
-    ],
-    notes: {
-      vi: 'Pool S-Tier chuẩn PBE: 3 tướng 1–2v mở sớm + Bard/Xayah lên 10 + Ahri gánh',
-      en: 'Benchmark PBE S-Tier pool: 3 early 1–2g units + Bard/Xayah econ + Ahri carry',
-    },
-  },
-  {
-    id: 12,
-    size: 6,
-    units: [
-      'TFT19_Kayn',
-      'TFT19_Ezreal',
-      'TFT19_KSante',
-      'TFT19_Yone',
-      'TFT19_Galio',
-      'TFT19_MissFortune',
-    ],
-    notes: {
-      vi: 'Heartsteel tích chuỗi + Galio Mở Khóa giữ khung + Miss Fortune gánh AD',
-      en: 'Heartsteel econ + Unlockable Galio glue + Miss Fortune AD carry',
-    },
-  },
-  {
-    id: 13,
-    size: 5,
-    units: [
-      'TFT19_Gnar',
-      'TFT19_Kayn',
-      'TFT19_Karthus',
-      'TFT19_Draven',
-      'TFT19_Yorick',
-    ],
-    notes: {
-      vi: 'Pentakill + Tay Dài/Sát Thủ đầu trận ổn định, xoay bài Fast 9',
-      en: 'Pentakill + Trickshot/Slayer early tempo shell into Fast 9 pivot',
-    },
-  },
-  {
-    id: 14,
-    size: 6,
-    units: [
-      'TFT19_Taric',
-      'TFT19_Zoe',
-      'TFT19_Renekton',
-      'TFT19_Syndra',
-      'TFT19_Graves',
-      'TFT19_Mel',
-    ],
-    notes: {
-      vi: 'Beach Pop + Syndra Mở Khóa kết hợp Graves/Mel Stage 4',
-      en: 'Beach Pop + Unlockable Syndra into Graves/Mel Stage 4 carries',
-    },
-  },
-  {
-    id: 22,
-    size: 6,
-    units: [
-      'TFT19_Katarina',
-      'TFT19_Nasus',
-      'TFT19_RenataGlasc',
-      'TFT19_Jhin',
-      'TFT19_Vladimir',
-      'TFT19_DrMundo',
-    ],
-    notes: {
-      vi: 'Cổ Phong kết hợp 3 tướng Mở Khóa (Nasus, Renata, Vladimir) + Jhin',
-      en: 'Classical core with Unlockables (Nasus, Renata, Vladimir) + Jhin',
-    },
-  },
-  {
-    id: 24,
-    size: 6,
-    units: [
-      'TFT19_Elise',
-      'TFT19_Yunara',
-      'TFT19_Lux',
-      'TFT19_Tibbers',
-      'TFT19_Jinx',
-      'TFT19_TwistedFate',
-    ],
-    notes: {
-      vi: 'Ionic Spark + Tibbers & Jinx Mở Khóa + Twisted Fate máy in vàng',
-      en: 'Ionic Spark + Unlockable Tibbers & Jinx + Twisted Fate econ',
-    },
-  },
-  {
-    id: 31,
-    size: 5,
-    units: [
-      'TFT19_Varus',
-      'TFT19_Zoe',
-      'TFT19_Gragas',
-      'TFT19_Bard',
-      'TFT19_Rell',
-    ],
-    notes: {
-      vi: 'Pool 0 trùng tộc hệ — tối ưu kẹp Jazz + Smeech/Sona hoặc Nộp Thuế Sona',
-      en: '0-overlap flex pool — prime Jazz + Smeech/Sona or Sona Tax line',
-    },
-  },
-  {
-    id: 37,
-    size: 6,
-    units: [
-      'TFT19_Sett',
-      'TFT19_Qiyana',
-      'TFT19_Evelynn',
-      'TFT19_Senna',
-      'TFT19_Vayne',
-      'TFT19_Rell',
-    ],
-    notes: {
-      vi: 'True Damage + Evelynn/Vayne Mở Khóa + Rell đa dụng cuối trận',
-      en: 'True Damage + Unlockable Evelynn/Vayne + Rell late-game utility',
-    },
-  },
-];
+export const COLLAB_PRESET_GROUPS: readonly CollabPresetGroup[] = COLLAB_GROUPS.map(
+  (g) => ({
+    id: g.id,
+    units: g.units,
+    unlockables: g.unlockables,
+    size: g.units.length === 6 ? 6 : 5,
+    notes: GROUP_NOTES_BY_ID[g.id],
+  })
+);
 
 function buildChampionResolver(allChampions: StaticEntity[]): Map<string, StaticEntity> {
   const map = new Map<string, StaticEntity>();
@@ -193,24 +83,28 @@ function buildChampionResolver(allChampions: StaticEntity[]): Map<string, Static
   return map;
 }
 
-/**
- * Matches PBE 19.1 preset groups whenever the user has selected 2 or more
- * champions that belong to the same group. Sorted by best match (partial
- * matches needing autofill first or highest matched count, then missing count).
- */
-export function matchPresetGroups(
-  selectedChampions: StaticEntity[],
-  allChampions: StaticEntity[]
+function evaluateGroupMatches(
+  selectedInputs: ReadonlyArray<StaticEntity | string>,
+  allChampions: StaticEntity[],
+  minSelected: number
 ): CollabPresetMatch[] {
-  if (selectedChampions.length < 2) return [];
+  if (selectedInputs.length < minSelected) return [];
 
   const resolver = buildChampionResolver(allChampions);
-  const selectedKeys = new Set(
-    selectedChampions.map((c) => normalizeCollabChampionKey(c.id))
-  );
-  const selectedIdsLower = new Set(
-    selectedChampions.map((c) => c.id.toLowerCase())
-  );
+  const hasFullRoster = resolver.size > 0;
+
+  const selectedKeys = new Set<string>();
+  const selectedIdsLower = new Set<string>();
+  for (const item of selectedInputs) {
+    const rawId = typeof item === 'string' ? item : item?.id;
+    if (!rawId) continue;
+    const resolved = resolver.get(rawId.toLowerCase()) ?? resolver.get(normalizeCollabChampionKey(rawId));
+    const canonical = resolved?.id ?? rawId;
+    selectedIdsLower.add(canonical.toLowerCase());
+    selectedKeys.add(normalizeCollabChampionKey(canonical));
+  }
+
+  if (selectedIdsLower.size < minSelected) return [];
 
   const matches: CollabPresetMatch[] = [];
 
@@ -220,15 +114,15 @@ export function matchPresetGroups(
     const groupIdsLower = new Set<string>();
 
     for (const rawId of group.units) {
-      const found =
-        resolver.get(rawId.toLowerCase()) ??
-        resolver.get(normalizeCollabChampionKey(rawId));
-      if (!found) continue;
-      const lower = found.id.toLowerCase();
+      const found = hasFullRoster
+        ? resolver.get(rawId.toLowerCase()) ?? resolver.get(normalizeCollabChampionKey(rawId))
+        : undefined;
+      const canonicalId = found?.id ?? rawId;
+      const lower = canonicalId.toLowerCase();
       if (groupIdsLower.has(lower)) continue;
       groupIdsLower.add(lower);
-      groupKeys.add(normalizeCollabChampionKey(found.id));
-      resolvedIds.push(found.id);
+      groupKeys.add(normalizeCollabChampionKey(canonicalId));
+      resolvedIds.push(canonicalId);
     }
 
     if (resolvedIds.length < group.size) continue;
@@ -248,7 +142,7 @@ export function matchPresetGroups(
       if (groupKeys.has(selKey)) matchedCount += 1;
     }
 
-    if (matchedCount < 2) continue;
+    if (matchedCount < minSelected) continue;
 
     const missingCount = Math.max(0, resolvedIds.length - matchedCount);
     matches.push({
@@ -262,7 +156,7 @@ export function matchPresetGroups(
 
   return matches.sort((a, b) => {
     if (a.isExactFullMatch !== b.isExactFullMatch) {
-      return a.isExactFullMatch ? 1 : -1;
+      return a.isExactFullMatch ? -1 : 1;
     }
     if (b.matchedCount !== a.matchedCount) {
       return b.matchedCount - a.matchedCount;
@@ -272,4 +166,38 @@ export function matchPresetGroups(
     }
     return a.group.id - b.group.id;
   });
+}
+
+/**
+ * Matches PBE Set 19 preset groups whenever the user has selected `minSelected`
+ * or more champions (default 1) that belong to the same group.
+ */
+export function matchPresetGroups(
+  selectedChampions: StaticEntity[],
+  allChampions: StaticEntity[],
+  minSelected: number = 1
+): CollabPresetMatch[] {
+  return evaluateGroupMatches(selectedChampions, allChampions, minSelected);
+}
+
+/**
+ * Real-time Smart Narrowing across all 40 Collab groups (supports 0, 1, or more selected units).
+ * Returns matching groups, the lowercase ID set of valid next units, and `exactGroup` when narrowed to 1.
+ */
+export function narrowCollabPresetGroups(
+  selectedIds: ReadonlyArray<StaticEntity | string>,
+  allChampions: StaticEntity[] = []
+): CollabNarrowingResult {
+  const matchingGroups = evaluateGroupMatches(selectedIds, allChampions, 0);
+  const validNextUnitIds = new Set<string>();
+  for (const match of matchingGroups) {
+    for (const id of match.resolvedIds) {
+      validNextUnitIds.add(id.toLowerCase());
+    }
+  }
+  return {
+    matchingGroups,
+    validNextUnitIds,
+    exactGroup: matchingGroups.length === 1 ? matchingGroups[0] : null,
+  };
 }

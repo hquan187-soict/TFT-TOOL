@@ -4,9 +4,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Link2, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
+import { COLLAB_GROUPS, isCanonicalCollabEligibleId } from '@/data/tft19-collab-groups';
 import { COLLAB_RULES, isEligibleCollabCandidate } from '@/lib/collab/types';
+import { narrowCollabPresetGroups } from '@/lib/collab/preset-groups';
 import { evaluateCollabPool } from '@/lib/collab/collab-evaluator';
 import { suggestCollabComps } from '@/lib/collab/collab-solver';
+import { matchCollabToMetaComps } from '@/lib/collab-meta-matcher';
 import { CollabPoolPicker } from './CollabPoolPicker';
 import { CollabVerdictPanel } from './CollabVerdictPanel';
 import { CollabCompSuggestions } from './CollabCompSuggestions';
@@ -20,43 +23,23 @@ export interface CollabFlexClientProps {
   telemetry: EntityTelemetry[];
   sonaChampion: StaticEntity;
   initialUnitIds: string[];
+  initialCollabId?: number | null;
   activeSetId: string;
 }
 
-function pickRandomCollabUnits(champions: StaticEntity[], count: number): string[] {
-  const candidates = champions.filter(isEligibleCollabCandidate);
-  if (candidates.length === 0) return [];
-
-  // Fisher-Yates shuffle on shallow copy for varied Set 19 pool sampling
-  const shuffled = [...candidates];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = shuffled[i];
-    shuffled[i] = shuffled[j];
-    shuffled[j] = tmp;
-  }
-
-  // Ensure at least 2 early/mid (1g–3g) champions are included most of the time so random pulls test real flex lines
-  const earlyPool = shuffled.filter((c) => (c.cost || 1) <= 3);
-  const restPool = shuffled.filter((c) => (c.cost || 1) > 3);
-
-  const picked: StaticEntity[] = [];
-  const pickedIds = new Set<string>();
-
-  for (const unit of earlyPool.slice(0, Math.min(3, count))) {
-    picked.push(unit);
-    pickedIds.add(unit.id.toLowerCase());
-  }
-
-  for (const unit of [...restPool, ...earlyPool]) {
-    if (picked.length >= count) break;
-    const lower = unit.id.toLowerCase();
-    if (pickedIds.has(lower)) continue;
-    picked.push(unit);
-    pickedIds.add(lower);
-  }
-
-  return picked.slice(0, count).map((c) => c.id);
+function pickRandomPresetGroupUnits(
+  champByLowerId: Map<string, StaticEntity>,
+  excludeGroupId?: number | null
+): string[] {
+  const pool =
+    excludeGroupId && COLLAB_GROUPS.length > 1
+      ? COLLAB_GROUPS.filter((g) => g.id !== excludeGroupId)
+      : COLLAB_GROUPS;
+  const pickedGroup = pool[Math.floor(Math.random() * pool.length)];
+  if (!pickedGroup) return [];
+  return pickedGroup.units
+    .map((id) => champByLowerId.get(id.toLowerCase())?.id ?? id)
+    .slice(0, COLLAB_RULES.MAX_RANDOM_SLOTS);
 }
 
 export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
@@ -74,9 +57,11 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     initialUnitIds.slice(0, COLLAB_RULES.MAX_RANDOM_SLOTS)
   );
+  const [prioritizeSonaUnlock, setPrioritizeSonaUnlock] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMountedRef = useRef(false);
+  const suggestionsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const champByLowerId = useMemo(() => {
     const map = new Map<string, StaticEntity>();
@@ -95,7 +80,24 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
     return list;
   }, [selectedIds, champByLowerId]);
 
-  // Sync ?units= URL smoothly via replaceState without full page reload
+  const narrowingResult = useMemo(
+    () => narrowCollabPresetGroups(selectedIds, champions),
+    [selectedIds, champions]
+  );
+
+  const lockedPreset = useMemo(() => {
+    if (
+      narrowingResult.exactGroup &&
+      narrowingResult.exactGroup.isExactFullMatch
+    ) {
+      return narrowingResult.exactGroup.group;
+    }
+    return null;
+  }, [narrowingResult]);
+
+  const activeCollabId: number | null = lockedPreset?.id ?? null;
+
+  // Sync ?collab=<id> or ?units=... cleanly via replaceState without full page reload
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (!hasMountedRef.current) {
@@ -104,14 +106,19 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
     }
 
     const url = new URL(window.location.href);
-    if (selectedIds.length > 0) {
+    if (activeCollabId !== null) {
+      url.searchParams.set('collab', String(activeCollabId));
+      url.searchParams.delete('units');
+    } else if (selectedIds.length > 0) {
+      url.searchParams.delete('collab');
       url.searchParams.set('units', selectedIds.join(','));
     } else {
+      url.searchParams.delete('collab');
       url.searchParams.delete('units');
     }
     const nextUrl = `${url.pathname}${url.search}${url.hash}`;
     window.history.replaceState(window.history.state, '', nextUrl);
-  }, [selectedIds]);
+  }, [selectedIds, activeCollabId]);
 
   useEffect(() => {
     return () => {
@@ -131,7 +138,11 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
         if (existsIdx >= 0) {
           return prev.filter((_, idx) => idx !== existsIdx);
         }
-        if (!targetChamp || !isEligibleCollabCandidate(targetChamp)) {
+        if (
+          !targetChamp ||
+          !isCanonicalCollabEligibleId(targetChamp.id) ||
+          !isEligibleCollabCandidate(targetChamp)
+        ) {
           return prev;
         }
         if (prev.length >= COLLAB_RULES.MAX_RANDOM_SLOTS) {
@@ -156,7 +167,13 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
         const lower = rawId.toLowerCase();
         if (seen.has(lower)) continue;
         const found = champByLowerId.get(lower);
-        if (!found || !isEligibleCollabCandidate(found)) continue;
+        if (
+          !found ||
+          !isCanonicalCollabEligibleId(found.id) ||
+          !isEligibleCollabCandidate(found)
+        ) {
+          continue;
+        }
         seen.add(lower);
         next.push(found.id);
         if (next.length >= COLLAB_RULES.MAX_RANDOM_SLOTS) break;
@@ -169,22 +186,30 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   );
 
   const handleRandomize = useCallback(() => {
-    const nextIds = pickRandomCollabUnits(
-      champions,
-      COLLAB_RULES.MAX_RANDOM_SLOTS
-    );
-    setSelectedIds(nextIds);
-  }, [champions]);
+    const nextIds = pickRandomPresetGroupUnits(champByLowerId, activeCollabId);
+    if (nextIds.length > 0) {
+      setSelectedIds(nextIds);
+    }
+  }, [champByLowerId, activeCollabId]);
 
   const handleReset = useCallback(() => {
     setSelectedIds([]);
+  }, []);
+
+  const handleJumpToMeta = useCallback(() => {
+    suggestionsSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   }, []);
 
   const handleCopyLink = useCallback(async () => {
     if (typeof window === 'undefined') return;
     const base = `${window.location.origin}/collab`;
     const shareUrl =
-      selectedIds.length > 0
+      activeCollabId !== null
+        ? `${base}?collab=${activeCollabId}`
+        : selectedIds.length > 0
         ? `${base}?units=${encodeURIComponent(selectedIds.join(','))}`
         : base;
 
@@ -207,10 +232,12 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
     } catch {
       // Ignore clipboard permission denials silently
     }
-  }, [selectedIds]);
+  }, [selectedIds, activeCollabId]);
 
   const canEvaluate =
     selectedChampions.length >= COLLAB_RULES.MIN_RANDOM_SLOTS;
+  const canSuggestMeta =
+    selectedChampions.length >= 2 || lockedPreset !== null;
 
   const evaluation = useMemo(() => {
     if (!canEvaluate) return null;
@@ -232,8 +259,24 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
     telemetry,
   ]);
 
+  const metaMatches = useMemo(() => {
+    if (!canSuggestMeta) return null;
+    return matchCollabToMetaComps(selectedChampions, metaComps, {
+      championsLookup: champions,
+      traitsLookup: traits,
+      prioritizeSonaUnlock,
+    });
+  }, [
+    canSuggestMeta,
+    selectedChampions,
+    metaComps,
+    champions,
+    traits,
+    prioritizeSonaUnlock,
+  ]);
+
   const suggestions = useMemo(() => {
-    if (!canEvaluate) return [];
+    if (!canSuggestMeta) return [];
     return suggestCollabComps(
       selectedChampions,
       sonaChampion,
@@ -243,7 +286,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
       evaluation
     );
   }, [
-    canEvaluate,
+    canSuggestMeta,
     selectedChampions,
     sonaChampion,
     champions,
@@ -344,8 +387,8 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
         </div>
       </div>
 
-      {/* ── Main 2-Column Desktop Layout (fits max-w-[1120px] cleanly) ───────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-4 items-start">
+      {/* ── Main 2-Column Desktop Layout ─────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] gap-4 items-start">
         {/* Left: Collab Pool Picker */}
         <CollabPoolPicker
           champions={champions}
@@ -354,16 +397,18 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
           onToggleUnit={handleToggleUnit}
           onRemoveUnit={handleRemoveUnit}
           onApplyPreset={handleApplyPreset}
+          onReset={handleReset}
+          onJumpToMeta={canSuggestMeta ? handleJumpToMeta : undefined}
         />
 
-        {/* Right: Evaluation Verdict + Comp Suggestions OR Calm Empty State */}
+        {/* Right: Evaluation Verdict + Dynamic Meta Comp Suggestions */}
         <div className="min-w-0 space-y-4">
           {!canEvaluate || !evaluation ? (
             <section
               aria-live="polite"
-              className="surface-card p-6 sm:p-8 flex flex-col items-center text-center space-y-3"
+              className="surface-card p-5 sm:p-6 flex flex-col items-center text-center space-y-2.5"
             >
-              <div className="w-11 h-11 rounded-[10px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)]">
+              <div className="w-10 h-10 rounded-[10px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)]">
                 <Sparkles className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </div>
 
@@ -382,22 +427,35 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
                   : `Cần thêm ${unitsNeeded} tướng nữa để bắt đầu đánh giá`}
               </div>
 
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={handleRandomize}
-                  className="btn-gold-solid h-8 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
-                  <span>{t('collab_btn_random')}</span>
-                </button>
-              </div>
+              {!canSuggestMeta && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleRandomize}
+                    className="btn-gold-solid h-8 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+                    <span>{t('collab_btn_random')}</span>
+                  </button>
+                </div>
+              )}
             </section>
           ) : (
-            <>
-              <CollabVerdictPanel result={evaluation} />
-              <CollabCompSuggestions suggestions={suggestions} />
-            </>
+            <CollabVerdictPanel
+              result={evaluation}
+              matchedGroupId={activeCollabId ?? narrowingResult.exactGroup?.group.id ?? null}
+            />
+          )}
+
+          {canSuggestMeta && (
+            <div ref={suggestionsSectionRef}>
+              <CollabCompSuggestions
+                suggestions={suggestions}
+                metaMatches={metaMatches}
+                prioritizeSonaUnlock={prioritizeSonaUnlock}
+                onTogglePrioritizeSonaUnlock={setPrioritizeSonaUnlock}
+              />
+            </div>
           )}
         </div>
       </div>

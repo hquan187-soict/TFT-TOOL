@@ -1,18 +1,33 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Lock, Plus, Search, Sparkles, X } from 'lucide-react';
+import {
+  ArrowDown,
+  Check,
+  ChevronDown,
+  EyeOff,
+  Lock,
+  Plus,
+  RotateCcw,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { CustomTooltipInfoPayload } from '@/contexts/EntityTooltipContext';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import {
+  COLLAB_GROUPS,
+  isCanonicalCollabEligibleId,
+} from '@/data/tft19-collab-groups';
+import {
   COLLAB_RULES,
   isCollabUnlockable,
   isEligibleCollabCandidate,
 } from '@/lib/collab/types';
-import { matchPresetGroups } from '@/lib/collab/preset-groups';
+import { narrowCollabPresetGroups } from '@/lib/collab/preset-groups';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
 export interface CollabPoolPickerProps {
@@ -22,6 +37,8 @@ export interface CollabPoolPickerProps {
   onToggleUnit: (championId: string) => void;
   onRemoveUnit: (championId: string) => void;
   onApplyPreset: (unitIds: string[]) => void;
+  onReset?: () => void;
+  onJumpToMeta?: () => void;
 }
 
 type CostFilter = 'all' | 1 | 2 | 3 | 4 | 5;
@@ -52,11 +69,15 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   onToggleUnit,
   onRemoveUnit,
   onApplyPreset,
+  onReset,
+  onJumpToMeta,
 }) => {
   const { language, t } = usePreferences();
   const isEn = language === 'en';
   const [searchQuery, setSearchQuery] = useState('');
   const [costFilter, setCostFilter] = useState<CostFilter>('all');
+  const [hideNonMatching, setHideNonMatching] = useState(false);
+  const [showAllPresets, setShowAllPresets] = useState(false);
 
   const selectedSet = useMemo(
     () => new Set(selectedIds.map((id) => id.toLowerCase())),
@@ -80,19 +101,39 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
     return list;
   }, [selectedIds, champByLowerId]);
 
+  // Strictly the 55 eligible champions sorted 1V -> 5V
   const selectableChampions = useMemo(
-    () => champions.filter(isEligibleCollabCandidate),
+    () =>
+      champions
+        .filter(
+          (champ) =>
+            isCanonicalCollabEligibleId(champ.id) &&
+            isEligibleCollabCandidate(champ)
+        )
+        .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi')),
     [champions]
   );
 
-  const presetMatches = useMemo(
-    () => matchPresetGroups(selectedChampions, champions),
+  const narrowing = useMemo(
+    () => narrowCollabPresetGroups(selectedChampions, champions),
     [selectedChampions, champions]
   );
+
+  const matchingGroups = narrowing.matchingGroups;
+  const exactGroup = narrowing.exactGroup;
+  const isLockedGroup = Boolean(exactGroup && exactGroup.isExactFullMatch);
+  const hasSelection = selectedIds.length > 0;
 
   const filteredChampions = useMemo(() => {
     const q = foldForSearch(searchQuery);
     return selectableChampions.filter((champ) => {
+      const lowerId = champ.id.toLowerCase();
+      const isSelected = selectedSet.has(lowerId);
+      const isValidNext = !hasSelection || narrowing.validNextUnitIds.has(lowerId);
+
+      if (hideNonMatching && hasSelection && !isValidNext && !isSelected) {
+        return false;
+      }
       if (costFilter !== 'all' && champ.cost !== costFilter) {
         return false;
       }
@@ -112,7 +153,15 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
         traitsEn.includes(q)
       );
     });
-  }, [selectableChampions, costFilter, searchQuery]);
+  }, [
+    selectableChampions,
+    costFilter,
+    searchQuery,
+    hideNonMatching,
+    hasSelection,
+    narrowing.validNextUnitIds,
+    selectedSet,
+  ]);
 
   const isPoolFull = selectedIds.length >= COLLAB_RULES.MAX_RANDOM_SLOTS;
 
@@ -159,33 +208,68 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
     [isEn]
   );
 
+  const statusCounterLabel =
+    isLockedGroup && exactGroup
+      ? t('collab_locked_group_counter', { id: exactGroup.group.id })
+      : t('collab_match_counter', {
+          matched: matchingGroups.length,
+          total: COLLAB_GROUPS.length,
+        });
+
+  const renderGroupNameList = (unitIds: readonly string[]) => {
+    return unitIds
+      .map((id) => {
+        const c = champByLowerId.get(id.toLowerCase());
+        if (!c) return id.replace(/^TFT19_/, '');
+        return isEn ? c.name_en || c.mechanics?.name_en || c.name : c.name;
+      })
+      .join(', ');
+  };
+
   return (
     <section
       aria-label={t('collab_pool_title')}
       className="surface-card hairline-divide-y"
     >
-      {/* 1. Section Header & Slot Counter */}
+      {/* 1. Section Header, Group Counter & Inline Reset */}
       <div className="px-4 py-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
-          {t('collab_pool_title')}
-        </h2>
-        <span
-          className={cn(
-            'px-2 py-0.5 rounded-[6px] text-[11px] font-bold tabular-nums border whitespace-nowrap',
-            selectedIds.length >= COLLAB_RULES.MIN_RANDOM_SLOTS
-              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
-          )}
-        >
-          {t('collab_slots_progress', { count: selectedIds.length })}
-        </span>
+        <div className="min-w-0 flex items-center gap-2">
+          <h2 className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
+            {t('collab_pool_title')}
+          </h2>
+          <span
+            data-testid="collab-match-counter"
+            className={cn(
+              'px-2 py-0.5 rounded-[6px] text-[10.5px] font-bold tabular-nums border whitespace-nowrap',
+              isLockedGroup
+                ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/40'
+                : matchingGroups.length === 1 && hasSelection
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+            )}
+          >
+            {statusCounterLabel}
+          </span>
+        </div>
+
+        {hasSelection && onReset && (
+          <button
+            type="button"
+            onClick={onReset}
+            aria-label={t('collab_btn_reset')}
+            className="h-6 px-2 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[10.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+          >
+            <RotateCcw className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+            <span>{t('collab_btn_reset')}</span>
+          </button>
+        )}
       </div>
 
-      {/* 2. Locked Sona 7g Anchor + 6 Interactive Slots */}
+      {/* 2. Locked Sona 7g Anchor + Interactive Slots + Smart Group Narrowing */}
       <div className="p-3.5 space-y-3">
         {/* Sona 7g Fixed Anchor */}
-        <div className="flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--accent-border)]">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 rounded-[8px] px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--accent-border)]">
+          <div className="flex items-center gap-2.5 min-w-[220px] sm:min-w-0 flex-1">
             <EntityTrigger type="unit" id={sonaChampion.id} className="shrink-0">
               <ChampionIcon
                 name={sonaName}
@@ -200,16 +284,16 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
               />
             </EntityTrigger>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                  {sonaName}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-bold text-[var(--text-primary)] sm:truncate">
+                  {t('collab_sona_fixed_card')}
                 </span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none whitespace-nowrap">
                   <Lock className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
-                  7g
+                  {isEn ? '7g' : '7V'}
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
+              <p className="text-[11px] text-[var(--text-secondary)] sm:truncate mt-0.5">
                 {t('collab_sona_anchor_label')}
               </p>
             </div>
@@ -232,18 +316,39 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
           {Array.from({ length: COLLAB_RULES.MAX_RANDOM_SLOTS }).map((_, idx) => {
             const champ = selectedChampions[idx];
             if (!champ) {
+              const isUnusedFiveGroupSlot =
+                isLockedGroup && exactGroup?.group.size === 5 && idx === 5;
               return (
                 <div
                   key={`empty-slot-${idx}`}
                   aria-label={
-                    isEn ? `Empty slot ${idx + 1}` : `Ô trống ${idx + 1}`
+                    isUnusedFiveGroupSlot
+                      ? isEn
+                        ? '5-unit group'
+                        : 'Bộ 5 tướng'
+                      : isEn
+                      ? `Empty slot ${idx + 1}`
+                      : `Ô trống ${idx + 1}`
                   }
-                  className="h-[74px] rounded-[8px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-slot)]/55 flex flex-col items-center justify-center gap-0.5 text-[var(--text-muted)]"
+                  className={cn(
+                    'h-[74px] rounded-[8px] border border-dashed border-[var(--border-subtle)] flex flex-col items-center justify-center gap-0.5 text-[var(--text-muted)]',
+                    isUnusedFiveGroupSlot
+                      ? 'bg-[var(--bg-slot)]/25 opacity-55'
+                      : 'bg-[var(--bg-slot)]/55'
+                  )}
                 >
-                  <Plus className="w-3.5 h-3.5 opacity-60" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="text-[10px] font-semibold tabular-nums">
-                    {idx + 1}
-                  </span>
+                  {isUnusedFiveGroupSlot ? (
+                    <span className="text-[9.5px] font-semibold text-center px-1 leading-tight">
+                      {isEn ? '5-unit' : 'Bộ 5'}
+                    </span>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5 opacity-60" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="text-[10px] font-semibold tabular-nums">
+                        {idx + 1}
+                      </span>
+                    </>
+                  )}
                 </div>
               );
             }
@@ -271,7 +376,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] group-hover:text-[var(--tier-s)] group-hover:border-[var(--tier-s)] flex items-center justify-center z-20 transition-colors"
+                  className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-muted)] group-hover:text-[var(--tier-s)] group-hover:border-[var(--tier-s)] flex items-center justify-center z-20 transition-colors shadow-xs"
                 >
                   <X className="w-2.5 h-2.5" strokeWidth={2.5} />
                 </span>
@@ -297,37 +402,182 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
           })}
         </div>
 
-        {/* Sleek Single-Line PBE Preset Group Matcher (>=2 units selected) */}
-        {presetMatches.length > 0 && (
-          <div className="rounded-[8px] px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--accent-border)] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Sparkles
-                className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-              <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate tabular-nums">
-                {t('collab_preset_match', {
-                  id: presetMatches[0].group.id,
-                  size: presetMatches[0].group.size,
-                })}
-              </span>
+        {/* Prominent 1-Group Banner when narrowed to exactly 1 group */}
+        {exactGroup && (
+          <div className="rounded-[8px] p-2.5 bg-[var(--accent-subtle)] border border-[var(--accent-border)] space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles
+                    className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
+                    {exactGroup.isExactFullMatch
+                      ? `${t('collab_locked_group_counter', {
+                          id: exactGroup.group.id,
+                        })} (${exactGroup.group.size}${isEn ? 'u' : 'T'})`
+                      : isEn
+                      ? `Group #${exactGroup.group.id} · Missing ${exactGroup.missingCount}`
+                      : `Bộ #${exactGroup.group.id} · Còn thiếu ${exactGroup.missingCount} tướng`}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+                  {renderGroupNameList(exactGroup.resolvedIds)}
+                </p>
+              </div>
             </div>
 
-            {!presetMatches[0].isExactFullMatch && (
-              <button
-                type="button"
-                onClick={() => onApplyPreset(presetMatches[0].resolvedIds)}
-                className="btn-gold-solid h-6 px-2.5 text-[10.5px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
-              >
-                {t('collab_preset_fill')}
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!exactGroup.isExactFullMatch && (
+                <button
+                  type="button"
+                  onClick={() => onApplyPreset(exactGroup.resolvedIds)}
+                  className="btn-gold-solid h-7 px-3 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>
+                    {t('collab_one_group_banner', { id: exactGroup.group.id })}
+                  </span>
+                </button>
+              )}
+
+              {onJumpToMeta && (
+                <button
+                  type="button"
+                  onClick={onJumpToMeta}
+                  className="h-7 px-2.5 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>{t('collab_jump_to_meta')}</span>
+                  <ArrowDown className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 2-3 Column Matching Group Cards (>= 2 matching groups when user picked >= 1 unit) */}
+        {hasSelection && matchingGroups.length >= 2 && (
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+              {matchingGroups.map((match) => (
+                <div
+                  key={`preset-${match.group.id}`}
+                  className="rounded-[8px] p-2 bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex flex-col justify-between gap-1.5 transition-colors"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-bold text-[var(--accent-primary)] tabular-nums">
+                        {isEn ? `Grp #${match.group.id}` : `Bộ #${match.group.id}`}
+                      </span>
+                      <span className="text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
+                        {match.group.size}
+                        {isEn ? 'u' : 'T'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-0.5">
+                      {match.resolvedIds.map((uid) => {
+                        const unit = champByLowerId.get(uid.toLowerCase());
+                        const isPicked = selectedSet.has(uid.toLowerCase());
+                        const shortName = unit
+                          ? isEn
+                            ? unit.name_en || unit.name
+                            : unit.name
+                          : uid.replace(/^TFT19_/, '');
+                        return (
+                          <span
+                            key={`${match.group.id}-${uid}`}
+                            className={cn(
+                              'px-1 py-[1px] rounded text-[9.5px] leading-tight truncate max-w-full',
+                              isPicked
+                                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold'
+                                : 'text-[var(--text-secondary)]'
+                            )}
+                          >
+                            {shortName}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onApplyPreset(match.resolvedIds)}
+                    className="w-full h-6 px-1.5 rounded-[6px] bg-[var(--bg-surface)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[10px] font-bold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer truncate tabular-nums"
+                  >
+                    {t('collab_add_remaining', { count: match.missingCount })}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Zero-match warning if user manually combined units outside the 40 groups */}
+        {hasSelection && matchingGroups.length === 0 && (
+          <div className="rounded-[8px] px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
+            <span>
+              {isEn
+                ? 'Custom pool (no exact match among 40 PBE presets).'
+                : 'Tổ hợp tùy chọn (không nằm trong 1 bộ cố định trong 40 bộ PBE).'}
+            </span>
+          </div>
+        )}
+
+        {/* Optional collapsible 40-preset browser when nothing is selected */}
+        {!hasSelection && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowAllPresets((prev) => !prev)}
+              aria-expanded={showAllPresets}
+              className="w-full h-7 px-2.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] flex items-center justify-between transition-colors cursor-pointer"
+            >
+              <span>
+                {isEn
+                  ? `Browse all ${COLLAB_GROUPS.length} Collab presets`
+                  : `Xem nhanh ${COLLAB_GROUPS.length} bộ Collab chuẩn`}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'w-3.5 h-3.5 transition-transform',
+                  showAllPresets && 'rotate-180'
+                )}
+                aria-hidden="true"
+              />
+            </button>
+
+            {showAllPresets && (
+              <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+                {matchingGroups.map((match) => (
+                  <button
+                    key={`all-preset-${match.group.id}`}
+                    type="button"
+                    onClick={() => onApplyPreset(match.resolvedIds)}
+                    className="rounded-[8px] p-2 bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-left flex flex-col justify-between gap-1 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-bold text-[var(--accent-primary)] tabular-nums">
+                        #{match.group.id}
+                      </span>
+                      <span className="text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
+                        {match.group.size}
+                        {isEn ? 'u' : 'T'}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[var(--text-secondary)] line-clamp-2 leading-tight">
+                      {renderGroupNameList(match.resolvedIds)}
+                    </p>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}
       </div>
 
-      {/* 3. Search + Cost Filters + Selectable Champion Grid */}
+      {/* 3. Search + Cost Filters + Hide Non-Matching Toggle + 55-Unit Champion Grid */}
       <div className="p-3.5 space-y-2.5">
         {/* Search Input */}
         <div className="relative">
@@ -356,58 +606,82 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
           )}
         </div>
 
-        {/* Cost Filter Pills */}
-        <div
-          role="group"
-          aria-label={isEn ? 'Filter by champion cost' : 'Lọc theo giá tướng'}
-          className="flex items-center gap-1 flex-wrap"
-        >
-          {COST_FILTERS.map((filter) => {
-            const active = costFilter === filter.value;
-            const label =
-              filter.value === 'all'
-                ? t('collab_filter_all')
-                : `${filter.value}g`;
+        {/* Cost Filter Pills + Hide Non-Matching Toggle */}
+        <div className="flex items-center justify-between gap-1.5 flex-wrap">
+          <div
+            role="group"
+            aria-label={isEn ? 'Filter by champion cost' : 'Lọc theo giá tướng'}
+            className="flex items-center gap-1 flex-wrap"
+          >
+            {COST_FILTERS.map((filter) => {
+              const active = costFilter === filter.value;
+              const label =
+                filter.value === 'all'
+                  ? t('collab_filter_all')
+                  : `${filter.value}${isEn ? 'g' : 'V'}`;
 
-            return (
-              <button
-                key={String(filter.value)}
-                type="button"
-                onClick={() => setCostFilter(filter.value)}
-                aria-pressed={active}
-                className={cn(
-                  'h-7 px-2.5 rounded-[6px] text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer tabular-nums whitespace-nowrap',
-                  active
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                )}
-              >
-                {filter.costColor && (
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: filter.costColor }}
-                    aria-hidden="true"
-                  />
-                )}
-                {label}
-              </button>
-            );
-          })}
-          <span className="ml-auto text-[10px] font-medium text-[var(--text-muted)] tabular-nums">
-            {filteredChampions.length}
-          </span>
+              return (
+                <button
+                  key={String(filter.value)}
+                  type="button"
+                  onClick={() => setCostFilter(filter.value)}
+                  aria-pressed={active}
+                  className={cn(
+                    'h-7 px-2 rounded-[6px] text-[11px] font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer tabular-nums whitespace-nowrap',
+                    active
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  )}
+                >
+                  {filter.costColor && (
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: filter.costColor }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 ml-auto">
+            <button
+              type="button"
+              onClick={() => setHideNonMatching((prev) => !prev)}
+              aria-pressed={hideNonMatching}
+              className={cn(
+                'h-7 px-2 rounded-[6px] text-[10.5px] font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer whitespace-nowrap',
+                hideNonMatching
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <EyeOff className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+              <span>{t('collab_hide_non_matching')}</span>
+            </button>
+
+            <span className="text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
+              {filteredChampions.length}
+            </span>
+          </div>
         </div>
 
-        {/* Champion Picker Grid (excludes Sona) */}
+        {/* 55-Unit Champion Picker Grid (sorted 1V -> 5V) */}
         {filteredChampions.length === 0 ? (
           <div className="py-8 text-center text-xs text-[var(--text-muted)]">
             {t('no_results')}
           </div>
         ) : (
-          <div className="grid grid-cols-5 gap-1.5 max-h-[380px] overflow-y-auto pr-0.5 pt-0.5">
+          <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 max-h-[400px] overflow-y-auto pr-0.5 pt-0.5">
             {filteredChampions.map((champ) => {
-              const isSelected = selectedSet.has(champ.id.toLowerCase());
-              const isDisabled = !isSelected && isPoolFull;
+              const lowerId = champ.id.toLowerCase();
+              const isSelected = selectedSet.has(lowerId);
+              const isValidNext =
+                !hasSelection || narrowing.validNextUnitIds.has(lowerId);
+              const isNarrowedOut = hasSelection && !isValidNext && !isSelected;
+              const isDisabled = isNarrowedOut || (!isSelected && isPoolFull);
               const isFlexibleUnlockable = isCollabUnlockable(champ);
               const displayName = isEn
                 ? champ.name_en || champ.mechanics?.name_en || champ.name
@@ -419,8 +693,9 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                   type="button"
                   onClick={() => onToggleUnit(champ.id)}
                   disabled={isDisabled}
+                  tabIndex={isNarrowedOut ? -1 : undefined}
                   aria-pressed={isSelected}
-                  aria-label={`${displayName} (${champ.cost}g)${
+                  aria-label={`${displayName} (${champ.cost}${isEn ? 'g' : 'V'})${
                     isFlexibleUnlockable ? ` — ${t('collab_unlockable_badge')}` : ''
                   }`}
                   title={
@@ -431,25 +706,18 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                   className={cn(
                     'relative flex flex-col items-center justify-start rounded-[8px] py-1.5 px-1 border transition-all',
                     isSelected
-                      ? 'bg-[var(--accent-subtle)] border-[#B47D12] dark:border-[#F5C451] opacity-80 cursor-pointer'
+                      ? 'bg-[var(--accent-subtle)] border-[#B47D12] dark:border-[#F5C451] cursor-pointer'
+                      : isNarrowedOut
+                      ? 'bg-transparent border-transparent opacity-20 grayscale pointer-events-none'
                       : isDisabled
                       ? 'bg-transparent border-transparent opacity-40 cursor-not-allowed'
                       : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)] cursor-pointer'
                   )}
                 >
-                  {isFlexibleUnlockable && (
-                    <span
-                      title={t('collab_unlockable_badge')}
-                      aria-hidden="true"
-                      className="absolute top-1 left-1 w-3.5 h-3.5 rounded-full bg-[var(--bg-surface)]/95 border border-[var(--border-strong)] text-[var(--accent-primary)] flex items-center justify-center z-20"
-                    >
-                      <Lock className="w-2 h-2" strokeWidth={2.5} />
-                    </span>
-                  )}
                   {isSelected && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-[#F5C451] text-[#111317] flex items-center justify-center z-20 shadow-xs"
+                      className="absolute top-1 left-1 w-3.5 h-3.5 rounded-full bg-[#F5C451] text-[#111317] flex items-center justify-center z-20 shadow-xs"
                     >
                       <Check className="w-2.5 h-2.5" strokeWidth={3} />
                     </span>

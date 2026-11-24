@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
-import { MetaComp, TierRating, RegionCode, CompTraitInfo } from '@/types/tft';
+import { MetaComp, TierRating, RegionCode } from '@/types/tft';
 import { ChampionIcon } from '../ui/ChampionIcon';
 import { HexBoard } from '../ui/HexBoard';
 import { ItemIcon } from '../ui/ItemIcon';
+import { TraitBadge } from '../ui/TraitBadge';
 import {
   ChevronDown,
   ChevronUp,
@@ -42,72 +42,6 @@ function RegionBadge({ region }: { region: RegionCode }) {
       }`}
     >
       {region.toUpperCase()}
-    </span>
-  );
-}
-
-// ─── Trait Style Dot & Crisp Trait Icon ─────────────────────────────────────
-
-function traitStyleDot(style: 'bronze' | 'silver' | 'gold' | 'prismatic'): string {
-  switch (style) {
-    case 'prismatic':
-      return 'bg-sky-400';
-    case 'gold':
-      return 'bg-amber-400';
-    case 'silver':
-      return 'bg-zinc-400';
-    case 'bronze':
-    default:
-      return 'bg-amber-700';
-  }
-}
-
-function traitIconChipBg(style: CompTraitInfo['style']): string {
-  switch (style) {
-    case 'prismatic':
-      return 'bg-sky-500/15 border-sky-500/40';
-    case 'gold':
-      return 'bg-amber-500/15 border-amber-500/40';
-    case 'silver':
-      return 'bg-[var(--bg-slot)] border-[var(--border-strong)]';
-    case 'bronze':
-    default:
-      return 'bg-orange-500/15 border-amber-700/40';
-  }
-}
-
-function TraitPillIcon({
-  iconUrl,
-  name,
-  style,
-  size = 12,
-}: {
-  iconUrl?: string;
-  name: string;
-  style: CompTraitInfo['style'];
-  size?: number;
-}) {
-  const [imgErr, setImgErr] = useState(false);
-
-  if (!iconUrl || imgErr) {
-    return <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${traitStyleDot(style)}`} />;
-  }
-
-  return (
-    <span
-      className={`inline-flex items-center justify-center rounded-[3px] border p-[1.5px] shrink-0 ${traitIconChipBg(
-        style
-      )}`}
-    >
-      <Image
-        src={iconUrl}
-        alt={name}
-        width={size}
-        height={size}
-        className="object-contain invert dark:invert-0"
-        unoptimized
-        onError={() => setImgErr(true)}
-      />
     </span>
   );
 }
@@ -365,21 +299,11 @@ export const CompCard: React.FC<CompCardProps> = ({
           {topTraits.length > 0 && (
             <div className="flex items-center gap-1.5 flex-wrap">
               {topTraits.map((tr) => (
-                <span
+                <TraitBadge
                   key={tr.trait_id || tr.name}
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-secondary)]"
-                >
-                  <TraitPillIcon
-                    iconUrl={tr.icon_url}
-                    name={tr.name}
-                    style={tr.style}
-                    size={11}
-                  />
-                  <span className="tabular-nums font-bold text-[var(--text-primary)]">
-                    {tr.count}
-                  </span>
-                  <span>{tr.name}</span>
-                </span>
+                  trait={tr}
+                  size="compact"
+                />
               ))}
             </div>
           )}
@@ -514,19 +438,11 @@ export const CompCard: React.FC<CompCardProps> = ({
                   {language === 'vi' ? 'Mốc Kích Hoạt:' : 'Active Traits:'}
                 </span>
                 {visibleTraits.map((trait) => (
-                  <div
+                  <TraitBadge
                     key={trait.trait_id || trait.name}
-                    className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)]"
-                  >
-                    <TraitPillIcon
-                      iconUrl={trait.icon_url}
-                      name={trait.name}
-                      style={trait.style}
-                      size={12}
-                    />
-                    <span>{trait.name}</span>
-                    <span className="text-[var(--text-muted)] font-bold tabular-nums">({trait.count})</span>
-                  </div>
+                    trait={trait}
+                    size="md"
+                  />
                 ))}
               </div>
             ) : (
