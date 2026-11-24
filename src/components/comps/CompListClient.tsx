@@ -9,6 +9,7 @@ import {
 import { CompCard, deriveCompTier } from './CompCard';
 import { MetaFilterState, MetaFilterToolbar } from './MetaFilterToolbar';
 import { MetaChangelogStrip } from './MetaChangelogStrip';
+import { AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
 import { getMetaChangelog } from '@/data/meta-changelog';
 import { ChevronDown, ChevronUp, Layers, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -601,6 +602,13 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             search: compName,
           }))
         }
+      />
+
+      {/* ── AI Meta Insights Panel (Supabase public.tft_meta id = 1) ── */}
+      <AiMetaInsightsPanel
+        staticEntities={staticEntities}
+        activeSetId={activeSetId}
+        defaultLimit={10}
       />
 
       {/* ── Single-Bar Filter & Sort Toolbar ── */}
