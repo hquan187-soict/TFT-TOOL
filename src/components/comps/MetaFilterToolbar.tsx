@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowCounterClockwise,
   ArrowsClockwise,
   ArrowsDownUp,
   CaretDown,
@@ -126,21 +127,25 @@ interface ModeChoice {
   value: ModeFilter;
   labelVi: string;
   labelEn: string;
-  badge?: string;
+  group: 'tempo' | 'reroll' | 'special';
 }
 
 const MODE_OPTIONS: ModeChoice[] = [
-  { value: 'all', labelVi: 'Tất Cả Lối Chơi', labelEn: 'All Playstyles' },
-  { value: 'hero_augment', labelVi: 'Lõi Anh Hùng', labelEn: 'Hero Augment', badge: 'HERO' },
-  { value: 'reroll_1g', labelVi: 'Reroll 1 Vàng', labelEn: '1-Cost Reroll' },
-  { value: 'reroll_2g', labelVi: 'Reroll 2 Vàng', labelEn: '2-Cost Reroll' },
-  { value: 'reroll_3g', labelVi: 'Reroll 3 Vàng', labelEn: '3-Cost Reroll' },
-  { value: 'fast8', labelVi: 'Fast 8', labelEn: 'Fast 8' },
-  { value: 'fast9', labelVi: 'Fast 9 / Exodia', labelEn: 'Fast 9 / Exodia' },
-  { value: 'cost7', labelVi: 'Đội Hình 7 Vàng', labelEn: '7-Cost Exodia' },
-  { value: 'unlock', labelVi: 'Mở Khóa Chuỗi', labelEn: 'Unlock Chains' },
-  { value: 'spicy', labelVi: 'Bài Dị', labelEn: 'Spicy' },
-  { value: 'pinned', labelVi: 'Đã Ghim', labelEn: 'Pinned' },
+  { value: 'all', labelVi: 'Tất Cả Lối Chơi', labelEn: 'All Playstyles', group: 'tempo' },
+  { value: 'fast8', labelVi: 'Fast 8', labelEn: 'Fast 8', group: 'tempo' },
+  { value: 'fast9', labelVi: 'Fast 9 / Exodia', labelEn: 'Fast 9 / Exodia', group: 'tempo' },
+  { value: 'reroll_1g', labelVi: 'Reroll 1 Vàng', labelEn: '1-Cost Reroll', group: 'reroll' },
+  { value: 'reroll_2g', labelVi: 'Reroll 2 Vàng', labelEn: '2-Cost Reroll', group: 'reroll' },
+  { value: 'reroll_3g', labelVi: 'Reroll 3 Vàng', labelEn: '3-Cost Reroll', group: 'reroll' },
+  { value: 'hero_augment', labelVi: 'Lõi Anh Hùng', labelEn: 'Hero Augment', group: 'special' },
+  { value: 'cost7', labelVi: 'Đội Hình 7 Vàng', labelEn: '7-Cost Exodia', group: 'special' },
+  { value: 'unlock', labelVi: 'Mở Khóa Chuỗi', labelEn: 'Unlock Chains', group: 'special' },
+];
+
+const MODE_GROUPS: Array<{ id: ModeChoice['group']; labelVi: string; labelEn: string }> = [
+  { id: 'tempo', labelVi: 'Nhịp Độ Trận Đấu', labelEn: 'Match Tempo' },
+  { id: 'reroll', labelVi: 'Slow Roll', labelEn: 'Reroll' },
+  { id: 'special', labelVi: 'Cơ Chế Mùa 19', labelEn: 'Set 19 Mechanics' },
 ];
 
 function renderModeIcon(mode: ModeFilter): React.ReactNode {
@@ -177,30 +182,13 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 }) => {
   const { language } = usePreferences();
 
-  // Popover state for 3 menus
+  // Popover state for 3 menus + mobile collapsible filter drawer
   const [openDropdown, setOpenDropdown] = useState<'tier' | 'region' | 'mode' | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const tierRef = useRef<HTMLDivElement>(null);
   const regionRef = useRef<HTMLDivElement>(null);
   const modeRef = useRef<HTMLDivElement>(null);
-
-  // Hover timer for smooth open/close without flickering
-  const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const handleMouseEnter = (menu: 'tier' | 'region' | 'mode') => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-    setOpenDropdown(menu);
-  };
-
-  const handleMouseLeave = () => {
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = setTimeout(() => {
-      setOpenDropdown(null);
-    }, 180);
-  };
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -248,10 +236,12 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   const activeRegionOpt = REGION_OPTIONS.find((r) => r.value === filters.region) ?? REGION_OPTIONS[0];
   const activeModeOpt = MODE_OPTIONS.find((m) => m.value === filters.mode) ?? MODE_OPTIONS[0];
 
+  const isSpicyTier = filters.tier === 'spicy' || filters.tier === 'SPECIAL';
+
   const tierTriggerLabel = (() => {
     if (filters.tier === 'all') return language === 'vi' ? 'Hạng: Tất Cả' : 'Tier: All';
-    if (filters.tier === 'spicy' || filters.tier === 'SPECIAL') {
-      return language === 'vi' ? '⚡ Bài Dị' : '⚡ Special';
+    if (isSpicyTier) {
+      return language === 'vi' ? 'Bài Dị' : 'Special';
     }
     return `${language === 'vi' ? 'Hạng' : 'Tier'} ${filters.tier}`;
   })();
@@ -262,13 +252,28 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   })();
 
   const modeTriggerLabel = (() => {
-    if (filters.mode === 'all') return language === 'vi' ? 'Lối Chơi & Chế Độ' : 'Playstyle & Mode';
+    if (filters.mode === 'all') return language === 'vi' ? 'Lối Chơi' : 'Playstyle';
     return language === 'vi' ? activeModeOpt.labelVi : activeModeOpt.labelEn;
   })();
 
   const hasActiveTier = filters.tier !== 'all';
   const hasActiveRegion = filters.region !== 'all';
   const hasActiveMode = filters.mode !== 'all';
+  const activeDropdownCount =
+    (hasActiveTier ? 1 : 0) + (hasActiveRegion ? 1 : 0) + (hasActiveMode ? 1 : 0);
+  const hasAnyFilter =
+    hasActiveTier || hasActiveRegion || hasActiveMode || filters.search.trim().length > 0;
+
+  const handleResetAll = () => {
+    onChange({
+      tier: 'all',
+      region: 'all',
+      mode: 'all',
+      sort: filters.sort,
+      search: '',
+    });
+    setOpenDropdown(null);
+  };
 
   const sortOptions: { value: SortOption; label: string }[] = [
     { value: 'avg_placement', label: language === 'vi' ? 'Hạng TB' : 'Avg Place' },
@@ -279,20 +284,86 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
   return (
     <div
-      className="w-full surface-card p-2.5 relative z-20"
+      className="w-full surface-card p-2 md:p-2.5 relative z-20"
       role="region"
       aria-label={language === 'vi' ? 'Bộ lọc đội hình meta' : 'Meta composition filters'}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* ── Left Cluster: Tier Dropdown + Region Dropdown + Mode/Playstyle Dropdown ── */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* 1. TIER DROPDOWN */}
-          <div
-            ref={tierRef}
-            className="relative"
-            onMouseEnter={() => handleMouseEnter('tier')}
-            onMouseLeave={handleMouseLeave}
+      <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2">
+        {/* ── Mobile Top Compact Row (<md): Search + Filter Toggle + Sort ── */}
+        <div className="flex md:hidden items-center gap-1.5 w-full">
+          <div className="relative flex-1 min-w-0">
+            <MagnifyingGlass
+              className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={filters.search}
+              onChange={(e) => updateFilter('search', e.target.value)}
+              placeholder={
+                language === 'vi'
+                  ? 'Tìm tướng, bài...'
+                  : 'Search unit, comp...'
+              }
+              aria-label={
+                language === 'vi'
+                  ? 'Tìm kiếm tướng, tộc hệ, trang bị hoặc đội hình'
+                  : 'Search unit, trait, item or composition'
+              }
+              className="w-full h-9 bg-[var(--bg-slot)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45 rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150"
+            />
+            {filters.search && (
+              <button
+                type="button"
+                onClick={() => updateFilter('search', '')}
+                aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <X className="w-3.5 h-3.5" weight="bold" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={mobileFiltersOpen}
+            className={cn(
+              'h-9 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors',
+              mobileFiltersOpen || activeDropdownCount > 0
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+            )}
           >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" weight="duotone" aria-hidden="true" />
+            <span>{language === 'vi' ? 'Lọc' : 'Filter'}</span>
+            {activeDropdownCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-[var(--accent-primary)] text-[var(--accent-gold-text)] text-[10px] font-bold tabular-nums">
+                {activeDropdownCount}
+              </span>
+            )}
+          </button>
+
+          <CustomSelect
+            options={sortOptions}
+            value={filters.sort}
+            onChange={(next) => updateFilter('sort', next as SortOption)}
+            ariaLabel={language === 'vi' ? 'Sắp xếp đội hình' : 'Sort compositions'}
+            fixedWidthClass="w-[108px]"
+            size="sm"
+            align="right"
+          />
+        </div>
+
+        {/* ── Left Cluster: Tier Dropdown + Region Dropdown + Mode/Playstyle Dropdown + Reset ── */}
+        <div
+          className={cn(
+            'flex-wrap items-center gap-1.5 sm:gap-2',
+            mobileFiltersOpen ? 'flex pt-1 border-t border-[var(--divider-hairline)] md:pt-0 md:border-t-0' : 'hidden md:flex'
+          )}
+        >
+          {/* 1. TIER DROPDOWN */}
+          <div ref={tierRef} className="relative">
             <button
               type="button"
               onClick={() => setOpenDropdown((prev) => (prev === 'tier' ? null : 'tier'))}
@@ -300,20 +371,25 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               aria-expanded={openDropdown === 'tier'}
               aria-label={language === 'vi' ? `Lọc theo Hạng: ${tierTriggerLabel}` : `Filter by Tier: ${tierTriggerLabel}`}
               className={cn(
-                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                'h-9 md:h-[32px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-xs font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
                 hasActiveTier
-                  ? filters.tier === 'spicy' || filters.tier === 'SPECIAL'
-                    ? 'bg-teal-500/[0.15] text-teal-400 dark:text-teal-300 border-teal-500/40 font-bold'
+                  ? isSpicyTier
+                    ? 'bg-teal-500/[0.15] text-teal-600 dark:text-teal-300 border-teal-500/40 font-bold'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs'
                   : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
               )}
             >
-              {hasActiveTier && activeTierOpt.color && (
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: activeTierOpt.color }}
-                  aria-hidden="true"
-                />
+              {isSpicyTier ? (
+                <Lightning className="w-3.5 h-3.5 shrink-0 text-teal-500" weight="fill" aria-hidden="true" />
+              ) : (
+                hasActiveTier &&
+                activeTierOpt.color && (
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: activeTierOpt.color }}
+                    aria-hidden="true"
+                  />
+                )
               )}
               <span>{tierTriggerLabel}</span>
               <CaretDown
@@ -337,7 +413,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
               )}
             >
-              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {language === 'vi' ? 'Chọn Hạng Đội Hình' : 'Select Tier'}
               </div>
               <div className="py-1">
@@ -385,12 +461,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
           </div>
 
           {/* 2. REGION DROPDOWN */}
-          <div
-            ref={regionRef}
-            className="relative"
-            onMouseEnter={() => handleMouseEnter('region')}
-            onMouseLeave={handleMouseLeave}
-          >
+          <div ref={regionRef} className="relative">
             <button
               type="button"
               onClick={() => setOpenDropdown((prev) => (prev === 'region' ? null : 'region'))}
@@ -398,7 +469,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               aria-expanded={openDropdown === 'region'}
               aria-label={language === 'vi' ? `Lọc theo Khu vực: ${regionTriggerLabel}` : `Filter by Region: ${regionTriggerLabel}`}
               className={cn(
-                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                'h-9 md:h-[32px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-xs font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
                 hasActiveRegion
                   ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] font-bold shadow-xs'
                   : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
@@ -427,7 +498,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
               )}
             >
-              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {language === 'vi' ? 'Khu Vực Máy Chủ' : 'Server Region'}
               </div>
               <div className="py-1">
@@ -463,21 +534,16 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             </div>
           </div>
 
-          {/* 3. MODE & PLAYSTYLE DROPDOWN */}
-          <div
-            ref={modeRef}
-            className="relative"
-            onMouseEnter={() => handleMouseEnter('mode')}
-            onMouseLeave={handleMouseLeave}
-          >
+          {/* 3. MODE & PLAYSTYLE DROPDOWN (Grouped, click-only) */}
+          <div ref={modeRef} className="relative">
             <button
               type="button"
               onClick={() => setOpenDropdown((prev) => (prev === 'mode' ? null : 'mode'))}
               aria-haspopup="menu"
               aria-expanded={openDropdown === 'mode'}
-              aria-label={language === 'vi' ? `Lối chơi & Chế độ: ${modeTriggerLabel}` : `Playstyle & Mode: ${modeTriggerLabel}`}
+              aria-label={language === 'vi' ? `Lối chơi: ${modeTriggerLabel}` : `Playstyle: ${modeTriggerLabel}`}
               className={cn(
-                'h-[30px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
+                'h-9 md:h-[32px] px-2.5 inline-flex items-center justify-between gap-1.5 rounded-[8px] border text-xs font-semibold whitespace-nowrap select-none transition-all duration-150 active:scale-[0.985]',
                 hasActiveMode
                   ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold'
                   : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
@@ -509,51 +575,73 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : 'opacity-0 scale-95 -translate-y-1 pointer-events-none'
               )}
             >
-              <div className="px-3.5 py-1.5 border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {language === 'vi' ? 'Lối Chơi & Chế Độ Lọc' : 'Playstyle & Filter Mode'}
-              </div>
-
-              <div className="py-1 max-h-[340px] overflow-y-auto">
-                {MODE_OPTIONS.map((opt) => {
-                  const active = filters.mode === opt.value;
-                  const label = language === 'vi' ? opt.labelVi : opt.labelEn;
-
+              <div className="max-h-[360px] overflow-y-auto divide-y divide-[var(--divider-hairline)]">
+                {MODE_GROUPS.map((group) => {
+                  const groupItems = MODE_OPTIONS.filter((opt) => opt.group === group.id);
                   return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={active}
-                      onClick={() => {
-                        updateFilter('mode', opt.value);
-                        setOpenDropdown(null);
-                      }}
-                      className={cn(
-                        'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
-                        active
-                          ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                      )}
-                    >
-                      <span className="inline-flex items-center gap-2 min-w-0">
-                        {renderModeIcon(opt.value)}
-                        <span className="truncate">{label}</span>
-                      </span>
-                      {active && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
-                      )}
-                    </button>
+                    <div key={group.id} className="py-1">
+                      <div className="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                        {language === 'vi' ? group.labelVi : group.labelEn}
+                      </div>
+                      {groupItems.map((opt) => {
+                        const active = filters.mode === opt.value;
+                        const label = language === 'vi' ? opt.labelVi : opt.labelEn;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={active}
+                            onClick={() => {
+                              updateFilter('mode', opt.value);
+                              setOpenDropdown(null);
+                            }}
+                            className={cn(
+                              'w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap text-left focus:outline-none',
+                              active
+                                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
+                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                            )}
+                          >
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                              {renderModeIcon(opt.value)}
+                              <span className="truncate">{label}</span>
+                            </span>
+                            {active && (
+                              <Check className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" weight="bold" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   );
                 })}
               </div>
             </div>
           </div>
+
+          {hasAnyFilter && (
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className="h-9 md:h-[32px] px-2.5 inline-flex items-center gap-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap"
+              title={language === 'vi' ? 'Đặt lại tất cả bộ lọc' : 'Reset all filters'}
+            >
+              <ArrowCounterClockwise className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+              <span>{language === 'vi' ? 'Đặt lại' : 'Reset'}</span>
+            </button>
+          )}
+
+          {/* Mobile Result Count Badge inside expanded drawer */}
+          <span className="md:hidden ml-auto text-[11px] font-semibold text-[var(--text-muted)] tabular-nums">
+            {filteredCount}/{totalCount} {language === 'vi' ? 'bài' : 'comps'}
+          </span>
         </div>
 
-        {/* ── Right Cluster: Search Input, Sort Selector & Result Count Pill ── */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1 lg:flex-initial justify-end min-w-[240px]">
+        {/* ── Desktop Right Cluster (hidden on <md since mobile uses compact top row) ── */}
+        <div className="hidden md:flex flex-nowrap items-center gap-2 flex-1 lg:flex-initial justify-end min-w-[240px]">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[160px] sm:w-[185px] lg:w-[200px]">
+          <div className="relative flex-1 min-w-[180px] sm:w-[220px] lg:w-[252px]">
             <MagnifyingGlass
               className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -572,7 +660,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   ? 'Tìm kiếm tướng, tộc hệ, trang bị hoặc đội hình'
                   : 'Search unit, trait, item or composition'
               }
-              className="w-full h-[30px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150"
+              className="w-full h-9 md:h-[32px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45 rounded-[8px] pl-8 pr-7 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors duration-150"
             />
             {filters.search && (
               <button
@@ -600,7 +688,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
           {/* Result Count Pill */}
           <div
-            className="h-[30px] inline-flex items-center justify-center min-w-[82px] px-2.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap shrink-0"
+            className="h-9 md:h-[32px] inline-flex items-center justify-center min-w-[82px] px-2.5 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap shrink-0"
             aria-live="polite"
           >
             <span className="text-[var(--text-primary)] font-bold">{filteredCount}</span>

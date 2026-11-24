@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { StaticEntity } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -170,7 +170,31 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     cachedClientStaticEntities || []
   );
   const [isLoadingFallback, setIsLoadingFallback] = useState<boolean>(false);
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [pinnedSlug, setPinnedSlug] = useState<string | null>(null);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const selectedSlug = pinnedSlug ?? hoveredSlug;
+  const isPinned = Boolean(pinnedSlug);
+
+  const clearHoverTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHoverClear = useCallback(() => {
+    clearHoverTimer();
+    closeTimerRef.current = setTimeout(() => {
+      setHoveredSlug(null);
+      closeTimerRef.current = null;
+    }, 120);
+  }, [clearHoverTimer]);
+
+  useEffect(() => {
+    return () => clearHoverTimer();
+  }, [clearHoverTimer]);
 
   const hasPropEntities = Boolean(staticEntities && staticEntities.length > 0);
 
@@ -195,12 +219,14 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     if (!selectedSlug) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSelectedSlug(null);
+        clearHoverTimer();
+        setPinnedSlug(null);
+        setHoveredSlug(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedSlug]);
+  }, [selectedSlug, clearHoverTimer]);
 
   const entities = useMemo(
     () => (hasPropEntities ? staticEntities ?? [] : fallbackEntities),
@@ -360,6 +386,12 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
   return (
     <section
       aria-label={t('wing_matrix_title')}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          clearHoverTimer();
+          setHoveredSlug(null);
+        }
+      }}
       className="relative rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5"
     >
       {/* Header */}
@@ -376,9 +408,13 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
       </div>
 
       {/* 5x2 Base Component Grid */}
-      <div className="grid grid-cols-5 gap-1.5">
+      <div
+        className="grid grid-cols-5 gap-1.5"
+        onMouseLeave={scheduleHoverClear}
+      >
         {baseComponents.map((comp) => {
-          const isSelected = selectedSlug === comp.slug;
+          const isPinnedTile = pinnedSlug === comp.slug;
+          const isActiveTile = selectedSlug === comp.slug;
           return (
             <EntityTrigger
               key={comp.slug}
@@ -390,14 +426,26 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
             >
               <button
                 type="button"
+                onMouseEnter={() => {
+                  clearHoverTimer();
+                  setHoveredSlug(comp.slug);
+                }}
+                onFocus={() => {
+                  clearHoverTimer();
+                  setHoveredSlug(comp.slug);
+                }}
                 onClick={() => {
-                  setSelectedSlug((prev) => (prev === comp.slug ? null : comp.slug));
+                  clearHoverTimer();
+                  setPinnedSlug((prev) => (prev === comp.slug ? null : comp.slug));
                 }}
                 aria-label={comp.name}
-                aria-expanded={isSelected}
+                aria-expanded={isActiveTile}
+                aria-pressed={isPinnedTile}
                 className={`group relative w-full h-full flex items-center justify-center rounded-md bg-[var(--bg-slot)] border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] ${
-                  isSelected
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)]'
+                  isPinnedTile
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] ring-1 ring-[var(--accent-primary)]/40'
+                    : isActiveTile
+                    ? 'border-[var(--accent-border)] bg-[var(--bg-elevated)]'
                     : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
@@ -412,11 +460,13 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
         {t('wing_matrix_hint')}
       </p>
 
-      {/* Click-to-Inspect Recipe Matrix Panel (never hover-triggered, so EntityTooltipPortal owns hover) */}
+      {/* Dual Hover-Preview & Click-to-Pin Recipe Matrix Panel */}
       {activeComponent && (
         <div
           role="dialog"
           aria-label={activeComponent.name}
+          onMouseEnter={clearHoverTimer}
+          onMouseLeave={scheduleHoverClear}
           className={`${
             inDrawer
               ? 'mt-2 '
@@ -450,14 +500,25 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setSelectedSlug(null)}
-              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
-              aria-label={t('btn_close')}
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {isPinned && (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                  {language === 'vi' ? 'Đã ghim' : 'Pinned'}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  clearHoverTimer();
+                  setPinnedSlug(null);
+                  setHoveredSlug(null);
+                }}
+                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+                aria-label={t('btn_close')}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* Recipe Lists */}

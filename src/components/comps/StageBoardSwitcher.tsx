@@ -45,15 +45,16 @@ export const StageBoardSwitcher: React.FC<StageBoardSwitcherProps> = ({
       {/* Compact Segmented Stage Switcher w/ Prev/Next Chevrons */}
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-0.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={handlePrev}
-            disabled={stages.length <= 1}
-            aria-label={isEn ? 'Previous stage' : 'Giai đoạn trước'}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          {stages.length > 1 && (
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label={isEn ? 'Previous stage' : 'Giai đoạn trước'}
+              className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors shrink-0 cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
 
           <div
             role="tablist"
@@ -94,28 +95,29 @@ export const StageBoardSwitcher: React.FC<StageBoardSwitcherProps> = ({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={stages.length <= 1}
-            aria-label={isEn ? 'Next stage' : 'Giai đoạn tiếp theo'}
-            className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0 cursor-pointer"
-          >
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          {stages.length > 1 && (
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label={isEn ? 'Next stage' : 'Giai đoạn tiếp theo'}
+              className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors shrink-0 cursor-pointer"
+            >
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        <span className="hidden xl:inline-flex items-center text-[10px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+        <span className="hidden xl:inline-flex items-center text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
           {activeStage.units.length} {isEn ? 'units' : 'tướng'}
         </span>
       </div>
 
-      {/* Crisp 1-Line Stage Tactical Tip */}
-      <div className="px-2.5 py-1.5 rounded-[6px] bg-[var(--bg-slot)] flex items-center gap-2 text-[11px] leading-snug">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)] shrink-0">
+      {/* Stage Tactical Tip (wrapped up to 2 lines so advice is never cut off mid-word) */}
+      <div className="px-2.5 py-1.5 rounded-[6px] bg-[var(--bg-slot)] flex items-start gap-2 text-[11px] leading-snug">
+        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent-primary)] shrink-0 mt-[1px]">
           {isEn ? activeStage.labelEn : activeStage.labelVi}:
         </span>
-        <span className="text-[var(--text-secondary)] truncate">
+        <span className="text-[var(--text-secondary)] line-clamp-2">
           {isEn ? activeStage.tipEn : activeStage.tipVi}
         </span>
       </div>

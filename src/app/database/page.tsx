@@ -15,7 +15,7 @@ import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
 import DatabaseLoading from './loading';
 
 export const metadata: Metadata = {
-  title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 19 | TFT.VN',
+  title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 19 | TFT Tool',
   description:
     'Tra cứu tỉ lệ roll cửa hàng cấp 1-11, bể tướng Mùa 19 (94 tướng 1g-7g), ma trận ghép đồ & ấn 10×10, cẩm nang 36 tướng mở khóa, 47 tộc hệ và 5 nhiệm vụ kim cương.',
 };

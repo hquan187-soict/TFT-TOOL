@@ -6,6 +6,10 @@ import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
+import {
+  compactMetaCompForShell,
+  compactStaticEntityForShell,
+} from '@/lib/data/compact-entities';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
@@ -107,22 +111,22 @@ const getCachedShellData = unstable_cache(
     const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
 
     return {
-      staticEntities,
-      metaComps,
+      staticEntities: staticEntities.map(compactStaticEntityForShell),
+      metaComps: metaComps.map(compactMetaCompForShell),
       entityTelemetry,
       patchLabel,
     };
   },
-  ['app-shell-data-v2'],
+  ['app-shell-data-v3'],
   { revalidate: 300 }
 );
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tft.vn'),
-  title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
+  title: 'TFT Tool — Phân Tích Meta & Telemetry ĐTCL',
   description:
     'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
-  keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT.VN'],
+  keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT Tool'],
   icons: {
     icon: [
       { url: '/brand/logo-mark.png', type: 'image/png' },
@@ -132,7 +136,7 @@ export const metadata: Metadata = {
     apple: '/apple-icon.png',
   },
   openGraph: {
-    title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
+    title: 'TFT Tool — Phân Tích Meta & Telemetry ĐTCL',
     description:
       'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
     images: ['/brand/logo-mark.png'],

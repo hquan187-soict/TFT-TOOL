@@ -157,119 +157,155 @@ function getRollTempoSteps(
   lang: SupportedLanguage
 ): RollTempoStep[] {
   const isEn = lang === 'en';
+  const psLower = (playstyle || '').trim().toLowerCase();
 
-  switch (playstyle) {
-    case 'Slow Roll Lvl 5':
-      return [
-        {
-          stage: 'Stage 2',
-          levelLabel: isEn ? 'Lv4 · Econ' : 'Cấp 4 · Tích tiền',
-          note: isEn ? 'Hold 1-cost pairs, save 50g' : 'Giữ đôi 1g, tích 50 vàng',
-        },
-        {
-          stage: '3-1 / 3-2',
-          levelLabel: 'Lv5 Slow Roll',
-          note: isEn ? 'Stay 50g+, roll 1-cost 3★' : 'Giữ 50V+, roll 1g 3★',
-        },
-        {
-          stage: '4-2+',
-          levelLabel: isEn ? 'Lv6–Lv8 Cap' : 'Đẩy Cấp 6–8',
-          note: isEn ? 'Push levels for trait caps' : 'Lên cấp kẹp thêm tộc/hệ',
-        },
-      ];
-    case 'Slow Roll Lvl 6':
-      return [
-        {
-          stage: 'Stage 2',
-          levelLabel: '2-1 Lv4 · 2-5 Lv5',
-          note: isEn ? 'Preserve HP & build 50g' : 'Giữ máu & tích lợi tức',
-        },
-        {
-          stage: '3-2',
-          levelLabel: 'Lv6 Slow Roll',
-          note: isEn ? 'Roll above 50g for 2-cost 3★' : 'Roll trên 50V tìm 2g 3★',
-        },
-        {
-          stage: '4-2 / 4-5',
-          levelLabel: 'Lv7–Lv8 Cap',
-          note: isEn ? 'Push levels after hitting 3★' : 'Đẩy cấp sau khi lên 3★',
-        },
-      ];
-    case 'Slow Roll Lvl 7':
-      return [
-        {
-          stage: 'Stage 2',
-          levelLabel: '2-1 Lv4 · 2-5 Lv5',
-          note: isEn ? 'Play strongest early board' : 'Giữ khung đầu trận ổn định',
-        },
-        {
-          stage: '3-2',
-          levelLabel: isEn ? 'Lv6 Stabilize' : '3-2 Cấp 6',
-          note: isEn ? 'Stabilize & eco to 50g' : 'Giữ máu, tích 50 vàng',
-        },
-        {
-          stage: '4-1 / 4-2',
-          levelLabel: 'Lv7 Slow Roll',
-          note: isEn ? 'Roll above 50g for 3-cost 3★' : 'Roll trên 50V tìm 3g 3★',
-        },
-      ];
-    case 'Hyper Roll':
-      return [
-        {
-          stage: 'Stage 2',
-          levelLabel: isEn ? 'No XP Buy' : 'Không Mua XP',
-          note: isEn ? 'Collect core 1-costs' : 'Gom tướng 1g, giữ lợi tức',
-        },
-        {
-          stage: '3-1',
-          levelLabel: 'Lv4–Lv5 Roll',
-          note: isEn ? 'Roll down to hit 1-cost 3★' : 'Xả tiền tìm chủ lực 3★',
-        },
-        {
-          stage: '4-2+',
-          levelLabel: isEn ? 'Catch-up Lv' : 'Đuổi Cấp',
-          note: isEn ? 'Rebuild econ & push 7–8' : 'Tích lại tiền đẩy cấp 7–8',
-        },
-      ];
-    case 'Lên 9 Exodia':
-      return [
-        {
-          stage: 'Stage 2',
-          levelLabel: '2-1 Lv4 · 2-5 Lv5',
-          note: isEn ? 'Win-streak with flex items' : 'Đánh chuỗi thắng giữ máu',
-        },
-        {
-          stage: '3-2 / 4-1',
-          levelLabel: 'Lv6 → Lv8',
-          note: isEn ? 'Roll lightly, keep high HP' : 'Roll nhẹ giữ máu lên cấp',
-        },
-        {
-          stage: '5-1',
-          levelLabel: 'Lv9 Exodia',
-          note: isEn ? 'Roll down for 5-cost 2★' : 'Xả vàng chốt khung 5g 2★',
-        },
-      ];
-    case 'Fast 8':
-    case 'Standard 4 Tiền':
-    default:
-      return [
-        {
-          stage: 'Stage 2',
-          levelLabel: '2-1 Lv4 · 2-5 Lv5',
-          note: isEn ? 'Slam flexible items, save HP' : 'Ghép đồ sớm giữ máu',
-        },
-        {
-          stage: '3-2',
-          levelLabel: '3-2 Lv6',
-          note: isEn ? 'Hold 30–50g, light stabilize' : 'Giữ 30–50V, nâng nhẹ khung',
-        },
-        {
-          stage: '4-2',
-          levelLabel: '4-2 Lv8',
-          note: isEn ? 'Roll down for 4-cost 2★' : 'Xả vàng hoàn thiện 4g 2★',
-        },
-      ];
+  if (psLower.includes('roll 5') || psLower.includes('lvl 5') || psLower.includes('1g')) {
+    return [
+      {
+        stage: 'Stage 2',
+        levelLabel: isEn ? 'Lv4 · Econ' : 'Cấp 4 · Tích tiền',
+        note: isEn ? 'Hold 1-cost pairs, save 50g' : 'Giữ đôi 1g, tích 50 vàng',
+      },
+      {
+        stage: '3-1 / 3-2',
+        levelLabel: 'Lv5 Slow Roll',
+        note: isEn ? 'Stay 50g+, roll 1-cost 3★' : 'Giữ 50V+, roll 1g 3★',
+      },
+      {
+        stage: '4-2+',
+        levelLabel: isEn ? 'Lv6–Lv8 Cap' : 'Đẩy Cấp 6–8',
+        note: isEn ? 'Push levels for trait caps' : 'Lên cấp kẹp thêm tộc/hệ',
+      },
+    ];
   }
+
+  if (psLower.includes('roll 6') || psLower.includes('lvl 6') || psLower.includes('2g')) {
+    return [
+      {
+        stage: 'Stage 2',
+        levelLabel: '2-1 Lv4 · 2-5 Lv5',
+        note: isEn ? 'Preserve HP & build 50g' : 'Giữ máu & tích lợi tức',
+      },
+      {
+        stage: '3-2',
+        levelLabel: 'Lv6 Slow Roll',
+        note: isEn ? 'Roll above 50g for 2-cost 3★' : 'Roll trên 50V tìm 2g 3★',
+      },
+      {
+        stage: '4-2 / 4-5',
+        levelLabel: 'Lv7–Lv8 Cap',
+        note: isEn ? 'Push levels after hitting 3★' : 'Đẩy cấp sau khi lên 3★',
+      },
+    ];
+  }
+
+  if (psLower.includes('roll 7') || psLower.includes('lvl 7') || psLower.includes('3g')) {
+    return [
+      {
+        stage: 'Stage 2',
+        levelLabel: '2-1 Lv4 · 2-5 Lv5',
+        note: isEn ? 'Play strongest early board' : 'Giữ khung đầu trận ổn định',
+      },
+      {
+        stage: '3-2',
+        levelLabel: isEn ? 'Lv6 Stabilize' : '3-2 Cấp 6',
+        note: isEn ? 'Stabilize & eco to 50g' : 'Giữ máu, tích 50 vàng',
+      },
+      {
+        stage: '4-1 / 4-2',
+        levelLabel: 'Lv7 Slow Roll',
+        note: isEn ? 'Roll above 50g for 3-cost 3★' : 'Roll trên 50V tìm 3g 3★',
+      },
+    ];
+  }
+
+  if (psLower.includes('hyper roll')) {
+    return [
+      {
+        stage: 'Stage 2',
+        levelLabel: isEn ? 'No XP Buy' : 'Không Mua XP',
+        note: isEn ? 'Collect core 1-costs' : 'Gom tướng 1g, giữ lợi tức',
+      },
+      {
+        stage: '3-1',
+        levelLabel: 'Lv4–Lv5 Roll',
+        note: isEn ? 'Roll down to hit 1-cost 3★' : 'Xả tiền tìm chủ lực 3★',
+      },
+      {
+        stage: '4-2+',
+        levelLabel: isEn ? 'Catch-up Lv' : 'Đuổi Cấp',
+        note: isEn ? 'Rebuild econ & push 7–8' : 'Tích lại tiền đẩy cấp 7–8',
+      },
+    ];
+  }
+
+  if (
+    psLower.includes('fast 10') ||
+    psLower.includes('fast 11') ||
+    psLower.includes('10 / 11') ||
+    psLower.includes('cấp 10') ||
+    psLower.includes('cap 10')
+  ) {
+    return [
+      {
+        stage: 'Stage 2',
+        levelLabel: '2-1 Lv4 · 2-5 Lv5',
+        note: isEn ? 'Win-streak & stack econ augments' : 'Giữ chuỗi thắng & chọn lõi kinh tế',
+      },
+      {
+        stage: '3-2 / 4-2',
+        levelLabel: 'Lv6 → Lv8–9',
+        note: isEn ? 'Hold HP with flex carry, skip deep Lv8 roll' : 'Giữ máu bằng khung flex, hạn chế xả vàng Lv8',
+      },
+      {
+        stage: '5-2+',
+        levelLabel: 'Lv10–11 Exodia',
+        note: isEn ? 'Push Lv10–11 to unlock 7-cost & 5-cost 2★' : 'Đẩy thẳng Cấp 10–11 mở khóa 7g & 5g 2★',
+      },
+    ];
+  }
+
+  if (
+    psLower.includes('lên 9') ||
+    psLower.includes('fast 9') ||
+    psLower.includes('exodia')
+  ) {
+    return [
+      {
+        stage: 'Stage 2',
+        levelLabel: '2-1 Lv4 · 2-5 Lv5',
+        note: isEn ? 'Win-streak with flex items' : 'Đánh chuỗi thắng giữ máu',
+      },
+      {
+        stage: '3-2 / 4-1',
+        levelLabel: 'Lv6 → Lv8',
+        note: isEn ? 'Roll lightly, keep high HP' : 'Roll nhẹ giữ máu lên cấp',
+      },
+      {
+        stage: '5-1',
+        levelLabel: 'Lv9 Exodia',
+        note: isEn ? 'Roll down for 5-cost 2★' : 'Xả vàng chốt khung 5g 2★',
+      },
+    ];
+  }
+
+  return [
+    {
+      stage: 'Stage 2',
+      levelLabel: '2-1 Lv4 · 2-5 Lv5',
+      note: isEn ? 'Slam flexible items, save HP' : 'Ghép đồ sớm giữ máu',
+    },
+    {
+      stage: '3-2',
+      levelLabel: '3-2 Lv6',
+      note: isEn ? 'Hold 30–50g, light stabilize' : 'Giữ 30–50V, nâng nhẹ khung',
+    },
+    {
+      stage: '4-2',
+      levelLabel: '4-2 Lv8',
+      note: isEn ? 'Roll down for 4-cost 2★' : 'Xả vàng hoàn thiện 4g 2★',
+    },
+  ];
 }
 
 // ─── Sub-components for Clean Chip Rendering ─────────────────────────────────
@@ -758,7 +794,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
 
               {/* Set 19 Step-by-Step Champion Unlock Progression Chain */}
               {comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0 && (
-                <div className="bg-[var(--bg-slot)] px-3 py-2.5 rounded-[8px] border-l-2 border-[var(--tier-a)]">
+                <div className="bg-[var(--bg-slot)] px-3 py-2.5 rounded-[8px] border border-[var(--border-subtle)]">
                   <div className="flex items-center gap-1.5 mb-2">
                     <Lock
                       className="w-3.5 h-3.5 text-[var(--tier-a)] shrink-0"

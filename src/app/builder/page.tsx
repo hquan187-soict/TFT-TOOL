@@ -20,7 +20,7 @@ import { BuilderClient } from '@/components/builder/BuilderClient';
 import BuilderLoading from './loading';
 
 export const metadata: Metadata = {
-  title: 'Xếp Đội Hình TFT 28 Ô & Chia Sẻ Link | TFT.VN',
+  title: 'Xếp Đội Hình TFT 28 Ô & Chia Sẻ Link | TFT Tool',
   description:
     'Công cụ xếp đội hình TFT 28 ô, vật thể và ô đặc biệt Set 19, tự động tính mốc tộc/hệ, ghép trang bị và tạo link chia sẻ.',
 };

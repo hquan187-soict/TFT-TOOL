@@ -356,6 +356,11 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
     }));
   }, [entities, resolverIndex, language, telemetryByKey]);
 
+  const hasTierTelemetry = useMemo(
+    () => catalog.some((entry) => entry.tier !== null),
+    [catalog]
+  );
+
   const trimmedQuery = query.trim();
   const hasActiveFilter =
     trimmedQuery.length >= 2 ||
@@ -471,114 +476,134 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
         )}
       </div>
 
-      {/* Filter Pills: All, NV KC, Anh Hùng, S, A, 1/2/3 */}
-      <div className="flex items-center gap-1 flex-wrap mb-2">
-        <button
-          type="button"
-          onClick={() => {
-            setTierFilter('all');
-            setRarityFilter('all');
-            setSpecialFilter('all');
-          }}
-          className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors ${
-            tierFilter === 'all' && rarityFilter === 'all' && specialFilter === 'all'
-              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
-              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-          }`}
-        >
-          {t('wing_augment_all')}
-        </button>
+      {/* Structured 2-Row Filters: Row 1 Category (+ S/A only when live telemetry exists), Row 2 Rarity */}
+      <div className="space-y-1.5 mb-2">
+        <div className="flex items-center gap-1 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              setTierFilter('all');
+              setRarityFilter('all');
+              setSpecialFilter('all');
+            }}
+            className={`px-2 py-0.5 rounded text-[10.5px] font-semibold border transition-colors ${
+              tierFilter === 'all' && rarityFilter === 'all' && specialFilter === 'all'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+            }`}
+          >
+            {t('wing_augment_all')}
+          </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            setSpecialFilter((prev) => (prev === 'quest' ? 'all' : 'quest'))
-          }
-          className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-            specialFilter === 'quest'
-              ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
-              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-          }`}
-        >
-          {t('wing_augment_quest')}
-        </button>
+          <button
+            type="button"
+            title={language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
+            aria-label={language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
+            onClick={() =>
+              setSpecialFilter((prev) => (prev === 'quest' ? 'all' : 'quest'))
+            }
+            className={`px-2 py-0.5 rounded text-[10.5px] font-bold border transition-colors ${
+              specialFilter === 'quest'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
+                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+            }`}
+          >
+            {t('wing_augment_quest')}
+          </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            setSpecialFilter((prev) => (prev === 'hero' ? 'all' : 'hero'))
-          }
-          className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-            specialFilter === 'hero'
-              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/50'
-              : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-          }`}
-        >
-          {t('wing_augment_hero')}
-        </button>
+          <button
+            type="button"
+            onClick={() =>
+              setSpecialFilter((prev) => (prev === 'hero' ? 'all' : 'hero'))
+            }
+            className={`px-2 py-0.5 rounded text-[10.5px] font-bold border transition-colors ${
+              specialFilter === 'hero'
+                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/50'
+                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+            }`}
+          >
+            {t('wing_augment_hero')}
+          </button>
 
-        {(['S', 'A'] as const).map((tierVal) => {
-          const active = tierFilter === tierVal;
-          return (
-            <button
-              key={tierVal}
-              type="button"
-              onClick={() => setTierFilter((prev) => (prev === tierVal ? 'all' : tierVal))}
-              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-                active
-                  ? 'border-current'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-              }`}
-              style={active ? getTierBadgeStyle(tierVal) : undefined}
-            >
-              {tierVal}
-            </button>
-          );
-        })}
+          {hasTierTelemetry &&
+            (['S', 'A'] as const).map((tierVal) => {
+              const active = tierFilter === tierVal;
+              return (
+                <button
+                  key={tierVal}
+                  type="button"
+                  onClick={() => setTierFilter((prev) => (prev === tierVal ? 'all' : tierVal))}
+                  className={`px-2 py-0.5 rounded text-[10.5px] font-bold border transition-colors ${
+                    active
+                      ? 'border-current'
+                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                  }`}
+                  style={active ? getTierBadgeStyle(tierVal) : undefined}
+                >
+                  {tierVal}
+                </button>
+              );
+            })}
+        </div>
 
-        <span className="w-px h-3 bg-[var(--border-subtle)] mx-0.5" aria-hidden="true" />
-
-        {(
-          [
-            { key: '1', label: '1', title: t('wing_augment_tier_1') },
-            { key: '2', label: '2', title: t('wing_augment_tier_2') },
-            { key: '3', label: '3', title: t('wing_augment_tier_3') },
-          ] as const
-        ).map((item) => {
-          const active = rarityFilter === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              title={item.title}
-              aria-label={item.title}
-              onClick={() =>
-                setRarityFilter((prev) => (prev === item.key ? 'all' : item.key))
-              }
-              className={`px-2 py-0.5 rounded text-[10px] font-bold tabular-nums border transition-colors ${
-                active
-                  ? item.key === '3'
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
-                    : item.key === '2'
-                    ? 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/40'
-                    : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-              }`}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { key: '1', label: language === 'en' ? 'Silver' : 'Bạc', title: t('wing_augment_tier_1') },
+              { key: '2', label: language === 'en' ? 'Gold' : 'Vàng', title: t('wing_augment_tier_2') },
+              { key: '3', label: language === 'en' ? 'Prismatic' : 'KC', title: t('wing_augment_tier_3') },
+            ] as const
+          ).map((item) => {
+            const active = rarityFilter === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                title={item.title}
+                aria-label={item.title}
+                aria-pressed={active}
+                onClick={() =>
+                  setRarityFilter((prev) => (prev === item.key ? 'all' : item.key))
+                }
+                className={`py-0.5 px-1.5 rounded text-[10.5px] font-bold border transition-colors text-center ${
+                  active
+                    ? item.key === '3'
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                      : item.key === '2'
+                      ? 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/40'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Idle State vs Results */}
       {!hasActiveFilter ? (
-        <p className="text-[10px] text-[var(--text-muted)] leading-snug">
+        <p className="text-[10.5px] text-[var(--text-muted)] leading-snug">
           {t('wing_augment_type_more')}
         </p>
       ) : visibleEntries.length === 0 ? (
-        <div className="py-2.5 px-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] text-center">
-          {t('wing_augment_no_results')}
+        <div className="py-2.5 px-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-center space-y-1.5">
+          <p className="text-[11px] text-[var(--text-muted)]">
+            {t('wing_augment_no_results')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setTierFilter('all');
+              setRarityFilter('all');
+              setSpecialFilter('all');
+            }}
+            className="inline-flex items-center px-2.5 py-1 rounded text-[10.5px] font-semibold bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)]/50 transition-colors cursor-pointer"
+          >
+            {language === 'en' ? 'Reset' : 'Đặt lại'}
+          </button>
         </div>
       ) : (
         <div className="space-y-1 max-h-[224px] overflow-y-auto pr-0.5">

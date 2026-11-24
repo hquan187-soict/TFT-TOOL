@@ -7,7 +7,26 @@ import {
 } from '@/lib/data/set-tables';
 import { getCostBorderColor } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
-import { Percent } from 'lucide-react';
+import { AlertTriangle, Percent, Sparkles } from 'lucide-react';
+
+function getCostLabelClass(cost: number): string {
+  switch (cost) {
+    case 1:
+      return 'text-slate-600 dark:text-slate-400';
+    case 2:
+      return 'text-emerald-700 dark:text-emerald-400';
+    case 3:
+      return 'text-blue-700 dark:text-blue-400';
+    case 4:
+      return 'text-purple-700 dark:text-purple-400';
+    case 5:
+      return 'text-amber-700 dark:text-amber-400';
+    case 7:
+      return 'text-teal-700 dark:text-teal-300';
+    default:
+      return 'text-[var(--text-secondary)]';
+  }
+}
 
 const INSPECTABLE_LEVELS = [4, 5, 6, 7, 8, 9, 10, 11] as const;
 
@@ -75,7 +94,7 @@ export const QuickRollOddsWidget: React.FC = () => {
               onBlur={() => setHoveredLevel(null)}
               onClick={() => setSelectedLevel(lvl)}
               aria-pressed={isPinned}
-              className={`h-6 rounded text-[10px] font-bold tabular-nums border transition-colors ${
+              className={`h-9 md:h-6 rounded text-[10.5px] font-bold tabular-nums border transition-colors ${
                 isActive
                   ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -105,8 +124,7 @@ export const QuickRollOddsWidget: React.FC = () => {
               }`}
             >
               <span
-                className="text-[10px] font-bold tabular-nums leading-none mb-1"
-                style={{ color: costColor }}
+                className={`text-[10.5px] font-bold tabular-nums leading-none mb-1 ${getCostLabelClass(cost)}`}
               >
                 {t('wing_roll_cost_label', { cost })}
               </span>
@@ -119,7 +137,7 @@ export const QuickRollOddsWidget: React.FC = () => {
               >
                 {rate}%
               </span>
-              <span className="mt-1 pt-1 w-full text-center border-t border-[var(--border-subtle)] text-[9px] font-semibold text-[var(--text-muted)] tabular-nums leading-none">
+              <span className="mt-1 pt-1 w-full text-center border-t border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)] tabular-nums leading-none">
                 {poolTier.poolSize}
               </span>
             </div>
@@ -128,8 +146,8 @@ export const QuickRollOddsWidget: React.FC = () => {
       </div>
 
       {/* Concise Pool Legend & Active Level Tag */}
-      <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)] mb-2">
-        <span className="truncate">{levelNote}</span>
+      <div className="flex items-start justify-between gap-2 text-[10.5px] leading-snug text-[var(--text-muted)] mb-2">
+        <span>{levelNote}</span>
         <span className="shrink-0 tabular-nums font-medium">
           {t('wing_roll_pool')}
         </span>
@@ -140,7 +158,7 @@ export const QuickRollOddsWidget: React.FC = () => {
         <div className="text-[10px] font-semibold text-[var(--text-secondary)] mb-1">
           {t('wing_roll_timing')}
         </div>
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="grid grid-cols-5 gap-1">
           {STANDARD_LEVEL_TIMINGS.map((timing) => {
             const isActive = inspectedLevel === timing.level;
             return (
@@ -150,54 +168,56 @@ export const QuickRollOddsWidget: React.FC = () => {
                 onMouseEnter={() => setHoveredLevel(timing.level)}
                 onMouseLeave={() => setHoveredLevel(null)}
                 onClick={() => setSelectedLevel(timing.level)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums border transition-colors ${
+                className={`h-10 md:h-9 px-1 rounded tabular-nums border transition-colors flex flex-col items-center justify-center ${
                   isActive
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                {timing.stage} Lv{timing.level}
+                <span className="block text-[10px] font-medium leading-none">
+                  {timing.stage}
+                </span>
+                <span className="block text-[10px] font-bold leading-none mt-0.5">
+                  Lv{timing.level}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* 4g Pool Dilution & Set 19 Mechanics Notice */}
-      <div className="mt-2.5 p-2 rounded bg-amber-500/10 border border-amber-500/30 text-[10px] space-y-1">
-        <div className="flex items-center gap-1 font-bold text-amber-500 dark:text-amber-300 uppercase tracking-tight">
-          <span>⚠️</span>
+      {/* Compact Single-Layer Hairline Advisory Footer (no nested alert boxes) */}
+      <div className="mt-2 pt-2 border-t border-[var(--divider-hairline)] space-y-1 text-[10.5px] leading-snug text-[var(--text-secondary)]">
+        <div
+          className="flex items-start gap-1.5"
+          title={
+            language === 'vi'
+              ? 'Mùa 19 có tới 22 tướng 4 vàng. Tránh mở khóa quá nhiều tướng 4 vàng không cần thiết để không làm loãng tỉ lệ xuất hiện của chủ lực!'
+              : 'Set 19 features 22 4-costs. Avoid unlocking unnecessary 4-costs to keep carry odds concentrated!'
+          }
+        >
+          <AlertTriangle
+            className="w-3 h-3 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
           <span>
             {language === 'vi'
-              ? 'Cảnh Báo Bể Tướng 4 Vàng (22 Tướng × 10 Bản)'
-              : '4-Cost Pool Dilution (22 Champions × 10 Copies)'}
+              ? 'Bể 4 vàng có 22 tướng (10 bản): chỉ mở khóa tướng cần thiết để tránh loãng shop.'
+              : '22 4-cost pool (10 copies): unlock only needed 4-costs to avoid diluting carry odds.'}
           </span>
         </div>
-        <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
-          {language === 'vi'
-            ? 'Mùa 19 có tới 22 tướng 4 vàng. Tránh mở khóa quá nhiều tướng 4 vàng không cần thiết để không làm loãng tỉ lệ xuất hiện của chủ lực!'
-            : 'Set 19 features 22 4-costs. Avoid unlocking unnecessary 4-costs to keep carry odds concentrated!'}
-        </p>
-      </div>
 
-      {/* 7-Gold Unlock Advisory (Lv8–Lv11) */}
-      {inspectedLevel >= 8 && (
-        <div className="mt-1.5 p-2 rounded-[8px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[10px] space-y-0.5">
-          <div className="flex items-center gap-1 font-bold text-[var(--accent-primary)] uppercase tracking-tight">
-            <span>✦</span>
+        {inspectedLevel >= 8 && (
+          <div className="flex items-start gap-1.5 text-[var(--accent-primary)]">
+            <Sparkles className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {language === 'vi'
-                ? 'Tướng 7 Vàng Huyền Thoại (Exodia Chase)'
-                : '7-Gold Exodia Units (Chase Tier)'}
+                ? 'Tướng 7g (Baron 2 ô, Rakan, Smeech, Sona) mở khóa từ Cấp 8+.'
+                : '7-gold chase units (Baron 2-slot, Rakan, Smeech, Sona) unlock at Lv8+.'}
             </span>
           </div>
-          <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
-            {language === 'vi'
-              ? 'Baron Nashor (2 ô), Rakan, Smeech & Sona chỉ xuất hiện trong Cửa Hàng sau khi hoàn thành chuỗi điều kiện mở khóa từ Cấp 8+.'
-              : 'Baron Nashor (2-slot), Rakan, Smeech & Sona only enter Shop after satisfying unlock chains at Lv8+.'}
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 };

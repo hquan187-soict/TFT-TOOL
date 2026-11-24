@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   CaretDown,
@@ -53,7 +53,7 @@ export interface CompCardProps {
 
 export type DerivedTier = 'S' | 'A' | 'B' | 'C' | 'D' | 'SPECIAL';
 
-export type EarnedStatusKind = 'pinned' | 'spicy' | 'trending';
+export type EarnedStatusKind = 'pinned' | 'featured' | 'spicy' | 'trending';
 
 export interface EarnedStatusBadge {
   kind: EarnedStatusKind;
@@ -99,19 +99,30 @@ export function deriveCompTier(comp: MetaComp): DerivedTier {
 }
 
 export function resolveEarnedStatusPill(params: {
-  isPinned: boolean;
+  isPinned?: boolean;
+  isUserPinned?: boolean;
+  isEditorialFeatured?: boolean;
   isSpicy: boolean;
   isHotMeta: boolean;
   avgPlacement: number;
   language: SupportedLanguage;
 }): EarnedStatusBadge | null {
-  const { isPinned, isSpicy, isHotMeta, avgPlacement, language } = params;
+  const {
+    isPinned,
+    isUserPinned,
+    isEditorialFeatured,
+    isSpicy,
+    isHotMeta,
+    avgPlacement,
+    language,
+  } = params;
   const isEn = language === 'en';
+  const userPinned = isUserPinned ?? Boolean(isPinned);
 
-  if (isPinned) {
+  if (userPinned) {
     return {
       kind: 'pinned',
-      label: isEn ? 'Pinned' : 'Ghim',
+      label: isEn ? 'Pinned' : 'Đã Ghim',
       className:
         'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
     };
@@ -135,7 +146,23 @@ export function resolveEarnedStatusPill(params: {
     };
   }
 
+  if (isEditorialFeatured) {
+    return {
+      kind: 'featured',
+      label: isEn ? 'Featured' : 'Đề Xuất',
+      className:
+        'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+    };
+  }
+
   return null;
+}
+
+function sanitizeCompDisplayTitle(title: string, language: SupportedLanguage): string {
+  return title
+    .replace(/\bCollab\s+Group\s+\d+\b/gi, language === 'en' ? 'Collab' : 'Hợp Tác')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 export function resolveCompDisplayTitle(
@@ -152,13 +179,13 @@ export function resolveCompDisplayTitle(
   if (language === 'en') {
     const curatedEn = comp.guide_notes?.custom_name_en;
     if (curatedEn && !isGarbageCompTitle(curatedEn)) {
-      return curatedEn.trim();
+      return sanitizeCompDisplayTitle(curatedEn, language);
     }
     return auto.en;
   }
 
   if (comp.custom_name && !isGarbageCompTitle(comp.custom_name)) {
-    return comp.custom_name.trim();
+    return sanitizeCompDisplayTitle(comp.custom_name, language);
   }
   return auto.vi;
 }
@@ -318,7 +345,7 @@ export function buildBuilderHref(
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
 function getAvgPlacementColorClass(avg: number): string {
-  if (avg <= 3.80) return 'text-[#10b981]';
+  if (avg <= 3.80) return 'text-emerald-700 dark:text-emerald-400';
   if (avg <= 4.30) return 'text-[var(--text-primary)]';
   return 'text-[var(--tier-a)]';
 }
@@ -333,6 +360,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   totalGamesAnalyzed,
   dataSource,
 }) => {
+  const panelId = useId();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copiedCodeToast, setCopiedCodeToast] = useState(false);
   const [pinLimitToast, setPinLimitToast] = useState(false);
@@ -341,13 +369,16 @@ export const CompCard: React.FC<CompCardProps> = ({
   const { language, t } = usePreferences();
   const { isPinned, togglePinComp, maxPinnedComps } = usePinnedComps();
 
-  const fallbackIndex = useMemo(() => createEntityResolverIndex(), []);
+  const fallbackIndex = useMemo(
+    () => createEntityResolverIndex([], comp.set_id || 'TFT19'),
+    [comp.set_id]
+  );
   const resolverIndex = tooltipCtx?.resolverIndex ?? fallbackIndex;
   const resolveByIconUrl = tooltipCtx?.resolveItemByIconUrl;
   const isEn = language === 'en';
 
   const isUserPinned = isPinned(comp.comp_signature);
-  const hasPinnedStatus = isUserPinned || Boolean(comp.is_pinned);
+  const isEditorialFeatured = Boolean(comp.is_pinned);
   const effectiveSpicy = Boolean(
     isSpicy ??
       (comp.guide_notes?.is_spicy ||
@@ -373,7 +404,8 @@ export const CompCard: React.FC<CompCardProps> = ({
   );
 
   const statusPill = resolveEarnedStatusPill({
-    isPinned: hasPinnedStatus,
+    isUserPinned,
+    isEditorialFeatured,
     isSpicy: effectiveSpicy,
     isHotMeta,
     avgPlacement: Number(comp.avg_placement),
@@ -436,14 +468,19 @@ export const CompCard: React.FC<CompCardProps> = ({
 
     return enrichResolvedTraits(rawTraits, { index: resolverIndex, lang: language });
   }, [comp.core_traits, comp.core_units, resolverIndex, language]);
-  const topTraits = visibleTraits.slice(0, 5);
+  const topTraits = useMemo(() => {
+    const activeOnly = visibleTraits.filter(
+      (tr) => tr.count >= 2 || tr.style === 'gold' || tr.style === 'prismatic'
+    );
+    return (activeOnly.length > 0 ? activeOnly : visibleTraits).slice(0, 4);
+  }, [visibleTraits]);
 
   // Team Planner code & /builder URL
   const teamPlannerCode = useMemo(
     () =>
       encodeTeamPlannerCode(
         comp.core_units || [],
-        comp.set_id || 'TFTSet18'
+        comp.set_id || 'TFT19'
       ),
     [comp.core_units, comp.set_id]
   );
@@ -453,14 +490,16 @@ export const CompCard: React.FC<CompCardProps> = ({
     [comp, displayTitle, resolverIndex, resolveByIconUrl]
   );
 
-  const handleCopyTeamPlanner = (e: React.MouseEvent) => {
+  const handleCopyTeamPlanner = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      navigator.clipboard.writeText(teamPlannerCode);
-      setCopiedCodeToast(true);
-      setTimeout(() => setCopiedCodeToast(false), 2400);
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(teamPlannerCode);
+        setCopiedCodeToast(true);
+        setTimeout(() => setCopiedCodeToast(false), 2400);
+      }
     } catch {
-      // ignore clipboard permission errors
+      // ignore clipboard permission errors; do not show false confirmation
     }
   };
 
@@ -540,16 +579,20 @@ export const CompCard: React.FC<CompCardProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* COLLAPSED GRID: lg:grid-cols-[228px_minmax(0,1fr)_296px]           */}
+      {/* COLLAPSED GRID: lg:grid-cols-[212px_minmax(0,1fr)_288px]           */}
       {/* ================================================================= */}
       <div
-        onClick={() => setExpanded((prev) => !prev)}
+        onClick={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest('button, a, input, select, textarea')) return;
+          setExpanded((prev) => !prev);
+        }}
         className={cn(
-          'px-3.5 py-2.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[228px_minmax(0,1fr)_296px] items-center gap-3',
+          'px-3 py-1.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[212px_minmax(0,1fr)_288px] items-center gap-2.5',
           expanded ? 'rounded-t-[11px]' : 'rounded-[11px]'
         )}
       >
-        {/* ── COL 1: Identity (228px) ──────────────────────────────────── */}
+        {/* ── COL 1: Identity (212px) ──────────────────────────────────── */}
         <div className="flex items-start gap-2.5 min-w-0">
           {/* Bespoke Tier Crest (40x40px) */}
           <TierCrest
@@ -559,15 +602,15 @@ export const CompCard: React.FC<CompCardProps> = ({
           />
 
           <div className="flex-1 min-w-0">
-            {/* Clean Localized Comp Title (max 2 lines) */}
-            <h3 className="text-[13px] font-bold text-[var(--text-primary)] leading-snug line-clamp-2">
+            {/* Clean Semantic Comp Title (max 2 lines, balanced; card row + chevron handle expand) */}
+            <h3 className="text-[14px] font-bold text-[var(--text-primary)] leading-snug line-clamp-2 text-balance">
               {displayTitle}
             </h3>
 
-            {/* Playstyle + Region + At Most ONE Earned Status Pill */}
+            {/* Playstyle + Earned Status + (Region when live) */}
             <div className="flex items-center gap-1 mt-1 flex-wrap">
               {isHeroAugment && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold border leading-none whitespace-nowrap bg-amber-500/[0.14] text-amber-500 dark:text-amber-400 border-amber-500/35">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold leading-none whitespace-nowrap bg-amber-500/[0.14] text-amber-700 dark:text-amber-300">
                   <Sparkle className="w-2.5 h-2.5 shrink-0" weight="fill" />
                   {isEn ? 'Hero Augment' : 'Lõi Anh Hùng'}
                 </span>
@@ -576,74 +619,111 @@ export const CompCard: React.FC<CompCardProps> = ({
               {statusPill && (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold border leading-none whitespace-nowrap',
+                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold border leading-none whitespace-nowrap',
                     statusPill.className
                   )}
                 >
                   {statusPill.kind === 'pinned' && <PushPin className="w-2.5 h-2.5 shrink-0" weight="fill" />}
+                  {statusPill.kind === 'featured' && <Sparkle className="w-2.5 h-2.5 shrink-0" weight="fill" />}
                   {statusPill.kind === 'spicy' && <Lightning className="w-2.5 h-2.5 shrink-0" weight="fill" />}
                   {statusPill.kind === 'trending' && <TrendUp className="w-2.5 h-2.5 shrink-0" weight="bold" />}
                   {statusPill.label}
                 </span>
               )}
 
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-medium bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none whitespace-nowrap">
-                {playstyleLabel}
-              </span>
+              {!(
+                isHeroAugment &&
+                (playstyleLabel === 'Lõi Anh Hùng' || playstyleLabel === 'Hero Slow Roll')
+              ) && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-[5px] text-[11px] font-medium bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none whitespace-nowrap">
+                  {playstyleLabel}
+                </span>
+              )}
 
-              <span
-                className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[9.5px] font-bold bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)] leading-none uppercase tracking-wider whitespace-nowrap"
-                title={regions.map((r) => r.toUpperCase()).join(', ')}
-              >
-                {regionLabel}
-              </span>
+              {!isPbeCurated && (
+                <span
+                  className="inline-flex items-center px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[var(--bg-slot)] text-[var(--text-muted)] leading-none uppercase tracking-wider whitespace-nowrap"
+                  title={regions.map((r) => r.toUpperCase()).join(', ')}
+                >
+                  {regionLabel}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         {/* ── COL 2: Traits + Units (minmax(0,1fr)) ────────────────────── */}
-        <div className="flex flex-col gap-1.5 min-w-0">
-          {/* Top Strip: TraitBadgeHex Pills */}
-          {topTraits.length > 0 && (
-            <div className="flex items-center gap-1 flex-wrap">
-              {topTraits.map((trait) => (
-                <TraitBadgeHex
-                  key={trait.trait_id || trait.name}
-                  trait={trait}
-                  activeCount={trait.count}
-                  compact
-                />
-              ))}
+        <div className="flex flex-col gap-1 min-w-0">
+          {/* Top Strip: Single-Row TraitBadgeHex Pills + Non-Overlapping Unit Overflow Cue */}
+          {(topTraits.length > 0 || (comp.core_units?.length ?? 0) > 6) && (
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <div className="flex items-center gap-1 flex-nowrap overflow-hidden min-w-0">
+                {topTraits.map((trait) => (
+                  <TraitBadgeHex
+                    key={trait.trait_id || trait.name}
+                    trait={trait}
+                    activeCount={trait.count}
+                    compact
+                  />
+                ))}
+              </div>
+              {(comp.core_units?.length ?? 0) > 6 && (
+                <span
+                  aria-hidden="true"
+                  className="sm:hidden shrink-0 px-1.5 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap"
+                >
+                  +{(comp.core_units?.length ?? 0) - 6} →
+                </span>
+              )}
+              {(comp.core_units?.length ?? 0) > 7 && (
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:inline-flex xl:hidden shrink-0 px-1.5 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap"
+                >
+                  +{(comp.core_units?.length ?? 0) - 7} →
+                </span>
+              )}
             </div>
           )}
 
-          {/* Bottom Strip: Left-aligned 8-9 Champions (overflow-x-auto ONLY below 768px) */}
-          <div className="w-full overflow-x-auto md:overflow-visible py-1 md:py-0 scrollbar-none">
-            <div className="flex flex-nowrap md:flex-wrap items-start justify-start gap-1 xl:gap-1.5 px-0.5 md:px-0">
-              {(comp.core_units ?? []).map((unit, idx) => (
-                <CompUnitPortrait
-                  key={`${unit.champion_id}-${idx}`}
-                  unit={unit}
-                  index={resolverIndex}
-                  language={language}
-                  resolveByIconUrl={resolveByIconUrl}
-                />
-              ))}
+          {/* Bottom Strip: Single-Row 8-9 Champions (scrolls smoothly on <xl without covering portraits) */}
+          <div className="relative w-full">
+            <div className="w-full overflow-x-auto xl:overflow-visible py-0.5 xl:py-0 scrollbar-none pr-5 xl:pr-0">
+              <div className="flex flex-nowrap items-start justify-start gap-1 px-0.5 xl:px-0">
+                {(comp.core_units ?? []).map((unit, idx) => (
+                  <CompUnitPortrait
+                    key={`${unit.champion_id}-${idx}`}
+                    unit={unit}
+                    index={resolverIndex}
+                    language={language}
+                    resolveByIconUrl={resolveByIconUrl}
+                  />
+                ))}
+              </div>
             </div>
+            {(comp.core_units?.length ?? 0) > 6 && (
+              <div
+                aria-hidden="true"
+                className="xl:hidden pointer-events-none absolute inset-y-0 right-0 z-20 w-5 bg-gradient-to-l from-[var(--bg-surface)] to-transparent"
+              />
+            )}
           </div>
         </div>
 
-        {/* ── COL 3: Micro-Actions + 4 Fixed-Width Stats (296px) ──────── */}
-        <div className="flex flex-col gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--divider-hairline)] shrink-0">
+        {/* ── COL 3: Micro-Actions + 4 Fixed-Width Stats (288px) ──────── */}
+        <div className="flex flex-col gap-1.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--divider-hairline)] shrink-0">
           {/* Top-Right Micro-Action Bar */}
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-1.5">
-            <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden whitespace-nowrap">
-              {isPbeCurated
-                ? isEn
-                  ? 'PBE Curated'
-                  : 'Giáo án PBE'
-                : `${comp.games_count.toLocaleString()} ${t('matches')}`}
-            </span>
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-1',
+              isPbeCurated ? 'justify-end' : 'justify-between lg:justify-end'
+            )}
+          >
+            {!isPbeCurated && (
+              <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden whitespace-nowrap">
+                {`${comp.games_count.toLocaleString()} ${t('matches')}`}
+              </span>
+            )}
 
             <div className="flex items-center gap-1">
               {/* Pin Toggle */}
@@ -651,7 +731,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleTogglePin}
                 className={cn(
-                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-9 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   isUserPinned
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                     : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
@@ -681,7 +761,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleCopyTeamPlanner}
                 className={cn(
-                  'h-7 px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[10px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-9 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   copiedCodeToast
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                     : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
@@ -709,7 +789,7 @@ export const CompCard: React.FC<CompCardProps> = ({
               <Link
                 href={builderHref}
                 onClick={(e) => e.stopPropagation()}
-                className="h-7 px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] transition-colors duration-150 active:scale-[0.985] text-[10px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+                className="h-9 md:h-7 px-2.5 md:px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] transition-colors duration-150 active:scale-[0.985] text-[11px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
                 title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
                 aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
               >
@@ -722,6 +802,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleToggleExpand}
                 aria-expanded={expanded}
+                aria-controls={panelId}
                 title={
                   expanded
                     ? isEn
@@ -741,7 +822,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                     : 'Xem chi tiết đội hình'
                 }
                 className={cn(
-                  'h-7 w-7 inline-flex items-center justify-center rounded-[8px] border transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-9 w-9 md:h-7 md:w-7 inline-flex items-center justify-center rounded-[8px] border transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   expanded
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                     : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
@@ -757,10 +838,19 @@ export const CompCard: React.FC<CompCardProps> = ({
           </div>
 
           {/* 4 Fixed-Width Tabular-Nums Stat Columns */}
-          <div className="grid grid-cols-4 gap-1.5 text-center">
+          <div
+            className="grid grid-cols-4 gap-1.5 text-center"
+            title={
+              isPbeCurated
+                ? isEn
+                  ? 'Estimated PBE benchmark (live ranked match telemetry pending)'
+                  : 'Chỉ số ước tính từ giáo án PBE (chưa có dữ liệu trận rank thật)'
+                : undefined
+            }
+          >
             {/* Avg Place */}
             <div className="min-w-0">
-              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
+              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
                 {t('avg_place')}
               </div>
               <div
@@ -774,17 +864,8 @@ export const CompCard: React.FC<CompCardProps> = ({
             </div>
 
             {/* Pick Rate / Games (or Honest PBE Editorial Source) */}
-            <div
-              className="min-w-0"
-              title={
-                isPbeCurated
-                  ? isEn
-                    ? 'Curated PBE editorial benchmark (live match crawler pending)'
-                    : 'Giáo án PBE tuyển chọn (chưa có dữ liệu trận đấu thực tế)'
-                  : undefined
-              }
-            >
-              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
                 {isPbeCurated
                   ? isEn
                     ? 'Source'
@@ -794,13 +875,13 @@ export const CompCard: React.FC<CompCardProps> = ({
                   : t('games_count')}
               </div>
               <div className="text-[13px] font-bold text-[var(--text-secondary)] tabular-nums leading-tight mt-0.5">
-                {isPbeCurated ? 'PBE' : pickRateStr}
+                {isPbeCurated ? 'PBE*' : pickRateStr}
               </div>
             </div>
 
             {/* Win Rate */}
             <div className="min-w-0">
-              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
+              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
                 {t('win_rate')}
               </div>
               <div
@@ -813,7 +894,7 @@ export const CompCard: React.FC<CompCardProps> = ({
 
             {/* Top 4 Rate */}
             <div className="min-w-0">
-              <div className="text-[9px] uppercase font-bold text-[var(--text-muted)] tracking-wider truncate">
+              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
                 {t('top4_rate')}
               </div>
               <div className="text-[13px] font-black text-[var(--accent-primary)] tabular-nums leading-tight mt-0.5">
@@ -827,7 +908,11 @@ export const CompCard: React.FC<CompCardProps> = ({
       {/* ================================================================= */}
       {/* EXPANDED PANEL                                                    */}
       {/* ================================================================= */}
-      {expanded && <CompExpandedPanel comp={comp} />}
+      {expanded && (
+        <div id={panelId}>
+          <CompExpandedPanel comp={comp} />
+        </div>
+      )}
     </article>
   );
 };

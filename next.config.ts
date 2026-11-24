@@ -49,6 +49,10 @@ if (fs.promises && fs.promises.readlink) {
   };
 }
 
+// Dev-only allowance so impeccable live mode can load. Guarded by NODE_ENV.
+const __impeccableLiveDev =
+  process.env.NODE_ENV === "development" ? " http://localhost:8400" : "";
+
 const SECURITY_HEADERS = [
   {
     key: 'X-Frame-Options',
@@ -74,11 +78,11 @@ const SECURITY_HEADERS = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      `script-src 'self' 'unsafe-inline' 'unsafe-eval'${__impeccableLiveDev}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https://raw.communitydragon.org https://cdn.communitydragon.org https://ddragon.leagueoflegends.com https://*.supabase.co https://rerollcdn.com",
-      "connect-src 'self' https://*.supabase.co https://raw.communitydragon.org",
+      `connect-src 'self' https://*.supabase.co https://raw.communitydragon.org${__impeccableLiveDev}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

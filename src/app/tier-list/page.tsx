@@ -6,7 +6,7 @@ import { TierListClientHub } from '@/components/tier-list/TierListClientHub';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Bảng Xếp Hạng Mùa 19 | TFT.VN',
+  title: 'Bảng Xếp Hạng Mùa 19 | TFT Tool',
   description:
     'Bảng xếp hạng Meta ĐTCL Mùa 19 (Đội Hình, Tướng, Trang Bị & Ấn, Tộc Hệ, Lõi Nâng Cấp) theo dữ liệu Thách Đấu đa khu vực & đánh giá PBE.',
 };

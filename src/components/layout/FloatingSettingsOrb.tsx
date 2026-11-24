@@ -342,8 +342,8 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
 
       {/* Footer: Discreet /admin Lock Link */}
       <div className="px-3.5 py-2 border-t border-[var(--divider-hairline)] bg-[var(--bg-elevated)] flex items-center justify-between">
-        <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
-          TFT.VN
+        <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+          TFT Tool
         </span>
         <Link
           href="/admin"

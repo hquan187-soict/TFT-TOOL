@@ -45,7 +45,7 @@ export async function generateMetadata({
 
   if (!unit) {
     return {
-      title: 'Không tìm thấy tướng | TFT.VN',
+      title: 'Không tìm thấy tướng | TFT Tool',
     };
   }
 
@@ -55,7 +55,7 @@ export async function generateMetadata({
       : unit.nameVi;
 
   return {
-    title: `${dualName} — Tướng Mùa ${payload.setNumber} | TFT.VN`,
+    title: `${dualName} — Tướng Mùa ${payload.setNumber} | TFT Tool`,
     description: `Chỉ số cơ bản, kỹ năng, trang bị khuyên dùng (BiS) và đội hình Meta của ${dualName} trong Đấu Trường Chân Lý Mùa ${payload.setNumber} (${payload.patchLabel}).`,
   };
 }
