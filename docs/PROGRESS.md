@@ -781,6 +781,18 @@
     - Added four Encounters under the rewards view using screenshot values for gold, rerolls, Beat Drop loot tiers, and Scuttle Party rounds. English mode now selects English augment names, descriptions, notes, group labels, and reward text while keeping original Vietnamese strings for icon matching.
     - Typecheck and diff checks passed. Chrome confirmed all four Encounter selectors, English Gold Subscription values, English Slightly Magic Roll name and description, and no desktop horizontal overflow. Further browser checks were stopped by automatic approval usage limit.
 
+51. **Nâng cấp Tính năng Collab 40 Bộ Cố Định, Dynamic Meta Matching & Sửa Lỗi UI Icon Tộc Hệ (24 Nov 2026, local complete):**
+    - **40 Tập tướng Collab cố định (`src/data/tft19-collab-groups.ts`):** Chuẩn hóa đầy đủ 40 tập hợp Collab chuẩn PBE Set 19, thẻ mỏ neo Sona 7V cố định, tự động suy xuất đúng 55 tướng hợp lệ `COLLAB_ELIGIBLE_CHAMPIONS` (loại bỏ hoàn toàn tướng ngoài như Kobuko, Ziggs, Neeko,...).
+    - **Smart Narrowing & UI/UX Collab Picker (`CollabPoolPicker.tsx`, `CollabFlexClient.tsx`):** Lọc thu hẹp thông minh theo thời gian thực (chọn 1 tướng -> làm mờ tướng không hợp lệ, toggle ẩn tướng không khớp), nút "Thêm nhanh nốt các tướng còn lại" 1-click tự động điền đủ bộ, banner nhận diện bộ chốt, thẻ Chiến thuật Stage 2 (Nộp thuế Sona), cảnh báo tướng Mở Khóa và chấm điểm sức mạnh bộ Collab Tier S–D.
+    - **Dynamic Meta Comp Matching (`src/lib/collab-meta-matcher.ts`):** Đối chiếu động bộ Collab với danh sách `meta_comps` (điểm trùng core units, cộng hưởng tộc hệ, độ khả thi lên Cấp 10). Toggle "Ưu tiên mở khóa Sona (Cấp 10)" tự động thu gọn các bài Reroll / Lõi Anh Hùng vào mục riêng "Đội hình không khuyến nghị mở Sona (Xác suất lên 10 thấp)" có thể click mở rộng kèm badge cảnh báo lý do. Highlight tướng Collab/Sona trên thẻ đội hình gợi ý.
+    - **Sửa dứt điểm lỗi UI Icon Tộc Hệ (`public/traits/`):** Chuẩn hóa 49 file icon sang RGBA không nền đặc qua `scripts/normalize-trait-icons.py` (backup tại `backups/traits-raw/`). Thống nhất dùng `<TraitIcon />` và `<TraitBadge />` / `<TraitBadgeHex />` với 1 lớp khung duy nhất, xóa bỏ hoàn toàn tình trạng 2 viền lồng nhau ("hộp vuông lồng trong hộp bo tròn"), phóng to biểu tượng trắng đạt 28px–34px cân đối thị giác.
+    - **Kiểm thử & Nghiệm thu:**
+      - `npx tsx scripts/verify-collab-r2-r4.ts`: ALL M2 TESTS PASSED.
+      - `npx tsx scripts/verify-trait-icons-r5.ts`: ALL 6/6 TESTS PASSED.
+      - `npm run typecheck` (`tsc --noEmit`): 0 errors.
+      - `npm run build`: 13/13 static/dynamic routes compiled thành công.
+      - Browser QA (Desktop 1280x900 & Mobile 390x844): Luồng pick Kennen -> 5 bộ -> Bard -> Bộ #3 -> Thêm nhanh 6 tướng -> Gợi ý Exodia Cấp 10; toggle Sona thu gọn 14 bài Reroll/Hero Augment; icon "4 Cổ Phong" to rõ, fit khung, 1 viền duy nhất, 0 lỗi console/hydration/404.
+
 ## Blockers
 
 - **Chrome verification limit (24 Nov 2026):** Automatic approval review rejected a further Chrome DevTools call because the account reached its usage limit. Earlier Chrome checks confirmed the four Encounter selectors and English augment heading; final image and mobile checks remain pending.

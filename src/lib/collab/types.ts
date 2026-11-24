@@ -8,6 +8,7 @@
  */
 
 import { ChampionCost, CompTraitInfo } from '@/types/tft';
+import { COLLAB_ELIGIBLE_CHAMPIONS } from '@/data/tft19-collab-groups';
 
 export const COLLAB_RULES = {
   SONA_CHAMPION_ID: 'TFT19_Sona',
@@ -92,7 +93,17 @@ const FORBIDDEN_COLLAB_SLUGS = new Set<string>([
   'yasuo',
   'zac',
   'kayle',
+  'kaisa',
+  'nidalee',
 ]);
+
+const ELIGIBLE_COLLAB_LOWER_IDS = new Set<string>(
+  COLLAB_ELIGIBLE_CHAMPIONS.map((id) => id.toLowerCase())
+);
+
+const ELIGIBLE_COLLAB_SLUGS = new Set<string>(
+  COLLAB_ELIGIBLE_CHAMPIONS.map((id) => normalizeCollabChampionKey(id))
+);
 
 /**
  * Exact 9 Flexible Unlockables allowed inside the random Collab pool (PBE 19.1).
@@ -176,7 +187,18 @@ export function isEligibleCollabCandidate(champ: CollabCandidateInput): boolean 
   const baseTraits = (champ.traits ?? []).filter(
     (tr) => typeof tr === 'string' && tr.trim().length > 0
   );
-  return baseTraits.length <= COLLAB_RULES.MAX_BASE_TRAITS_FOR_COLLAB;
+  if (baseTraits.length > COLLAB_RULES.MAX_BASE_TRAITS_FOR_COLLAB) {
+    return false;
+  }
+
+  const lowerId = champ.id.trim().toLowerCase();
+  if (/^(?:da_|tft18_)/i.test(lowerId)) {
+    return false;
+  }
+  if (ELIGIBLE_COLLAB_LOWER_IDS.has(lowerId)) {
+    return true;
+  }
+  return ELIGIBLE_COLLAB_SLUGS.has(normalizeCollabChampionKey(champ.id));
 }
 
 export interface BilingualText {
@@ -323,6 +345,29 @@ export interface CollabCostStats {
   highCostCount: number; // 4g - 7g
 }
 
+export interface CollabStage2TaxUnit {
+  championId: string;
+  name: string;
+  nameEn: string;
+  cost: number;
+  iconUrl: string;
+  isUnlockable: boolean;
+  isFrontline: boolean;
+  isFrontlineTank: boolean;
+}
+
+export interface CollabStage2TaxPlan {
+  recommendedUnits: CollabStage2TaxUnit[];
+  hasUnlockedTrio: boolean;
+  hasFrontlineTank: boolean;
+  unlockedInTrioCount: number;
+  targetHitsPerRound: number;
+  targetInspirations: number;
+  summary: BilingualText;
+  tankAdvice: BilingualText;
+  unlockablesInPool: CollabStage2TaxUnit[];
+}
+
 export interface CollabEvaluationResult {
   score: number; // 0..100 integer
   tier: CollabTier;
@@ -343,6 +388,7 @@ export interface CollabEvaluationResult {
   weaknesses: BilingualText[];
   sharedTraits: CollabSharedTrait[];
   costStats: CollabCostStats;
+  stage2Tax: CollabStage2TaxPlan;
 }
 
 export interface CollabSuggestedUnit {
@@ -395,4 +441,10 @@ export interface CollabCompSuggestion {
   tacticalNote?: BilingualText;
   builderUrl: string;
   metaAvgPlacement?: number;
+  compatibilityScore?: number;
+  compatibilityTier?: CollabTier;
+  playModeLabel?: BilingualText;
+  isLowSonaViability?: boolean;
+  lowSonaReason?: BilingualText;
+  matchedUnitIds?: string[];
 }

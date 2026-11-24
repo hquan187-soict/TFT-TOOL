@@ -17,6 +17,7 @@ import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
@@ -1323,15 +1324,13 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                               id={row.id}
                               focusable={!adminMode}
                             >
-                              <div className="w-7 h-7 rounded-[5px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 overflow-hidden">
-                                <FallbackThumb
-                                  src={row.iconUrl}
-                                  alt={traitName}
-                                  size={20}
-                                  monogramText={traitName}
-                                  imgClassName="w-5 h-5 object-contain invert dark:invert-0"
-                                />
-                              </div>
+                              <TraitIcon
+                                iconUrl={row.iconUrl}
+                                name={traitName}
+                                size={28}
+                                variant="tile"
+                                tone="adaptive"
+                              />
                             </EntityTrigger>
 
                             <div className="min-w-0 flex-1">

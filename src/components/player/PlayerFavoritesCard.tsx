@@ -8,6 +8,7 @@ import {
   FavoriteUnitStat,
 } from '@/lib/player/playstyle-analyzer';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { usePreferences } from '@/context/PreferencesContext';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { getLocalizedTraitName, getLocalizedUnitName } from './player-i18n';
@@ -48,33 +49,6 @@ const UnitPortrait: React.FC<{
         <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)]">
           {displayName.slice(0, 3)}
         </div>
-      )}
-    </div>
-  );
-};
-
-const TraitBadgeIcon: React.FC<{
-  trait: FavoriteTraitStat;
-  displayName: string;
-}> = ({ trait, displayName }) => {
-  const [imgErr, setImgErr] = useState(false);
-
-  return (
-    <div className="w-9 h-9 rounded-[8px] bg-[var(--bg-slot)] flex items-center justify-center shrink-0 overflow-hidden">
-      {!imgErr && trait.iconUrl ? (
-        <Image
-          src={trait.iconUrl}
-          alt={displayName}
-          width={22}
-          height={22}
-          className="w-5 h-5 object-contain"
-          unoptimized
-          onError={() => setImgErr(true)}
-        />
-      ) : (
-        <span className="text-[10px] font-bold text-[var(--text-secondary)]">
-          {displayName.slice(0, 2).toUpperCase()}
-        </span>
       )}
     </div>
   );
@@ -275,9 +249,12 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                       activeCount={Math.max(1, Math.round(trait.avgNumUnits))}
                       ariaLabel={displayName}
                     >
-                      <TraitBadgeIcon
-                        trait={trait}
-                        displayName={displayName}
+                      <TraitIcon
+                        iconUrl={trait.iconUrl}
+                        name={displayName}
+                        size={34}
+                        variant="tile"
+                        tone="adaptive"
                       />
                     </EntityTrigger>
 

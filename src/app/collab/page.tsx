@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React from 'react';
 import { Metadata } from 'next';
 import {
   EntityTelemetry,
@@ -20,11 +20,14 @@ import {
 } from '@/lib/adapters/trait-resolver';
 import { COLLAB_RULES, isEligibleCollabCandidate } from '@/lib/collab/types';
 import {
+  getCollabGroupById,
+  isCanonicalCollabEligibleId,
+} from '@/data/tft19-collab-groups';
+import {
   isWithinByteLimit,
   stripControlChars,
 } from '@/lib/security/validators';
 import { CollabFlexClient } from '@/components/collab/CollabFlexClient';
-import CollabLoading from './loading';
 
 export const metadata: Metadata = {
   title: 'Xoay Bài Theo Collab (Mùa 19) | TFT.VN',
@@ -291,7 +294,9 @@ function sanitizeUnitsQueryParam(
   const clean = stripControlChars(trimmed);
   const knownByLowerId = new Map<string, string>();
   for (const champ of champions) {
-    if (!isEligibleCollabCandidate(champ)) continue;
+    if (!isCanonicalCollabEligibleId(champ.id) || !isEligibleCollabCandidate(champ)) {
+      continue;
+    }
     knownByLowerId.set(champ.id.toLowerCase(), champ.id);
   }
 
@@ -308,6 +313,17 @@ function sanitizeUnitsQueryParam(
   }
 
   return result;
+}
+
+function sanitizeCollabIdQueryParam(rawCollab?: string): number | null {
+  if (typeof rawCollab !== 'string') return null;
+  const trimmed = rawCollab.trim();
+  if (!trimmed || !isWithinByteLimit(trimmed, 8)) return null;
+  const clean = stripControlChars(trimmed);
+  if (!/^\d+$/.test(clean)) return null;
+  const parsed = Number.parseInt(clean, 10);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 40) return null;
+  return parsed;
 }
 
 async function fetchCollabPayload(): Promise<{
@@ -425,6 +441,7 @@ async function fetchCollabPayload(): Promise<{
 interface CollabPageProps {
   searchParams: Promise<{
     units?: string;
+    collab?: string;
   }>;
 }
 
@@ -434,23 +451,38 @@ export default async function CollabPage({ searchParams }: CollabPageProps) {
     fetchCollabPayload(),
   ]);
 
-  const initialUnitIds = sanitizeUnitsQueryParam(
-    resolvedParams.units,
-    payload.champions
-  );
+  const initialCollabId = sanitizeCollabIdQueryParam(resolvedParams.collab);
+  const matchedPreset = initialCollabId
+    ? getCollabGroupById(initialCollabId)
+    : null;
+
+  let initialUnitIds: string[];
+  if (matchedPreset) {
+    const champByLowerId = new Map<string, string>();
+    for (const c of payload.champions) {
+      champByLowerId.set(c.id.toLowerCase(), c.id);
+    }
+    initialUnitIds = matchedPreset.units
+      .map((u) => champByLowerId.get(u.toLowerCase()) ?? u)
+      .slice(0, COLLAB_RULES.MAX_RANDOM_SLOTS);
+  } else {
+    initialUnitIds = sanitizeUnitsQueryParam(
+      resolvedParams.units,
+      payload.champions
+    );
+  }
 
   return (
-    <Suspense fallback={<CollabLoading />}>
-      <CollabFlexClient
-        key={initialUnitIds.join(',')}
-        champions={payload.champions}
-        traits={payload.traits}
-        metaComps={payload.metaComps}
-        telemetry={payload.telemetry}
-        sonaChampion={payload.sonaChampion}
-        initialUnitIds={initialUnitIds}
-        activeSetId={ACTIVE_SET_ID}
-      />
-    </Suspense>
+    <CollabFlexClient
+      key={`${matchedPreset?.id ?? ''}:${initialUnitIds.join(',')}`}
+      champions={payload.champions}
+      traits={payload.traits}
+      metaComps={payload.metaComps}
+      telemetry={payload.telemetry}
+      sonaChampion={payload.sonaChampion}
+      initialUnitIds={initialUnitIds}
+      initialCollabId={matchedPreset ? matchedPreset.id : null}
+      activeSetId={ACTIVE_SET_ID}
+    />
   );
 }

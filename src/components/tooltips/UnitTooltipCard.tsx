@@ -13,6 +13,7 @@ import {
 } from '@/lib/adapters/entity-resolver';
 import { getSet19EmblemVisual, normalizeItemKey } from '@/lib/adapters/item-resolver';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { getCostBorderColor } from '@/lib/utils';
 import { Coins, Shield, Sparkles, Swords } from 'lucide-react';
 import {
@@ -289,11 +290,12 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)]"
                 >
                   {isUsableImageUrl(tr.iconUrl) && (
-                    <MiniIcon
-                      src={tr.iconUrl}
-                      alt={tr.name}
-                      size={11}
-                      className="rounded-sm"
+                    <TraitIcon
+                      iconUrl={tr.iconUrl}
+                      name={tr.name}
+                      size={18}
+                      variant="bare"
+                      tone="adaptive"
                     />
                   )}
                   <span className="truncate max-w-[96px]">{tr.name}</span>

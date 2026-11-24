@@ -28,6 +28,10 @@ import {
   resolveTraitEntity,
 } from '@/lib/adapters/trait-resolver';
 import {
+  canonicalCollabTraitKey,
+  matchCollabToMetaComps,
+} from '@/lib/collab-meta-matcher';
+import {
   getUnlockCategory,
   isTwoSlotUnit,
   isUnlockableChampion,
@@ -590,6 +594,7 @@ function buildMetaUnitHints(metaComps: MetaComp[]): Map<string, MetaUnitHint> {
 function buildMatchedMetaSuggestions(
   pool: StaticEntity[],
   sona: StaticEntity,
+  allChampions: StaticEntity[],
   champLookup: Map<string, StaticEntity>,
   traitMap: Map<string, StaticEntity>,
   metaComps: MetaComp[],
@@ -600,53 +605,35 @@ function buildMatchedMetaSuggestions(
     poolById.set(c.id.toLowerCase(), c);
   }
 
-  const poolTraitIds = new Set<string>();
-  for (const c of pool) {
-    for (const tr of c.traits || []) {
-      if (isHiddenOrDummyTrait(tr)) continue;
-      const res = resolveTraitEntity(tr, traitMap);
-      poolTraitIds.add((res?.id || normalizeTraitKey(tr)).toLowerCase());
-    }
-  }
+  const partition = matchCollabToMetaComps(pool, metaComps, {
+    championsLookup: allChampions,
+    traitsLookup: traitMap,
+    prioritizeSonaUnlock: true,
+  });
 
-  interface CandidateMatch {
-    comp: MetaComp;
-    overlapIds: Set<string>;
-    overlapEntities: StaticEntity[];
-    compTraitKeys: Set<string>;
-    score: number;
-  }
+  const suggestions: CollabCompSuggestion[] = [];
 
-  const candidates: CandidateMatch[] = [];
-
-  for (const comp of metaComps) {
+  for (const match of partition.recommended) {
+    if (suggestions.length >= 2) break;
+    const { comp } = match;
     const coreUnits = comp.core_units || [];
     if (coreUnits.length === 0) continue;
 
-    const overlapIds = new Set<string>();
+    const overlapIds = new Set<string>(
+      match.matchedUnitIds.map((id) => id.toLowerCase())
+    );
     const overlapEntities: StaticEntity[] = [];
-
-    for (const cu of coreUnits) {
-      const idLower = cu.champion_id.toLowerCase();
+    for (const idLower of overlapIds) {
       const matched = poolById.get(idLower);
-      if (matched) {
-        overlapIds.add(idLower);
-        overlapEntities.push(matched);
-      }
+      if (matched) overlapEntities.push(matched);
     }
 
     const compTraitKeys = new Set<string>();
     for (const ct of comp.core_traits || []) {
-      const res = resolveTraitEntity(ct.trait_id || ct.name, traitMap);
-      compTraitKeys.add((res?.id || normalizeTraitKey(ct.trait_id || ct.name)).toLowerCase());
+      const key = canonicalCollabTraitKey(ct.trait_id || ct.name, traitMap);
+      if (key) compTraitKeys.add(key);
     }
 
-    let sharedTraitCount = 0;
-    for (const k of compTraitKeys) {
-      if (poolTraitIds.has(k)) sharedTraitCount += 1;
-    }
-
-    // Eligible: >= 2 overlapping Collab units, OR >= 1 overlapping unit + >= 1 shared trait & replaceable slots
     const nonEssentialCount = coreUnits.filter(
       (cu) =>
         !overlapIds.has(cu.champion_id.toLowerCase()) &&
@@ -659,31 +646,11 @@ function buildMatchedMetaSuggestions(
     const eligible =
       overlapEntities.length >= 2 ||
       (overlapEntities.length >= 1 &&
-        sharedTraitCount >= 1 &&
+        match.matchedTraitIds.length >= 1 &&
         nonEssentialCount >= Math.min(2, neededForThree));
 
     if (!eligible) continue;
 
-    const placementBoost = (5.0 - (comp.avg_placement || 4.2)) * 10;
-    const score =
-      overlapEntities.length * 32 + sharedTraitCount * 10 + placementBoost;
-
-    candidates.push({
-      comp,
-      overlapIds,
-      overlapEntities,
-      compTraitKeys,
-      score,
-    });
-  }
-
-  candidates.sort((a, b) => b.score - a.score);
-
-  const suggestions: CollabCompSuggestion[] = [];
-
-  for (const cand of candidates) {
-    if (suggestions.length >= 2) break;
-    const { comp, overlapIds, compTraitKeys } = cand;
     const posMap = new Map<string, { row: number; col: number; items?: string[] }>();
     for (const pos of comp.board_positioning || []) {
       posMap.set(pos.champion_id.toLowerCase(), {
@@ -693,29 +660,25 @@ function buildMatchedMetaSuggestions(
       });
     }
 
-    const hasSonaInComp = comp.core_units.some(
-      (cu) => cu.champion_id.toLowerCase() === COLLAB_RULES.SONA_CHAMPION_ID.toLowerCase()
-    );
+    const hasSonaInComp = match.hasSonaInComp;
     const targetCollabCount: 3 | 5 =
-      cand.overlapEntities.length + (hasSonaInComp ? 1 : 0) >= 5 ? 5 : 3;
+      overlapEntities.length + (hasSonaInComp ? 1 : 0) >= 5 ? 5 : 3;
 
     // Select extra Collab units from pool if needed to reach targetCollabCount
     const extrasNeeded = Math.max(
       0,
-      targetCollabCount - cand.overlapEntities.length - (hasSonaInComp ? 1 : 0)
+      targetCollabCount - overlapEntities.length - (hasSonaInComp ? 1 : 0)
     );
 
     const extraCandidates = pool
       .filter((c) => !overlapIds.has(c.id.toLowerCase()))
       .sort((a, b) => {
-        const aShares = (a.traits || []).filter((tr) => {
-          const res = resolveTraitEntity(tr, traitMap);
-          return compTraitKeys.has((res?.id || normalizeTraitKey(tr)).toLowerCase());
-        }).length;
-        const bShares = (b.traits || []).filter((tr) => {
-          const res = resolveTraitEntity(tr, traitMap);
-          return compTraitKeys.has((res?.id || normalizeTraitKey(tr)).toLowerCase());
-        }).length;
+        const aShares = (a.traits || []).filter((tr) =>
+          compTraitKeys.has(canonicalCollabTraitKey(tr, traitMap))
+        ).length;
+        const bShares = (b.traits || []).filter((tr) =>
+          compTraitKeys.has(canonicalCollabTraitKey(tr, traitMap))
+        ).length;
         if (aShares !== bShares) return bShares - aShares;
         return (a.cost || 1) - (b.cost || 1);
       });
@@ -794,10 +757,13 @@ function buildMatchedMetaSuggestions(
       const isSona = entity.id.toLowerCase() === COLLAB_RULES.SONA_CHAMPION_ID.toLowerCase();
       const isCollab = overlapIds.has(idLower) || isSona;
       const pos = posMap.get(idLower);
-      const items =
+      const rawItems =
         cu.bis_items && cu.bis_items.length > 0
           ? cu.bis_items
           : pos?.items || [];
+      const items = isSona
+        ? rawItems.filter((item) => !item.toLowerCase().includes('spearofshojin'))
+        : rawItems;
 
       boardEntries.push({
         entity,
@@ -854,8 +820,8 @@ function buildMatchedMetaSuggestions(
       en: `Flex ${compNameEn}`,
     };
 
-    const overlapNames = cand.overlapEntities.map(getChampionNameVi);
-    const overlapNamesEn = cand.overlapEntities.map(getChampionNameEn);
+    const overlapNames = overlapEntities.map(getChampionNameVi);
+    const overlapNamesEn = overlapEntities.map(getChampionNameEn);
     const swappedInVi = swappedInEntities.map(getChampionNameVi);
     const swappedInEn = swappedInEntities.map(getChampionNameEn);
 
@@ -881,9 +847,10 @@ function buildMatchedMetaSuggestions(
 
     const hasSonaOnBoard = units.some((u) => u.isSona);
     const producerBand =
-      hasSonaOnBoard || targetLevel >= 9
+      match.producerBandHint ??
+      (hasSonaOnBoard || targetLevel >= 9
         ? recommendProducerBand(activeTraits, units)
-        : undefined;
+        : undefined);
 
     suggestions.push({
       id: `meta-flex-${comp.comp_signature}`,
@@ -909,6 +876,17 @@ function buildMatchedMetaSuggestions(
       producerBand,
       builderUrl: buildBuilderUrl(title.vi, units),
       metaAvgPlacement: comp.avg_placement,
+      compatibilityScore: match.score,
+      compatibilityTier: match.tier,
+      playModeLabel: match.playModeLabel,
+      isLowSonaViability: match.isLowSonaViability,
+      lowSonaReason: match.lowSonaReasonVi
+        ? {
+            vi: match.lowSonaReasonVi,
+            en: match.lowSonaReasonEn || match.lowSonaReasonVi,
+          }
+        : undefined,
+      matchedUnitIds: match.matchedUnitIds,
     });
   }
 
@@ -1423,6 +1401,7 @@ export function suggestCollabComps(
   const matchedMeta = buildMatchedMetaSuggestions(
     pool,
     sona,
+    allChampions,
     champLookup,
     traitMap,
     metaComps,

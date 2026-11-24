@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Coins, Layers, Music2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Coins, Layers, Lock, Music2, Shield } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
+import { ChampionIcon } from '@/components/ui/ChampionIcon';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
 import {
   CollabEvaluationResult,
@@ -15,6 +17,7 @@ import { cn } from '@/lib/utils';
 
 export interface CollabVerdictPanelProps {
   result: CollabEvaluationResult;
+  matchedGroupId?: number | null;
 }
 
 const VERDICT_META: Record<
@@ -60,6 +63,7 @@ function getBarColor(pct: number): string {
 
 export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
   result,
+  matchedGroupId = null,
 }) => {
   const { language, t } = usePreferences();
   const isEn = language === 'en';
@@ -98,6 +102,12 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
               <h2 className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
                 {t('collab_verdict_title')}
               </h2>
+
+              {matchedGroupId !== null && (
+                <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[var(--bg-slot)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none tabular-nums whitespace-nowrap">
+                  {isEn ? `Group #${matchedGroupId}` : `Bộ #${matchedGroupId}`}
+                </span>
+              )}
 
               {/* Verdict Badge */}
               <span
@@ -170,7 +180,129 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
         </div>
       </div>
 
-      {/* 2. Tactical Callout Pills (Sona Tax / Jazz + Smeech) */}
+      {/* 2. Stage 2 Sona Tax Strategy Card + Tactical Callouts */}
+      {result.stage2Tax && result.stage2Tax.recommendedUnits.length > 0 && (
+        <div className="px-4 py-3 space-y-2.5 bg-[var(--bg-slot)]/45">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Shield
+                className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <h3 className="text-xs font-bold text-[var(--text-primary)]">
+                {t('collab_stage2_tax_title')}
+              </h3>
+            </div>
+
+            <span
+              className={cn(
+                'px-2 py-0.5 rounded-[6px] text-[10.5px] font-bold border leading-none whitespace-nowrap',
+                result.stage2Tax.hasFrontlineTank
+                  ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/35'
+                  : 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/35'
+              )}
+            >
+              {result.stage2Tax.hasFrontlineTank
+                ? t('collab_stage2_tank_ok')
+                : t('collab_stage2_tank_missing')}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {result.stage2Tax.recommendedUnits.map((unit) => {
+              const unitName = isEn ? unit.nameEn : unit.name;
+              const isFront = unit.isFrontlineTank || unit.isFrontline;
+              return (
+                <div
+                  key={`stage2-${unit.championId}`}
+                  className={cn(
+                    'rounded-[8px] px-2.5 py-2 bg-[var(--bg-surface)] border flex items-center gap-2.5 min-w-0',
+                    unit.isUnlockable
+                      ? 'border-amber-500/45'
+                      : 'border-[var(--border-subtle)]'
+                  )}
+                >
+                  <EntityTrigger
+                    type="unit"
+                    id={unit.championId}
+                    className="shrink-0"
+                  >
+                    <ChampionIcon
+                      name={unitName}
+                      cost={unit.cost}
+                      iconUrl={unit.iconUrl}
+                      size="sm"
+                      starLevel={1}
+                      isLocked={unit.isUnlockable}
+                      showName={false}
+                      className="[&>div:first-child]:hidden"
+                    />
+                  </EntityTrigger>
+
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                        {unitName}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none shrink-0">
+                        {unit.cost}
+                        {isEn ? 'g' : 'V'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span
+                        className={cn(
+                          'px-1.5 py-0.5 rounded text-[9.5px] font-semibold leading-none whitespace-nowrap',
+                          isFront
+                            ? 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30'
+                            : 'bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                        )}
+                      >
+                        {isFront
+                          ? isEn
+                            ? 'Frontline'
+                            : 'Tuyến đầu'
+                          : isEn
+                          ? 'Backline'
+                          : 'Tuyến sau'}
+                      </span>
+
+                      {unit.isUnlockable && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 leading-none whitespace-nowrap">
+                          <Lock className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
+                          {isEn ? 'Unlock' : 'Mở khóa'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1 text-[11px] text-[var(--text-secondary)] leading-snug">
+            <p>{result.stage2Tax.summary[language]}</p>
+            <p className="text-[var(--text-muted)]">
+              {result.stage2Tax.tankAdvice[language]}
+            </p>
+            {result.stage2Tax.unlockablesInPool.length > 0 && (
+              <p className="text-amber-700 dark:text-amber-300 font-medium">
+                {isEn
+                  ? `Unlockables in group (${result.stage2Tax.unlockablesInPool.length}): ${result.stage2Tax.unlockablesInPool
+                      .map((u) => u.nameEn)
+                      .join(', ')}`
+                  : `Tướng Mở Khóa trong bộ (${result.stage2Tax.unlockablesInPool.length}): ${result.stage2Tax.unlockablesInPool
+                      .map((u) => u.name)
+                      .join(', ')}`}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 2b. Tactical Callout Pills (Sona Tax / Jazz + Smeech) */}
       {(result.sonaTaxRecommended || result.jazzSmeechCombo) && (
         <div className="px-4 py-2.5 flex flex-col gap-1.5 bg-[var(--bg-slot)]/45">
           {result.sonaTaxRecommended && (

@@ -3,11 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Hexagon } from 'lucide-react';
 import { SupportedLanguage } from '@/types/tft';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { normalizeEntitySlug } from '@/lib/adapters/entity-resolver';
 import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import {
@@ -219,32 +219,28 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
             roundedClassName="rounded-xl"
             className="!w-full !h-full"
           />
+        ) : isTrait ? (
+          <div className={frameClassName} style={frameStyle}>
+            <TraitIcon
+              iconUrl={item.iconUrl}
+              name={displayName}
+              size={34}
+              variant="bare"
+              tone="adaptive"
+            />
+          </div>
         ) : (
           <div className={frameClassName} style={frameStyle}>
             {!imgError && item.iconUrl ? (
-              isTrait ? (
-                <Image
-                  src={item.iconUrl}
-                  alt={displayName}
-                  width={30}
-                  height={30}
-                  className="w-7 h-7 object-contain invert dark:invert-0"
-                  unoptimized
-                  onError={() => setImgError(true)}
-                />
-              ) : (
-                <Image
-                  src={item.iconUrl}
-                  alt={displayName}
-                  width={52}
-                  height={52}
-                  className="w-full h-full object-cover"
-                  unoptimized
-                  onError={() => setImgError(true)}
-                />
-              )
-            ) : isTrait ? (
-              <Hexagon className="w-6 h-6 text-[var(--text-secondary)]" />
+              <Image
+                src={item.iconUrl}
+                alt={displayName}
+                width={52}
+                height={52}
+                className="w-full h-full object-cover"
+                unoptimized
+                onError={() => setImgError(true)}
+              />
             ) : (
               <span className="text-[11px] font-bold uppercase tracking-tight text-[var(--text-secondary)] select-none">
                 {getMonogram(displayName)}

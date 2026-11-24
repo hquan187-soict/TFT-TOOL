@@ -33,6 +33,8 @@ import {
   CollabEvaluationResult,
   CollabRecommendation,
   CollabSharedTrait,
+  CollabStage2TaxPlan,
+  CollabStage2TaxUnit,
   CollabTier,
   CollabVerdict,
   isCollabUnlockable,
@@ -86,6 +88,7 @@ const FRONTLINE_TRAIT_TOKENS = new Set<string>([
 ]);
 
 const TANK_ONLY_SLUGS = new Set<string>([
+  'elise',
   'kennen',
   'lillia',
   'sett',
@@ -93,17 +96,23 @@ const TANK_ONLY_SLUGS = new Set<string>([
   'gragas',
   'illaoi',
   'nasus',
+  'renekton',
   'amumu',
   'braum',
   'ksante',
   'tibbers',
   'galio',
   'leona',
+  'garen',
   'shyvana',
+  'yorick',
   'nunuwillump',
   'drmundo',
   'rell',
+  'vi',
 ]);
+
+const FRONTLINE_TANK_SLUGS = TANK_ONLY_SLUGS;
 
 const GLUE_UNIT_SLUGS = new Set<string>([
   'bard',
@@ -133,6 +142,8 @@ const STRONG_CARRY_SLUGS = new Set<string>([
 const ECON_UNIT_SLUGS = new Set<string>([
   'bard',
   'twistedfate',
+  'missfortune',
+  'drmundo',
   'xayah',
 ]);
 
@@ -143,7 +154,12 @@ const ECON_TRAIT_TOKENS = new Set<string>([
   'ionicspark',
 ]);
 
+function isFrontlineTankUnit(champ: StaticEntity): boolean {
+  return FRONTLINE_TANK_SLUGS.has(normalizeCollabChampionKey(champ.id));
+}
+
 function isFrontlineUnit(champ: StaticEntity): boolean {
+  if (isFrontlineTankUnit(champ)) return true;
   const range = champ.stats?.range;
   if (typeof range === 'number' && range > 0) {
     return range <= 2;
@@ -155,6 +171,148 @@ function isFrontlineUnit(champ: StaticEntity): boolean {
     }
   }
   return false;
+}
+
+function toStage2TaxUnit(champ: StaticEntity): CollabStage2TaxUnit {
+  return {
+    championId: champ.id,
+    name: getChampionNameVi(champ),
+    nameEn: getChampionNameEn(champ),
+    cost: Math.max(1, champ.cost || 1),
+    iconUrl: champ.icon_url,
+    isUnlockable: isCollabUnlockable(champ),
+    isFrontline: isFrontlineUnit(champ),
+    isFrontlineTank: isFrontlineTankUnit(champ),
+  };
+}
+
+function buildStage2TaxPlan(pool: StaticEntity[]): CollabStage2TaxPlan {
+  if (pool.length === 0) {
+    return {
+      recommendedUnits: [],
+      hasUnlockedTrio: false,
+      hasFrontlineTank: false,
+      unlockedInTrioCount: 0,
+      targetHitsPerRound: COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES,
+      targetInspirations: COLLAB_RULES.SONA_UNLOCK.inspirations,
+      summary: {
+        vi: 'Chọn ít nhất 3 tướng để gợi ý bộ 3 Stage 2 tối ưu 15 Cảm Hứng.',
+        en: 'Select at least 3 units for a Stage 2 trio recommendation.',
+      },
+      tankAdvice: {
+        vi: 'Cần ít nhất 1 tanker tuyến đầu nhận đủ 8 lần sát thương mỗi round.',
+        en: 'Requires at least 1 frontline tank to absorb 8 damage hits per round.',
+      },
+      unlockablesInPool: [],
+    };
+  }
+
+  const sorted = [...pool].sort((a, b) => {
+    const aLocked = isCollabUnlockable(a) ? 1 : 0;
+    const bLocked = isCollabUnlockable(b) ? 1 : 0;
+    if (aLocked !== bLocked) return aLocked - bLocked;
+    const costDiff = (a.cost || 1) - (b.cost || 1);
+    if (costDiff !== 0) return costDiff;
+    const aTank = isFrontlineTankUnit(a) ? 0 : 1;
+    const bTank = isFrontlineTankUnit(b) ? 0 : 1;
+    if (aTank !== bTank) return aTank - bTank;
+    const aFl = isFrontlineUnit(a) ? 0 : 1;
+    const bFl = isFrontlineUnit(b) ? 0 : 1;
+    if (aFl !== bFl) return aFl - bFl;
+    return a.id.localeCompare(b.id);
+  });
+
+  const trio = sorted.slice(0, Math.min(3, sorted.length));
+  if (trio.length === 3 && !trio.some(isFrontlineTankUnit)) {
+    const rest = sorted.slice(3);
+    const hasFrontline = trio.some(isFrontlineUnit);
+    const swapTank = hasFrontline
+      ? rest.find(
+          (u) =>
+            !isCollabUnlockable(u) &&
+            isFrontlineTankUnit(u) &&
+            (u.cost || 1) <= 3
+        )
+      : rest.find(
+          (u) =>
+            !isCollabUnlockable(u) &&
+            isFrontlineTankUnit(u) &&
+            (u.cost || 1) <= 3
+        ) ??
+        rest.find(
+          (u) =>
+            !isCollabUnlockable(u) &&
+            isFrontlineUnit(u) &&
+            (u.cost || 1) <= 3
+        ) ??
+        rest.find((u) => isFrontlineTankUnit(u) && (u.cost || 1) <= 3) ??
+        rest.find((u) => !isCollabUnlockable(u) && isFrontlineTankUnit(u)) ??
+        rest.find((u) => isFrontlineTankUnit(u));
+
+    if (swapTank) {
+      let replaceIdx = trio.length - 1;
+      for (let i = trio.length - 1; i >= 0; i--) {
+        if (!isFrontlineUnit(trio[i])) {
+          replaceIdx = i;
+          break;
+        }
+      }
+      trio[replaceIdx] = swapTank;
+    }
+  }
+
+  const recommendedUnits = trio.map(toStage2TaxUnit);
+  const unlockablesInPool = pool.filter(isCollabUnlockable).map(toStage2TaxUnit);
+  const unlockedInTrioCount = recommendedUnits.filter((u) => u.isUnlockable).length;
+  const hasUnlockedTrio =
+    recommendedUnits.length >= 3 && unlockedInTrioCount === 0;
+  const hasFrontlineTank = recommendedUnits.some(
+    (u) => u.isFrontlineTank || u.isFrontline
+  );
+  const tankNamesVi = formatNameList(
+    recommendedUnits
+      .filter((u) => u.isFrontlineTank || u.isFrontline)
+      .map((u) => u.name)
+  );
+  const tankNamesEn = formatNameList(
+    recommendedUnits
+      .filter((u) => u.isFrontlineTank || u.isFrontline)
+      .map((u) => u.nameEn)
+  );
+  const trioNamesVi = recommendedUnits.map((u) => u.name).join(' + ');
+  const trioNamesEn = recommendedUnits.map((u) => u.nameEn).join(' + ');
+
+  const summary: BilingualText = hasUnlockedTrio
+    ? {
+        vi: `Kẹp ${trioNamesVi} từ Stage 2 (0 tướng Mở Khóa) để tích nhanh ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng và lấy bản sao đầu tiên.`,
+        en: `Run ${trioNamesEn} in Stage 2 (0 unlockables) to farm ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations fast.`,
+      }
+    : {
+        vi: `Ưu tiên kẹp ${trioNamesVi} (${unlockedInTrioCount} tướng Mở Khóa trong 3 ô rẻ nhất — chú ý điều kiện mở sớm).`,
+        en: `Prioritize ${trioNamesEn} (${unlockedInTrioCount} unlockable in cheapest 3 — plan early unlock).`,
+      };
+
+  const tankAdvice: BilingualText = hasFrontlineTank
+    ? {
+        vi: `Có chống chịu tuyến đầu (${tankNamesVi}) giúp nhận đủ ${COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES} hit mỗi giao tranh để tích Cảm Hứng đều.`,
+        en: `Frontline tank (${tankNamesEn}) absorbs ${COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES} hits per round for consistent Inspiration procs.`,
+      }
+    : {
+        vi: `Thiếu tanker tuyến đầu trong bộ 3 rẻ nhất — hãy kẹp thêm Đấu Sĩ / Vệ Sĩ giữ hàng trước để nhận đủ ${COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES} hit/round.`,
+        en: `No frontline tank in cheapest 3 — splash a Brawler/Bodyguard so the board takes ${COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES} hits/round.`,
+      };
+
+  return {
+    recommendedUnits,
+    hasUnlockedTrio,
+    hasFrontlineTank,
+    unlockedInTrioCount,
+    targetHitsPerRound: COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES,
+    targetInspirations: COLLAB_RULES.SONA_UNLOCK.inspirations,
+    summary,
+    tankAdvice,
+    unlockablesInPool,
+  };
 }
 
 function getTraitBreakpoints(traitEntity: StaticEntity | null): number[] {
@@ -316,18 +474,48 @@ export function evaluateCollabPool(
       weaknesses: [],
       sharedTraits: [],
       costStats,
+      stage2Tax: buildStage2TaxPlan([]),
     };
+  }
+
+  const stage2Tax = buildStage2TaxPlan(pool);
+
+  // Pre-compute econ engines so Pillar 2 can reward flex econ synergy cleanly
+  const econEngineLabelsVi: string[] = [];
+  const econEngineLabelsEn: string[] = [];
+  const econKeysSeen = new Set<string>();
+
+  for (const champ of pool) {
+    const slug = normalizeCollabChampionKey(champ.id);
+    if (ECON_UNIT_SLUGS.has(slug) && !econKeysSeen.has(`u:${slug}`)) {
+      econKeysSeen.add(`u:${slug}`);
+      econEngineLabelsVi.push(getChampionNameVi(champ));
+      econEngineLabelsEn.push(getChampionNameEn(champ));
+    }
+
+    const traitList = [
+      ...(champ.traits || []),
+      ...(champ.mechanics?.traits_en || []),
+    ];
+    for (const tr of traitList) {
+      const token = normalizeTraitKey(tr);
+      if (ECON_TRAIT_TOKENS.has(token) && !econKeysSeen.has(`t:${token}`)) {
+        econKeysSeen.add(`t:${token}`);
+        const resolved = resolveTraitEntity(tr, traitMap);
+        econEngineLabelsVi.push(resolved?.name || tr);
+        econEngineLabelsEn.push(
+          resolved?.name_en || resolved?.mechanics?.name_en || tr
+        );
+      }
+    }
   }
 
   // ── Pillar 1: Early Tempo (max 25 pts) ────────────────────────────────────
   const earlyUnits = pool.filter((c) => (c.cost || 1) <= 2);
   const nonUnlockableEarly = earlyUnits.filter((c) => !isCollabUnlockable(c));
   const earlyFrontlineUnits = earlyUnits.filter(isFrontlineUnit);
-  const cheapestThreeUnits = [...pool]
-    .sort((a, b) => (a.cost || 1) - (b.cost || 1))
-    .slice(0, Math.min(3, pool.length));
-  const unlockablesInCheapest3 = cheapestThreeUnits.filter((c) =>
-    isCollabUnlockable(c)
+  const unlockablesInCheapest3 = stage2Tax.recommendedUnits.filter(
+    (u) => u.isUnlockable
   );
 
   const baseEarlyPts =
@@ -341,8 +529,8 @@ export function evaluateCollabPool(
   const earlyTankPts =
     earlyFrontlineUnits.length >= 1
       ? 10
-      : pool.some((c) => (c.cost || 1) === 3 && isFrontlineUnit(c))
-      ? 4
+      : stage2Tax.hasFrontlineTank
+      ? 6
       : 0;
   const unlockCheapestPenalty = unlockablesInCheapest3.length * 5;
   const earlyTempoScore = Math.round(
@@ -442,7 +630,11 @@ export function evaluateCollabPool(
     if ((c.cost || 1) !== 1) return false;
     const isConnected = (championConnectedCount.get(c.id) || 0) > 0;
     const isGlue = GLUE_UNIT_SLUGS.has(normalizeCollabChampionKey(c.id));
-    return !isConnected && !isGlue;
+    if (isConnected || isGlue) return false;
+    if (isFrontlineTankUnit(c) && (pool.length === 6 || earlyTempoScore >= 20)) {
+      return false;
+    }
+    return true;
   });
 
   const sharedPairPts =
@@ -454,11 +646,23 @@ export function evaluateCollabPool(
   const gluePts = Math.min(12, glueUnitsInPool.length * 4);
   const baseTraitEfficiency =
     sharedEntries.length > 0 || glueUnitsInPool.length > 0 ? 5 : 3;
+  const flexEconSynergyBonus =
+    econKeysSeen.size >= 2 && earlyTempoScore >= 20 ? 6 : 0;
   const deadOneCostPenalty =
-    deadOneCosts.length >= 2 ? Math.min(10, deadOneCosts.length * 4) : 0;
+    deadOneCosts.length >= 2 && earlyTempoScore < 15
+      ? Math.min(10, deadOneCosts.length * 4)
+      : 0;
 
   const traitWebScore = Math.round(
-    clamp(baseTraitEfficiency + sharedPairPts + gluePts - deadOneCostPenalty, 0, 25)
+    clamp(
+      baseTraitEfficiency +
+        sharedPairPts +
+        gluePts +
+        flexEconSynergyBonus -
+        deadOneCostPenalty,
+      0,
+      25
+    )
   );
 
   const glueNamesVi = formatNameList(glueUnitsInPool.map(getChampionNameVi));
@@ -534,35 +738,6 @@ export function evaluateCollabPool(
         };
 
   // ── Pillar 4: Econ to Lv 10 (max 20 pts) ──────────────────────────────────
-  const econEngineLabelsVi: string[] = [];
-  const econEngineLabelsEn: string[] = [];
-  const econKeysSeen = new Set<string>();
-
-  for (const champ of pool) {
-    const slug = normalizeCollabChampionKey(champ.id);
-    if (ECON_UNIT_SLUGS.has(slug) && !econKeysSeen.has(`u:${slug}`)) {
-      econKeysSeen.add(`u:${slug}`);
-      econEngineLabelsVi.push(getChampionNameVi(champ));
-      econEngineLabelsEn.push(getChampionNameEn(champ));
-    }
-
-    const traitList = [
-      ...(champ.traits || []),
-      ...(champ.mechanics?.traits_en || []),
-    ];
-    for (const tr of traitList) {
-      const token = normalizeTraitKey(tr);
-      if (ECON_TRAIT_TOKENS.has(token) && !econKeysSeen.has(`t:${token}`)) {
-        econKeysSeen.add(`t:${token}`);
-        const resolved = resolveTraitEntity(tr, traitMap);
-        econEngineLabelsVi.push(resolved?.name || tr);
-        econEngineLabelsEn.push(
-          resolved?.name_en || resolved?.mechanics?.name_en || tr
-        );
-      }
-    }
-  }
-
   const econToTenScore = Math.round(
     clamp(4 + econKeysSeen.size * 4, 0, 20)
   );
@@ -573,8 +748,8 @@ export function evaluateCollabPool(
           en: `Connects ${econKeysSeen.size} econ/HP engine(s) (${formatNameList(econEngineLabelsEn, 4)}) toward Lv 10 Sona.`,
         }
       : {
-          vi: 'Không có Bard, TF, Xayah hay Heartsteel/Illbeats/True Damage/Ionic Spark hỗ trợ lên Cấp 10.',
-          en: 'No Bard, TF, Xayah, or Heartsteel/Illbeats/True Damage/Ionic Spark econ engine.',
+          vi: 'Không có Bard, TF, Miss Fortune, Dr. Mundo, Xayah hay Heartsteel/Illbeats/True Damage/Ionic Spark hỗ trợ lên Cấp 10.',
+          en: 'No Bard, TF, Miss Fortune, Dr. Mundo, Xayah, or Heartsteel/Illbeats/True Damage/Ionic Spark econ engine.',
         };
 
   // ── Pillar 5: Unlock Friction (max 10 pts) ────────────────────────────────
@@ -883,5 +1058,6 @@ export function evaluateCollabPool(
     weaknesses: weaknesses.slice(0, 3),
     sharedTraits,
     costStats,
+    stage2Tax,
   };
 }

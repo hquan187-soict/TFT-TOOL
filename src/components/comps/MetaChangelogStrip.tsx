@@ -26,6 +26,7 @@ import {
 } from '@/lib/adapters/entity-resolver';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
+import { TraitIcon } from '@/components/ui/TraitIcon';
 import { cn } from '@/lib/utils';
 
 export interface MetaChangelogStripProps {
@@ -154,7 +155,15 @@ const BalanceEntityChip: React.FC<EntityMiniThumbProps> = ({
     >
       <span className="inline-flex items-center gap-1.5 pr-1.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
         <span className="w-6 h-6 rounded-[6px] overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shrink-0 flex items-center justify-center">
-          {!imgErr && resolved.iconUrl ? (
+          {change.entityType === 'trait' ? (
+            <TraitIcon
+              iconUrl={resolved.iconUrl}
+              name={resolved.name}
+              size={24}
+              variant="bare"
+              tone="adaptive"
+            />
+          ) : !imgErr && resolved.iconUrl ? (
             <Image
               src={resolved.iconUrl}
               alt={resolved.name}
