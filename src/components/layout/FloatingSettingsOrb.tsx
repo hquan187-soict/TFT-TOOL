@@ -399,7 +399,7 @@ export const NavbarSettingsPopover: React.FC = () => {
         aria-haspopup="dialog"
         aria-label={t('orb_title')}
         title={t('orb_title')}
-        className={`h-8 w-8 rounded-[8px] border flex items-center justify-center transition-colors shrink-0 ${
+        className={`h-10 w-10 sm:h-8 sm:w-8 rounded-[8px] border flex items-center justify-center transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
           isOpen
             ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
             : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'

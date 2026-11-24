@@ -2,18 +2,66 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Check, Copy, Pin, X } from 'lucide-react';
+import { Check, Copy, Disc3, Music, Pin, ScrollText, Sparkles, X } from 'lucide-react';
 import {
   PinnedCompSnapshot,
   PinnedCoreUnitSnapshot,
   usePinnedComps,
 } from '@/contexts/PinnedCompsContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePreferences } from '@/context/PreferencesContext';
+import { resolveItem } from '@/lib/adapters/entity-resolver';
+import { SET19_SPECIALS, type Set19Special } from '@/lib/data/set19-specials';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
-import { getCostBorderColor } from '@/lib/utils';
+import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { TierRating } from '@/types/tft';
+
+const SET19_SPECIAL_LOOKUP: Map<string, Set19Special> = (() => {
+  const map = new Map<string, Set19Special>();
+  for (const spec of SET19_SPECIALS) {
+    map.set(spec.id.toLowerCase(), spec);
+    const compactId = spec.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (compactId) map.set(compactId, spec);
+    const enKey = spec.nameEn.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (enKey) map.set(enKey, spec);
+  }
+  return map;
+})();
+
+function findSet19Special(rawItem: string): Set19Special | undefined {
+  const trimmed = rawItem.trim();
+  if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
+  const stripped = lower
+    .replace(/^(?:tft\d*_|da_\d*_|item_)+/i, '')
+    .replace(/[^a-z0-9]/g, '');
+  return SET19_SPECIAL_LOOKUP.get(lower) ?? SET19_SPECIAL_LOOKUP.get(stripped);
+}
+
+function renderSpecialItemBadge(spec: Set19Special, label: string): React.ReactNode {
+  const id = spec.id;
+  const Icon =
+    id === 'beast-scroll' || id === 'heavenly-scroll' ? (
+      <ScrollText className="w-3 h-3 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+    ) : id === 'bard-horn' ? (
+      <Music className="w-3 h-3 text-amber-600 dark:text-[#F5C518]" aria-hidden="true" />
+    ) : id === 'record-contract' ? (
+      <Disc3 className="w-3 h-3 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+    ) : (
+      <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" aria-hidden="true" />
+    );
+
+  return (
+    <span
+      title={label}
+      className="w-[18px] h-[18px] rounded-[3px] bg-[var(--bg-slot)] border border-[var(--border-strong)] inline-flex items-center justify-center shrink-0"
+    >
+      {Icon}
+    </span>
+  );
+}
 
 interface TierBadgeStyle {
   label: string;
@@ -73,9 +121,14 @@ function getTierBadgeStyle(tier: TierRating, language: 'vi' | 'en'): TierBadgeSt
 interface PinnedUnitTileProps {
   unit: PinnedCoreUnitSnapshot;
   displayName: string;
+  compact?: boolean;
 }
 
-const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({ unit, displayName }) => {
+const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({
+  unit,
+  displayName,
+  compact = false,
+}) => {
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
@@ -83,19 +136,23 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({ unit, displayName }) =>
   }, [unit.icon_url]);
 
   const borderColor = getCostBorderColor(unit.cost);
+  const imgSize = compact ? 36 : 40;
 
   return (
     <div className="flex flex-col items-center min-w-0 w-full">
       <div
-        className="relative w-10 h-10 rounded-md overflow-hidden bg-[var(--bg-elevated)] shrink-0"
+        className={cn(
+          'relative rounded-md overflow-hidden bg-[var(--bg-elevated)] shrink-0',
+          compact ? 'w-9 h-9' : 'w-10 h-10'
+        )}
         style={{ border: `2px solid ${borderColor}` }}
       >
         {!imgError && unit.icon_url ? (
           <Image
             src={unit.icon_url}
             alt={displayName}
-            width={40}
-            height={40}
+            width={imgSize}
+            height={imgSize}
             className="w-full h-full object-cover"
             unoptimized
             onError={() => setImgError(true)}
@@ -108,7 +165,9 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({ unit, displayName }) =>
 
         {(unit.is_carry || unit.is_main_tank) && (
           <span
-            className="absolute top-0 right-0 px-1 text-[8px] font-bold leading-[12px] rounded-bl-[3px]"
+            aria-label={unit.is_carry ? 'Carry' : 'Tank'}
+            title={unit.is_carry ? 'Chủ lực (Carry)' : 'Chống chịu (Tank)'}
+            className="absolute top-0 right-0 px-1 text-[9.5px] font-bold leading-[13px] rounded-bl-[3px]"
             style={
               unit.is_carry
                 ? {
@@ -163,6 +222,7 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 export const PinnedCompsWidget: React.FC = () => {
   const { pinnedComps, unpinComp, maxPinnedComps, isMounted } = usePinnedComps();
   const { t, language } = usePreferences();
+  const tooltipCtx = useOptionalEntityTooltip();
 
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [copiedSignature, setCopiedSignature] = useState<string | null>(null);
@@ -328,31 +388,43 @@ export const PinnedCompsWidget: React.FC = () => {
                   </button>
                 </div>
 
-                {/* 8-Unit Cost-Bordered Grid */}
-                <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-2">
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {activeComp.core_units.slice(0, 8).map((unit, idx) => {
-                      const unitName =
-                        language === 'en'
-                          ? unit.name_en || unit.name
-                          : unit.name;
-                      return (
-                        <EntityTrigger
-                          key={`${unit.champion_id}-${idx}`}
-                          type="unit"
-                          id={unit.champion_id}
-                          className="w-full min-w-0 justify-center"
-                          ariaLabel={`${unitName} (${unit.cost}g)`}
-                        >
-                          <PinnedUnitTile
-                            unit={unit}
-                            displayName={unitName}
-                          />
-                        </EntityTrigger>
-                      );
-                    })}
-                  </div>
-                </div>
+                {/* Core Units Cost-Bordered Grid (fits 9+ Exodia units cleanly in 5 cols without truncating Sona) */}
+                {(() => {
+                  const visibleUnits = activeComp.core_units.slice(0, 10);
+                  const useFiveCols = visibleUnits.length > 8;
+                  return (
+                    <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-2">
+                      <div
+                        className={cn(
+                          'grid',
+                          useFiveCols ? 'grid-cols-5 gap-1' : 'grid-cols-4 gap-1.5'
+                        )}
+                      >
+                        {visibleUnits.map((unit, idx) => {
+                          const unitName =
+                            language === 'en'
+                              ? unit.name_en || unit.name
+                              : unit.name;
+                          return (
+                            <EntityTrigger
+                              key={`${unit.champion_id}-${idx}`}
+                              type="unit"
+                              id={unit.champion_id}
+                              className="w-full min-w-0 justify-center"
+                              ariaLabel={`${unitName} (${unit.cost}g)`}
+                            >
+                              <PinnedUnitTile
+                                unit={unit}
+                                displayName={unitName}
+                                compact={useFiveCols}
+                              />
+                            </EntityTrigger>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Carry / Tank BiS Items */}
                 {bisUnits.length > 0 && (
@@ -370,7 +442,8 @@ export const PinnedCompsWidget: React.FC = () => {
                           <div className="flex items-center gap-1.5 min-w-0">
                             {unit.is_carry ? (
                               <span
-                                className="text-[8px] font-bold uppercase tracking-wider px-1 py-0.5 rounded shrink-0 leading-none"
+                                aria-label="Carry"
+                                className="text-[10px] font-bold uppercase tracking-wider px-1 py-0.5 rounded shrink-0 leading-none"
                                 style={{
                                   color: 'var(--tier-a)',
                                   backgroundColor: 'var(--tier-a-bg)',
@@ -380,7 +453,8 @@ export const PinnedCompsWidget: React.FC = () => {
                               </span>
                             ) : unit.is_main_tank ? (
                               <span
-                                className="text-[8px] font-bold uppercase tracking-wider px-1 py-0.5 rounded shrink-0 leading-none"
+                                aria-label="Tank"
+                                className="text-[10px] font-bold uppercase tracking-wider px-1 py-0.5 rounded shrink-0 leading-none"
                                 style={{
                                   color: 'var(--accent-primary)',
                                   backgroundColor: 'var(--accent-subtle)',
@@ -401,20 +475,42 @@ export const PinnedCompsWidget: React.FC = () => {
                             </span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            {unit.bis_items.slice(0, 3).map((item, idx) => (
-                              <EntityTrigger
-                                key={`${unit.champion_id}-${item}-${idx}`}
-                                type="item"
-                                id={item}
-                                ariaLabel={item}
-                              >
-                                <ItemIcon
-                                  item={item}
-                                  size={18}
-                                  showTooltip={false}
-                                />
-                              </EntityTrigger>
-                            ))}
+                            {unit.bis_items.slice(0, 3).map((item, idx) => {
+                              const resolved = resolveItem(item, {
+                                index: tooltipCtx?.resolverIndex,
+                                lang: language,
+                              });
+                              const special = findSet19Special(item);
+                              const itemLabel =
+                                (special
+                                  ? language === 'en'
+                                    ? special.nameEn
+                                    : special.nameVi
+                                  : undefined) ||
+                                resolved?.name ||
+                                item;
+                              const resolvedIconOrId = resolved?.iconUrl || item;
+
+                              return (
+                                <EntityTrigger
+                                  key={`${unit.champion_id}-${item}-${idx}`}
+                                  type="item"
+                                  id={special ? special.id : resolved?.id || item}
+                                  ariaLabel={itemLabel}
+                                >
+                                  {special && !resolved?.iconUrl ? (
+                                    renderSpecialItemBadge(special, itemLabel)
+                                  ) : (
+                                    <ItemIcon
+                                      item={resolvedIconOrId}
+                                      name={itemLabel}
+                                      size={18}
+                                      showTooltip={false}
+                                    />
+                                  )}
+                                </EntityTrigger>
+                              );
+                            })}
                           </div>
                         </div>
                       );

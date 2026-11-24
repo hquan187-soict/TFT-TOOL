@@ -76,6 +76,7 @@ const DESKTOP_NAV_ITEMS: DesktopNavItem[] = [
       { href: '/items', labelKey: 'nav_dd_tool_items' },
       { href: '/builder', labelKey: 'nav_dd_tool_builder' },
       { href: '/collab', labelKey: 'nav_dd_tool_collab', badgeKey: 'nav_badge_set19' },
+      { href: '/ai-meta', labelKey: 'nav_ai_meta' },
       { href: '/database#roll-calculator', labelKey: 'nav_dd_tool_roll' },
     ],
   },
@@ -105,6 +106,7 @@ const MOBILE_NAV_TABS: MobileNavTab[] = [
   { href: '/items', labelKey: 'nav_items' },
   { href: '/builder', labelKey: 'nav_builder' },
   { href: '/collab', labelKey: 'nav_collab' },
+  { href: '/ai-meta', labelKey: 'nav_ai_meta' },
   { href: '/database', labelKey: 'nav_set19' },
   { href: '/player', labelKey: 'nav_player' },
 ];
@@ -119,7 +121,8 @@ function resolveActiveKey(pathname: string | null): NavKey | null {
   if (
     pathname.startsWith('/items') ||
     pathname.startsWith('/builder') ||
-    pathname.startsWith('/collab')
+    pathname.startsWith('/collab') ||
+    pathname.startsWith('/ai-meta')
   ) {
     return 'tools';
   }
@@ -181,8 +184,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       ? isRightWingInlineOpen
       : activeDrawer === 'right');
 
-  const pinnedTriggerLabel = language === 'en' ? 'Pinned' : 'Ghim';
-  const toolsWingTriggerLabel = language === 'en' ? 'Items & Roll' : 'Đồ & Roll';
+  const pinnedShortLabel = language === 'en' ? 'Pinned' : 'Ghim';
+  const pinnedTriggerLabel = t('wing_left_title');
+  const toolsWingTriggerLabel = t('wing_right_trigger');
 
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
@@ -545,7 +549,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                             const isDirectSubMatch =
                               (subBasePath === '/items' ||
                                 subBasePath === '/builder' ||
-                                subBasePath === '/collab') &&
+                                subBasePath === '/collab' ||
+                                subBasePath === '/ai-meta') &&
                               pathname?.startsWith(subBasePath);
 
                             return (
@@ -580,12 +585,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </nav>
 
-          {/* Right Utility Cluster: Search + Docked Wing Triggers (Ghim (N), Đồ & Roll) + Settings Gear */}
+          {/* Right Utility Cluster: Search + Docked Wing Triggers (Ghim & Mở Khóa (N), Đồ & Roll) + Settings Gear */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={triggerSearch}
-              className="h-8 px-2 xl:px-2.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
+              className="h-10 w-10 sm:w-auto sm:h-8 px-0 sm:px-2 xl:px-2.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center justify-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
               aria-label={t('search_trigger')}
               title={t('search_trigger')}
             >
@@ -606,9 +611,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={onToggleLeftWing}
                 aria-expanded={isLeftTriggerActive}
-                aria-label={`${t('wing_left_trigger')} (${pinnedCount})`}
-                title={t('wing_left_trigger')}
-                className={`h-8 px-2 sm:px-2.5 sm:min-w-[90px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                aria-label={`${pinnedTriggerLabel} (${pinnedCount})`}
+                title={`${pinnedTriggerLabel} (${pinnedCount})`}
+                className={`h-10 sm:h-8 px-2.5 sm:px-2.5 rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                   isLeftTriggerActive
                     ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                     : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
@@ -618,7 +623,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]"
                   strokeWidth={1.75}
                 />
-                <span className="hidden sm:inline whitespace-nowrap">
+                <span className="hidden sm:inline md:hidden whitespace-nowrap">
+                  {pinnedShortLabel}
+                </span>
+                <span className="hidden md:inline whitespace-nowrap">
                   {pinnedTriggerLabel}
                 </span>
                 <span className="tabular-nums whitespace-nowrap">
@@ -634,7 +642,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-expanded={isRightTriggerActive}
                 aria-label={t('wing_right_trigger')}
                 title={t('wing_right_trigger')}
-                className={`h-8 px-2 sm:px-2.5 sm:min-w-[106px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                className={`h-10 sm:h-8 px-2.5 sm:min-w-[104px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                   isRightTriggerActive
                     ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                     : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
@@ -674,7 +682,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={tab.href}
                   href={tab.href}
                   prefetch={true}
-                  className={`relative min-w-[60px] px-2.5 py-2 rounded-[8px] text-xs whitespace-nowrap text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                  className={`relative shrink-0 min-w-[60px] min-h-[36px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-[8px] text-xs whitespace-nowrap text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                     isActive
                       ? 'text-[var(--accent-primary)] font-bold bg-[var(--accent-subtle)]'
                       : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]'

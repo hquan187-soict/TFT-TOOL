@@ -703,6 +703,98 @@ const SET19_REWORKED_BY_NORM: Map<string, Set19ReworkedItemDef> = (() => {
   return map;
 })();
 
+const SET19_EMBLEM_BY_NORM: Map<string, (typeof SET19_EMBLEMS)[number]> = (() => {
+  const map = new Map<string, (typeof SET19_EMBLEMS)[number]>();
+  for (const emb of SET19_EMBLEMS) {
+    const byId = normalizeItemKey(emb.id);
+    const byKey = normalizeItemKey(emb.key);
+    if (byId) map.set(byId, emb);
+    if (byKey) map.set(byKey, emb);
+  }
+  return map;
+})();
+
+const CLASSIC_AUGMENT_FALLBACKS: ReadonlyArray<{
+  id: string;
+  nameVi: string;
+  aliasesVi?: string[];
+  nameEn: string;
+  descVi: string;
+  descEn: string;
+  iconUrl: string;
+  rarity: 'silver' | 'gold' | 'prismatic';
+}> = [
+  {
+    id: 'DA_LevelUp',
+    nameVi: 'Thăng Cấp!',
+    aliasesVi: ['Lên Cấp', 'Lên Cấp!'],
+    nameEn: 'Level Up!',
+    descVi: 'Khi bạn mua XP, nhận thêm 2 XP. Lập tức nhận 12 XP.',
+    descEn: 'When you buy XP, gain an additional 2 XP. Gain 12 XP immediately.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/levelup3.png',
+    rarity: 'prismatic',
+  },
+  {
+    id: 'DA_Epoch',
+    nameVi: 'Kỷ Nguyên',
+    aliasesVi: ['Kỷ Nguyên+'],
+    nameEn: 'Epoch',
+    descVi: 'Ngay bây giờ và khi bắt đầu mỗi vòng đấu, nhận 4 XP và 2 lượt đổi cửa hàng miễn phí.',
+    descEn: 'Now, and at the start of every stage, gain 4 XP and 2 free shop rerolls.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/epoch_ii.png',
+    rarity: 'gold',
+  },
+  {
+    id: 'DA_PrismaticTicket',
+    nameVi: 'Vé Kim Cương',
+    nameEn: 'Prismatic Ticket',
+    descVi: 'Mỗi khi cửa hàng được đổi mới, bạn có tỉ lệ nhận được 1 lượt đổi miễn phí.',
+    descEn: 'Each time your Shop is rerolled, you have a chance to gain a free reroll.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/goldenticket3.png',
+    rarity: 'prismatic',
+  },
+  {
+    id: 'TFT6_Augment_PandorasItems',
+    nameVi: 'Hộp Pandora',
+    aliasesVi: ['Hộp Pandora I', 'Hộp Pandora II'],
+    nameEn: "Pandora's Items",
+    descVi: 'Khi bắt đầu mỗi vòng, các trang bị trên hàng chờ sẽ ngẫu nhiên biến đổi.',
+    descEn: 'At the start of each round, items on your bench are randomized.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/pandora1.png',
+    rarity: 'silver',
+  },
+  {
+    id: 'DA_TradeSector',
+    nameVi: 'Khu Giao Dịch',
+    aliasesVi: ['Khu Giao Dịch+'],
+    nameEn: 'Trade Sector',
+    descVi: 'Nhận 1 lượt đổi cửa hàng miễn phí mỗi vòng đấu.',
+    descEn: 'Gain a free Shop reroll every round.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/trade2.png',
+    rarity: 'gold',
+  },
+  {
+    id: 'DA_HedgeFund',
+    nameVi: 'Quỹ Phòng Hộ',
+    aliasesVi: ['Quỹ Phòng Hộ+'],
+    nameEn: 'Hedge Fund',
+    descVi: 'Nhận vàng tức thì và nâng giới hạn lợi tức tối đa lên 10.',
+    descEn: 'Gain gold immediately and increase your max interest threshold to 10.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/richgetricher3.png',
+    rarity: 'prismatic',
+  },
+  {
+    id: 'DA_JeweledLotus_I',
+    nameVi: 'Khảm Bảo Thạch',
+    aliasesVi: ['Khảm Bảo Thạch I', 'Khảm Bảo Thạch II'],
+    nameEn: 'Jeweled Lotus',
+    descVi: 'Kỹ năng của đồng minh có thể chí mạng và nhận thêm tỉ lệ chí mạng.',
+    descEn: 'Your team gains Critical Strike Chance and their Abilities can critically strike.',
+    iconUrl: 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore/jeweled-lotus-ii.png',
+    rarity: 'gold',
+  },
+];
+
 const SET19_CHAMPION_BY_ID: Map<string, Set19ChampionDef> = new Map(
   SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c])
 );
@@ -1150,6 +1242,51 @@ export function createEntityResolverIndex(
       });
     }
 
+    // 1b-classic. Seed verified classic TFT core augments so curated guides resolve CDragon icons
+    for (const classic of CLASSIC_AUGMENT_FALLBACKS) {
+      const seedClassicEntity: StaticEntity = {
+        id: classic.id,
+        set_id: activeSetId,
+        entity_type: 'augment',
+        name: classic.nameVi,
+        name_en: classic.nameEn,
+        icon_url: classic.iconUrl,
+        cost: 0,
+        traits: [],
+        stats: {
+          descriptionVi: classic.descVi,
+          descriptionEn: classic.descEn,
+        },
+        mechanics: {
+          type: 'standard',
+          name_en: classic.nameEn,
+          desc_vi: classic.descVi,
+          desc_en: classic.descEn,
+          rarity: classic.rarity,
+          stage_tags: [classic.rarity],
+        },
+      };
+      const resolvedClassic: ResolvedAugment = {
+        id: classic.id,
+        name: classic.nameVi,
+        nameVi: classic.nameVi,
+        nameEn: classic.nameEn,
+        description: classic.descVi,
+        descVi: classic.descVi,
+        descEn: classic.descEn,
+        iconUrl: classic.iconUrl,
+        stageTags: [classic.rarity],
+        entity: seedClassicEntity,
+      };
+      registerAugmentKeys(augments, resolvedClassic);
+      for (const aliasVi of classic.aliasesVi ?? []) {
+        const aliasLower = aliasVi.toLowerCase();
+        if (!augments.has(aliasLower)) augments.set(aliasLower, resolvedClassic);
+        const aliasSlug = foldUnicode(aliasLower).replace(/[^a-z0-9]/g, '');
+        if (aliasSlug && !augments.has(aliasSlug)) augments.set(aliasSlug, resolvedClassic);
+      }
+    }
+
     // 1c. Seed Set 19 Augments (Prismatic Quests, 6 Hero Augments, Key Set 19 Augments) & Set 19 Emblems
     for (const aug of SET19_AUGMENTS) {
       const seedAugEntity: StaticEntity = {
@@ -1432,7 +1569,12 @@ export function createEntityResolverIndex(
           (aliased ? ITEM_EN_FALLBACK_BY_KEY[aliased] : undefined) ||
           (legacyMetaKey ? ITEM_EN_FALLBACK_BY_KEY[legacyMetaKey] : undefined);
 
-        const resolvedNameVi = reworked?.nameVi || nameVi;
+        const set19Emblem = isSet19
+          ? SET19_EMBLEM_BY_NORM.get(lookupKey) ??
+            (itemSlug ? SET19_EMBLEM_BY_NORM.get(itemSlug) : undefined) ??
+            (aliased ? SET19_EMBLEM_BY_NORM.get(aliased) : undefined)
+          : undefined;
+        const resolvedNameVi = reworked?.nameVi || set19Emblem?.name || nameVi;
         const nameEn =
           reworked?.nameEn ||
           ent.name_en?.trim() ||
@@ -1721,8 +1863,14 @@ export function resolveItem(
     (aliased ? ITEM_EN_FALLBACK_BY_KEY[aliased] : undefined) ||
     (legacyMetaKey ? ITEM_EN_FALLBACK_BY_KEY[legacyMetaKey] : undefined);
 
+  const set19Emblem = isSet19Index
+    ? SET19_EMBLEM_BY_NORM.get(lookupKey) ??
+      (slug ? SET19_EMBLEM_BY_NORM.get(slug) : undefined) ??
+      (aliased ? SET19_EMBLEM_BY_NORM.get(aliased) : undefined)
+    : undefined;
   const nameVi =
     reworked?.nameVi ||
+    set19Emblem?.name ||
     ITEM_NAMES_VI[lookupKey] ||
     (slug ? ITEM_NAMES_VI[slug] : undefined) ||
     (aliased ? ITEM_NAMES_VI[aliased] : undefined) ||
@@ -1848,11 +1996,13 @@ export function resolveAugment(
   const trimmed = rawSlug.trim();
   const lower = trimmed.toLowerCase();
   const slug = normalizeEntitySlug(trimmed, 'augment');
+  const foldedName = foldUnicode(lower).replace(/[^a-z0-9]/g, '');
 
   const hit =
     index.augments.get(trimmed) ??
     index.augments.get(lower) ??
-    (slug ? index.augments.get(slug) : undefined);
+    (slug ? index.augments.get(slug) : undefined) ??
+    (foldedName ? index.augments.get(foldedName) : undefined);
 
   if (!hit) return null;
 

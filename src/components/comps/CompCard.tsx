@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   CaretDown,
@@ -47,6 +47,7 @@ export interface CompCardProps {
   defaultExpanded?: boolean;
   isSpicy?: boolean;
   isHotMeta?: boolean;
+  suppressEditorialBadge?: boolean;
   totalGamesAnalyzed?: number;
   dataSource?: 'live_crawler' | 'pbe_curated';
 }
@@ -357,13 +358,16 @@ export const CompCard: React.FC<CompCardProps> = ({
   defaultExpanded = false,
   isSpicy,
   isHotMeta = false,
+  suppressEditorialBadge = false,
   totalGamesAnalyzed,
   dataSource,
 }) => {
   const panelId = useId();
+  const unitRailRef = useRef<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copiedCodeToast, setCopiedCodeToast] = useState(false);
   const [pinLimitToast, setPinLimitToast] = useState(false);
+  const [isRailScrolledEnd, setIsRailScrolledEnd] = useState(false);
 
   const tooltipCtx = useOptionalEntityTooltip();
   const { language, t } = usePreferences();
@@ -378,7 +382,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   const isEn = language === 'en';
 
   const isUserPinned = isPinned(comp.comp_signature);
-  const isEditorialFeatured = Boolean(comp.is_pinned);
+  const isEditorialFeatured = Boolean(comp.is_pinned) && !suppressEditorialBadge;
   const effectiveSpicy = Boolean(
     isSpicy ??
       (comp.guide_notes?.is_spicy ||
@@ -492,14 +496,33 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   const handleCopyTeamPlanner = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
         await navigator.clipboard.writeText(teamPlannerCode);
-        setCopiedCodeToast(true);
-        setTimeout(() => setCopiedCodeToast(false), 2400);
+        copied = true;
+      } catch {
+        copied = false;
       }
-    } catch {
-      // ignore clipboard permission errors; do not show false confirmation
+    }
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = teamPlannerCode;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setCopiedCodeToast(true);
+      setTimeout(() => setCopiedCodeToast(false), 2400);
     }
   };
 
@@ -654,41 +677,86 @@ export const CompCard: React.FC<CompCardProps> = ({
 
         {/* ── COL 2: Traits + Units (minmax(0,1fr)) ────────────────────── */}
         <div className="flex flex-col gap-1 min-w-0">
-          {/* Top Strip: Single-Row TraitBadgeHex Pills + Non-Overlapping Unit Overflow Cue */}
+          {/* Top Strip: Single-Row TraitBadgeHex Pills + Interactive Unit Overflow Scroll Button */}
           {(topTraits.length > 0 || (comp.core_units?.length ?? 0) > 6) && (
             <div className="flex items-center justify-between gap-1.5 min-w-0">
-              <div className="flex items-center gap-1 flex-nowrap overflow-hidden min-w-0">
-                {topTraits.map((trait) => (
-                  <TraitBadgeHex
-                    key={trait.trait_id || trait.name}
-                    trait={trait}
-                    activeCount={trait.count}
-                    compact
-                  />
-                ))}
+              <div className="relative flex-1 min-w-0">
+                <div className="flex items-center gap-1 flex-nowrap overflow-x-auto sm:overflow-hidden scrollbar-none pr-3 sm:pr-0">
+                  {topTraits.map((trait) => (
+                    <TraitBadgeHex
+                      key={trait.trait_id || trait.name}
+                      trait={trait}
+                      activeCount={trait.count}
+                      compact
+                    />
+                  ))}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="sm:hidden pointer-events-none absolute inset-y-0 right-0 w-3 bg-gradient-to-l from-[var(--bg-surface)] to-transparent"
+                />
               </div>
               {(comp.core_units?.length ?? 0) > 6 && (
-                <span
-                  aria-hidden="true"
-                  className="sm:hidden shrink-0 px-1.5 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    unitRailRef.current?.scrollBy({
+                      left: isRailScrolledEnd ? -260 : 260,
+                      behavior: 'smooth',
+                    });
+                  }}
+                  aria-label={
+                    isRailScrolledEnd
+                      ? isEn
+                        ? 'Scroll to start of units'
+                        : 'Cuộn về đầu hàng tướng'
+                      : isEn
+                      ? 'Scroll to view more units'
+                      : 'Xem thêm tướng cuối hàng'
+                  }
+                  className="sm:hidden shrink-0 inline-flex items-center justify-center min-h-[40px] min-w-[40px] px-2.5 py-1 rounded-full bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  +{(comp.core_units?.length ?? 0) - 6} →
-                </span>
+                  {isRailScrolledEnd ? '←' : `+${(comp.core_units?.length ?? 0) - 6} →`}
+                </button>
               )}
               {(comp.core_units?.length ?? 0) > 7 && (
-                <span
-                  aria-hidden="true"
-                  className="hidden sm:inline-flex xl:hidden shrink-0 px-1.5 py-0.5 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10.5px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    unitRailRef.current?.scrollBy({
+                      left: isRailScrolledEnd ? -260 : 260,
+                      behavior: 'smooth',
+                    });
+                  }}
+                  aria-label={
+                    isRailScrolledEnd
+                      ? isEn
+                        ? 'Scroll to start of units'
+                        : 'Cuộn về đầu hàng tướng'
+                      : isEn
+                      ? 'Scroll to view more units'
+                      : 'Xem thêm tướng cuối hàng'
+                  }
+                  className="hidden sm:inline-flex xl:hidden shrink-0 min-h-[24px] px-2 py-0.5 rounded-full bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  +{(comp.core_units?.length ?? 0) - 7} →
-                </span>
+                  {isRailScrolledEnd ? '←' : `+${(comp.core_units?.length ?? 0) - 7} →`}
+                </button>
               )}
             </div>
           )}
 
           {/* Bottom Strip: Single-Row 8-9 Champions (scrolls smoothly on <xl without covering portraits) */}
           <div className="relative w-full">
-            <div className="w-full overflow-x-auto xl:overflow-visible py-0.5 xl:py-0 scrollbar-none pr-5 xl:pr-0">
+            <div
+              ref={unitRailRef}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                setIsRailScrolledEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 6);
+              }}
+              className="w-full overflow-x-auto xl:overflow-visible py-0.5 xl:py-0 scrollbar-none pr-5 xl:pr-0"
+            >
               <div className="flex flex-nowrap items-start justify-start gap-1 px-0.5 xl:px-0">
                 {(comp.core_units ?? []).map((unit, idx) => (
                   <CompUnitPortrait
@@ -725,13 +793,13 @@ export const CompCard: React.FC<CompCardProps> = ({
               </span>
             )}
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center justify-between md:justify-end gap-1 w-full md:w-auto">
               {/* Pin Toggle */}
               <button
                 type="button"
                 onClick={handleTogglePin}
                 className={cn(
-                  'h-9 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-10 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   isUserPinned
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                     : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
@@ -761,7 +829,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                 type="button"
                 onClick={handleCopyTeamPlanner}
                 className={cn(
-                  'h-9 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-10 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   copiedCodeToast
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                     : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
@@ -789,7 +857,7 @@ export const CompCard: React.FC<CompCardProps> = ({
               <Link
                 href={builderHref}
                 onClick={(e) => e.stopPropagation()}
-                className="h-9 md:h-7 px-2.5 md:px-2 inline-flex items-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] transition-colors duration-150 active:scale-[0.985] text-[11px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+                className="h-10 md:h-7 px-2.5 md:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] transition-colors duration-150 active:scale-[0.985] text-[11px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
                 title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
                 aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
               >
@@ -822,7 +890,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                     : 'Xem chi tiết đội hình'
                 }
                 className={cn(
-                  'h-9 w-9 md:h-7 md:w-7 inline-flex items-center justify-center rounded-[8px] border transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                  'h-10 w-10 md:h-7 md:w-7 inline-flex items-center justify-center rounded-[8px] border transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
                   expanded
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                     : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'

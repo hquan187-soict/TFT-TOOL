@@ -65,6 +65,19 @@ const CANONICAL_COMPONENT_ORDER: Array<{ slug: string; fallbackId: string }> = [
 
 const SPATULA_OR_PAN = new Set<string>(['spatula', 'fryingpan']);
 
+const COMPONENT_BASE_STAT_LABELS: Record<string, { vi: string; en: string }> = {
+  bfsword: { vi: '+10% SMCK', en: '+10% AD' },
+  recurvebow: { vi: '+10% Tốc Đánh', en: '+10% AS' },
+  needlesslylargerod: { vi: '+10 SMPT', en: '+10 AP' },
+  tearofthegoddess: { vi: '+15 Năng Lượng', en: '+15 Mana' },
+  chainvest: { vi: '+20 Giáp', en: '+20 Armor' },
+  negatroncloak: { vi: '+20 Kháng Phép', en: '+20 MR' },
+  giantsbelt: { vi: '+150 Máu', en: '+150 HP' },
+  sparringgloves: { vi: '+20% Chí Mạng', en: '+20% Crit' },
+  spatula: { vi: 'Ghép Ấn Tộc & Vương Miện', en: 'Band Emblems & Crown' },
+  fryingpan: { vi: 'Ghép Ấn Hệ & Khiên/Áo', en: 'Class Emblems & Tactician' },
+};
+
 // Module-level shared client-side fallback cache so W2 and W3 share one query
 let cachedClientStaticEntities: StaticEntity[] | null = null;
 let cachedClientSetId: string | null = null;
@@ -173,6 +186,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
   const [pinnedSlug, setPinnedSlug] = useState<string | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   const selectedSlug = pinnedSlug ?? hoveredSlug;
   const isPinned = Boolean(pinnedSlug);
@@ -227,6 +241,24 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedSlug, clearHoverTimer]);
+
+  useEffect(() => {
+    if (!pinnedSlug) return;
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const targetNode = event.target as Node | null;
+      if (sectionRef.current && targetNode && !sectionRef.current.contains(targetNode)) {
+        clearHoverTimer();
+        setPinnedSlug(null);
+        setHoveredSlug(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [pinnedSlug, clearHoverTimer]);
 
   const entities = useMemo(
     () => (hasPropEntities ? staticEntities ?? [] : fallbackEntities),
@@ -383,8 +415,13 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
     [activeRecipes]
   );
 
+  const activeBaseStatLabel = activeComponent
+    ? COMPONENT_BASE_STAT_LABELS[activeComponent.slug]?.[language === 'en' ? 'en' : 'vi']
+    : undefined;
+
   return (
     <section
+      ref={sectionRef}
       aria-label={t('wing_matrix_title')}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -407,7 +444,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
         </span>
       </div>
 
-      {/* 5x2 Base Component Grid */}
+      {/* 5x2 Base Component Grid (No competing EntityTrigger tooltip on tiles; recipe panel displays base stat) */}
       <div
         className="grid grid-cols-5 gap-1.5"
         onMouseLeave={scheduleHoverClear}
@@ -416,42 +453,34 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
           const isPinnedTile = pinnedSlug === comp.slug;
           const isActiveTile = selectedSlug === comp.slug;
           return (
-            <EntityTrigger
+            <button
               key={comp.slug}
-              type="item"
-              id={comp.fallbackId}
-              focusable={false}
-              ariaLabel={comp.name}
-              className="w-full aspect-square"
+              type="button"
+              onMouseEnter={() => {
+                clearHoverTimer();
+                setHoveredSlug(comp.slug);
+              }}
+              onFocus={() => {
+                clearHoverTimer();
+                setHoveredSlug(comp.slug);
+              }}
+              onClick={() => {
+                clearHoverTimer();
+                setPinnedSlug((prev) => (prev === comp.slug ? null : comp.slug));
+              }}
+              aria-label={comp.name}
+              aria-expanded={isActiveTile}
+              aria-pressed={isPinnedTile}
+              className={`group relative w-full aspect-square flex items-center justify-center rounded-md bg-[var(--bg-slot)] border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] ${
+                isPinnedTile
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] ring-1 ring-[var(--accent-primary)]/40'
+                  : isActiveTile
+                  ? 'border-[var(--accent-border)] bg-[var(--bg-elevated)]'
+                  : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+              }`}
             >
-              <button
-                type="button"
-                onMouseEnter={() => {
-                  clearHoverTimer();
-                  setHoveredSlug(comp.slug);
-                }}
-                onFocus={() => {
-                  clearHoverTimer();
-                  setHoveredSlug(comp.slug);
-                }}
-                onClick={() => {
-                  clearHoverTimer();
-                  setPinnedSlug((prev) => (prev === comp.slug ? null : comp.slug));
-                }}
-                aria-label={comp.name}
-                aria-expanded={isActiveTile}
-                aria-pressed={isPinnedTile}
-                className={`group relative w-full h-full flex items-center justify-center rounded-md bg-[var(--bg-slot)] border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] ${
-                  isPinnedTile
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] ring-1 ring-[var(--accent-primary)]/40'
-                    : isActiveTile
-                    ? 'border-[var(--accent-border)] bg-[var(--bg-elevated)]'
-                    : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
-                }`}
-              >
-                <ItemThumb src={comp.iconUrl} alt={comp.name} size={28} className="w-7 h-7" />
-              </button>
-            </EntityTrigger>
+              <ItemThumb src={comp.iconUrl} alt={comp.name} size={28} className="w-7 h-7" />
+            </button>
           );
         })}
       </div>
@@ -476,23 +505,24 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
           {/* Panel Header */}
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2 min-w-0">
-              <EntityTrigger
-                type="item"
-                id={activeComponent.fallbackId}
-                ariaLabel={activeComponent.name}
-              >
-                <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
-                  <ItemThumb
-                    src={activeComponent.iconUrl}
-                    alt={activeComponent.name}
-                    size={22}
-                    className="w-[22px] h-[22px]"
-                  />
-                </div>
-              </EntityTrigger>
+              <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
+                <ItemThumb
+                  src={activeComponent.iconUrl}
+                  alt={activeComponent.name}
+                  size={22}
+                  className="w-[22px] h-[22px]"
+                />
+              </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-[var(--text-primary)] truncate">
-                  {activeComponent.name}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                    {activeComponent.name}
+                  </span>
+                  {activeBaseStatLabel && (
+                    <span className="shrink-0 text-[10.5px] font-semibold text-[var(--accent-primary)] tabular-nums">
+                      {activeBaseStatLabel}
+                    </span>
+                  )}
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)] truncate">
                   {language === 'vi' ? activeComponent.nameEn : activeComponent.nameVi}

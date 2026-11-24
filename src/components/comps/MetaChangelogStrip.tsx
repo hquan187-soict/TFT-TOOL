@@ -21,6 +21,7 @@ function formatShiftTierLabel(tier: TierRating, isEn: boolean): string {
 import {
   MetaBalanceChange,
   MetaChangelogRelease,
+  MetaTierShift,
 } from '@/data/meta-changelog';
 import {
   EntityResolverIndex,
@@ -37,7 +38,9 @@ export interface MetaChangelogStripProps {
   changelog: MetaChangelogRelease;
   resolverIndex: EntityResolverIndex;
   language: SupportedLanguage;
+  activeShiftSignature?: string | null;
   onSelectCompName?: (compName: string) => void;
+  onSelectShift?: (shift: MetaTierShift) => void;
 }
 
 /** Mini custom inline SVG directional shift chevron (zero emoji) */
@@ -195,13 +198,24 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
   changelog,
   resolverIndex,
   language,
+  activeShiftSignature = null,
   onSelectCompName,
+  onSelectShift,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const isEn = language === 'en';
 
   const previewShifts = changelog.tierShifts.slice(0, 2);
   const previewChanges = changelog.balanceChanges.slice(0, 2);
+
+  const handleShiftSelect = (shift: MetaChangelogRelease['tierShifts'][number]) => {
+    if (onSelectShift) {
+      onSelectShift(shift);
+      return;
+    }
+    const shortTitle = (isEn ? shift.nameEn : shift.nameVi).split('&')[0].trim();
+    onSelectCompName?.(shortTitle);
+  };
 
   return (
     <section
@@ -218,7 +232,8 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
               aria-hidden="true"
             />
             <span className="text-xs font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-              {isEn ? 'Meta Shifts' : 'Biến động Meta'}
+              <span className="sm:hidden">{isEn ? 'Shifts' : 'Meta'}</span>
+              <span className="hidden sm:inline">{isEn ? 'Meta Shifts' : 'Biến động Meta'}</span>
             </span>
           </div>
 
@@ -228,24 +243,49 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
           />
 
           {/* Scannable Inline Shift Pills (show lead shift on mobile + full strip on md+) */}
-          <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden pr-1">
             {previewShifts.map((shift, idx) => {
               const shortTitle = (isEn ? shift.nameEn : shift.nameVi).split('&')[0].trim();
+              const isActive = activeShiftSignature === shift.compSignature;
               return (
                 <button
                   key={shift.compSignature}
                   type="button"
-                  onClick={() => onSelectCompName?.(shortTitle)}
-                  className={`${
-                    idx === 0 ? 'inline-flex' : 'hidden md:inline-flex'
-                  } items-center gap-1 sm:gap-1.5 px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:bg-[var(--accent-subtle)] hover:border-[var(--accent-border)] text-[11px] transition-colors shrink-0 cursor-pointer`}
-                  title={isEn ? shift.reasonEn : shift.reasonVi}
+                  onClick={() => handleShiftSelect(shift)}
+                  aria-pressed={isActive}
+                  className={cn(
+                    idx === 0 ? 'inline-flex min-w-0 max-w-full' : 'hidden md:inline-flex',
+                    'items-center gap-1 sm:gap-1.5 min-h-[36px] sm:min-h-0 px-2 py-0.5 rounded-[6px] border text-[11px] transition-colors shrink-0 sm:shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
+                    isActive
+                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:bg-[var(--accent-subtle)] hover:border-[var(--accent-border)]'
+                  )}
+                  title={
+                    isActive
+                      ? isEn
+                        ? 'Click again to clear filter'
+                        : 'Bấm lần nữa để hủy lọc'
+                      : isEn
+                      ? shift.reasonEn
+                      : shift.reasonVi
+                  }
                 >
                   <ShiftArrowBadge direction={shift.direction} />
-                  <span className="font-semibold text-[var(--text-primary)] max-w-[82px] sm:max-w-[130px] truncate">
+                  <span
+                    className={cn(
+                      'font-semibold truncate',
+                      idx === 0 ? 'max-w-[116px] sm:max-w-[130px]' : 'max-w-[130px]',
+                      isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]'
+                    )}
+                  >
                     {shortTitle}
                   </span>
-                  <span className="font-mono text-[11px] font-bold tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
+                  <span
+                    className={cn(
+                      'font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0',
+                      isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
+                    )}
+                  >
                     {formatShiftTierLabel(shift.fromTier, isEn)}→{formatShiftTierLabel(shift.toTier, isEn)}
                   </span>
                 </button>
@@ -295,9 +335,18 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
             aria-expanded={isOpen}
-            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--accent-primary)] transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1 min-h-[36px] h-9 sm:min-h-0 sm:h-7 px-2.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--accent-primary)] transition-colors whitespace-nowrap cursor-pointer"
           >
-            <span>
+            <span className="sm:hidden">
+              {isOpen
+                ? isEn
+                  ? 'Hide'
+                  : 'Ẩn'
+                : isEn
+                ? 'Details'
+                : 'Chi tiết'}
+            </span>
+            <span className="hidden sm:inline">
               {isOpen
                 ? isEn
                   ? 'Collapse'
@@ -335,6 +384,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
               {changelog.tierShifts.map((shift) => {
                 const displayName = isEn ? shift.nameEn : shift.nameVi;
                 const reason = isEn ? shift.reasonEn : shift.reasonVi;
+                const isActive = activeShiftSignature === shift.compSignature;
                 return (
                   <div
                     key={shift.compSignature}
@@ -343,8 +393,14 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                     <div className="min-w-0 space-y-0.5">
                       <button
                         type="button"
-                        onClick={() => onSelectCompName?.(displayName.split('&')[0].trim())}
-                        className="text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors text-left truncate block max-w-full cursor-pointer"
+                        aria-pressed={isActive}
+                        onClick={() => handleShiftSelect(shift)}
+                        className={cn(
+                          'text-xs font-semibold transition-colors text-left truncate block max-w-full cursor-pointer',
+                          isActive
+                            ? 'text-[var(--accent-primary)] underline decoration-[var(--accent-primary)]/50 underline-offset-2'
+                            : 'text-[var(--text-primary)] hover:text-[var(--accent-primary)]'
+                        )}
                       >
                         {displayName}
                       </button>
@@ -369,32 +425,47 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
 
           {/* Right Column: Notable Buff / Nerf (Hairline separated) */}
           <div className="lg:col-span-6 p-3.5 sm:px-4 border-t lg:border-t-0 lg:border-l border-[var(--divider-hairline)] space-y-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {isEn ? 'Notable Buffs & Nerfs' : 'Buff / Nerf đáng chú ý'}
               </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
-                {isEn ? 'Hover icon for details' : 'Rê chuột xem chỉ số'}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/ai-meta"
+                  prefetch={true}
+                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--accent-primary)]"
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>AI Meta</span>
+                </Link>
+                <span className="hidden sm:inline text-[11px] text-[var(--text-muted)]">
+                  {isEn ? 'Hover or tap icon for details' : 'Rê chuột / chạm xem chỉ số'}
+                </span>
+              </div>
             </div>
 
             <div className="divide-y divide-[var(--divider-hairline)]">
               {changelog.balanceChanges.map((chg) => (
                 <div
                   key={chg.id}
-                  className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2.5"
+                  className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2.5"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
                     <BalanceEntityChip
                       change={chg}
                       index={resolverIndex}
                       lang={language}
                     />
-                    <span className="text-[11px] text-[var(--text-secondary)] truncate">
-                      {isEn ? chg.summaryEn : chg.summaryVi}
+                    <span className="sm:hidden">
+                      <BalanceTagBadge type={chg.changeType} isEn={isEn} />
                     </span>
                   </div>
-                  <BalanceTagBadge type={chg.changeType} isEn={isEn} />
+                  <span className="text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2 sm:truncate sm:flex-1">
+                    {isEn ? chg.summaryEn : chg.summaryVi}
+                  </span>
+                  <span className="hidden sm:inline-flex shrink-0">
+                    <BalanceTagBadge type={chg.changeType} isEn={isEn} />
+                  </span>
                 </div>
               ))}
             </div>

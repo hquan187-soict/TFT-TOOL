@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ChevronRight, Lock } from 'lucide-react';
+import { ChevronRight, Hexagon, Lock } from 'lucide-react';
 import {
   CompTraitInfo,
   CompUnit,
@@ -737,7 +737,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           ariaLabel={aug.name}
                         >
                           <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--text-secondary)] transition-colors">
-                            {aug.iconUrl && (
+                            {aug.iconUrl ? (
                               <span className="w-3.5 h-3.5 rounded-sm overflow-hidden shrink-0">
                                 <MiniThumb
                                   src={aug.iconUrl}
@@ -746,6 +746,12 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                                   fallbackText="A"
                                 />
                               </span>
+                            ) : (
+                              <Hexagon
+                                className="w-3.5 h-3.5 text-[var(--accent-primary)]/75 shrink-0"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
                             )}
                             <span>{aug.name}</span>
                           </span>
@@ -753,9 +759,14 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                       ) : (
                         <span
                           key={`${aug.raw}-${idx}`}
-                          className="text-[11px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-slot)] px-2 py-1 rounded-[6px]"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-slot)] px-2 py-1 rounded-[6px]"
                         >
-                          {aug.name}
+                          <Hexagon
+                            className="w-3.5 h-3.5 text-[var(--accent-primary)]/75 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>{aug.name}</span>
                         </span>
                       )
                     )}

@@ -316,23 +316,23 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         )}
       </div>
 
-      {/* Clean Compact Unit Name (Carry marker pip keeps cost borders pure) */}
+      {/* Clean Compact Unit Name (full width + subtle bottom gold bar for carries) */}
       <span
         className={cn(
-          'mt-1.5 w-full text-[11px] leading-tight flex items-center justify-center gap-1 min-w-0',
+          'mt-1.5 w-full text-[11px] leading-tight flex flex-col items-center min-w-0',
           unit.is_carry
             ? 'font-bold text-[var(--text-primary)]'
             : 'font-medium text-[var(--text-secondary)]'
         )}
         title={displayName}
       >
+        <span className="block w-full truncate text-center">{compactName}</span>
         {unit.is_carry && (
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-[#F5C451] shrink-0"
+            className="w-3.5 h-[2px] rounded-full bg-[#F5C451] mt-0.5"
           />
         )}
-        <span className="truncate">{compactName}</span>
       </span>
     </div>
   );
