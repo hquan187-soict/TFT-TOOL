@@ -413,3 +413,19 @@
   - [x] Audited reward visuals: `public/rewards` is empty; the tab currently resolves exact item names only, while gold, consumables, champion pools, charms, and section headers use generic icons. Identified numeric Seraphine rules as a layout issue rather than missing artwork.
   - [x] After the user supplied artwork, mapped unique reward assets, reused champion/item icons where accurate, and verified image loading in Chrome.
   - [x] Mapped supplied reward, trait, and emblem images; added Twisted Fate rewards/odds, champion and emblem pool previews with hover details, and corrected all 16 craftable emblem recipes. Verified local image loading, mobile layout, TypeScript, and focused data checks. Missing four reward art categories use generic fallback icons as requested; Collab remains deferred.
+
+- [x] **Task 40: Set 19 augment reward odds extension (local only).**
+  - [x] Added screenshot-derived static data for 20 augments inside the existing `/database?tab=rewards` tab, with compact category and augment selectors.
+  - [x] Cheat Code shows one Silver/Gold/Prismatic reward tier at a time; Hard Commit offers all or one trait with stage 2–5 champion rows and existing full champion hover details.
+  - [x] Reused available reward art, checked 20 unique catalog entries, passed typecheck, and checked Chrome desktop/mobile behavior, tooltip, broken images, page overflow, and console.
+  - [ ] Confirm the exact 12 Hard Commit emblems from a labeled source, complete Booster Box rows from a sharper image, and add missing reward artwork when supplied.
+
+- [x] **Task 41: Augment reward visual follow-up (local only).**
+  - [x] Added all 20 supplied `public/arguments` icons to a 4-column, 5-row desktop picker; doubled reward imagery, used explicit cost portraits and alternate-cost separators, and corrected health, XP, random-emblem, and radiant-upgrade art.
+  - [x] Added champion and emblem previews with hover information for Frontline Foundation and Backline Blueprint; added stage selection for Booster Pack, Booster Box, Expected Unexpectedness, and Reunion Show; added Reunion Show II (3-2), fixed Akali K/DA, and spread Call To Chaos across two columns.
+  - [x] Checked 20 loaded augment icons, catalog structure, typecheck, 390px overflow, and broken images in Chrome.
+
+- [x] **Task 42: Set 19 encounters and English augment labels (local only).**
+  - [x] Added four screenshot-derived Encounters to the rewards page: Gold Subscription, Reroll Subscription, Beat Drop, and Scuttle Party.
+  - [x] Localized augment names, descriptions, reward labels, and selectors for English mode.
+  - [x] Passed typecheck; checked encounter selection and English augment names in Chrome. Further browser checks hit the automatic approval usage limit.

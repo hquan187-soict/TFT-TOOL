@@ -767,7 +767,26 @@
     - Added Twisted Fate reward hands, special hands, and level odds from the supplied screenshots. The 1/1/100 gold row corresponds to Twisted Fate at 1/2/3 stars. Added miniature champion/emblem pool previews with mouse hover and click/tap details; only four names are shown for the unconfirmed eight-champion pool.
     - Refreshed focused Graphify output in `artifacts/set19-rewards-graph/` (282 nodes, 457 edges, 14 communities). `npm run typecheck`, reward table and emblem recipe checks, and `git diff --check` passed. Chrome DevTools verified desktop mouse hover, all pool images loaded, and no mobile horizontal overflow on `/database?tab=rewards`; trait, champion, and matrix tabs also showed no broken loaded images. No production deployment or live data sync was performed.
 
+48. **Set 19 augment reward odds (24 Nov 2026, local only):**
+    - Added 20 screenshot-derived augment entries to `/database?tab=rewards` with a compact two-category selector, 20-item picker, tier-filtered Cheat Code rewards, and a dynamic Hard Commit trait/champion table using the existing full unit tooltip.
+    - Graphify generated a scoped, code-only graph of seven relevant files in `/private/tmp/tft19-rewards-graph/graphify-out/` (94 nodes, 131 edges, 8 communities, 0 extraction tokens); the integration path is `DatabaseHubClient → Set19RewardsTab → reward data`.
+    - Riot public TFT APIs expose augment metadata but no verified stable reward-odds endpoint; the UI identifies the screenshot snapshot. Twenty unique IDs passed an assert check; typecheck and `git diff --check` passed. Chrome DevTools verified selection, Cheat Code tier filtering, Hard Commit champion hover details, no broken images, no 390px horizontal overflow, and no console warnings/errors.
+
+49. **Augment reward visual follow-up (24 Nov 2026, local only):**
+    - Connected 20 `public/arguments` icons, laid out four desktop columns, enlarged reward imagery, and selected cost portraits for champion bundles. Mapped random emblem, radiant upgrade, XP, and health visuals to supplied assets or a fitted red heart. Frontline/Backline pairs now show champion and emblem art with unit/info hover.
+    - Added stage selectors for Reunion Show, Booster Pack, Booster Box, and Expected Unexpectedness; Reunion Show II is a separate 3-2 group under the original core. Fixed Akali K/DA lookup and split Call To Chaos rewards into two columns.
+    - Chrome showed 20 loaded augment icons in four desktop columns without card overflow, Call To Chaos in two equal desktop columns, the Frontman emblem tooltip with its recipe, selectable Reunion Show II artwork, and no broken local images or 390px horizontal overflow. The catalog still has 20 unique augments and two Reunion Show groups; typecheck and diff checks passed. Unmatched stat text is displayed without a placeholder image; the random Artifact reward still needs dedicated artwork.
+
+50. **Set 19 Encounters and English augment localization (24 Nov 2026, local only):**
+    - Added four Encounters under the rewards view using screenshot values for gold, rerolls, Beat Drop loot tiers, and Scuttle Party rounds. English mode now selects English augment names, descriptions, notes, group labels, and reward text while keeping original Vietnamese strings for icon matching.
+    - Typecheck and diff checks passed. Chrome confirmed all four Encounter selectors, English Gold Subscription values, English Slightly Magic Roll name and description, and no desktop horizontal overflow. Further browser checks were stopped by automatic approval usage limit.
+
 ## Blockers
+
+- **Chrome verification limit (24 Nov 2026):** Automatic approval review rejected a further Chrome DevTools call because the account reached its usage limit. Earlier Chrome checks confirmed the four Encounter selectors and English augment heading; final image and mobile checks remain pending.
+
+- **Augment reward source gaps (24 Nov 2026):** The supplied Hard Commit screenshot has 12 unlabeled emblem rows, while Set 19 champion data yields 13 traits with units at every cost 1–5. The UI labels its dynamic table as derived from current champion data; exact emblem eligibility awaits a labeled source. Booster Box image is too small to transcribe every combination confidently; unclear rows were omitted and a sharper image was requested. Several reward objects lack dedicated artwork and use existing generic fallback.
+- **Codex with ChatGPT (current turn):** `c2c` is not installed on PATH and the connected workspace plugin returned an internal error on `workspace_info`. The ChatGPT planning/review loop could not start; the local feature work continued and no ChatGPT review was claimed.
 
 - **Reward artwork:** `2-cost.png`, `mystery-box.png`, `royale-mystery-box.png`, and radiant-conversion artwork were not supplied. The user approved generic fallback icons. Twisted Fate's random champion also uses the generic icon. The Hyperpop eight-champion pool at 1,600/2,900 has only four confirmed names; do not infer the other four.
 
@@ -776,4 +795,4 @@
 
 ## Exact Next Step
 
-When the four unidentified Hyperpop pool members or missing reward artwork become available, update the corresponding reward pool and local asset mappings. Compare screenshot-derived tables and emblem recipes against an authoritative Set 19 patch source when reachable; keep Collab deferred. Resume Codex with ChatGPT pairing when the in-app browser host is available. The earlier PBE special-item verification remains open; no production deployment or full live entity sync was performed.
+When Chrome access resumes, verify all four Encounter panels and English augment reward text at desktop and mobile widths. Obtain the labeled 12 Hard Commit emblem names and a sharper Booster Box table image, then reconcile those augment rows. Compare screenshot-derived tables against an authoritative Set 19 patch source when reachable; keep Collab deferred. No production deployment or live sync was performed.
