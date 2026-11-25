@@ -50,10 +50,20 @@ def get_secret(key: str, default: str = "") -> str:
 
 RIOT_API_KEY = get_secret("RIOT_API_KEY")
 SUPABASE_URL = get_secret("SUPABASE_URL").rstrip("/")
-SUPABASE_KEY = get_secret("SUPABASE_KEY")
+SUPABASE_KEY = get_secret("SUPABASE_KEY") or get_secret("SUPABASE_SERVICE_ROLE_KEY")
 
 assert RIOT_API_KEY, "Thiếu RIOT_API_KEY trong Kaggle Secrets hoặc biến môi trường!"
-assert SUPABASE_URL and SUPABASE_KEY, "Thiếu SUPABASE_URL hoặc SUPABASE_KEY!"
+assert SUPABASE_URL and SUPABASE_KEY, "Thiếu SUPABASE_URL hoặc SUPABASE_KEY / SUPABASE_SERVICE_ROLE_KEY!"
+
+
+def build_supabase_headers(extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    headers = {"apikey": SUPABASE_KEY}
+    # Khóa JWT cũ (eyJ...) cần thêm Authorization để qua RLS; khóa mới sb_secret_... chỉ dùng apikey
+    if SUPABASE_KEY.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
+    if extra:
+        headers.update(extra)
+    return headers
 
 # ── 1.2 Cấu hình trung tâm (100% Set-Agnostic) ──
 CONFIG: Dict[str, Any] = {
@@ -230,10 +240,7 @@ class StaticEntityCatalog:
 
 
 def load_static_entities_from_supabase(set_number: int) -> StaticEntityCatalog:
-    headers = {
-        "apikey": SUPABASE_KEY,
-        "Accept": "application/json",
-    }
+    headers = build_supabase_headers({"Accept": "application/json"})
     set_id = f"TFT{set_number}"
     all_rows: List[Dict[str, Any]] = []
     page_size = 1000
@@ -1431,11 +1438,10 @@ json_size_kb = META_JSON_PATH.stat().st_size / 1024.0
 print(f"[Export] Đã xuất {META_JSON_PATH} ({json_size_kb:.1f} KB).")
 
 if CONFIG["PUSH_TO_SUPABASE"]:
-    headers = {
-        "apikey": SUPABASE_KEY,
+    headers = build_supabase_headers({
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates",
-    }
+    })
     db_row = {
         "id": 1,
         "data": META_PAYLOAD,

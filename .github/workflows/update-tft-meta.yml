@@ -57,7 +57,7 @@ jobs:
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           TARGET_MATCHES: ${{ github.event.inputs.target_matches || '2500' }}
           TARGET_SET_NUMBER: ${{ github.event.inputs.target_set_number || 'auto' }}
           PUSH_TO_SUPABASE: ${{ github.event.inputs.push_to_supabase != '' && github.event.inputs.push_to_supabase || 'true' }}
