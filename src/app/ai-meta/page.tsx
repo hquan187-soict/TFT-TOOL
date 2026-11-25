@@ -23,10 +23,10 @@ async function getStaticChampions(activeSetId: string): Promise<StaticEntity[]> 
   try {
     const { data, error } = await supabase
       .from('static_entities')
-      .select('id, set_id, entity_type, name, icon_url, cost, traits, stats, mechanics')
+      .select('id, set_id, entity_type, name, name_en, icon_url, cost, traits, stats, mechanics')
       .eq('set_id', activeSetId)
-      .eq('entity_type', 'champion')
-      .limit(500);
+      .in('entity_type', ['champion', 'item', 'trait'])
+      .limit(1000);
 
     if (error || !Array.isArray(data)) return [];
     return data as StaticEntity[];

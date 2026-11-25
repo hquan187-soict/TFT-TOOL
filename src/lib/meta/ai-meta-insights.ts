@@ -3,6 +3,8 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import {
   createEntityResolverIndex,
   EntityResolverIndex,
+  resolveItem,
+  resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
 
@@ -22,6 +24,7 @@ export interface AiMetaUnitInsight {
   cost: ChampionCost;
   traitsVi: string[];
   importance: number | null;
+  shapImpact: number | null;
   normalizedScore: number;
   top4Rate: number | null;
   winRate: number | null;
@@ -31,16 +34,78 @@ export interface AiMetaUnitInsight {
   isNonUnitFeature: boolean;
 }
 
+export interface AiMetaBisItem {
+  itemId: string;
+  nameVi: string;
+  iconUrl: string;
+  category: string;
+  delta: number | null;
+  avgPlacement: number | null;
+  games: number | null;
+}
+
+export interface AiMetaCompUnit {
+  characterId: string;
+  nameVi: string;
+  nameEn: string;
+  iconUrl: string;
+  cost: ChampionCost;
+  playRateInComp: number | null;
+  avgStar: number | null;
+  threeStarRate: number | null;
+  avgItems: number | null;
+  role: 'carry' | 'tank' | 'support';
+  bisItems: AiMetaBisItem[];
+}
+
+export interface AiMetaCompTrait {
+  traitId: string;
+  nameVi: string;
+  iconUrl: string;
+  tierCurrent: number;
+  numUnits: number;
+  style: number;
+  activeRate: number | null;
+}
+
+export interface AiMetaComp {
+  compSignature: string;
+  name: string;
+  tier: 'S' | 'A' | 'B' | 'C';
+  gamesCount: number;
+  playRate: number | null;
+  avgPlacement: number;
+  bayesianAvgPlacement: number | null;
+  top4Rate: number;
+  winRate: number;
+  coreTraits: AiMetaCompTrait[];
+  coreUnits: AiMetaCompUnit[];
+}
+
+export interface AiMetaModelMetrics {
+  cvFolds: number | null;
+  top4RocAuc: number | null;
+  top4Logloss: number | null;
+  placementMae: number | null;
+  placementRmse: number | null;
+  featureCount: number | null;
+  augmentsAvailable: boolean;
+}
+
 export interface ParsedTftMetaPayload {
   rowId: number;
   updatedAt: string | null;
   modelName: string | null;
+  setNumber: number | null;
   patch: string | null;
   server: string | null;
   sampleMatches: number | null;
+  sampleParticipants: number | null;
+  modelMetrics: AiMetaModelMetrics | null;
   metricLabel: string;
   units: AiMetaUnitInsight[];
   extraFeatures: AiMetaUnitInsight[];
+  metaComps: AiMetaComp[];
   rawCount: number;
 }
 
@@ -148,9 +213,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function sanitizePatchLabel(
+  rawPatch: string | null,
+  setNumber: number | null
+): string | null {
+  if (!rawPatch) {
+    return setNumber ? `Mùa ${setNumber} Live` : null;
+  }
+  const trimmed = rawPatch.trim();
+  if (!trimmed || trimmed.includes('?') || /^unknown$/i.test(trimmed)) {
+    return setNumber ? `Mùa ${setNumber} Live` : null;
+  }
+  return trimmed;
+}
+
 interface RawInsightEntry {
   rawId: string;
+  nameViHint: string | null;
   importance: number | null;
+  shapImpact: number | null;
   top4Rate: number | null;
   winRate: number | null;
   avgPlacement: number | null;
@@ -185,6 +266,8 @@ function parseObjectEntry(
     toFiniteNumber(item.weight) ??
     toFiniteNumber(item.value);
 
+  const shapImpact = toFiniteNumber(item.shap_impact);
+
   const top4Rate = normalizeRatePercent(
     toFiniteNumber(item.top4_rate) ??
       toFiniteNumber(item.top_4_rate) ??
@@ -217,7 +300,9 @@ function parseObjectEntry(
 
   return {
     rawId: String(rawIdCandidate).trim(),
+    nameViHint: typeof item.name_vi === 'string' ? item.name_vi.trim() : null,
     importance,
+    shapImpact,
     top4Rate,
     winRate,
     avgPlacement: avgPlacement !== null ? Number(avgPlacement.toFixed(2)) : null,
@@ -226,12 +311,34 @@ function parseObjectEntry(
   };
 }
 
+function parseModelMetrics(raw: unknown): AiMetaModelMetrics | null {
+  if (!isRecord(raw)) return null;
+  const top4RocAuc = toFiniteNumber(raw.top4_roc_auc);
+  const top4Logloss = toFiniteNumber(raw.top4_logloss);
+  const placementMae = toFiniteNumber(raw.placement_mae);
+  const placementRmse = toFiniteNumber(raw.placement_rmse);
+  if (top4RocAuc === null && placementMae === null) return null;
+  return {
+    cvFolds: toFiniteNumber(raw.cv_folds),
+    top4RocAuc,
+    top4Logloss,
+    placementMae,
+    placementRmse,
+    featureCount: toFiniteNumber(raw.feature_count),
+    augmentsAvailable: Boolean(raw.augments_available),
+  };
+}
+
 function extractEntriesFromUnknown(data: unknown): {
   entries: RawInsightEntry[];
+  rawComps: unknown[];
   modelName: string | null;
+  setNumber: number | null;
   patch: string | null;
   server: string | null;
   sampleMatches: number | null;
+  sampleParticipants: number | null;
+  modelMetrics: AiMetaModelMetrics | null;
   metricLabel: string;
 } {
   let parsedData: unknown = data;
@@ -241,36 +348,52 @@ function extractEntriesFromUnknown(data: unknown): {
     } catch {
       return {
         entries: [],
+        rawComps: [],
         modelName: null,
+        setNumber: null,
         patch: null,
         server: null,
         sampleMatches: null,
+        sampleParticipants: null,
+        modelMetrics: null,
         metricLabel: 'Độ ảnh hưởng AI',
       };
     }
   }
 
   let modelName: string | null = null;
+  let setNumber: number | null = null;
   let patch: string | null = null;
   let server: string | null = null;
   let sampleMatches: number | null = null;
+  let sampleParticipants: number | null = null;
+  let modelMetrics: AiMetaModelMetrics | null = null;
   let metricLabel = 'Độ ảnh hưởng AI';
   let candidateArray: unknown[] | null = null;
+  let rawComps: unknown[] = [];
 
   if (Array.isArray(parsedData)) {
     candidateArray = parsedData;
   } else if (isRecord(parsedData)) {
     if (typeof parsedData.model === 'string') modelName = parsedData.model;
     if (typeof parsedData.model_name === 'string') modelName = parsedData.model_name;
+    setNumber = toFiniteNumber(parsedData.set_number);
     if (typeof parsedData.patch === 'string') patch = parsedData.patch;
     if (typeof parsedData.game_version === 'string') patch = parsedData.game_version;
     if (typeof parsedData.server === 'string') server = parsedData.server;
     if (typeof parsedData.region === 'string') server = parsedData.region;
     sampleMatches =
+      toFiniteNumber(parsedData.sample_matches) ??
       toFiniteNumber(parsedData.matches_count) ??
       toFiniteNumber(parsedData.sample_size) ??
       toFiniteNumber(parsedData.total_matches) ??
       toFiniteNumber(parsedData.num_matches);
+    sampleParticipants = toFiniteNumber(parsedData.sample_participants);
+    modelMetrics = parseModelMetrics(parsedData.model_metrics);
+
+    if (Array.isArray(parsedData.meta_comps)) {
+      rawComps = parsedData.meta_comps;
+    }
 
     const arrayKeys = [
       'top_champions',
@@ -298,7 +421,8 @@ function extractEntriesFromUnknown(data: unknown): {
     }
 
     if (!candidateArray) {
-      for (const val of Object.values(parsedData)) {
+      for (const [k, val] of Object.entries(parsedData)) {
+        if (k === 'meta_comps') continue;
         if (Array.isArray(val) && val.length > 0) {
           candidateArray = val;
           break;
@@ -311,16 +435,25 @@ function extractEntriesFromUnknown(data: unknown): {
       const metaKeys = new Set([
         'model',
         'model_name',
+        'schema_version',
+        'set_number',
+        'set_id',
         'patch',
         'game_version',
         'server',
         'region',
         'updated_at',
         'created_at',
+        'generated_at',
         'matches_count',
+        'sample_matches',
+        'sample_participants',
         'sample_size',
         'total_matches',
         'num_matches',
+        'model_metrics',
+        'schema_discovery',
+        'meta_comps',
         'accuracy',
         'roc_auc',
         'auc',
@@ -331,7 +464,9 @@ function extractEntriesFromUnknown(data: unknown): {
         if (num !== null) {
           entries.push({
             rawId: key,
+            nameViHint: null,
             importance: num,
+            shapImpact: null,
             top4Rate: null,
             winRate: null,
             avgPlacement: null,
@@ -343,7 +478,18 @@ function extractEntriesFromUnknown(data: unknown): {
         }
       }
       entries.sort((a, b) => (b.importance ?? 0) - (a.importance ?? 0));
-      return { entries, modelName, patch, server, sampleMatches, metricLabel };
+      return {
+        entries,
+        rawComps,
+        modelName,
+        setNumber,
+        patch,
+        server,
+        sampleMatches,
+        sampleParticipants,
+        modelMetrics,
+        metricLabel,
+      };
     }
   }
 
@@ -353,7 +499,9 @@ function extractEntriesFromUnknown(data: unknown): {
       if (typeof item === 'string') {
         entries.push({
           rawId: item,
+          nameViHint: null,
           importance: null,
+          shapImpact: null,
           top4Rate: null,
           winRate: null,
           avgPlacement: null,
@@ -364,11 +512,12 @@ function extractEntriesFromUnknown(data: unknown): {
         const parsed = parseObjectEntry(item);
         if (parsed.rawId) {
           if (
+            item.shap_impact !== undefined ||
             item.importance !== undefined ||
             item.feature_importance !== undefined ||
             item.gain !== undefined
           ) {
-            metricLabel = 'Chỉ số ảnh hưởng (LightGBM)';
+            metricLabel = 'Độ ảnh hưởng SHAP (LightGBM)';
           } else if (item.impact_score !== undefined || item.score !== undefined) {
             metricLabel = 'Điểm tác động AI';
           }
@@ -378,7 +527,18 @@ function extractEntriesFromUnknown(data: unknown): {
     }
   }
 
-  return { entries, modelName, patch, server, sampleMatches, metricLabel };
+  return {
+    entries,
+    rawComps,
+    modelName,
+    setNumber,
+    patch,
+    server,
+    sampleMatches,
+    sampleParticipants,
+    modelMetrics,
+    metricLabel,
+  };
 }
 
 export async function fetchTftMetaRow(): Promise<{
@@ -421,6 +581,187 @@ export async function fetchTftMetaRow(): Promise<{
       err instanceof Error ? err.message : 'Không thể kết nối tới Supabase.';
     return { row: null, error: message };
   }
+}
+
+function resolveUnitAcrossSets(
+  strippedId: string,
+  payloadSetNumber: number | null,
+  activeIndex: EntityResolverIndex,
+  set18Index: EntityResolverIndex,
+  set19Index: EntityResolverIndex
+) {
+  const isExplicitSet19 =
+    /^(?:da_19_|tft19_)/i.test(strippedId) || /19(?:_|$)/i.test(strippedId);
+  const isExplicitSet18 =
+    /^(?:da_18_|tft18_)/i.test(strippedId) ||
+    (!isExplicitSet19 && /18(?:_|$)/i.test(strippedId));
+
+  if (isExplicitSet19 || (!isExplicitSet18 && payloadSetNumber === 19)) {
+    return (
+      resolveUnit(strippedId, { index: set19Index, lang: 'vi' }) ??
+      resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
+      resolveUnit(strippedId, { index: set18Index, lang: 'vi' })
+    );
+  }
+  if (isExplicitSet18 || payloadSetNumber === 18) {
+    return (
+      resolveUnit(strippedId, { index: set18Index, lang: 'vi' }) ??
+      resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
+      resolveUnit(strippedId, { index: set19Index, lang: 'vi' })
+    );
+  }
+  return (
+    resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
+    resolveUnit(strippedId, { index: set19Index, lang: 'vi' }) ??
+    resolveUnit(strippedId, { index: set18Index, lang: 'vi' })
+  );
+}
+
+function parseMetaComps(
+  rawComps: unknown[],
+  payloadSetNumber: number | null,
+  activeIndex: EntityResolverIndex,
+  set18Index: EntityResolverIndex,
+  set19Index: EntityResolverIndex
+): AiMetaComp[] {
+  const primaryIndex =
+    payloadSetNumber === 18
+      ? set18Index
+      : payloadSetNumber === 19
+        ? set19Index
+        : activeIndex;
+  const fallbackIndex = primaryIndex === set18Index ? set19Index : set18Index;
+
+  const comps: AiMetaComp[] = [];
+  for (const raw of rawComps) {
+    if (!isRecord(raw)) continue;
+    const rawTier = String(raw.tier ?? 'B').toUpperCase();
+    const tier: 'S' | 'A' | 'B' | 'C' =
+      rawTier === 'S' || rawTier === 'A' || rawTier === 'B' || rawTier === 'C'
+        ? rawTier
+        : 'B';
+
+    const coreTraits: AiMetaCompTrait[] = [];
+    if (Array.isArray(raw.core_traits)) {
+      for (const rt of raw.core_traits) {
+        if (!isRecord(rt)) continue;
+        const traitId = String(rt.trait_id ?? rt.name ?? '').trim();
+        if (!traitId) continue;
+        const resolvedT =
+          resolveTrait(traitId, { index: primaryIndex, lang: 'vi' }) ??
+          resolveTrait(traitId, { index: fallbackIndex, lang: 'vi' });
+        coreTraits.push({
+          traitId,
+          nameVi:
+            (typeof rt.name_vi === 'string' && rt.name_vi.trim()) ||
+            resolvedT?.nameVi ||
+            traitId,
+          iconUrl: resolvedT?.iconUrl || '',
+          tierCurrent: Math.round(toFiniteNumber(rt.tier_current) ?? 1),
+          numUnits: Math.round(toFiniteNumber(rt.num_units) ?? 1),
+          style: Math.round(toFiniteNumber(rt.style) ?? 1),
+          activeRate: toFiniteNumber(rt.active_rate),
+        });
+      }
+    }
+
+    const coreUnits: AiMetaCompUnit[] = [];
+    if (Array.isArray(raw.core_units)) {
+      for (const ru of raw.core_units) {
+        if (!isRecord(ru)) continue;
+        const characterId = String(ru.character_id ?? '').trim();
+        if (!characterId) continue;
+        const resolvedU = resolveUnitAcrossSets(
+          characterId,
+          payloadSetNumber,
+          activeIndex,
+          set18Index,
+          set19Index
+        );
+        const humanized = humanizeChampion(characterId);
+        const fallbackIcon =
+          humanized.setDigits && humanized.lowerSlug
+            ? `${CDRAGON_GAME_ASSETS}/characters/tft${humanized.setDigits}_${humanized.lowerSlug}/hud/tft${humanized.setDigits}_${humanized.lowerSlug}_square.tft_set${humanized.setDigits}.png`
+            : '';
+
+        const bisItems: AiMetaBisItem[] = [];
+        if (Array.isArray(ru.bis_items)) {
+          for (const ri of ru.bis_items) {
+            if (!isRecord(ri)) continue;
+            const itemId = String(ri.item_id ?? '').trim();
+            if (!itemId) continue;
+            const resolvedI =
+              resolveItem(itemId, { index: primaryIndex, lang: 'vi' }) ??
+              resolveItem(itemId, { index: fallbackIndex, lang: 'vi' });
+            bisItems.push({
+              itemId,
+              nameVi:
+                (typeof ri.name_vi === 'string' && ri.name_vi.trim()) ||
+                resolvedI?.nameVi ||
+                itemId,
+              iconUrl: resolvedI?.iconUrl || '',
+              category: String(ri.category ?? 'completed'),
+              delta: toFiniteNumber(ri.delta),
+              avgPlacement: toFiniteNumber(ri.avg_placement),
+              games: toFiniteNumber(ri.games),
+            });
+          }
+        }
+
+        const rawRole = String(ru.role ?? 'support').toLowerCase();
+        const role: 'carry' | 'tank' | 'support' =
+          rawRole === 'carry' || rawRole === 'tank' ? rawRole : 'support';
+
+        const costVal =
+          toFiniteNumber(ru.cost) ?? resolvedU?.cost ?? 3;
+
+        coreUnits.push({
+          characterId,
+          nameVi:
+            resolvedU?.nameVi ||
+            (typeof ru.name_vi === 'string' && ru.name_vi.trim()) ||
+            humanized.displayName,
+          nameEn:
+            resolvedU?.nameEn ||
+            (typeof ru.name_en === 'string' && ru.name_en.trim()) ||
+            humanized.displayName,
+          iconUrl: resolvedU?.iconUrl || fallbackIcon,
+          cost: Math.max(1, Math.min(7, Math.round(costVal))) as ChampionCost,
+          playRateInComp: toFiniteNumber(ru.play_rate_in_comp),
+          avgStar: toFiniteNumber(ru.avg_star),
+          threeStarRate: toFiniteNumber(ru.three_star_rate),
+          avgItems: toFiniteNumber(ru.avg_items),
+          role,
+          bisItems,
+        });
+      }
+    }
+
+    // Sắp xếp Carry -> Tank -> Support, rồi theo giá tiền giảm dần
+    const roleWeight = { carry: 0, tank: 1, support: 2 };
+    coreUnits.sort((a, b) => {
+      if (roleWeight[a.role] !== roleWeight[b.role]) {
+        return roleWeight[a.role] - roleWeight[b.role];
+      }
+      return b.cost - a.cost;
+    });
+
+    comps.push({
+      compSignature: String(raw.comp_signature ?? `comp-${comps.length + 1}`),
+      name: String(raw.name ?? 'Đội Hình AI'),
+      tier,
+      gamesCount: Math.round(toFiniteNumber(raw.games_count) ?? 0),
+      playRate: toFiniteNumber(raw.play_rate),
+      avgPlacement: Number((toFiniteNumber(raw.avg_placement) ?? 4.5).toFixed(2)),
+      bayesianAvgPlacement: toFiniteNumber(raw.bayesian_avg_placement),
+      top4Rate: Number((toFiniteNumber(raw.top4_rate) ?? 50).toFixed(1)),
+      winRate: Number((toFiniteNumber(raw.win_rate) ?? 12.5).toFixed(1)),
+      coreTraits,
+      coreUnits,
+    });
+  }
+
+  return comps;
 }
 
 export function parseAndResolveTftMeta(
@@ -475,6 +816,7 @@ export function parseAndResolveTftMeta(
         cost: 1,
         traitsVi: [],
         importance: entry.importance,
+        shapImpact: entry.shapImpact,
         normalizedScore,
         top4Rate: entry.top4Rate,
         winRate: entry.winRate,
@@ -486,24 +828,16 @@ export function parseAndResolveTftMeta(
       continue;
     }
 
-    const isSet18Id =
-      /^(?:da_|tft18_)/i.test(strippedId) || /18(?:_|$)/i.test(strippedId);
-    const isSet19Id = /^tft19_/i.test(strippedId);
-
-    const resolved = isSet18Id
-      ? resolveUnit(strippedId, { index: set18Index, lang: 'vi' }) ??
-        resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
-        resolveUnit(strippedId, { index: set19Index, lang: 'vi' })
-      : isSet19Id
-        ? resolveUnit(strippedId, { index: set19Index, lang: 'vi' }) ??
-          resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
-          resolveUnit(strippedId, { index: set18Index, lang: 'vi' })
-        : resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
-          resolveUnit(strippedId, { index: set19Index, lang: 'vi' }) ??
-          resolveUnit(strippedId, { index: set18Index, lang: 'vi' });
+    const resolved = resolveUnitAcrossSets(
+      strippedId,
+      extracted.setNumber,
+      activeIndex,
+      set18Index,
+      set19Index
+    );
 
     const humanized = humanizeChampion(strippedId);
-    const nameVi = resolved?.nameVi || humanized.displayName;
+    const nameVi = resolved?.nameVi || entry.nameViHint || humanized.displayName;
     const nameEn = resolved?.nameEn || humanized.displayName;
     const fallbackCdragonUrl =
       humanized.setDigits && humanized.lowerSlug
@@ -523,6 +857,7 @@ export function parseAndResolveTftMeta(
       cost,
       traitsVi,
       importance: entry.importance,
+      shapImpact: entry.shapImpact,
       normalizedScore,
       top4Rate: entry.top4Rate,
       winRate: entry.winRate,
@@ -533,16 +868,28 @@ export function parseAndResolveTftMeta(
     });
   }
 
+  const metaComps = parseMetaComps(
+    extracted.rawComps,
+    extracted.setNumber,
+    activeIndex,
+    set18Index,
+    set19Index
+  );
+
   return {
     rowId: row.id,
     updatedAt: row.updated_at,
     modelName: extracted.modelName || 'LightGBM (Top 4 Predictor)',
-    patch: extracted.patch,
+    setNumber: extracted.setNumber,
+    patch: sanitizePatchLabel(extracted.patch, extracted.setNumber),
     server: extracted.server || 'VN2 · Thách Đấu',
     sampleMatches: extracted.sampleMatches,
+    sampleParticipants: extracted.sampleParticipants,
+    modelMetrics: extracted.modelMetrics,
     metricLabel: extracted.metricLabel,
     units,
     extraFeatures,
+    metaComps,
     rawCount: extracted.entries.length,
   };
 }

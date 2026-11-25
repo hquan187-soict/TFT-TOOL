@@ -1,0 +1,74 @@
+name: Update TFT Meta AI (Daily LightGBM)
+
+on:
+  schedule:
+    # 03:00 sáng giờ Việt Nam (GMT+7) = 20:00 UTC hằng ngày
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+    inputs:
+      target_matches:
+        description: 'Số lượng trận Ranked mục tiêu cần thu thập (VD: 2500)'
+        required: false
+        default: '2500'
+      target_set_number:
+        description: 'Số mùa mục tiêu ("auto" hoặc ép cứng "19" khi Mùa 19 lên sóng)'
+        required: false
+        default: 'auto'
+      push_to_supabase:
+        description: 'Đẩy kết quả JSON lên bảng public.tft_meta (id = 1)'
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: tft-meta-ai-daily
+  cancel-in-progress: false
+
+jobs:
+  train-and-sync-meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: 'scripts/kaggle/requirements.txt'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/kaggle/requirements.txt
+
+      - name: Restore crawl checkpoint cache (optional)
+        uses: actions/cache@v4
+        with:
+          path: tft_meta_v2
+          key: tft-meta-cache-${{ github.run_id }}
+          restore-keys: |
+            tft-meta-cache-
+
+      - name: Run TFT Meta AI Pipeline (Crawl -> LightGBM -> Clustering -> Supabase)
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          TARGET_MATCHES: ${{ github.event.inputs.target_matches || '2500' }}
+          TARGET_SET_NUMBER: ${{ github.event.inputs.target_set_number || 'auto' }}
+          PUSH_TO_SUPABASE: ${{ github.event.inputs.push_to_supabase != '' && github.event.inputs.push_to_supabase || 'true' }}
+        run: |
+          python scripts/kaggle/train_meta_v2.py
+
+      - name: Upload meta_insights_v2.json artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tft-meta-ai-output
+          path: |
+            tft_meta_v2/meta_insights_v2.json
+          retention-days: 7
