@@ -6,6 +6,13 @@ on:
     - cron: '0 */12 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-cdragon
+  cancel-in-progress: false
+
 jobs:
   sync-cdragon:
     name: Sync CommunityDragon Static Entities

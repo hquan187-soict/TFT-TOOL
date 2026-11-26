@@ -23,11 +23,17 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { isProducerUnit } from '@/lib/adapters/set-mechanic';
 import { canEquipBoardItem, countsTowardTeamSlots, findFreeBoardHex, keepOneGuFengScroll, reconcileBoardObjects, requiredBoardObjects } from '@/lib/builder/board-objects';
 import {
+  isWithinByteLimit,
+  MAX_BUILDER_PAYLOAD_BYTES,
+} from '@/lib/security/validators';
+import {
   encodeTeamPlannerCode,
   decodeTeamPlannerCode,
+  isOfficialSetTeamPlannerSupported,
 } from '@/lib/adapters/team-planner-code';
 import {
   ExtendedBuilderUnit,
@@ -78,10 +84,10 @@ function hydrateUnitsFromUrlToken(
   champMap: Map<string, StaticEntity>
 ): { title?: string; units: ExtendedBuilderUnit[]; extras?: BuilderSpecialState } | null {
   const clean = token.trim();
-  if (!clean) return null;
+  if (!clean || !isWithinByteLimit(clean, MAX_BUILDER_PAYLOAD_BYTES)) return null;
 
-  // Support pasting an In-Game Team Planner code (`02...TFTSet19` / `TFTSet18`) directly in URL
-  if (/^0[12][0-9a-fA-F]{10,}.*TFTSet\d+/i.test(clean)) {
+  // Bounded linear check for Team Planner codes (`02...TFTSet19` / `TFTSet18`) before Base64 decode
+  if (clean.length <= 64 && /^0[12][0-9a-fA-F]{20,30}TFTSet\d{1,3}$/i.test(clean)) {
     const decodedPlanner = decodeTeamPlannerCode(clean);
     if (decodedPlanner.champions.length > 0) {
       return {
@@ -147,6 +153,13 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 }) => {
   const searchParams = useSearchParams();
   const { language, t } = usePreferences();
+  const isEn = language === 'en';
+  const tooltipCtx = useOptionalEntityTooltip();
+
+  useEffect(() => {
+    if (!tooltipCtx?.syncStaticData) return;
+    tooltipCtx.syncStaticData([...allChampions, ...allTraits, ...allItems], undefined, metaComps);
+  }, [tooltipCtx, allChampions, allTraits, allItems, metaComps]);
 
   const champMap = useMemo(
     () => buildChampionLookupMap(allChampions),
@@ -164,6 +177,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     units: ExtendedBuilderUnit[];
     extras: BuilderSpecialState;
   } => {
+    const defaultCompTitle = isEn ? 'New Team Comp' : 'Đội Hình Mới';
     if (urlBoardOrCode) {
       const hydrated = hydrateUnitsFromUrlToken(
         urlBoardOrCode,
@@ -172,7 +186,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       );
       if (hydrated) {
         return {
-          title: hydrated.title || 'Đội Hình Mới',
+          title: hydrated.title || defaultCompTitle,
           units: hydrated.units,
           extras: hydrated.extras || {},
         };
@@ -186,15 +200,18 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       );
       if (matchedComp) {
         return {
-          title: matchedComp.custom_name || 'Đội Hình Meta',
+          title:
+            (isEn ? matchedComp.guide_notes?.custom_name_en : matchedComp.custom_name) ||
+            matchedComp.custom_name ||
+            (isEn ? 'Meta Comp' : 'Đội Hình Meta'),
           units: buildUnitsFromMetaComp(matchedComp, allChampions),
           extras: {},
         };
       }
     }
 
-    return { title: 'Đội Hình Mới', units: [], extras: {} };
-  }, [urlBoardOrCode, urlCompSignature, allChampions, champMap, metaComps]);
+    return { title: defaultCompTitle, units: [], extras: {} };
+  }, [urlBoardOrCode, urlCompSignature, allChampions, champMap, metaComps, isEn]);
 
   const initialState = useMemo(() => resolveInitialState(), [resolveInitialState]);
 
@@ -356,14 +373,16 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
   const handleSelectChampion = useCallback(
     (champ: StaticEntity) => {
+      const target = findFreeBoardHex(units, boardObjects, selectedHex);
+      if (!target) return;
+      setSelectedHex(target);
       setUnits((prev) => {
-        const target = findFreeBoardHex(prev, boardObjects, selectedHex);
-        if (!target) return prev;
-        setSelectedHex(target);
-        return [...prev, createBoardUnit(champ, target.row, target.col)];
+        const nextTarget = findFreeBoardHex(prev, boardObjects, target);
+        if (!nextTarget) return prev;
+        return [...prev, createBoardUnit(champ, nextTarget.row, nextTarget.col)];
       });
     },
-    [selectedHex, boardObjects]
+    [units, selectedHex, boardObjects]
   );
 
   const handleEquipItem = useCallback(
@@ -477,14 +496,16 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         champMap.get(championId) ?? champMap.get(championId.toLowerCase());
       if (!champ) return;
 
+      const target = findFreeBoardHex(units, boardObjects, { row, col });
+      if (!target) return;
+      setSelectedHex(target);
       setUnits((prev) => {
-        const target = findFreeBoardHex(prev, boardObjects, { row, col });
-        if (!target) return prev;
-        setSelectedHex(target);
-        return [...prev, createBoardUnit(champ, target.row, target.col)];
+        const nextTarget = findFreeBoardHex(prev, boardObjects, target);
+        if (!nextTarget) return prev;
+        return [...prev, createBoardUnit(champ, nextTarget.row, nextTarget.col)];
       });
     },
-    [champMap, boardObjects]
+    [units, champMap, boardObjects]
   );
 
   const handleDropItem = useCallback((row: number, col: number, itemId: string) => {
@@ -569,8 +590,12 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     setSelectedHex(null);
     setShowImportPanel(false);
     setImportCodeInput('');
-    if (title === 'Đội Hình Mới') {
-      setTitle(`Đội Hình Nhập (${decoded.setId || activeSetId})`);
+    if (title === 'Đội Hình Mới' || title === 'New Team Comp') {
+      setTitle(
+        isEn
+          ? `Imported Comp (${decoded.setId || activeSetId})`
+          : `Đội Hình Nhập (${decoded.setId || activeSetId})`
+      );
     }
     showToast({
       type: 'success',
@@ -580,23 +605,62 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     });
   };
 
-  const handleExportPlannerCode = () => {
+  const writeClipboardWithFallback = async (text: string): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fallback below
+      }
+    }
+    if (typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  };
+
+  const handleExportPlannerCode = async () => {
     if (typeof window === 'undefined' || units.length === 0) return;
     const plannerCode = encodeTeamPlannerCode(units, activeSetId);
-
-    navigator.clipboard.writeText(plannerCode).then(() => {
-      setCopiedExportFlag(true);
-      setTimeout(() => setCopiedExportFlag(false), 2500);
+    const copied = await writeClipboardWithFallback(plannerCode);
+    if (!copied) {
       showToast({
-        type: 'success',
-        message: language === 'vi'
-          ? `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`
-          : `Copied in-game code: ${plannerCode} — Paste it into TFT Team Planner.`,
+        type: 'error',
+        message: isEn ? 'Clipboard permission denied. Copy manually from URL.' : 'Trình duyệt chặn quyền sao chép tự động.',
       });
+      return;
+    }
+
+    setCopiedExportFlag(true);
+    setTimeout(() => setCopiedExportFlag(false), 2500);
+    const officialSupported = isOfficialSetTeamPlannerSupported(activeSetId);
+    showToast({
+      type: 'success',
+      message: officialSupported
+        ? isEn
+          ? `Copied in-game code: ${plannerCode} — Paste it into TFT Team Planner.`
+          : `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`
+        : isEn
+        ? `Copied PBE internal code: ${plannerCode} (Set 19 PBE round-trip; live game client IDs pending Riot release).`
+        : `Đã chép mã PBE nội bộ: ${plannerCode} (dùng chia sẻ/nhập lại trên web; mã dán trực tiếp vào game chờ Riot mở Live).`,
     });
   };
 
-  const handleCopyBase64Link = () => {
+  const handleCopyBase64Link = async () => {
     if (typeof window === 'undefined') return;
     const encoded = encodeSet19BoardState(title, units, extras);
     if (!encoded) {
@@ -604,14 +668,20 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       return;
     }
     const fullUrl = `${window.location.origin}/builder?board=${encoded}`;
-
-    navigator.clipboard.writeText(fullUrl).then(() => {
-      setCopiedLinkFlag(true);
-      setTimeout(() => setCopiedLinkFlag(false), 2500);
+    const copied = await writeClipboardWithFallback(fullUrl);
+    if (!copied) {
       showToast({
-        type: 'success',
-        message: language === 'vi' ? 'Đã sao chép link bàn cờ vào clipboard!' : 'Board link copied to clipboard!',
+        type: 'error',
+        message: isEn ? 'Clipboard permission denied.' : 'Không thể sao chép vào clipboard.',
       });
+      return;
+    }
+
+    setCopiedLinkFlag(true);
+    setTimeout(() => setCopiedLinkFlag(false), 2500);
+    showToast({
+      type: 'success',
+      message: language === 'vi' ? 'Đã sao chép link bàn cờ vào clipboard!' : 'Board link copied to clipboard!',
     });
   };
 

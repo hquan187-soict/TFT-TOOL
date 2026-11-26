@@ -1,6 +1,12 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { RegionCode } from '@/types/tft';
+import {
+  checkRateLimit,
+  RATE_LIMIT_PRESETS,
+} from '@/lib/security/rate-limit';
+import { validateRegion, validateRiotId } from '@/lib/security/validators';
 import {
   getCachedPlayerProfile,
   parseRiotIdInput,
@@ -8,15 +14,61 @@ import {
 } from './client';
 import { PlayerLookupResult, PlayerProfileData } from './types';
 
-// In-memory tracker for client refresh cooldowns per player identifier
+// Bounded in-memory tracker for client refresh cooldowns per player identifier
 const lastRefreshTimes = new Map<string, number>();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+const MAX_REFRESH_ENTRIES = 1000;
+
+function pruneRefreshMap(now: number): void {
+  if (lastRefreshTimes.size < MAX_REFRESH_ENTRIES) return;
+  for (const [k, ts] of lastRefreshTimes.entries()) {
+    if (now - ts >= REFRESH_COOLDOWN_MS) {
+      lastRefreshTimes.delete(k);
+    }
+  }
+  while (lastRefreshTimes.size >= MAX_REFRESH_ENTRIES) {
+    const oldest = lastRefreshTimes.keys().next().value;
+    if (oldest === undefined) break;
+    lastRefreshTimes.delete(oldest);
+  }
+}
+
+async function getActionRequestHeaders(): Promise<{ headers: Pick<Headers, 'get'> }> {
+  try {
+    const hdrs = await headers();
+    return { headers: hdrs };
+  } catch {
+    return { headers: new Headers() };
+  }
+}
 
 export async function searchPlayerAction(
   region: RegionCode,
   rawQuery: string
 ): Promise<PlayerLookupResult> {
   try {
+    const reqLike = await getActionRequestHeaders();
+    const rateLimit = await checkRateLimit(reqLike, RATE_LIMIT_PRESETS.playerLookup);
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        status: 429,
+        code: 'RATE_LIMITED',
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+        error: 'Bạn đang tra cứu quá nhanh. Vui lòng thử lại sau ít giây.',
+      };
+    }
+
+    const validRegion = validateRegion(region, false);
+    if (!validRegion) {
+      return {
+        success: false,
+        status: 400,
+        code: 'BAD_REQUEST',
+        error: 'Khu vực không hợp lệ. Hỗ trợ: vn2, kr, na1, euw1.',
+      };
+    }
+
     if (!rawQuery || !rawQuery.trim()) {
       return {
         success: false,
@@ -26,20 +78,21 @@ export async function searchPlayerAction(
       };
     }
 
-    const { gameName, tagLine } = parseRiotIdInput(rawQuery, region);
-    if (!gameName) {
+    const { gameName, tagLine } = parseRiotIdInput(rawQuery, validRegion);
+    const idCheck = validateRiotId(gameName, tagLine);
+    if (!idCheck.valid) {
       return {
         success: false,
         status: 400,
         code: 'BAD_REQUEST',
-        error: 'Tên người chơi không hợp lệ.',
+        error: idCheck.error,
       };
     }
 
     const data: PlayerProfileData = await getCachedPlayerProfile(
-      region,
-      gameName,
-      tagLine
+      validRegion,
+      idCheck.gameName,
+      idCheck.tagLine
     );
 
     return {
@@ -57,12 +110,12 @@ export async function searchPlayerAction(
       };
     }
 
-    const msg = (err as Error).message || 'Có lỗi xảy ra khi tra cứu.';
+    console.error('[searchPlayerAction] Unexpected error:', err);
     return {
       success: false,
       status: 500,
       code: 'UPSTREAM_ERROR',
-      error: msg,
+      error: 'Không thể truy vấn hồ sơ người chơi từ Riot API. Vui lòng thử lại sau.',
     };
   }
 }
@@ -72,8 +125,41 @@ export async function refreshPlayerAction(
   gameName: string,
   tagLine: string
 ): Promise<PlayerLookupResult> {
-  const cacheKey = `${region}:${gameName.trim().toLowerCase()}:${tagLine.trim().toLowerCase()}`;
+  const reqLike = await getActionRequestHeaders();
+  const rateLimit = await checkRateLimit(reqLike, RATE_LIMIT_PRESETS.playerLookup);
+  if (!rateLimit.allowed) {
+    return {
+      success: false,
+      status: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: rateLimit.retryAfterSeconds,
+      error: 'Bạn đang làm mới quá nhanh. Vui lòng thử lại sau ít giây.',
+    };
+  }
+
+  const validRegion = validateRegion(region, false);
+  if (!validRegion) {
+    return {
+      success: false,
+      status: 400,
+      code: 'BAD_REQUEST',
+      error: 'Khu vực không hợp lệ. Hỗ trợ: vn2, kr, na1, euw1.',
+    };
+  }
+
+  const idCheck = validateRiotId(gameName, tagLine);
+  if (!idCheck.valid) {
+    return {
+      success: false,
+      status: 400,
+      code: 'BAD_REQUEST',
+      error: idCheck.error,
+    };
+  }
+
+  const cacheKey = `${validRegion}:${idCheck.gameName.toLowerCase()}:${idCheck.tagLine.toLowerCase()}`;
   const now = Date.now();
+  pruneRefreshMap(now);
   const lastRefresh = lastRefreshTimes.get(cacheKey) || 0;
   const elapsed = now - lastRefresh;
 
@@ -91,9 +177,12 @@ export async function refreshPlayerAction(
   }
 
   try {
-    const freshData = await getCachedPlayerProfile(region, gameName, tagLine, {
-      bypassCache: true,
-    });
+    const freshData = await getCachedPlayerProfile(
+      validRegion,
+      idCheck.gameName,
+      idCheck.tagLine,
+      { bypassCache: true }
+    );
     lastRefreshTimes.set(cacheKey, now);
 
     return {
@@ -111,12 +200,12 @@ export async function refreshPlayerAction(
       };
     }
 
-    const msg = (err as Error).message || 'Không thể làm mới dữ liệu từ Riot API.';
+    console.error('[refreshPlayerAction] Unexpected error:', err);
     return {
       success: false,
       status: 500,
       code: 'UPSTREAM_ERROR',
-      error: msg,
+      error: 'Không thể làm mới dữ liệu từ Riot API. Vui lòng thử lại sau.',
     };
   }
 }

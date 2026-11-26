@@ -10,8 +10,11 @@ import { isWithinByteLimit, MAX_ADMIN_BODY_BYTES } from './validators';
 
 const INSECURE_PLACEHOLDER_KEY = 'generate-a-secure-random-secret-key-here';
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+export const ADMIN_COOKIE_NAME = 'tft_admin_session';
 export const ADMIN_SESSION_TTL_SECONDS = 86400; // 24 hours
-const SESSION_TOKEN_REGEX = /^\d+\.[a-f0-9]{64}$/i;
+const SESSION_TOKEN_V2_REGEX = /^\d+\.\d+\.[a-f0-9]{64}$/i;
+const SESSION_TOKEN_V1_REGEX = /^\d+\.[a-f0-9]{64}$/i;
+const SESSION_DOMAIN_PREFIX = 'tft-admin-v1';
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -26,19 +29,21 @@ export function getConfiguredAdminSecret(): string | null {
 }
 
 /**
- * Generates an HMAC-SHA256 signed admin session token (`<expiresAtUnix>.<hmacHex>`).
+ * Generates a domain-separated HMAC-SHA256 signed admin session token (`<issuedAtUnix>.<expiresAtUnix>.<hmacHex>`).
  */
 export function createAdminSessionToken(
   secret: string,
   ttlSeconds: number = ADMIN_SESSION_TTL_SECONDS
 ): string {
-  const expiresAtUnix = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const issuedAtUnix = Math.floor(Date.now() / 1000);
+  const expiresAtUnix = issuedAtUnix + ttlSeconds;
+  const payload = `${SESSION_DOMAIN_PREFIX}:${issuedAtUnix}:${expiresAtUnix}`;
   const hmacHex = crypto
     .createHmac('sha256', secret)
-    .update(String(expiresAtUnix), 'utf8')
+    .update(payload, 'utf8')
     .digest('hex');
 
-  return `${expiresAtUnix}.${hmacHex}`;
+  return `${issuedAtUnix}.${expiresAtUnix}.${hmacHex}`;
 }
 
 /**
@@ -49,18 +54,37 @@ export function verifyAdminSessionToken(
   token: string | undefined | null,
   secret: string
 ): boolean {
-  if (!token || !secret || !SESSION_TOKEN_REGEX.test(token)) {
+  if (!token || !secret) {
     return false;
   }
 
-  const dotIndex = token.indexOf('.');
-  if (dotIndex <= 0) return false;
+  let signedPayload = '';
+  let expiresAtUnix = 0;
+  let providedHex = '';
 
-  const expiresStr = token.slice(0, dotIndex);
-  const providedHex = token.slice(dotIndex + 1).toLowerCase();
-  const expiresAtUnix = Number(expiresStr);
-
-  if (!Number.isSafeInteger(expiresAtUnix)) {
+  if (SESSION_TOKEN_V2_REGEX.test(token)) {
+    const [issuedStr, expiresStr, hex] = token.split('.');
+    const issuedAtUnix = Number(issuedStr);
+    expiresAtUnix = Number(expiresStr);
+    if (
+      !Number.isSafeInteger(issuedAtUnix) ||
+      !Number.isSafeInteger(expiresAtUnix) ||
+      expiresAtUnix <= issuedAtUnix
+    ) {
+      return false;
+    }
+    signedPayload = `${SESSION_DOMAIN_PREFIX}:${issuedStr}:${expiresStr}`;
+    providedHex = hex.toLowerCase();
+  } else if (SESSION_TOKEN_V1_REGEX.test(token)) {
+    const dotIndex = token.indexOf('.');
+    const expiresStr = token.slice(0, dotIndex);
+    expiresAtUnix = Number(expiresStr);
+    if (!Number.isSafeInteger(expiresAtUnix)) {
+      return false;
+    }
+    signedPayload = expiresStr;
+    providedHex = token.slice(dotIndex + 1).toLowerCase();
+  } else {
     return false;
   }
 
@@ -71,7 +95,7 @@ export function verifyAdminSessionToken(
 
   const expectedHex = crypto
     .createHmac('sha256', secret)
-    .update(expiresStr, 'utf8')
+    .update(signedPayload, 'utf8')
     .digest('hex');
 
   const providedBuf = Buffer.from(providedHex, 'hex');
@@ -122,8 +146,8 @@ export function verifySameOriginCsrf(request: NextRequest): boolean {
   }
 
   const requestHost =
-    normalizeHostHeader(request.headers.get('x-forwarded-host')) ||
-    normalizeHostHeader(request.headers.get('host'));
+    normalizeHostHeader(request.headers.get('host')) ||
+    normalizeHostHeader(request.headers.get('x-forwarded-host'));
 
   const originHeader = request.headers.get('origin')?.trim();
   const refererHeader = request.headers.get('referer')?.trim();
@@ -193,16 +217,28 @@ export async function verifyAdminRequest(
   }
 
   const providedKey = request.headers.get('x-admin-key') || '';
-  if (!verifyAdminKeyConstantTime(providedKey, serverKey)) {
-    const failRecord = await checkRateLimit(
-      request,
-      RATE_LIMIT_PRESETS.adminAuthFail
-    );
-    if (!failRecord.allowed) {
-      return createRateLimitResponse(
-        failRecord.retryAfterSeconds,
-        'Quá nhiều lần đăng nhập admin sai. Tài khoản tạm khóa.'
+  const sessionCookie = request.cookies?.get(ADMIN_COOKIE_NAME)?.value;
+
+  const hasValidHeaderKey =
+    providedKey.trim().length > 0 &&
+    verifyAdminKeyConstantTime(providedKey, serverKey);
+  const hasValidSessionCookie = verifyAdminSessionToken(sessionCookie, serverKey);
+
+  if (!hasValidHeaderKey && !hasValidSessionCookie) {
+    // Only record brute-force strikes when a key/token guess was actually supplied
+    // (or on mutation attempts), preventing passive GET checks with an expired cookie
+    // from locking out the admin.
+    if (providedKey.trim().length > 0 || STATE_CHANGING_METHODS.has(request.method.toUpperCase())) {
+      const failRecord = await checkRateLimit(
+        request,
+        RATE_LIMIT_PRESETS.adminAuthFail
       );
+      if (!failRecord.allowed) {
+        return createRateLimitResponse(
+          failRecord.retryAfterSeconds,
+          'Quá nhiều lần đăng nhập admin sai. Tài khoản tạm khóa.'
+        );
+      }
     }
 
     return NextResponse.json(

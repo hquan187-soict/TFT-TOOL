@@ -33,6 +33,7 @@ const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 // ─── Tier sort order ─────────────────────────────────────────────────────────
 
 const TIER_ORDER: Record<string, number> = {
+  SPECIAL: 0,
   S: 0,
   A: 1,
   B: 2,

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
+  AlertTriangle,
   Clock,
   Loader2,
   Search,
@@ -75,6 +76,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
   const [query, setQuery] = useState<string>(initialQuery);
   const [profile, setProfile] = useState<PlayerProfileData | null>(initialProfile);
   const [errorInfo, setErrorInfo] = useState<PlayerErrorInfo | null>(initialError);
+  const [staleNotice, setStaleNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [showLeaderboard, setShowLeaderboard] = useState<boolean>(
@@ -131,7 +133,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
       setRateLimitCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [rateLimitCountdown]);
+  }, [rateLimitCountdown > 0]);
 
   // Live 1s countdown for manual refresh cooldown
   useEffect(() => {
@@ -140,7 +142,13 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
       setRefreshCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [refreshCooldown]);
+  }, [refreshCooldown > 0]);
+
+  useEffect(() => {
+    return () => {
+      activeFetchControllerRef.current?.abort();
+    };
+  }, []);
 
   const executePlayerLookup = useCallback(
     async (
@@ -172,6 +180,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
         setIsLoading(true);
         setErrorInfo(null);
       }
+      setStaleNotice(null);
 
       try {
         const apiParams = new URLSearchParams({
@@ -188,22 +197,38 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           signal: controller.signal,
         });
 
-        const payload = (await res.json()) as PlayerLookupResult & {
+        let payload: (PlayerLookupResult & {
           remainingCooldownSeconds?: number;
-        };
+          stale?: boolean;
+          notice?: string;
+        }) | null = null;
+        try {
+          const text = await res.text();
+          payload = text
+            ? (JSON.parse(text) as PlayerLookupResult & {
+                remainingCooldownSeconds?: number;
+                stale?: boolean;
+                notice?: string;
+              })
+            : null;
+        } catch {
+          payload = null;
+        }
 
-        if (!res.ok || !payload.success || !payload.data) {
+        if (activeFetchControllerRef.current !== controller) return;
+
+        if (!res.ok || !payload?.success || !payload?.data) {
           const retryHeader = res.headers.get('Retry-After');
           const parsedHeader = retryHeader ? parseInt(retryHeader, 10) : undefined;
           const retrySeconds =
-            payload.retryAfterSeconds ??
-            payload.remainingCooldownSeconds ??
+            payload?.retryAfterSeconds ??
+            payload?.remainingCooldownSeconds ??
             (parsedHeader && Number.isFinite(parsedHeader) ? parsedHeader : undefined);
 
-          const status = payload.status ?? res.status;
+          const status = payload?.status ?? res.status;
 
           if (status === 429 && retrySeconds && retrySeconds > 0) {
-            if (payload.code === 'COOLDOWN_ACTIVE') {
+            if (payload?.code === 'COOLDOWN_ACTIVE') {
               setRefreshCooldown(retrySeconds);
             } else {
               setRateLimitCountdown(retrySeconds);
@@ -216,14 +241,15 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
 
           setErrorInfo({
             status,
-            code: payload.code,
-            message: payload.error || '',
+            code: payload?.code,
+            message: payload?.error || '',
             retryAfterSeconds: retrySeconds,
           });
           return;
         }
 
         setProfile(payload.data);
+        setStaleNotice(payload.stale ? payload.notice || null : null);
         setErrorInfo(null);
         setChampionFilter(null);
         setRateLimitCountdown(0);
@@ -244,18 +270,18 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        const message = err instanceof Error ? err.message : '';
+        if (activeFetchControllerRef.current !== controller) return;
         setErrorInfo({
           status: 500,
           code: 'NETWORK_ERROR',
-          message,
+          message: '',
         });
       } finally {
         if (activeFetchControllerRef.current === controller) {
           activeFetchControllerRef.current = null;
+          setIsLoading(false);
+          setIsRefreshing(false);
         }
-        setIsLoading(false);
-        setIsRefreshing(false);
       }
     },
     []
@@ -509,11 +535,6 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                     isEn
                   )}
                 </span>
-                {errorInfo.code && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono">
-                    {errorInfo.code}
-                  </span>
-                )}
               </div>
               <p className="text-[var(--text-primary)] leading-relaxed">
                 {getLocalizedRiotErrorMessage(
@@ -556,6 +577,22 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             <div className="lg:col-span-5 h-72 surface-card-flat" />
             <div className="lg:col-span-7 h-72 surface-card-flat" />
           </div>
+        </div>
+      )}
+
+      {/* Stale Cache Notice */}
+      {staleNotice && !isLoading && profile && (
+        <div
+          role="status"
+          className="w-full px-4 py-2.5 rounded-lg border flex items-center gap-2.5 text-xs"
+          style={{
+            backgroundColor: 'var(--tier-b-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
+            color: 'var(--tier-b)',
+          }}
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span className="text-[var(--text-primary)]">{staleNotice}</span>
         </div>
       )}
 

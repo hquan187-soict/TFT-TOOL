@@ -811,7 +811,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                 </div>
                 {gamesCount > 0 && winRate !== null ? (
                   <div className="text-xs font-bold font-mono tabular-nums text-[var(--text-primary)] mt-1 whitespace-nowrap">
-                    {winRate.toFixed(1)}% · {gamesCount.toLocaleString()}
+                    {winRate.toFixed(1)}% · {gamesCount.toLocaleString('en-US')}
                   </div>
                 ) : (
                   <div className="text-[11px] font-bold text-[var(--accent-primary)] mt-1 whitespace-nowrap">
@@ -903,18 +903,18 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                 </div>
                 <div className="flex items-baseline gap-1 font-mono tabular-nums whitespace-nowrap">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {telemetry.hpByStar[0].toLocaleString()}
+                    {telemetry.hpByStar[0].toLocaleString('en-US')}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
-                    {telemetry.hpByStar[1].toLocaleString()}
+                    {telemetry.hpByStar[1].toLocaleString('en-US')}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span
                     className="text-sm font-black"
                     style={{ color: 'var(--tier-b)' }}
                   >
-                    {telemetry.hpByStar[2].toLocaleString()}
+                    {telemetry.hpByStar[2].toLocaleString('en-US')}
                   </span>
                 </div>
               </div>
@@ -1348,7 +1348,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                               {name}
                             </div>
                             <div className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
-                              {c.games_count.toLocaleString()} {isEn ? 'games' : 'trận'}
+                              {c.games_count.toLocaleString('en-US')} {isEn ? 'games' : 'trận'}
                             </div>
                           </div>
                         </div>

@@ -17,6 +17,7 @@ import {
   TierRating,
 } from '@/types/tft';
 import { resolveTrait, resolveUnit } from '@/lib/adapters/entity-resolver';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 
 export const PINNED_COMPS_STORAGE_KEY = 'tft_pinned_comps_v1';
@@ -229,7 +230,7 @@ function buildPinnedSnapshot(comp: MetaComp): PinnedCompSnapshot {
 
   const plannerCode = encodeTeamPlannerCode(
     comp.core_units || [],
-    comp.set_id || 'TFTSet18'
+    comp.set_id || ACTIVE_SET_ID
   );
 
   return {
@@ -445,15 +446,15 @@ export const PinnedCompsProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const hashIndex = trimmed.indexOf('#');
       let gameName = trimmed;
-      let tagLine = 'VN2';
       const resolvedRegion: FriendRegion = region
         ? normalizeFriendRegion(region)
         : 'vn2';
+      let tagLine = resolvedRegion.toUpperCase();
 
       if (hashIndex !== -1) {
         gameName = trimmed.slice(0, hashIndex).trim();
         const rawTag = trimmed.slice(hashIndex + 1).trim();
-        tagLine = rawTag || 'VN2';
+        tagLine = rawTag || resolvedRegion.toUpperCase();
       }
 
       if (!gameName) {

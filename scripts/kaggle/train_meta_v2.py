@@ -1451,6 +1451,7 @@ if CONFIG["PUSH_TO_SUPABASE"]:
     print(f"[Supabase] Trạng thái đẩy lên public.tft_meta (id=1): HTTP {resp.status_code}")
     if resp.status_code not in (200, 201):
         print("[Supabase Error]:", resp.text[:500])
+        raise SystemExit(1)
 else:
     print("[Supabase] PUSH_TO_SUPABASE=False -> chỉ lưu JSON cục bộ, chưa ghi đè Supabase.")
 

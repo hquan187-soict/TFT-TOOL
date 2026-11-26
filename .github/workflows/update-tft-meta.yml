@@ -20,6 +20,9 @@ on:
         required: false
         default: true
 
+permissions:
+  contents: read
+
 concurrency:
   group: tft-meta-ai-daily
   cancel-in-progress: false

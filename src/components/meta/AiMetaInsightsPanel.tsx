@@ -60,11 +60,11 @@ function formatImportance(val: number | null): string {
 function tierBadgeClass(tier: AiMetaComp['tier']): string {
   switch (tier) {
     case 'S':
-      return 'bg-amber-500/20 text-amber-300 border-amber-400/50';
+      return 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/45';
     case 'A':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40';
+      return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40';
     case 'B':
-      return 'bg-sky-500/15 text-sky-300 border-sky-400/40';
+      return 'bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/40';
     default:
       return 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)]';
   }
@@ -329,16 +329,16 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
           {/* ── TAB 1: META COMPS (CLUSTERING + BiS DELTA) ── */}
           {effectiveTab === 'comps' ? (
             <div className="space-y-2.5">
-              {displayedComps.map((comp) => {
-                const keyHolders = comp.coreUnits
-                  .filter((u) => u.bisItems.length > 0 && (u.role === 'carry' || u.role === 'tank'))
-                  .slice(0, 3);
+          {displayedComps.map((comp, compIdx) => {
+            const keyHolders = comp.coreUnits
+              .filter((u) => u.bisItems.length > 0 && (u.role === 'carry' || u.role === 'tank'))
+              .slice(0, 3);
 
-                return (
-                  <article
-                    key={comp.compSignature}
-                    className="rounded-[9px] bg-[var(--bg-slot)]/75 hover:bg-[var(--bg-elevated)]/80 border border-[var(--border-subtle)] p-3 space-y-2.5 transition-colors"
-                  >
+            return (
+              <article
+                key={`${comp.compSignature}-${compIdx}`}
+                className="rounded-[9px] bg-[var(--bg-slot)]/75 hover:bg-[var(--bg-elevated)]/80 border border-[var(--border-subtle)] p-3 space-y-2.5 transition-colors"
+              >
                     {/* Comp Header Row */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -507,9 +507,9 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             /* ── TAB 2: TOP CHAMPIONS (SHAP IMPACT) ── */
             <div className="space-y-2.5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
-                {displayedUnits.map((unit) => (
+                {displayedUnits.map((unit, unitIdx) => (
                   <div
-                    key={`${unit.rank}-${unit.rawId}`}
+                    key={`${unit.rank}-${unit.rawId}-${unitIdx}`}
                     className="flex items-center gap-3 px-3 py-2 rounded-[8px] bg-[var(--bg-slot)]/70 hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] transition-colors"
                   >
                     <div

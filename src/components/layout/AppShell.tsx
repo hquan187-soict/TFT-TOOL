@@ -103,6 +103,14 @@ export const AppShell: React.FC<AppShellProps> = ({
     }
   }, [isFullWidthRoute, toggleRightWing]);
 
+  const handleToggleSearch = useCallback(() => {
+    setSearchOpen((prev) => !prev);
+  }, []);
+
+  const handleCloseSearch = useCallback(() => {
+    setSearchOpen(false);
+  }, []);
+
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const envSetDigits = activeSetId.replace(/\D/g, '') || '19';
   const patchParts = patchLabel?.split('.') ?? [];
@@ -130,7 +138,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         patchLabel={cleanPatch}
         staticEntities={staticEntities}
         metaComps={metaComps}
-        onOpenSearch={() => setSearchOpen(true)}
+        onOpenSearch={handleToggleSearch}
         activeDrawer={activeDrawer}
         onToggleLeftWing={handleToggleLeftWing}
         onToggleRightWing={handleToggleRightWing}
@@ -142,7 +150,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Shared Ctrl+K / Cmd+K Command Palette */}
       <CommandPalette
         isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
+        onClose={handleCloseSearch}
         staticEntities={staticEntities}
         metaComps={metaComps}
       />
@@ -202,7 +210,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--bg-page) 96%, transparent)',
               }}
-              className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)] backdrop-blur-md border-r border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
+              className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)] backdrop-blur-md border-r border-[var(--border-strong)] shadow-2xl p-3 safe-area-drawer overflow-y-auto flex flex-col gap-3"
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -232,7 +240,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--bg-page) 96%, transparent)',
               }}
-              className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)] backdrop-blur-md border-l border-[var(--border-strong)] shadow-2xl p-3 overflow-y-auto flex flex-col gap-3"
+              className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)] backdrop-blur-md border-l border-[var(--border-strong)] shadow-2xl p-3 safe-area-drawer overflow-y-auto flex flex-col gap-3"
             >
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
                 <div className="flex items-center gap-1.5 min-w-0">

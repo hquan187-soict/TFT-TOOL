@@ -352,14 +352,23 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       const rawName = trimmed.slice(0, hashIdx).trim();
       const rawTag = trimmed.slice(hashIdx + 1).trim();
       if (rawName.length > 0) {
-        const resolvedTag = rawTag || 'VN2';
+        const tagUpper = rawTag.toUpperCase();
+        const inferredRegion =
+          tagUpper === 'KR1' || tagUpper === 'KR'
+            ? 'kr'
+            : tagUpper === 'NA1' || tagUpper === 'NA'
+            ? 'na1'
+            : tagUpper.startsWith('EUW')
+            ? 'euw1'
+            : 'vn2';
+        const resolvedTag = rawTag || inferredRegion.toUpperCase();
         const normalizedRiotId = `${rawName}#${resolvedTag}`;
         matchedPlayers.push({
           id: `player:${normalizedRiotId}`,
           group: 'player',
-          href: `/player?q=${encodeURIComponent(normalizedRiotId)}&region=vn2`,
+          href: `/player?q=${encodeURIComponent(normalizedRiotId)}&region=${inferredRegion}`,
           label: t('search_jump_player', { riotId: normalizedRiotId }),
-          sublabel: 'VN2 · Riot Account-v1',
+          sublabel: `${inferredRegion.toUpperCase()} · Riot Account-v1`,
         });
       }
     }
@@ -454,7 +463,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         matchedComps.push({
           id: `comp:${comp.comp_signature}`,
           group: 'comps',
-          href: '/',
+          href: `/?search=${encodeURIComponent(displayName)}`,
           label: displayName,
           sublabel: `${comp.guide_notes?.playstyle || 'Meta'} · ${comp.games_count} ${t('matches')}`,
           tier,
@@ -737,7 +746,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                           {item.group === 'champions' && (
                             <div
-                              className="w-7 h-7 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border"
+                              className={`w-7 h-7 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
+                                (item.cost ?? 1) >= 7 ? 'cost-7-prismatic' : ''
+                              }`}
                               style={{
                                 border: `2px solid ${getCostBorderColor(item.cost ?? 1)}`,
                               }}
@@ -782,10 +793,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                           {item.group === 'comps' && item.tier && (
                             <span
-                              className="w-7 h-7 rounded-md border flex items-center justify-center text-xs font-black shrink-0"
+                              className="w-7 h-7 rounded-md border flex items-center justify-center text-[11px] font-black shrink-0"
                               style={getTierStyles(item.tier)}
                             >
-                              {item.tier === 'Spicy' ? 'DỊ' : item.tier}
+                              {item.tier === 'Spicy' || item.tier === 'SPECIAL' ? '★' : item.tier}
                             </span>
                           )}
 

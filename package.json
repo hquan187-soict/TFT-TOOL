@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next dev",
     "build": "node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next build",
-    "start": "node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next start",
+    "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/test-audit-regressions.ts && tsx scripts/test-trait-calc.ts && tsx scripts/test-builder-board-objects.ts && tsx scripts/test-set19-emblem-recipes.ts && tsx scripts/test-set19-reward-tables.ts && tsx scripts/verify-task10.ts",
     "sync:cdragon": "tsx scripts/sync-cdragon.ts",
     "crawl:meta": "tsx scripts/crawl-meta.ts",
     "seed:comps": "tsx scripts/seed-tft18-comps.ts",
@@ -18,7 +19,7 @@
     "@supabase/supabase-js": "^2.49.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",
-    "next": "^15.2.0",
+    "next": "^15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "^3.0.2"
@@ -28,9 +29,17 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.5.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "postcss": "^8.5.33",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": ">=22.0.0 <23.0.0"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }

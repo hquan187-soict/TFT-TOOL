@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, Pin, Search, SlidersHorizontal } from 'lucide-react';
 import { MetaComp, StaticEntity } from '@/types/tft';
+import { ACTIVE_SET_DIGITS } from '@/lib/config/set';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { TranslationKey } from '@/lib/i18n';
@@ -188,8 +189,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const pinnedTriggerLabel = t('wing_left_title');
   const toolsWingTriggerLabel = t('wing_right_trigger');
 
-  const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
-  const envSetDigits = activeSetId.replace(/\D/g, '') || '18';
+  const envSetDigits = ACTIVE_SET_DIGITS;
   const patchParts = patchLabel?.split('.') ?? [];
   const patchMajor = patchParts[0] || envSetDigits;
   // Strictly enforce Set number and Patch major version ALWAYS match cleanly
@@ -590,7 +590,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={triggerSearch}
-              className="h-10 w-10 sm:w-auto sm:h-8 px-0 sm:px-2 xl:px-2.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center justify-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
+              className="h-10 lg:h-8 w-10 sm:w-auto px-0 sm:px-2 xl:px-2.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] flex items-center justify-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60"
               aria-label={t('search_trigger')}
               title={t('search_trigger')}
             >
@@ -613,7 +613,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-expanded={isLeftTriggerActive}
                 aria-label={`${pinnedTriggerLabel} (${pinnedCount})`}
                 title={`${pinnedTriggerLabel} (${pinnedCount})`}
-                className={`h-10 sm:h-8 px-2.5 sm:px-2.5 rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                className={`h-10 lg:h-8 px-2.5 rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                   isLeftTriggerActive
                     ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                     : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
@@ -642,7 +642,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-expanded={isRightTriggerActive}
                 aria-label={t('wing_right_trigger')}
                 title={t('wing_right_trigger')}
-                className={`h-10 sm:h-8 px-2.5 sm:min-w-[104px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                className={`h-10 lg:h-8 px-2.5 sm:min-w-[104px] rounded-[8px] border flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                   isRightTriggerActive
                     ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                     : 'bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)]'
@@ -682,7 +682,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={tab.href}
                   href={tab.href}
                   prefetch={true}
-                  className={`relative shrink-0 min-w-[60px] min-h-[36px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-[8px] text-xs whitespace-nowrap text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
+                  className={`relative shrink-0 min-w-[60px] min-h-[40px] inline-flex items-center justify-center px-2.5 py-1.5 rounded-[8px] text-xs whitespace-nowrap text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C518]/60 ${
                     isActive
                       ? 'text-[var(--accent-primary)] font-bold bg-[var(--accent-subtle)]'
                       : 'font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]'

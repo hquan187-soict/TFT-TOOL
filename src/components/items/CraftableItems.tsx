@@ -24,11 +24,44 @@ interface CraftableItemsProps {
 
 const COMP_META_BY_ID = new Map(TFT_BASE_COMPONENTS.map((c) => [c.id, c]));
 
-function shortenComponentLabel(name: string): string {
+const COMPONENT_EN_LABELS: Record<string, string> = {
+  'Kiếm B.F.': 'B.F. Sword',
+  'Cung Gỗ': 'Recurve Bow',
+  'Gậy Quá Khổ': 'Needlessly Large Rod',
+  'Nước Mắt Nữ Thần': 'Tear of the Goddess',
+  'Giáp Lưới': 'Chain Vest',
+  'Áo Choàng Bạc': 'Negatron Cloak',
+  'Đai Khổng Lồ': "Giant's Belt",
+  'Găng Đấu Tập': 'Sparring Gloves',
+  'Xẻng Vàng': 'Spatula',
+  'Chảo Vàng': 'Frying Pan',
+};
+
+function shortenComponentLabel(name: string, isEn: boolean): string {
+  if (isEn) {
+    const enName = COMPONENT_EN_LABELS[name] ?? name;
+    return enName
+      .replace('Needlessly Large Rod', 'Large Rod')
+      .replace('Tear of the Goddess', 'Tear')
+      .replace('Negatron Cloak', 'Cloak')
+      .replace("Giant's Belt", 'Belt')
+      .replace('Sparring Gloves', 'Gloves');
+  }
   return name
     .replace('Nước Mắt Nữ Thần', 'Nước Mắt')
     .replace('Gậy Quá Khổ', 'Gậy Phép')
     .replace('Áo Choàng Bạc', 'Áo Choàng');
+}
+
+function formatReworkStatBonus(bonusVi: string, isEn: boolean): string {
+  if (!isEn) return bonusVi;
+  return bonusVi
+    .replace('Khuếch Đại Sát Thương', 'Dmg Amp')
+    .replace('Hồi Năng Lượng', 'Mana Regen')
+    .replace('Giáp', 'Armor')
+    .replace('Máu', 'Health')
+    .replace('SMPT', 'AP')
+    .replace('SMCK', 'AD');
 }
 
 export function CraftableItems({
@@ -51,17 +84,17 @@ export function CraftableItems({
       const tierB = telB ? TIER_ORDER[telB.tier] : 9;
       if (tierA !== tierB) return tierA - tierB;
 
-      const deltaA = telA ? telA.delta : 99;
-      const deltaB = telB ? telB.delta : 99;
+      const deltaA = telA && telA.delta !== null ? telA.delta : 99;
+      const deltaB = telB && telB.delta !== null ? telB.delta : 99;
       if (deltaA !== deltaB) return deltaA - deltaB;
 
       const isEmbA = a.category === 'emblem' ? 1 : 0;
       const isEmbB = b.category === 'emblem' ? 1 : 0;
       if (isEmbA !== isEmbB) return isEmbA - isEmbB;
 
-      return a.name.localeCompare(b.name, 'vi');
+      return a.name.localeCompare(b.name, isEn ? 'en' : 'vi');
     });
-  }, [items, itemTelemetryMap]);
+  }, [items, itemTelemetryMap, isEn]);
 
   const standardItems = useMemo(
     () => rankedItems.filter((i) => i.category !== 'emblem'),
@@ -251,19 +284,21 @@ export function CraftableItems({
 
                     {item.recipe && (
                       <div className="text-[11px] text-[var(--text-muted)] truncate">
-                        {shortenComponentLabel(item.recipe[0])} + {shortenComponentLabel(item.recipe[1])}
+                        {shortenComponentLabel(item.recipe[0], isEn)} + {shortenComponentLabel(item.recipe[1], isEn)}
                       </div>
                     )}
                   </div>
 
                   {telemetry && (
                     <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                      <span
-                        className="text-[11px] font-mono font-bold leading-none"
-                        style={getDeltaTextStyle(telemetry.delta)}
-                      >
-                        {formatSignedDelta(telemetry.delta)}
-                      </span>
+                      {telemetry.isLive && telemetry.delta !== null && (
+                        <span
+                          className="text-[11px] font-mono font-bold leading-none"
+                          style={getDeltaTextStyle(telemetry.delta)}
+                        >
+                          {formatSignedDelta(telemetry.delta)}
+                        </span>
+                      )}
                       <TierCrest tier={telemetry.tier} size="sm" />
                     </div>
                   )}
@@ -367,9 +402,11 @@ function ItemDetailPanel({
                 {telemetry && (
                   <span className="inline-flex items-center gap-1.5">
                     <TierCrest tier={telemetry.tier} size="sm" />
-                    <span className="text-[10px] font-mono font-bold tabular-nums text-[var(--text-secondary)]">
-                      #{telemetry.avgPlacement.toFixed(2)} ({formatSignedDelta(telemetry.delta)})
-                    </span>
+                    {telemetry.isLive && telemetry.avgPlacement !== null && telemetry.delta !== null && (
+                      <span className="text-[10px] font-mono font-bold tabular-nums text-[var(--text-secondary)]">
+                        #{telemetry.avgPlacement.toFixed(2)} ({formatSignedDelta(telemetry.delta)})
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
@@ -423,7 +460,7 @@ function ItemDetailPanel({
                   key={bonus}
                   className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-primary)] tabular-nums"
                 >
-                  {bonus}
+                  {formatReworkStatBonus(bonus, isEn)}
                 </span>
               ))}
             </div>

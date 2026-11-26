@@ -16,7 +16,12 @@ export function middleware(request: NextRequest): NextResponse {
     'camera=(), microphone=(), geolocation=(), interest-cohort=()'
   );
 
-  if (request.nextUrl.pathname.startsWith('/api/admin')) {
+  const pathname = request.nextUrl.pathname;
+  if (
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname.startsWith('/api/admin')
+  ) {
     response.headers.set('Cache-Control', 'no-store, max-age=0');
   }
 

@@ -132,15 +132,6 @@ function placementToTier(avgPlacement: number): TelemetryTierRank {
   return 'D';
 }
 
-function stableHash(input: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
-}
-
 function round2(n: number): number {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 }
@@ -573,39 +564,21 @@ function buildItemTelemetryMap(
       curatedByKey.get(canon);
     const compStat = compStatsBySlug.get(canon) ?? compStatsBySlug.get(norm);
 
-    let avgPlacement: number;
+    let avgPlacement: number | null = null;
+    let delta: number | null = null;
     let isLive = false;
 
     if (liveTel) {
       avgPlacement = round2(Number(liveTel.avg_placement) || 4.5);
+      delta = round2(avgPlacement - globalMean);
       isLive = true;
     } else if (compStat && compStat.weightTotal > 0) {
       avgPlacement = round2(
         Math.min(4.85, Math.max(3.48, compStat.weightedPlacementSum / compStat.weightTotal))
       );
-    } else {
-      const preset = CURATED_PBE_ITEM_TIERS[canon] ?? CURATED_PBE_ITEM_TIERS[norm];
-      const h = (stableHash(cand.id) % 30) / 100;
-      if (preset === 'S') {
-        avgPlacement = round2(3.68 + h * 0.45);
-      } else if (preset === 'A') {
-        avgPlacement = round2(3.96 + h * 0.45);
-      } else if (preset === 'B') {
-        avgPlacement = round2(4.22 + h * 0.5);
-      } else if (preset === 'C') {
-        avgPlacement = round2(4.52 + h * 0.45);
-      } else if (cand.rawCategory === 'radiant') {
-        avgPlacement = round2(3.78 + h * 0.7);
-      } else if (cand.rawCategory === 'artifact') {
-        avgPlacement = round2(3.92 + h * 1.1);
-      } else if (cand.rawCategory === 'emblem') {
-        avgPlacement = round2(4.02 + h * 1.1);
-      } else {
-        avgPlacement = round2(4.24 + h * 1.1);
-      }
+      delta = round2(avgPlacement - globalMean);
     }
 
-    const delta = round2(avgPlacement - globalMean);
     const presetTier = CURATED_PBE_ITEM_TIERS[canon] ?? CURATED_PBE_ITEM_TIERS[norm];
     const curatedTier = curated ? toTierRank(curated.tier) : null;
     const liveTier = liveTel ? toTierRank(liveTel.tier) : null;
@@ -614,9 +587,11 @@ function buildItemTelemetryMap(
       curatedTier ??
       cand.mechTier ??
       liveTier ??
-      (compStat && compStat.weightTotal > 0 ? placementToTier(avgPlacement) : null) ??
+      (avgPlacement !== null && compStat && compStat.weightTotal > 0
+        ? placementToTier(avgPlacement)
+        : null) ??
       presetTier ??
-      placementToTier(avgPlacement);
+      (cand.rawCategory === 'radiant' || cand.rawCategory === 'artifact' ? 'A' : 'B');
 
     const entry: ItemTelemetryEntry = { tier, delta, avgPlacement, isLive };
 

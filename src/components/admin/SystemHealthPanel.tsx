@@ -60,8 +60,6 @@ interface HotSwapResponse {
 }
 
 export interface SystemHealthPanelProps {
-  adminKey: string;
-  adminKeyReady: boolean;
   onRequireReauth: () => void;
   onToast?: (type: 'success' | 'error', message: string) => void;
 }
@@ -154,8 +152,6 @@ function getCrawlerBadge(
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
-  adminKey,
-  adminKeyReady,
   onRequireReauth,
   onToast,
 }) => {
@@ -172,16 +168,12 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
   } | null>(null);
 
   const fetchStatus = useCallback(async () => {
-    if (!adminKey) return;
-
     setLoading(true);
     setFetchError(null);
     try {
       const response = await fetch('/api/admin/sync-status', {
         method: 'GET',
-        headers: {
-          'x-admin-key': adminKey,
-        },
+        credentials: 'same-origin',
         cache: 'no-store',
       });
 
@@ -204,24 +196,17 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [adminKey]);
+  }, []);
 
   useEffect(() => {
-    if (!adminKeyReady) return;
-    if (!adminKey) {
-      setAuthRequired(true);
-      setStatusData(null);
-      return;
-    }
-    setAuthRequired(false);
     void fetchStatus();
-  }, [adminKeyReady, adminKey, fetchStatus]);
+  }, [fetchStatus]);
 
   const handleHotSwap = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const candidate = newRiotKey.trim();
-      if (!candidate || !adminKey || saving) return;
+      if (!candidate || saving) return;
 
       setSaving(true);
       setFeedback(null);
@@ -230,8 +215,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'x-admin-key': adminKey,
           },
+          credentials: 'same-origin',
           body: JSON.stringify({ apiKey: candidate }),
           cache: 'no-store',
         });
@@ -240,7 +225,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
           setAuthRequired(true);
           setFeedback({
             type: 'error',
-            message: 'Phiên xác thực admin không hợp lệ. Vui lòng đăng nhập lại.',
+            message: 'Phiên xác thực admin đã hết hạn. Vui lòng đăng nhập lại.',
           });
           return;
         }
@@ -269,11 +254,10 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         setSaving(false);
       }
     },
-    [newRiotKey, adminKey, saving, fetchStatus, onToast]
+    [newRiotKey, saving, fetchStatus, onToast]
   );
 
-  // ── Missing localStorage key / expired header auth fallback ────────────────
-  if (adminKeyReady && (authRequired || !adminKey)) {
+  if (authRequired) {
     return (
       <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
         <div className="px-4 py-2.5 border-b border-[var(--divider-hairline)] flex items-center justify-between gap-2">
@@ -286,7 +270,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         </div>
         <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
           <span>
-            Phiên cookie đang hoạt động nhưng thiếu khóa xác thực API cục bộ. Vui lòng đăng nhập lại để xem trạng thái và đổi Riot API Key.
+            Phiên đăng nhập admin đã hết hạn. Vui lòng đăng nhập lại để xem trạng thái và đổi Riot API Key.
           </span>
           <button
             type="button"
@@ -324,7 +308,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         <button
           type="button"
           onClick={() => void fetchStatus()}
-          disabled={loading || !adminKeyReady}
+          disabled={loading}
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors disabled:opacity-50 shrink-0"
         >
           <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />

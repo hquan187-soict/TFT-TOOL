@@ -444,9 +444,9 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Hexagon className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <h3 className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
             {t('wing_augment_title')}
-          </h3>
+          </div>
         </div>
         {hasActiveFilter && (
           <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums shrink-0">

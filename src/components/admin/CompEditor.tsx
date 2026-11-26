@@ -49,7 +49,7 @@ interface CompEditorProps {
 
 type TierOption = TierRating | 'Auto';
 
-const TIER_OPTIONS: TierOption[] = ['Auto', 'S', 'A', 'B', 'C', 'D', 'Spicy'];
+const TIER_OPTIONS: TierOption[] = ['Auto', 'SPECIAL', 'S', 'A', 'B', 'C', 'D', 'Spicy'];
 
 const PLAYSTYLE_OPTIONS: PlaystyleTag[] = [
   'Fast 8',
@@ -65,6 +65,7 @@ const PLAYSTYLE_OPTIONS: PlaystyleTag[] = [
 
 const TIER_COLORS: Record<string, string> = {
   Auto: 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]',
+  SPECIAL: 'bg-teal-500/15 text-teal-600 dark:text-teal-300 border border-teal-500/40',
   S: 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35',
   A: 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border border-[var(--tier-a)]/35',
   B: 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/35',
@@ -251,10 +252,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
   const handleSave = useCallback(async () => {
     setSaving(true);
     try {
-      const guideNotes: Partial<CompGuideNotes> = {
+      const guideNotes = {
         playstyle,
-        early_game: earlyGame.trim() || undefined,
-        roll_timing: rollTiming.trim() || undefined,
+        early_game: earlyGame.trim() || null,
+        roll_timing: rollTiming.trim() || null,
         vietnamese_tips: vietnameseTips
           .split('\n')
           .map((s) => s.trim())
@@ -268,12 +269,12 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           .map((s) => s.trim())
           .filter(Boolean),
         unlock_chains: parseUnlockChainsInput(unlockChainsText),
-        is_spicy: tierOverride === 'Spicy' ? true : existingNotes.is_spicy,
+        is_spicy: tierOverride === 'Spicy' || tierOverride === 'SPECIAL',
       };
 
       const result = await saveComp({
         comp_signature: comp.comp_signature,
-        custom_name: customName.trim() || undefined,
+        custom_name: customName.trim(),
         tier_override: tierOverride,
         is_pinned: isPinned,
         board_positioning: boardPositioning,
@@ -303,7 +304,6 @@ export const CompEditor: React.FC<CompEditorProps> = ({
     itemPriority,
     recommendedAugments,
     unlockChainsText,
-    existingNotes.is_spicy,
     onSaveSuccess,
     onSaveError,
   ]);

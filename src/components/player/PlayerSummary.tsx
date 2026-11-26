@@ -136,7 +136,7 @@ function RankedTelemetryBanner({
             <span
               className={`text-lg sm:text-xl font-black font-mono tabular-nums ${accent.lpCls}`}
             >
-              {ranked.leaguePoints.toLocaleString()} LP
+              {ranked.leaguePoints.toLocaleString('en-US')} LP
             </span>
           </div>
         </div>

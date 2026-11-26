@@ -1,0 +1,250 @@
+/**
+ * scripts/test-audit-regressions.ts
+ *
+ * Automated regression suite locking all P0/P1 security, input validation,
+ * rate-limiting, ReDoS, and telemetry data-integrity fixes.
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { NextRequest } from 'next/server';
+import {
+  ADMIN_COOKIE_NAME,
+  createAdminSessionToken,
+  verifyAdminRequest,
+  verifyAdminSessionToken,
+  verifySameOriginCsrf,
+} from '../src/lib/security/admin-auth';
+import {
+  RATE_LIMIT_PRESETS,
+  checkRateLimit,
+  extractClientIp,
+  isRateLimitBlocked,
+} from '../src/lib/security/rate-limit';
+import { validateRegion, validateRiotId } from '../src/lib/security/validators';
+import { MAX_BUILDER_PAYLOAD_BYTES } from '../src/lib/security/validators';
+import { isWithinByteLimit } from '../src/lib/security/validators';
+
+function walkFiles(dir: string, exts: Set<string>, out: string[] = []): string[] {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkFiles(full, exts, out);
+    } else if (exts.has(path.extname(entry.name))) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+async function runTests(): Promise<void> {
+  console.log('--- Running Audit Regression Suite ---');
+  let passed = 0;
+
+  function pass(label: string): void {
+    passed++;
+    console.log(`✓ ${passed}. ${label}`);
+  }
+
+  const prevAdminSecret = process.env.ADMIN_SECRET_KEY;
+  const testSecret = 'regression-suite-admin-secret-at-least-32-chars';
+  process.env.ADMIN_SECRET_KEY = testSecret;
+
+  try {
+    // 1. Domain-separated Admin Session Token round-trip & tamper rejection
+    const token = createAdminSessionToken(testSecret, 300);
+    assert.equal(verifyAdminSessionToken(token, testSecret), true);
+    assert.equal(verifyAdminSessionToken(`${token}tampered`, testSecret), false);
+    assert.equal(verifyAdminSessionToken(token, 'wrong-secret-key-at-least-32-chars'), false);
+    assert.equal(verifyAdminSessionToken(createAdminSessionToken(testSecret, -10), testSecret), false);
+    pass('Domain-separated Admin Session Token round-trip & tamper/expiry rejection');
+
+    // 2. verifyAdminRequest accepts HTTP-only cookie OR x-admin-key header
+    const cookieReq = new NextRequest('https://tft-tool.example/api/admin/tiers', {
+      method: 'POST',
+      headers: {
+        host: 'tft-tool.example',
+        origin: 'https://tft-tool.example',
+        cookie: `${ADMIN_COOKIE_NAME}=${token}`,
+        'x-forwarded-for': '203.0.113.10',
+      },
+    });
+    assert.equal(await verifyAdminRequest(cookieReq), null);
+
+    const headerKeyReq = new NextRequest('https://tft-tool.example/api/admin/tiers', {
+      method: 'POST',
+      headers: {
+        host: 'tft-tool.example',
+        origin: 'https://tft-tool.example',
+        'x-admin-key': testSecret,
+        'x-forwarded-for': '203.0.113.11',
+      },
+    });
+    assert.equal(await verifyAdminRequest(headerKeyReq), null);
+
+    const badKeyReq = new NextRequest('https://tft-tool.example/api/admin/tiers', {
+      method: 'GET',
+      headers: {
+        host: 'tft-tool.example',
+        cookie: `${ADMIN_COOKIE_NAME}=invalid.token`,
+        'x-forwarded-for': '203.0.113.12',
+      },
+    });
+    const badRes = await verifyAdminRequest(badKeyReq);
+    assert.ok(badRes !== null && badRes.status === 401);
+    pass('verifyAdminRequest accepts HTTP-only cookie & x-admin-key and rejects invalid credentials');
+
+    // 3. verifySameOriginCsrf prioritizes host over x-forwarded-host and blocks cross-origin
+    const validCsrfReq = new NextRequest('https://tft-tool.example/api/admin/tiers', {
+      method: 'POST',
+      headers: {
+        host: 'tft-tool.example',
+        'x-forwarded-host': 'evil-proxy.example',
+        origin: 'https://tft-tool.example',
+      },
+    });
+    assert.equal(verifySameOriginCsrf(validCsrfReq), true);
+
+    const spoofedForwardedHostReq = new NextRequest('https://tft-tool.example/api/admin/tiers', {
+      method: 'POST',
+      headers: {
+        host: 'tft-tool.example',
+        'x-forwarded-host': 'evil-proxy.example',
+        origin: 'https://evil-proxy.example',
+      },
+    });
+    assert.equal(verifySameOriginCsrf(spoofedForwardedHostReq), false);
+    pass('verifySameOriginCsrf checks host before x-forwarded-host and blocks cross-origin');
+
+    // 4. extractClientIp & isolated adminLockoutBuckets
+    assert.equal(
+      extractClientIp({
+        headers: new Headers({
+          'x-forwarded-for': '1.1.1.1, 2.2.2.2',
+          'x-vercel-forwarded-for': '198.51.100.4, 198.51.100.9',
+        }),
+      }),
+      '198.51.100.9'
+    );
+    assert.equal(
+      extractClientIp({
+        headers: new Headers({
+          'x-forwarded-for': '192.0.2.1, 198.51.100.55',
+        }),
+      }),
+      '198.51.100.55'
+    );
+
+    const bucketTestReq = new NextRequest('https://tft-tool.example/api/player', {
+      method: 'GET',
+      headers: { 'x-real-ip': '198.51.100.77' },
+    });
+    for (let i = 0; i < RATE_LIMIT_PRESETS.playerLookup.limit + 2; i++) {
+      await checkRateLimit(bucketTestReq, RATE_LIMIT_PRESETS.playerLookup);
+    }
+    const adminLockAfterPublicSpam = await isRateLimitBlocked(
+      bucketTestReq,
+      RATE_LIMIT_PRESETS.adminAuthFail
+    );
+    assert.equal(adminLockAfterPublicSpam.allowed, true);
+    pass('extractClientIp uses trusted rightmost hops & adminLockoutBuckets remain isolated');
+  } finally {
+    if (prevAdminSecret === undefined) {
+      delete process.env.ADMIN_SECRET_KEY;
+    } else {
+      process.env.ADMIN_SECRET_KEY = prevAdminSecret;
+    }
+  }
+
+  // 5. Riot ID & Region validation (Unicode + path traversal defense)
+  assert.equal(validateRegion('kr'), 'kr');
+  assert.equal(validateRegion('invalid_region'), null);
+  assert.equal(validateRiotId('Faker', 'KR1').valid, true);
+  assert.equal(validateRiotId('PlayerOne', 'VN2').valid, true);
+  assert.equal(validateRiotId('Challenger', '한글').valid, true);
+  assert.equal(validateRiotId('Tactician', 'Việt').valid, true);
+  assert.equal(validateRiotId('Bad', '../123').valid, false);
+  assert.equal(validateRiotId('Bad', 'KR?a=1').valid, false);
+  assert.equal(validateRiotId('Bad/Name', 'VN2').valid, false);
+  assert.equal(validateRiotId('Bad', 'KR#1').valid, false);
+  pass('validateRiotId supports Unicode tags and blocks traversal/query characters');
+
+  // 6. Builder URL token ReDoS resistance (<50ms on adversarial 50KB token)
+  const builderSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/builder/BuilderClient.tsx'),
+    'utf-8'
+  );
+  assert.ok(
+    builderSrc.includes('isWithinByteLimit(clean, MAX_BUILDER_PAYLOAD_BYTES)'),
+    'BuilderClient enforces byte limit before regex'
+  );
+  assert.ok(
+    builderSrc.includes('clean.length <= 64 && /^0[12][0-9a-fA-F]{20,30}TFTSet\\d{1,3}$/i.test(clean)'),
+    'BuilderClient uses bounded linear Team Planner regex'
+  );
+
+  const adversarialToken = '01' + 'a'.repeat(50_000);
+  const startMs = performance.now();
+  let matched = false;
+  if (
+    isWithinByteLimit(adversarialToken, MAX_BUILDER_PAYLOAD_BYTES) &&
+    adversarialToken.length <= 64
+  ) {
+    matched = /^0[12][0-9a-fA-F]{20,30}TFTSet\d{1,3}$/i.test(adversarialToken);
+  }
+  const elapsedMs = performance.now() - startMs;
+  assert.equal(matched, false);
+  assert.ok(elapsedMs < 50, `Adversarial token check took ${elapsedMs.toFixed(2)}ms (<50ms required)`);
+  pass(`Builder token ReDoS guard handles 50KB payload in ${elapsedMs.toFixed(2)}ms`);
+
+  // 7. Non-live /items telemetry returns null instead of fabricated stableHash values
+  const itemsPageSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/app/items/page.tsx'),
+    'utf-8'
+  );
+  const craftableItemsSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/items/CraftableItems.tsx'),
+    'utf-8'
+  );
+  assert.equal(itemsPageSrc.includes('stableHash'), false);
+  assert.ok(itemsPageSrc.includes('let avgPlacement: number | null = null;'));
+  assert.ok(itemsPageSrc.includes('let delta: number | null = null;'));
+  assert.ok(craftableItemsSrc.includes('telemetry.isLive && telemetry.delta !== null'));
+  pass('Items hub avoids synthetic delta/placement fabrication when live telemetry is absent');
+
+  // 8. Zero client-side admin key persistence/reads (removeItem cleanup allowed) & dead component purge check
+  const srcFiles = walkFiles(path.join(process.cwd(), 'src'), new Set(['.ts', '.tsx']));
+  const forbiddenStorageAccess =
+    /(?:localStorage|sessionStorage)\.(?:getItem|setItem)\(\s*['"](?:tft_admin_key|tft_tier_admin_key)['"]/i;
+  for (const filePath of srcFiles) {
+    const content = fs.readFileSync(filePath, 'utf-8');
+    assert.equal(
+      forbiddenStorageAccess.test(content),
+      false,
+      `Found forbidden admin secret storage read/write in ${filePath}`
+    );
+  }
+  for (const deadRelPath of [
+    'src/components/meta/CompCard.tsx',
+    'src/components/meta/CompListClient.tsx',
+    'src/components/meta/MetaFilterBar.tsx',
+    'src/components/meta/TierListClient.tsx',
+    'src/components/layout/SettingsModal.tsx',
+  ]) {
+    assert.equal(
+      fs.existsSync(path.join(process.cwd(), deadRelPath)),
+      false,
+      `Dead file still exists: ${deadRelPath}`
+    );
+  }
+  pass('Zero client-side admin key storage & legacy dead UI files purged');
+
+  console.log(`\nAudit Regression Suite PASSED: ${passed}/8 invariants verified.`);
+}
+
+runTests().catch((err) => {
+  console.error('[Audit Regression Suite FAILED]', err);
+  process.exit(1);
+});

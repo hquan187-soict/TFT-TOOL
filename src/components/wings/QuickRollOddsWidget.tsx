@@ -68,9 +68,9 @@ export const QuickRollOddsWidget: React.FC = () => {
             className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
             strokeWidth={1.75}
           />
-          <h3 className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
             {t('wing_roll_title')}
-          </h3>
+          </div>
         </div>
         <span className="text-[10px] font-bold text-[var(--accent-primary)] tabular-nums shrink-0">
           Lv{inspectedLevel}

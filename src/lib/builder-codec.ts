@@ -14,7 +14,7 @@ import {
 import type { BoardUnit, BuilderSpecialState, BoardObjectType } from '@/types/tft';
 import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 
-export interface BuilderHexUnit extends BoardUnit {}
+export type BuilderHexUnit = BoardUnit;
 
 interface CompactUnitPayload {
   c: string; // champion_id

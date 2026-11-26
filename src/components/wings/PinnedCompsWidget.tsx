@@ -280,9 +280,9 @@ export const PinnedCompsWidget: React.FC = () => {
             className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
             strokeWidth={1.75}
           />
-          <h3 className="text-xs font-bold tracking-tight text-[var(--text-primary)] truncate">
+          <div role="presentation" className="text-xs font-bold tracking-tight text-[var(--text-primary)] truncate">
             {t('wing_pinned_title')}
-          </h3>
+          </div>
         </div>
         <span className="text-[11px] font-semibold text-[var(--text-muted)] tabular-nums shrink-0 min-w-[44px] text-right">
           {t('wing_pinned_count', {

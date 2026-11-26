@@ -158,7 +158,7 @@ const RankedStatusRow: React.FC<{
             accent.textCls
           )}
         >
-          {ranked.leaguePoints.toLocaleString()} LP
+          {ranked.leaguePoints.toLocaleString('en-US')} LP
         </span>
 
         {ranked.hotStreak && (
@@ -401,10 +401,10 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
                 {isSavedFriend
                   ? isEn
                     ? 'Saved in Watchlist'
-                    : 'Đã Lưu Hội VN2'
+                    : 'Đã Theo Dõi'
                   : isEn
                   ? 'Save to Watchlist'
-                  : 'Lưu vào Hội VN2'}
+                  : 'Theo Dõi'}
               </span>
             </button>
 

@@ -1,10 +1,13 @@
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import {
   MetaComp,
   Set19UnlockableMechanic,
   StaticEntity,
 } from '@/types/tft';
+import { ACTIVE_SET_ID, IS_SET_19 } from '@/lib/config/set';
+import { isSafeHttpUrl } from '@/lib/security/validators';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
@@ -27,10 +30,8 @@ export const metadata: Metadata = {
 
 export const revalidate = 300; // 5-minute ISR cache
 
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
-
 function isValidPngUrl(url?: string | null): boolean {
-  if (!url) return false;
+  if (!url || !isSafeHttpUrl(url)) return false;
   if (
     url.includes('placeholder') ||
     url.endsWith('/none') ||
@@ -51,7 +52,7 @@ function mergeChampionsWithGroundTruth(
   activeSetId: string
 ): StaticEntity[] {
   const isSet19 = activeSetId.toUpperCase().includes('19');
-  if (!isSet19 && liveChampions.length > 0) {
+  if (!isSet19) {
     return liveChampions.filter(
       (c) =>
         !isNonPlayableUnit(c.id) &&
@@ -130,7 +131,7 @@ function mergeTraitsWithGroundTruth(
   activeSetId: string
 ): StaticEntity[] {
   const isSet19 = activeSetId.toUpperCase().includes('19');
-  if (!isSet19 && liveTraits.length > 0) {
+  if (!isSet19) {
     return liveTraits;
   }
 
@@ -178,20 +179,26 @@ function mergeTraitsWithGroundTruth(
   });
 }
 
-async function fetchBuilderPayload(): Promise<{
+const getCachedBuilderPayload = unstable_cache(
+  async (activeSetId: string) => fetchBuilderPayloadForSet(activeSetId),
+  ['builder-payload-v1'],
+  { revalidate: 300, tags: ['meta-comps', 'curated-tiers'] }
+);
+
+async function fetchBuilderPayloadForSet(activeSetId: string): Promise<{
   champions: StaticEntity[];
   traits: StaticEntity[];
   items: StaticEntity[];
   metaComps: MetaComp[];
 }> {
-  const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
+  const fallbackComps = getBaselineComps(activeSetId);
 
   try {
     const supabase = getSupabaseClient();
     if (!supabase) {
-      const traits = mergeTraitsWithGroundTruth([], ACTIVE_SET_ID);
+      const traits = mergeTraitsWithGroundTruth([], activeSetId);
       return {
-        champions: mergeChampionsWithGroundTruth([], ACTIVE_SET_ID),
+        champions: mergeChampionsWithGroundTruth([], activeSetId),
         traits,
         items: [],
         metaComps: fallbackComps,
@@ -202,27 +209,27 @@ async function fetchBuilderPayload(): Promise<{
       supabase
         .from('static_entities')
         .select('*')
-        .eq('set_id', ACTIVE_SET_ID)
+        .eq('set_id', activeSetId)
         .eq('entity_type', 'champion')
         .order('cost', { ascending: true })
         .limit(1000),
       supabase
         .from('static_entities')
         .select('*')
-        .eq('set_id', ACTIVE_SET_ID)
+        .eq('set_id', activeSetId)
         .eq('entity_type', 'trait')
         .order('name', { ascending: true })
         .limit(1000),
       supabase
         .from('static_entities')
         .select('*')
-        .eq('set_id', ACTIVE_SET_ID)
+        .eq('set_id', activeSetId)
         .eq('entity_type', 'item')
         .limit(1000),
       supabase
         .from('meta_comps')
         .select('*')
-        .eq('set_id', ACTIVE_SET_ID)
+        .eq('set_id', activeSetId)
         .order('avg_placement', { ascending: true })
         .limit(60),
     ]);
@@ -235,13 +242,17 @@ async function fetchBuilderPayload(): Promise<{
         ? (compRes.data as MetaComp[])
         : fallbackComps;
 
-    const champions = mergeChampionsWithGroundTruth(rawChampions, ACTIVE_SET_ID);
-    const traits = mergeTraitsWithGroundTruth(rawTraits, ACTIVE_SET_ID);
-    const traitMap = buildTraitEntityMap(traits, ACTIVE_SET_ID);
-    const metaComps = rawComps.map((comp) => ({
-      ...comp,
-      core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
-    })).map((comp) => enrichSet19CompSpecialItems(comp, champions));
+    const champions = mergeChampionsWithGroundTruth(rawChampions, activeSetId);
+    const traits = mergeTraitsWithGroundTruth(rawTraits, activeSetId);
+    const traitMap = buildTraitEntityMap(traits, activeSetId);
+    const metaComps = rawComps
+      .map((comp) => ({
+        ...comp,
+        core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
+      }))
+      .map((comp) =>
+        IS_SET_19 ? enrichSet19CompSpecialItems(comp, champions) : comp
+      );
 
     return {
       champions,
@@ -251,37 +262,23 @@ async function fetchBuilderPayload(): Promise<{
     };
   } catch {
     return {
-      champions: mergeChampionsWithGroundTruth([], ACTIVE_SET_ID),
-      traits: mergeTraitsWithGroundTruth([], ACTIVE_SET_ID),
+      champions: mergeChampionsWithGroundTruth([], activeSetId),
+      traits: mergeTraitsWithGroundTruth([], activeSetId),
       items: [],
       metaComps: fallbackComps,
     };
   }
 }
 
-interface BuilderPageProps {
-  searchParams: Promise<{
-    code?: string;
-    board?: string;
-    comp?: string;
-  }>;
-}
+export default async function BuilderPage() {
+  const { champions, traits, items, metaComps } =
+    await getCachedBuilderPayload(ACTIVE_SET_ID);
 
-export default async function BuilderPage({ searchParams }: BuilderPageProps) {
-  const [resolvedParams, { champions, traits, items, metaComps }] = await Promise.all([
-    searchParams,
-    fetchBuilderPayload(),
-  ]);
-
-  const initialCode = resolvedParams.board || resolvedParams.code || '';
-  const initialCompSignature = resolvedParams.comp || '';
   return (
     <div className="space-y-4">
-      {/* Builder Workspace Client */}
+      {/* Builder Workspace Client (reads ?board=, ?code=, ?comp= via useSearchParams inside Suspense) */}
       <Suspense fallback={<BuilderLoading />}>
         <BuilderClient
-          initialCode={initialCode}
-          initialCompSignature={initialCompSignature}
           allChampions={champions}
           allTraits={traits}
           allItems={items}

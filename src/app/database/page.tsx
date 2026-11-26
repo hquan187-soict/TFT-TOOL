@@ -11,18 +11,17 @@ import {
 import { getSetMechanicTables } from '@/lib/data/set-tables';
 import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-resolver';
 import { isNonPlayableUnit, isSet19BenchOnlyUnit } from '@/lib/adapters/entity-resolver';
+import { ACTIVE_SET_DIGITS, ACTIVE_SET_ID, IS_SET_19 } from '@/lib/config/set';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
 import DatabaseLoading from './loading';
 
 export const metadata: Metadata = {
-  title: 'Thông Số & Bách Khoa Toàn Thư TFT Mùa 19 | TFT Tool',
+  title: `Thông Số & Bách Khoa Toàn Thư TFT Mùa ${ACTIVE_SET_DIGITS} | TFT Tool`,
   description:
-    'Tra cứu tỉ lệ roll cửa hàng cấp 1-11, bể tướng Mùa 19 (94 tướng 1g-7g), ma trận ghép đồ & ấn 10×10, cẩm nang 36 tướng mở khóa, 47 tộc hệ và 5 nhiệm vụ kim cương.',
+    'Tra cứu tỉ lệ roll cửa hàng, bể tướng, ma trận ghép đồ & ấn 10×10, cẩm nang tướng mở khóa, tộc hệ và cơ chế mùa giải.',
 };
 
 export const revalidate = 300; // ISR: 5-minute edge cache
-
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 
 function isValidPngUrl(url?: string): boolean {
   if (!url) return false;
@@ -315,10 +314,10 @@ async function fetchDatabasePayload(): Promise<{
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
-        champions: buildSet19ChampionFallbacks(),
-        traits: buildSet19TraitFallbacks(),
+        champions: IS_SET_19 ? buildSet19ChampionFallbacks() : [],
+        traits: IS_SET_19 ? buildSet19TraitFallbacks() : [],
         items: [],
-        augments: buildSet19AugmentFallbacks(),
+        augments: IS_SET_19 ? buildSet19AugmentFallbacks() : [],
         metaComps: fallbackComps,
         isLiveDb: false,
       };
@@ -358,20 +357,26 @@ async function fetchDatabasePayload(): Promise<{
     ]);
 
     const rawChamps = (champRes.data as StaticEntity[]) ?? [];
-    const mergedChamps = mergeSet19Champions(rawChamps);
+    const mergedChamps = IS_SET_19
+      ? mergeSet19Champions(rawChamps)
+      : rawChamps.filter((c) => c.cost >= 1 && c.cost <= 7 && !isNonPlayableUnit(c.id));
     const liveTraits = (traitRes.data as StaticEntity[]) ?? [];
-    const mergedTraits = mergeSet19Traits(liveTraits);
-    const mergedAugments = mergeSet19Augments((augmentRes.data as StaticEntity[]) ?? []);
+    const mergedTraits = IS_SET_19 ? mergeSet19Traits(liveTraits) : liveTraits;
+    const rawAugments = (augmentRes.data as StaticEntity[]) ?? [];
+    const mergedAugments = IS_SET_19 ? mergeSet19Augments(rawAugments) : rawAugments;
     const traitMap = buildTraitEntityMap(mergedTraits, ACTIVE_SET_ID);
 
     const liveComps = (
       compRes.data && compRes.data.length > 0
         ? (compRes.data as MetaComp[])
         : fallbackComps
-    ).map((comp) => enrichSet19CompSpecialItems({
-      ...comp,
-      core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
-    }, mergedChamps));
+    ).map((comp) => {
+      const withTraits = {
+        ...comp,
+        core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
+      };
+      return IS_SET_19 ? enrichSet19CompSpecialItems(withTraits, mergedChamps) : withTraits;
+    });
 
     return {
       champions: mergedChamps,
@@ -383,10 +388,10 @@ async function fetchDatabasePayload(): Promise<{
     };
   } catch {
     return {
-      champions: buildSet19ChampionFallbacks(),
-      traits: buildSet19TraitFallbacks(),
+      champions: IS_SET_19 ? buildSet19ChampionFallbacks() : [],
+      traits: IS_SET_19 ? buildSet19TraitFallbacks() : [],
       items: [],
-      augments: buildSet19AugmentFallbacks(),
+      augments: IS_SET_19 ? buildSet19AugmentFallbacks() : [],
       metaComps: fallbackComps,
       isLiveDb: false,
     };

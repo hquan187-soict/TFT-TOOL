@@ -55,36 +55,64 @@ interface RpcRateLimitRow {
 }
 
 const MAX_MEMORY_BUCKETS = 2000;
+const MAX_ADMIN_LOCKOUT_BUCKETS = 1000;
 const memoryBuckets = new Map<string, MemoryRateBucket>();
+const adminLockoutBuckets = new Map<string, MemoryRateBucket>();
+const PROCESS_FALLBACK_SALT = crypto.randomBytes(16).toString('hex');
 
-function pruneExpiredMemoryBuckets(nowMs: number): void {
-  if (memoryBuckets.size < MAX_MEMORY_BUCKETS) return;
+function getBucketMap(prefix: string): {
+  map: Map<string, MemoryRateBucket>;
+  maxSize: number;
+} {
+  if (prefix === RATE_LIMIT_PRESETS.adminAuthFail.prefix) {
+    return { map: adminLockoutBuckets, maxSize: MAX_ADMIN_LOCKOUT_BUCKETS };
+  }
+  return { map: memoryBuckets, maxSize: MAX_MEMORY_BUCKETS };
+}
 
-  for (const [key, entry] of memoryBuckets.entries()) {
+function pruneExpiredMemoryBuckets(
+  targetMap: Map<string, MemoryRateBucket>,
+  maxSize: number,
+  nowMs: number
+): void {
+  if (targetMap.size < maxSize) return;
+
+  for (const [key, entry] of targetMap.entries()) {
     if (entry.resetAtMs <= nowMs) {
-      memoryBuckets.delete(key);
+      targetMap.delete(key);
     }
   }
 
-  while (memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
-    const oldestKey = memoryBuckets.keys().next().value;
+  while (targetMap.size >= maxSize) {
+    const oldestKey = targetMap.keys().next().value;
     if (oldestKey === undefined) break;
-    memoryBuckets.delete(oldestKey);
+    targetMap.delete(oldestKey);
   }
 }
 
 /**
- * Extracts the real client IP on Vercel / reverse proxies safely.
+ * Extracts the real client IP safely without trusting leftmost client-spoofable X-Forwarded-For hops.
  */
 export function extractClientIp(request: RateLimitRequestLike): string {
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    const firstHop = forwardedFor.split(',')[0]?.trim();
-    if (firstHop) return firstHop;
+  const vercelForwarded = request.headers.get('x-vercel-forwarded-for');
+  if (vercelForwarded) {
+    const hops = vercelForwarded.split(',').map((h) => h.trim()).filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost;
   }
+
+  const cfConnectingIp = request.headers.get('cf-connecting-ip')?.trim();
+  if (cfConnectingIp) return cfConnectingIp;
 
   const realIp = request.headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
+
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  if (forwardedFor) {
+    const hops = forwardedFor.split(',').map((h) => h.trim()).filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost;
+  }
 
   return '127.0.0.1';
 }
@@ -96,7 +124,7 @@ export function hashClientIp(ip: string): string {
   const salt =
     process.env.ADMIN_SECRET_KEY?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    'tft-vn-rate-limit-salt';
+    PROCESS_FALLBACK_SALT;
 
   return crypto
     .createHash('sha256')
@@ -111,6 +139,7 @@ function buildBucketKey(request: RateLimitRequestLike, preset: RateLimitPreset):
 }
 
 function checkMemoryBucket(
+  prefix: string,
   bucketKey: string,
   limit: number,
   windowSeconds: number,
@@ -120,10 +149,11 @@ function checkMemoryBucket(
   count: number;
   retryAfterSeconds: number;
 } {
+  const { map: targetMap, maxSize } = getBucketMap(prefix);
   const nowMs = Date.now();
-  pruneExpiredMemoryBuckets(nowMs);
+  pruneExpiredMemoryBuckets(targetMap, maxSize, nowMs);
 
-  const existing = memoryBuckets.get(bucketKey);
+  const existing = targetMap.get(bucketKey);
   if (!existing || existing.resetAtMs <= nowMs) {
     if (!increment) {
       return {
@@ -134,7 +164,7 @@ function checkMemoryBucket(
     }
 
     const resetAtMs = nowMs + windowSeconds * 1000;
-    memoryBuckets.set(bucketKey, { count: 1, resetAtMs });
+    targetMap.set(bucketKey, { count: 1, resetAtMs });
     return {
       allowed: 1 <= limit,
       count: 1,
@@ -168,7 +198,9 @@ export async function isRateLimitBlocked(
   preset: RateLimitPreset
 ): Promise<RateLimitResult> {
   const bucketKey = buildBucketKey(request, preset);
+  const { map: targetMap } = getBucketMap(preset.prefix);
   const mem = checkMemoryBucket(
+    preset.prefix,
     bucketKey,
     preset.limit,
     preset.windowSeconds,
@@ -199,7 +231,7 @@ export async function isRateLimitBlocked(
       if (Number.isFinite(resetMs) && resetMs > nowMs && count >= preset.limit) {
         const retryAfterSeconds = Math.max(1, Math.ceil((resetMs - nowMs) / 1000));
         // Sync memory guard so subsequent hot-lambda requests fail fast
-        memoryBuckets.set(bucketKey, { count, resetAtMs: resetMs });
+        targetMap.set(bucketKey, { count, resetAtMs: resetMs });
         return {
           allowed: false,
           remaining: 0,
@@ -231,7 +263,9 @@ export async function checkRateLimit(
   preset: RateLimitPreset
 ): Promise<RateLimitResult> {
   const bucketKey = buildBucketKey(request, preset);
+  const { map: targetMap } = getBucketMap(preset.prefix);
   const mem = checkMemoryBucket(
+    preset.prefix,
     bucketKey,
     preset.limit,
     preset.windowSeconds,
@@ -265,7 +299,7 @@ export async function checkRateLimit(
           : preset.windowSeconds;
 
       // Mirror authoritative count into local hot-lambda bucket
-      memoryBuckets.set(bucketKey, {
+      targetMap.set(bucketKey, {
         count: Math.max(mem.count, currentCount),
         resetAtMs: Date.now() + retryAfterSeconds * 1000,
       });

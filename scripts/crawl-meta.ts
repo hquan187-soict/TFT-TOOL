@@ -78,7 +78,7 @@ export const REGIONS: RegionConfig[] = [
   { code: 'euw1', platformHost: 'euw1.api.riotgames.com', regionalHost: 'europe.api.riotgames.com' },
 ];
 
-export const TELEMETRY_CACHE_DIR = '/tmp/telemetry-audit';
+export const TELEMETRY_CACHE_DIR = path.join(process.cwd(), '.cache', 'telemetry-audit');
 export const MATCH_CACHE_PATH = path.join(TELEMETRY_CACHE_DIR, 'match-cache.json');
 export const TELEMETRY_SNAPSHOT_PATH = path.join(
   TELEMETRY_CACHE_DIR,
@@ -338,8 +338,8 @@ export function loadLocalMatchCache(): Record<string, RiotMatchDto> {
 
 export function saveLocalMatchCache(cache: Record<string, RiotMatchDto>): void {
   try {
-    fs.mkdirSync(TELEMETRY_CACHE_DIR, { recursive: true });
-    fs.writeFileSync(MATCH_CACHE_PATH, JSON.stringify(cache, null, 2));
+    fs.mkdirSync(TELEMETRY_CACHE_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(MATCH_CACHE_PATH, JSON.stringify(cache, null, 2), { mode: 0o600 });
   } catch (err) {
     console.warn(`[Telemetry Cache] Could not write ${MATCH_CACHE_PATH}: ${(err as Error).message}`);
   }
@@ -1879,15 +1879,15 @@ export async function safeUpsertMetaComps(
 }
 
 /**
- * Persists Challenger `entity_telemetry` to `/tmp/telemetry-audit/entity_telemetry_snapshot.json`
+ * Persists Challenger `entity_telemetry` to `.cache/telemetry-audit/entity_telemetry_snapshot.json`
  * AND upserts into `public.entity_telemetry` when the table is live in Supabase.
  */
 export async function upsertEntityTelemetry(
   rows: EntityTelemetry[]
 ): Promise<{ persistedToDb: boolean; snapshotPath: string; rowCount: number }> {
   try {
-    fs.mkdirSync(TELEMETRY_CACHE_DIR, { recursive: true });
-    fs.writeFileSync(TELEMETRY_SNAPSHOT_PATH, JSON.stringify(rows, null, 2));
+    fs.mkdirSync(TELEMETRY_CACHE_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(TELEMETRY_SNAPSHOT_PATH, JSON.stringify(rows, null, 2), { mode: 0o600 });
   } catch (err) {
     console.warn(
       `[Entity Telemetry] Warning writing local snapshot ${TELEMETRY_SNAPSHOT_PATH}: ${(err as Error).message}`
@@ -2060,7 +2060,10 @@ async function main(): Promise<void> {
             error: 'RIOT_API_KEY is missing or placeholder',
           },
         });
+        process.exitCode = 1;
       }
+    } else if (!isSeedExplicit && isPlaceholderKey) {
+      process.exitCode = 1;
     }
     return;
   }
@@ -2230,6 +2233,7 @@ async function main(): Promise<void> {
         },
       });
     }
+    process.exitCode = 1;
     return;
   }
 
@@ -2269,6 +2273,9 @@ async function main(): Promise<void> {
           },
         });
       }
+      if (otherFailedRegions.length > 0) {
+        process.exitCode = 1;
+      }
     }
     return;
   }
@@ -2286,6 +2293,12 @@ async function main(): Promise<void> {
   await upsertEntityTelemetry(aggregation.entityTelemetry);
 
   if (hasSupabaseCreds) {
+    try {
+      const admin = getSupabaseAdmin();
+      await admin.rpc('cleanup_expired_security_records');
+    } catch {
+      // Best-effort security housekeeping; older deployments may not have migration 007 yet
+    }
     const completedAtIso = new Date().toISOString();
     await upsertSystemSyncStatus({
       job_name: 'riot_meta_crawler',
