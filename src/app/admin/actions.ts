@@ -598,6 +598,7 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
       revalidateTag('shell-data');
       revalidateTag('meta-comps');
       revalidateTag('curated-tiers');
+      revalidateTag('ai-meta');
       revalidatePath('/');
       revalidatePath('/', 'layout');
       revalidatePath('/tier-list');
@@ -605,6 +606,7 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
       revalidatePath('/database');
       revalidatePath('/collab');
       revalidatePath('/builder');
+      revalidatePath('/ai-meta');
       revalidatePath('/units/[slug]', 'page');
       revalidatePath('/admin');
     } catch {

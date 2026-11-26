@@ -12,6 +12,7 @@ import {
 import { validateRegion } from '@/lib/security/validators';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 const LEADERBOARD_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
 const lastLeaderboardRefreshByRegion = new Map<string, number>();

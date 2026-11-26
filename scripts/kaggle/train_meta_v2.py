@@ -48,11 +48,9 @@ def get_secret(key: str, default: str = "") -> str:
         pass
     return os.environ.get(key, default).strip()
 
-RIOT_API_KEY = get_secret("RIOT_API_KEY")
 SUPABASE_URL = get_secret("SUPABASE_URL").rstrip("/")
 SUPABASE_KEY = get_secret("SUPABASE_KEY") or get_secret("SUPABASE_SERVICE_ROLE_KEY")
 
-assert RIOT_API_KEY, "Thiếu RIOT_API_KEY trong Kaggle Secrets hoặc biến môi trường!"
 assert SUPABASE_URL and SUPABASE_KEY, "Thiếu SUPABASE_URL hoặc SUPABASE_KEY / SUPABASE_SERVICE_ROLE_KEY!"
 
 
@@ -65,6 +63,70 @@ def build_supabase_headers(extra: Optional[Dict[str, str]] = None) -> Dict[str, 
         headers.update(extra)
     return headers
 
+
+def sanitize_riot_key(raw: Optional[str]) -> str:
+    cleaned = (raw or "").strip().strip("\"'").strip()
+    if not cleaned or "xxxx" in cleaned.lower() or len(cleaned) < 20:
+        return ""
+    return cleaned
+
+
+def resolve_riot_api_key() -> str:
+    """Ưu tiên đọc khóa Riot xoay vòng từ bảng public.admin_secrets (đồng bộ với /admin), fallback sang Secrets."""
+    try:
+        resp = requests.get(
+            f"{SUPABASE_URL}/rest/v1/admin_secrets?select=value&key=eq.riot_api_key",
+            headers=build_supabase_headers({"Accept": "application/json"}),
+            timeout=10,
+        )
+        if resp.status_code == 200:
+            rows = resp.json()
+            if isinstance(rows, list) and rows:
+                db_key = sanitize_riot_key(rows[0].get("value"))
+                if db_key:
+                    print("[Auth] Đã nạp RIOT_API_KEY mới nhất từ Supabase public.admin_secrets.")
+                    return db_key
+    except Exception as exc:
+        print(f"[Auth] Không đọc được admin_secrets ({exc}), chuyển sang biến môi trường / Kaggle Secrets.")
+
+    env_key = sanitize_riot_key(get_secret("RIOT_API_KEY"))
+    if env_key:
+        print("[Auth] Dùng RIOT_API_KEY từ Kaggle Secrets / biến môi trường.")
+    return env_key
+
+
+def report_sync_status(status: str, active_set: Optional[int], patch: Optional[str], summary: Dict[str, Any]) -> None:
+    """Ghi nhận trạng thái chạy lên bảng public.system_sync_status (best-effort)."""
+    try:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        payload: Dict[str, Any] = {
+            "job_name": "tft_meta_ai",
+            "active_set_id": f"TFT{active_set}" if active_set else None,
+            "detected_patch": patch,
+            "status": status,
+            "last_run_at": now_iso,
+            "summary": summary,
+        }
+        if status == "ok":
+            payload["last_success_at"] = now_iso
+        requests.post(
+            f"{SUPABASE_URL}/rest/v1/system_sync_status",
+            json=payload,
+            headers=build_supabase_headers({
+                "Content-Type": "application/json",
+                "Prefer": "resolution=merge-duplicates",
+            }),
+            timeout=10,
+        )
+    except Exception:
+        pass
+
+
+RIOT_API_KEY = resolve_riot_api_key()
+assert RIOT_API_KEY, (
+    "Thiếu RIOT_API_KEY hợp lệ (cả trong Supabase public.admin_secrets lẫn Kaggle/GitHub Secrets)!"
+)
+
 # ── 1.2 Cấu hình trung tâm (100% Set-Agnostic) ──
 CONFIG: Dict[str, Any] = {
     "PLATFORM_REGION": "vn2",          # vn2.api.riotgames.com
@@ -72,8 +134,10 @@ CONFIG: Dict[str, Any] = {
     "QUEUE_ID_RANKED": 1100,           # Ranked TFT tiêu chuẩn
     "MIN_GAME_LENGTH_SEC": 900,        # Loại trận lỗi/AFK sớm (< 15 phút)
 
-    # Quy mô thu thập (ưu tiên biến môi trường từ GitHub Actions; mặc định 2500)
+    # Quy mô thu thập & ngưỡng an toàn chống ghi đè dữ liệu non/rỗng
     "TARGET_MATCHES": int(os.environ.get("TARGET_MATCHES", "2500")),
+    "MIN_MATCHES_TO_TRAIN": int(os.environ.get("MIN_MATCHES_TO_TRAIN", "25")),
+    "MIN_MATCHES_TO_PUBLISH": int(os.environ.get("MIN_MATCHES_TO_PUBLISH", "200")),
     "SEED_TIERS": ["challenger", "grandmaster", "master"],
     "MAX_SEED_PLAYERS": 450,
     "MATCHES_PER_PLAYER": 20,
@@ -432,62 +496,15 @@ def load_existing_checkpoint() -> Tuple[Set[str], Set[str], List[Dict[str, Any]]
     return saved_ids, skipped_ids, sample_infos
 
 
+CRAWLER_KEY_EXPIRED: bool = False
+
+
 def run_crawler() -> Tuple[int, str]:
+    global CRAWLER_KEY_EXPIRED
     client = RiotTFTClient(RIOT_API_KEY, CONFIG["PLATFORM_REGION"], CONFIG["REGIONAL_ROUTE"])
     saved_ids, skipped_ids, existing_infos = load_existing_checkpoint()
     print(f"[Checkpoint] Đã có sẵn {len(saved_ids)} trận hợp lệ và {len(skipped_ids)} trận đã bỏ qua.")
 
-    # Bước 1: Seed PUUIDs
-    if SEED_PLAYERS_PATH.exists():
-        seed_puuids: List[str] = json.loads(SEED_PLAYERS_PATH.read_text(encoding="utf-8"))
-        print(f"[Seed] Tải lại {len(seed_puuids)} PUUID từ checkpoint.")
-    else:
-        entries_all: List[Dict[str, Any]] = []
-        for tier in CONFIG["SEED_TIERS"]:
-            tier_entries = client.get_league_entries(tier)
-            print(f"[Seed] Bậc {tier.upper()}: lấy được {len(tier_entries)} người chơi.")
-            entries_all.extend(tier_entries)
-
-        entries_all.sort(key=lambda x: x.get("leaguePoints", 0), reverse=True)
-        seed_puuids = []
-        seen_p: Set[str] = set()
-        for e in entries_all:
-            if len(seed_puuids) >= CONFIG["MAX_SEED_PLAYERS"]:
-                break
-            puuid = e.get("puuid")
-            if not puuid and e.get("summonerId"):
-                puuid = client.get_puuid_by_summoner_id(e["summonerId"])
-            if puuid and puuid not in seen_p:
-                seen_p.add(puuid)
-                seed_puuids.append(puuid)
-        SEED_PLAYERS_PATH.write_text(json.dumps(seed_puuids, indent=2), encoding="utf-8")
-        print(f"[Seed] Đã lưu {len(seed_puuids)} PUUID bậc cao nhất.")
-
-    # Bước 2: Gom Match IDs
-    if MATCH_QUEUE_PATH.exists():
-        match_queue: List[str] = json.loads(MATCH_QUEUE_PATH.read_text(encoding="utf-8"))
-        print(f"[Queue] Tải lại {len(match_queue)} Match IDs từ checkpoint.")
-    else:
-        start_ts = int(time.time()) - CONFIG["LOOKBACK_DAYS"] * 86400
-        seen_m: Set[str] = set(saved_ids) | set(skipped_ids)
-        match_queue = []
-        needed_ids = int(CONFIG["TARGET_MATCHES"] * 1.45)
-
-        for idx, puuid in enumerate(seed_puuids, 1):
-            mids = client.get_match_ids(puuid, count=CONFIG["MATCHES_PER_PLAYER"], start_time=start_ts)
-            for mid in mids:
-                if mid not in seen_m:
-                    seen_m.add(mid)
-                    match_queue.append(mid)
-            if idx % 50 == 0 or len(match_queue) >= needed_ids:
-                print(f"  [Queue] Đã quét {idx}/{len(seed_puuids)} người chơi -> {len(match_queue)} Match IDs mới.")
-            if len(match_queue) >= needed_ids:
-                break
-
-        MATCH_QUEUE_PATH.write_text(json.dumps(match_queue), encoding="utf-8")
-        print(f"[Queue] Hoàn tất gom {len(match_queue)} Match IDs.")
-
-    # Bước 3: Tự động phát hiện Set & Patch mới nhất nếu cấu hình "auto" / "latest"
     active_set: Optional[int] = (
         int(CONFIG["TARGET_SET_NUMBER"]) if str(CONFIG["TARGET_SET_NUMBER"]).isdigit() else None
     )
@@ -495,46 +512,110 @@ def run_crawler() -> Tuple[int, str]:
         None if CONFIG["TARGET_PATCH_MODE"] == "latest" else str(CONFIG["TARGET_PATCH_MODE"])
     )
 
-    if (active_set is None or active_patch is None) and existing_infos:
-        sets_found = [int(i.get("tft_set_number", 0)) for i in existing_infos if i.get("tft_set_number")]
-        if active_set is None and sets_found:
-            active_set = max(sets_found)
-        patches_found = [
-            extract_major_minor_patch(i.get("game_version", ""))
-            for i in existing_infos
-            if int(i.get("tft_set_number", 0)) == active_set
-        ]
-        if active_patch is None and patches_found:
-            active_patch = max(patches_found, key=patch_to_tuple)
-
-    # Nếu chưa có trận nào trong checkpoint, kéo thăm dò 20 trận đầu tiên để chốt cứng Set & Patch mới nhất
-    probe_buffer: List[Dict[str, Any]] = []
-    pending_ids = [mid for mid in match_queue if mid not in saved_ids and mid not in skipped_ids]
-
-    if (active_set is None or active_patch is None) and pending_ids:
-        print("[Probe] Đang thăm dò 20 trận mới nhất để khóa cứng Set & Patch...")
-        probe_candidates = pending_ids[:20]
-        pending_ids = pending_ids[20:]
-        for mid in probe_candidates:
-            mdata = client.get_match_detail(mid)
-            if not mdata or "info" not in mdata:
-                continue
-            info = mdata["info"]
-            if info.get("queue_id") == CONFIG["QUEUE_ID_RANKED"]:
-                probe_buffer.append(mdata)
-
-        if not probe_buffer:
-            raise RuntimeError("Không lấy được trận Ranked mẫu nào trong lượt thăm dò. Kiểm tra lại kết nối / API key.")
-
-        if active_set is None:
-            active_set = max(int(m["info"].get("tft_set_number", 0)) for m in probe_buffer)
-        if active_patch is None:
-            patches_in_set = [
-                extract_major_minor_patch(m["info"].get("game_version", ""))
-                for m in probe_buffer
-                if int(m["info"].get("tft_set_number", 0)) == active_set
+    def infer_set_patch_from_infos(infos: List[Dict[str, Any]]) -> Tuple[Optional[int], Optional[str]]:
+        s_val = active_set
+        p_val = active_patch
+        sets_found = [int(i.get("tft_set_number", 0)) for i in infos if i.get("tft_set_number")]
+        if s_val is None and sets_found:
+            s_val = max(sets_found)
+        if p_val is None and s_val is not None:
+            patches_found = [
+                extract_major_minor_patch(i.get("game_version", ""))
+                for i in infos
+                if int(i.get("tft_set_number", 0)) == s_val
             ]
-            active_patch = max(patches_in_set, key=patch_to_tuple)
+            if patches_found:
+                p_val = max(patches_found, key=patch_to_tuple)
+        return s_val, p_val
+
+    if existing_infos:
+        active_set, active_patch = infer_set_patch_from_infos(existing_infos)
+
+    try:
+        # Bước 1: Seed PUUIDs
+        if SEED_PLAYERS_PATH.exists():
+            seed_puuids: List[str] = json.loads(SEED_PLAYERS_PATH.read_text(encoding="utf-8"))
+            print(f"[Seed] Tải lại {len(seed_puuids)} PUUID từ checkpoint.")
+        else:
+            entries_all: List[Dict[str, Any]] = []
+            for tier in CONFIG["SEED_TIERS"]:
+                tier_entries = client.get_league_entries(tier)
+                print(f"[Seed] Bậc {tier.upper()}: lấy được {len(tier_entries)} người chơi.")
+                entries_all.extend(tier_entries)
+
+            entries_all.sort(key=lambda x: x.get("leaguePoints", 0), reverse=True)
+            seed_puuids = []
+            seen_p: Set[str] = set()
+            for e in entries_all:
+                if len(seed_puuids) >= CONFIG["MAX_SEED_PLAYERS"]:
+                    break
+                puuid = e.get("puuid")
+                if not puuid and e.get("summonerId"):
+                    puuid = client.get_puuid_by_summoner_id(e["summonerId"])
+                if puuid and puuid not in seen_p:
+                    seen_p.add(puuid)
+                    seed_puuids.append(puuid)
+            SEED_PLAYERS_PATH.write_text(json.dumps(seed_puuids, indent=2), encoding="utf-8")
+            print(f"[Seed] Đã lưu {len(seed_puuids)} PUUID bậc cao nhất.")
+
+        # Bước 2: Gom Match IDs
+        if MATCH_QUEUE_PATH.exists():
+            match_queue: List[str] = json.loads(MATCH_QUEUE_PATH.read_text(encoding="utf-8"))
+            print(f"[Queue] Tải lại {len(match_queue)} Match IDs từ checkpoint.")
+        else:
+            start_ts = int(time.time()) - CONFIG["LOOKBACK_DAYS"] * 86400
+            seen_m: Set[str] = set(saved_ids) | set(skipped_ids)
+            match_queue = []
+            needed_ids = int(CONFIG["TARGET_MATCHES"] * 1.45)
+
+            for idx, puuid in enumerate(seed_puuids, 1):
+                mids = client.get_match_ids(puuid, count=CONFIG["MATCHES_PER_PLAYER"], start_time=start_ts)
+                for mid in mids:
+                    if mid not in seen_m:
+                        seen_m.add(mid)
+                        match_queue.append(mid)
+                if idx % 50 == 0 or len(match_queue) >= needed_ids:
+                    print(f"  [Queue] Đã quét {idx}/{len(seed_puuids)} người chơi -> {len(match_queue)} Match IDs mới.")
+                if len(match_queue) >= needed_ids:
+                    break
+
+            MATCH_QUEUE_PATH.write_text(json.dumps(match_queue), encoding="utf-8")
+            print(f"[Queue] Hoàn tất gom {len(match_queue)} Match IDs.")
+
+        # Bước 3: Nếu chưa chốt được Set & Patch, thăm dò 20 trận mới nhất
+        probe_buffer: List[Dict[str, Any]] = []
+        pending_ids = [mid for mid in match_queue if mid not in saved_ids and mid not in skipped_ids]
+
+        if (active_set is None or active_patch is None) and pending_ids:
+            print("[Probe] Đang thăm dò 20 trận mới nhất để khóa cứng Set & Patch...")
+            probe_candidates = pending_ids[:20]
+            pending_ids = pending_ids[20:]
+            for mid in probe_candidates:
+                mdata = client.get_match_detail(mid)
+                if not mdata or "info" not in mdata:
+                    continue
+                info = mdata["info"]
+                if info.get("queue_id") == CONFIG["QUEUE_ID_RANKED"]:
+                    probe_buffer.append(mdata)
+
+            if not probe_buffer:
+                raise RuntimeError("Không lấy được trận Ranked mẫu nào trong lượt thăm dò. Kiểm tra lại kết nối / API key.")
+
+            active_set, active_patch = infer_set_patch_from_infos([m["info"] for m in probe_buffer])
+    except RiotKeyExpiredError as exc:
+        CRAWLER_KEY_EXPIRED = True
+        print(f"\n[DỪNG AN TOÀN - KHÓA RIOT HẾT HẠN SỚM] {exc}")
+        report_sync_status("key_expired_403", active_set, active_patch, {
+            "saved_matches": len(saved_ids),
+            "error": str(exc),
+        })
+        if active_set is None or active_patch is None or len(saved_ids) < CONFIG["MIN_MATCHES_TO_TRAIN"]:
+            print(
+                f"Chưa đủ dữ liệu checkpoint để huấn luyện an toàn (hiện có {len(saved_ids)} trận). "
+                "Giữ nguyên dữ liệu cũ trên Supabase và dừng pipeline."
+            )
+            raise SystemExit(1)
+        return active_set, active_patch
 
     assert active_set is not None and active_patch is not None, "Không xác định được Set/Patch mục tiêu!"
     print(f"=== KHÓA CỨNG BỘ LỌC: SET {active_set} | PATCH {active_patch} | MỤC TIÊU {CONFIG['TARGET_MATCHES']} TRẬN ===")
@@ -612,10 +693,15 @@ def run_crawler() -> Tuple[int, str]:
                         f"| Tốc độ: {rate:.1f} trận/phút"
                     )
         except RiotKeyExpiredError as exc:
+            CRAWLER_KEY_EXPIRED = True
             f_raw.flush()
             f_skip.flush()
             print(f"\n[DỪNG AN TOÀN] {exc}")
             print(f"Đã bảo toàn {len(saved_ids)} trận trong {RAW_MATCHES_PATH}.")
+            report_sync_status("key_expired_403", active_set, active_patch, {
+                "saved_matches": len(saved_ids),
+                "error": str(exc),
+            })
 
     print(f"\n[Hoàn tất 3.1] Tổng cộng {len(saved_ids)} trận sạch (Set {active_set}, Patch {active_patch}).")
     return active_set, active_patch
@@ -651,6 +737,10 @@ def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
     extra_part_keys: Set[str] = set()
     extra_unit_keys: Set[str] = set()
     augments_non_empty_rows = 0
+
+    if not RAW_MATCHES_PATH.exists():
+        print(f"[DỪNG AN TOÀN] Chưa có file {RAW_MATCHES_PATH}. Giữ nguyên dữ liệu cũ trên Supabase.")
+        raise SystemExit(1)
 
     with RAW_MATCHES_PATH.open("r", encoding="utf-8") as f:
         for line in f:
@@ -731,7 +821,22 @@ def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
                 row.update(part_extras)
                 records.append(row)
 
+    if not records:
+        print(
+            f"[DỪNG AN TOÀN] Không có trận hợp lệ nào khớp Set {ACTIVE_SET} / Patch {ACTIVE_PATCH}. "
+            "Giữ nguyên dữ liệu cũ trên Supabase."
+        )
+        raise SystemExit(1)
+
     df = pd.DataFrame(records)
+    clean_match_cnt = int(df["match_id"].nunique())
+    if clean_match_cnt < CONFIG["MIN_MATCHES_TO_TRAIN"]:
+        print(
+            f"[DỪNG AN TOÀN] Số trận sạch hiện tại ({clean_match_cnt}) < ngưỡng huấn luyện tối thiểu "
+            f"({CONFIG['MIN_MATCHES_TO_TRAIN']}). Đã bảo toàn checkpoint để chạy tiếp lần sau."
+        )
+        raise SystemExit(1)
+
     df.to_parquet(PARQUET_PATH, index=False)
 
     schema_info = {
@@ -1437,21 +1542,42 @@ META_JSON_PATH.write_text(json.dumps(META_PAYLOAD, ensure_ascii=False, indent=2)
 json_size_kb = META_JSON_PATH.stat().st_size / 1024.0
 print(f"[Export] Đã xuất {META_JSON_PATH} ({json_size_kb:.1f} KB).")
 
+sample_matches_cnt = int(META_PAYLOAD["sample_matches"])
+
 if CONFIG["PUSH_TO_SUPABASE"]:
-    headers = build_supabase_headers({
-        "Content-Type": "application/json",
-        "Prefer": "resolution=merge-duplicates",
-    })
-    db_row = {
-        "id": 1,
-        "data": META_PAYLOAD,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-    }
-    resp = requests.post(f"{SUPABASE_URL}/rest/v1/tft_meta", json=db_row, headers=headers, timeout=30)
-    print(f"[Supabase] Trạng thái đẩy lên public.tft_meta (id=1): HTTP {resp.status_code}")
-    if resp.status_code not in (200, 201):
-        print("[Supabase Error]:", resp.text[:500])
-        raise SystemExit(1)
+    if sample_matches_cnt < CONFIG["MIN_MATCHES_TO_PUBLISH"]:
+        print(
+            f"[Bảo vệ dữ liệu] Số trận sạch ({sample_matches_cnt}) < ngưỡng xuất bản tối thiểu "
+            f"MIN_MATCHES_TO_PUBLISH ({CONFIG['MIN_MATCHES_TO_PUBLISH']}). "
+            "Bỏ qua ghi đè public.tft_meta để bảo toàn dữ liệu chuẩn hiện có trên web!"
+        )
+        if CRAWLER_KEY_EXPIRED:
+            raise SystemExit(1)
+    else:
+        headers = build_supabase_headers({
+            "Content-Type": "application/json",
+            "Prefer": "resolution=merge-duplicates",
+        })
+        db_row = {
+            "id": 1,
+            "data": META_PAYLOAD,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        resp = requests.post(f"{SUPABASE_URL}/rest/v1/tft_meta", json=db_row, headers=headers, timeout=30)
+        print(f"[Supabase] Trạng thái đẩy lên public.tft_meta (id=1): HTTP {resp.status_code}")
+        if resp.status_code not in (200, 201):
+            print("[Supabase Error]:", resp.text[:500])
+            report_sync_status("error", ACTIVE_SET, ACTIVE_PATCH, {
+                "sample_matches": sample_matches_cnt,
+                "http_status": resp.status_code,
+            })
+            raise SystemExit(1)
+        if not CRAWLER_KEY_EXPIRED:
+            report_sync_status("ok", ACTIVE_SET, ACTIVE_PATCH, {
+                "sample_matches": sample_matches_cnt,
+                "sample_participants": META_PAYLOAD["sample_participants"],
+                "comps": len(META_COMPS),
+            })
 else:
     print("[Supabase] PUSH_TO_SUPABASE=False -> chỉ lưu JSON cục bộ, chưa ghi đè Supabase.")
 
@@ -1486,4 +1612,11 @@ for idx, comp in enumerate(META_COMPS[:8], 1):
         f"T4={comp['top4_rate']:4.1f}% | W={comp['win_rate']:4.1f}% | n={comp['games_count']}"
     )
     print(f"      Tộc/Hệ: {traits_str}")
+
+if CRAWLER_KEY_EXPIRED:
+    print(
+        "\n[CẢNH BÁO VẬN HÀNH] RIOT_API_KEY đã hết hạn trong lúc thu thập. "
+        "Checkpoint đã được lưu an toàn — hãy cập nhật khóa Riot mới trong /admin hoặc Secrets."
+    )
+    raise SystemExit(1)
     print(f"      Chủ lực & BiS: {carry_str}")

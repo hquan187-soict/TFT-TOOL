@@ -241,7 +241,90 @@ async function runTests(): Promise<void> {
   }
   pass('Zero client-side admin key storage & legacy dead UI files purged');
 
-  console.log(`\nAudit Regression Suite PASSED: ${passed}/8 invariants verified.`);
+  // 9. End-to-End Pipeline Integrity (Kaggle <-> GitHub Actions <-> Supabase <-> Vercel)
+  const crawlMetaSrc = fs.readFileSync(path.join(process.cwd(), 'scripts/crawl-meta.ts'), 'utf-8');
+  assert.equal(
+    crawlMetaSrc.includes('TFT18_BASELINE_COMPS'),
+    false,
+    'crawl-meta.ts must not hardcode TFT18_BASELINE_COMPS in seed mode'
+  );
+  assert.ok(
+    crawlMetaSrc.includes('getBaselineComps(ACTIVE_SET_ID)'),
+    'crawl-meta.ts must use set-aware getBaselineComps(ACTIVE_SET_ID)'
+  );
+  assert.equal(
+    crawlMetaSrc.includes('if (isSeedExplicit || isPlaceholderKey)'),
+    false,
+    'crawl-meta.ts must never auto-seed DB when RIOT_API_KEY is missing/placeholder'
+  );
+
+  const aiWorkflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/update-tft-meta.yml'),
+    'utf-8'
+  );
+  assert.ok(
+    aiWorkflowSrc.includes("format('{0}', github.event.inputs.push_to_supabase)"),
+    'update-tft-meta.yml must preserve boolean false on push_to_supabase'
+  );
+  assert.ok(
+    aiWorkflowSrc.includes('actions/cache/restore@v4') &&
+      aiWorkflowSrc.includes('actions/cache/save@v4'),
+    'update-tft-meta.yml must use restore + always-save cache steps'
+  );
+
+  const vercelJson = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf-8')
+  ) as Record<string, unknown>;
+  assert.equal(
+    'functions' in vercelJson,
+    false,
+    'vercel.json must not contain fragile functions globs for App Router'
+  );
+  for (const apiRoute of [
+    'src/app/api/admin/tiers/route.ts',
+    'src/app/api/admin/riot-key/route.ts',
+    'src/app/api/admin/sync-status/route.ts',
+    'src/app/api/leaderboard/route.ts',
+    'src/app/api/player/route.ts',
+  ]) {
+    const routeSrc = fs.readFileSync(path.join(process.cwd(), apiRoute), 'utf-8');
+    assert.ok(
+      routeSrc.includes('export const maxDuration = 30;'),
+      `${apiRoute} must export maxDuration = 30`
+    );
+  }
+
+  const aiMetaPageSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/app/ai-meta/page.tsx'),
+    'utf-8'
+  );
+  assert.ok(
+    aiMetaPageSrc.includes('initialRow={initialRow}'),
+    '/ai-meta page must SSR-prime initialRow via ISR cache'
+  );
+
+  const pySrc = fs.readFileSync(
+    path.join(process.cwd(), 'scripts/kaggle/train_meta_v2.py'),
+    'utf-8'
+  );
+  const nbJson = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'scripts/kaggle/TFT-Meta-AI-v1.ipynb'), 'utf-8')
+  ) as { cells: Array<{ cell_type: string; source: string[] }> };
+  const nbConcat = nbJson.cells.map((c) => c.source.join('')).join('\n');
+
+  for (const marker of [
+    'resolve_riot_api_key',
+    'admin_secrets?select=value&key=eq.riot_api_key',
+    'MIN_MATCHES_TO_PUBLISH',
+    'MIN_MATCHES_TO_TRAIN',
+    'CRAWLER_KEY_EXPIRED',
+  ]) {
+    assert.ok(pySrc.includes(marker), `train_meta_v2.py missing ${marker}`);
+    assert.ok(nbConcat.includes(marker), `TFT-Meta-AI-v1.ipynb out of sync (missing ${marker})`);
+  }
+  pass('End-to-end Kaggle / GitHub Actions / Crawler / Vercel / AI-Meta contracts verified');
+
+  console.log(`\nAudit Regression Suite PASSED: ${passed}/9 invariants verified.`);
 }
 
 runTests().catch((err) => {

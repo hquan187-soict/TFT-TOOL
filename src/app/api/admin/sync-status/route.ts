@@ -4,6 +4,7 @@ import { verifyAdminRequest } from '@/lib/security/admin-auth';
 import { getSystemSyncStatuses } from '@/lib/sync/sync-status';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',

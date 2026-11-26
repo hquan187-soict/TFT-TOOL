@@ -46,7 +46,7 @@ import {
   StaticEntity,
 } from '../src/types/tft';
 import { getSupabaseAdmin } from '../src/lib/supabase/admin';
-import { TFT18_BASELINE_COMPS } from '../src/lib/data/baseline-comps';
+import { getBaselineComps } from '../src/lib/data/baseline-comps';
 import {
   createEntityResolverIndex,
   EntityResolverIndex,
@@ -1943,10 +1943,10 @@ export async function upsertEntityTelemetry(
  */
 export function generateSeedComps(): MetaComp[] {
   const defaultPatch = extractTftPatch(null, ACTIVE_SET_ID);
-  return TFT18_BASELINE_COMPS.map((comp) => ({
+  return getBaselineComps(ACTIVE_SET_ID).map((comp) => ({
     ...comp,
     set_id: ACTIVE_SET_ID,
-    patch: defaultPatch,
+    patch: comp.patch || defaultPatch,
   }));
 }
 
@@ -2034,37 +2034,36 @@ async function main(): Promise<void> {
 
   const hasSupabaseCreds = hasSupabaseCredentials();
 
-  if (isSeedExplicit || isPlaceholderKey) {
-    if (isPlaceholderKey) {
-      console.warn('\n[Meta Crawler] RIOT_API_KEY is unset or placeholder. Running Seed Mode...');
-    } else {
-      console.log('\n[Meta Crawler] Explicit --seed flag passed. Running Seed Mode...');
-    }
-
+  if (isSeedExplicit) {
+    console.log(`\n[Meta Crawler] Explicit --seed flag passed. Seeding baseline comps for ${ACTIVE_SET_ID}...`);
     const seedComps = generateSeedComps();
     if (hasSupabaseCreds) {
       await safeUpsertMetaComps(seedComps, { purgeStaleNoise: false });
-      console.log(`[Meta Crawler] Seed mode complete (${seedComps.length} comps).`);
-
-      if (!isSeedExplicit && isPlaceholderKey) {
-        const nowIso = new Date().toISOString();
-        await upsertSystemSyncStatus({
-          job_name: 'riot_meta_crawler',
-          active_set_id: ACTIVE_SET_ID,
-          status: 'key_expired_403',
-          last_run_at: nowIso,
-          summary: {
-            regions: targetRegions.map((r) => r.code),
-            active_set: ACTIVE_SET_ID,
-            matches_processed: 0,
-            error: 'RIOT_API_KEY is missing or placeholder',
-          },
-        });
-        process.exitCode = 1;
-      }
-    } else if (!isSeedExplicit && isPlaceholderKey) {
-      process.exitCode = 1;
+      console.log(`[Meta Crawler] Seed mode complete (${seedComps.length} comps for ${ACTIVE_SET_ID}).`);
     }
+    return;
+  }
+
+  if (isPlaceholderKey) {
+    console.error(
+      '\n[Meta Crawler] RIOT_API_KEY is unset or placeholder (both in Supabase admin_secrets and env). Aborting without overwriting meta_comps.'
+    );
+    if (hasSupabaseCreds) {
+      const nowIso = new Date().toISOString();
+      await upsertSystemSyncStatus({
+        job_name: 'riot_meta_crawler',
+        active_set_id: ACTIVE_SET_ID,
+        status: 'key_expired_403',
+        last_run_at: nowIso,
+        summary: {
+          regions: targetRegions.map((r) => r.code),
+          active_set: ACTIVE_SET_ID,
+          matches_processed: 0,
+          error: 'RIOT_API_KEY is missing or placeholder',
+        },
+      });
+    }
+    process.exitCode = 1;
     return;
   }
 
