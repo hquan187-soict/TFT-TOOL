@@ -599,7 +599,7 @@ export function CompMatcher({
                                 <span className="text-[var(--text-secondary)] text-[9px] font-medium">
                                   {label}
                                 </span>
-                                {tel && (
+                                {tel && tel.isLive && tel.delta !== null && (
                                   <span
                                     className="text-[9px] font-mono tabular-nums"
                                     style={getDeltaTextStyle(tel.delta)}

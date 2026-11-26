@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   Clock,
   RefreshCw,
   X,
@@ -59,7 +60,9 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorState, setErrorState] = useState<LeaderboardErrorState | null>(null);
+  const [staleNotice, setStaleNotice] = useState<string | null>(null);
   const [retryCountdown, setRetryCountdown] = useState<number>(0);
+  const activeControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setRegion(initialRegion);
@@ -71,16 +74,27 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
       setRetryCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [retryCountdown]);
+  }, [retryCountdown > 0]);
+
+  useEffect(() => {
+    return () => {
+      activeControllerRef.current?.abort();
+    };
+  }, []);
 
   const fetchLeaderboard = useCallback(
     async (targetRegion: RegionCode, bypassCache = false) => {
+      activeControllerRef.current?.abort();
+      const controller = new AbortController();
+      activeControllerRef.current = controller;
+
       if (bypassCache) {
         setIsRefreshing(true);
       } else {
         setIsLoading(true);
       }
       setErrorState(null);
+      setStaleNotice(null);
 
       try {
         const params = new URLSearchParams({
@@ -94,15 +108,24 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
         const res = await fetch(`/api/leaderboard?${params.toString()}`, {
           method: 'GET',
           cache: 'no-store',
+          signal: controller.signal,
         });
 
-        const payload = (await res.json()) as ChallengerLeaderboardResult;
+        let payload: (ChallengerLeaderboardResult & { stale?: boolean; notice?: string }) | null = null;
+        try {
+          const text = await res.text();
+          payload = text ? (JSON.parse(text) as ChallengerLeaderboardResult & { stale?: boolean; notice?: string }) : null;
+        } catch {
+          payload = null;
+        }
 
-        if (!res.ok || !payload.success || !payload.data) {
+        if (activeControllerRef.current !== controller) return;
+
+        if (!res.ok || !payload?.success || !payload?.data) {
           const retryHeader = res.headers.get('Retry-After');
           const parsedHeader = retryHeader ? parseInt(retryHeader, 10) : undefined;
           const retrySeconds =
-            payload.retryAfterSeconds ??
+            payload?.retryAfterSeconds ??
             (parsedHeader && Number.isFinite(parsedHeader) ? parsedHeader : undefined);
 
           if (res.status === 429 && retrySeconds && retrySeconds > 0) {
@@ -110,26 +133,33 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           }
 
           setErrorState({
-            status: payload.status ?? res.status,
-            code: payload.code,
-            message: payload.error || '',
+            status: payload?.status ?? res.status,
+            code: payload?.code,
+            message: payload?.error || '',
             retryAfterSeconds: retrySeconds,
           });
           return;
         }
 
         setData(payload.data);
+        setStaleNotice(payload.stale ? payload.notice || null : null);
         setRetryCountdown(0);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : '';
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        if (activeControllerRef.current !== controller) return;
         setErrorState({
           status: 500,
           code: 'NETWORK_ERROR',
-          message,
+          message: '',
         });
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null;
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     []
@@ -245,6 +275,22 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
         </div>
       </div>
 
+      {/* Stale Cache Notice */}
+      {staleNotice && !errorState && (
+        <div
+          role="status"
+          className="mx-4 mt-3 px-3 py-2 rounded-md border flex items-center gap-2 text-xs"
+          style={{
+            backgroundColor: 'var(--tier-b-bg)',
+            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
+            color: 'var(--tier-b)',
+          }}
+        >
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-[var(--text-primary)]">{staleNotice}</span>
+        </div>
+      )}
+
       {/* Honest HTTP Error State */}
       {errorState && (
         <div className="p-4">
@@ -269,7 +315,6 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                   </span>
                   <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono tabular-nums">
                     HTTP {errorState.status}
-                    {errorState.code ? ` · ${errorState.code}` : ''}
                   </span>
                 </div>
                 <p className="text-[var(--text-primary)] leading-relaxed">

@@ -116,7 +116,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           )}
         >
           <span className="text-[var(--text-primary)] transition-colors">TFT</span>
-          <span className="text-[#B47D12] dark:text-[#F5C451] transition-colors ml-0.5">Tool</span>
+          <span className="text-[#8A5A00] dark:text-[#F5C451] transition-colors ml-0.5">Tool</span>
         </span>
       )}
     </span>

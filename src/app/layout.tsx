@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { unstable_cache } from 'next/cache';
 import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
 import {
@@ -11,8 +12,6 @@ import {
   compactStaticEntityForShell,
 } from '@/lib/data/compact-entities';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
-
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
 interface ShellData {
   staticEntities: StaticEntity[];
@@ -118,8 +117,14 @@ const getCachedShellData = unstable_cache(
     };
   },
   ['app-shell-data-v3'],
-  { revalidate: 300 }
+  { revalidate: 300, tags: ['shell-data', 'meta-comps', 'curated-tiers'] }
 );
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tft.vn'),
@@ -195,8 +200,11 @@ export default async function RootLayout({
                       if (p.language === 'vi' || p.language === 'en') {
                         document.documentElement.setAttribute('lang', p.language);
                       }
-                      if (p.surfaceClarity === 'frosted' || p.surfaceClarity === 'matte' || p.surfaceClarity === 'solid') {
+                      if (p.surfaceClarity === 'frosted' || p.surfaceClarity === 'translucent' || p.surfaceClarity === 'solid') {
                         document.documentElement.setAttribute('data-surface-clarity', p.surfaceClarity);
+                      }
+                      if (typeof p.starfieldEnabled === 'boolean') {
+                        document.documentElement.setAttribute('data-starfield', p.starfieldEnabled ? 'on' : 'off');
                       }
                     }
                   }

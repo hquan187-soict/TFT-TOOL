@@ -169,6 +169,48 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
       applyDocumentAttributes(fallback);
     }
     setIsMounted(true);
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      try {
+        const parsed = event.newValue
+          ? (JSON.parse(event.newValue) as Partial<Record<keyof PreferencesState, unknown>>)
+          : {};
+        const next: PreferencesState = {
+          theme: parsed.theme === 'light' ? 'light' : 'dark',
+          fontScale:
+            parsed.fontScale === 'sm' || parsed.fontScale === 'md' || parsed.fontScale === 'lg'
+              ? parsed.fontScale
+              : 'md',
+          fontFamily:
+            parsed.fontFamily === 'be-vietnam-pro' ||
+            parsed.fontFamily === 'plus-jakarta-sans' ||
+            parsed.fontFamily === 'jetbrains-mono'
+              ? parsed.fontFamily
+              : 'be-vietnam-pro',
+          language: parsed.language === 'en' ? 'en' : 'vi',
+          leftWingOpen: typeof parsed.leftWingOpen === 'boolean' ? parsed.leftWingOpen : true,
+          rightWingOpen: typeof parsed.rightWingOpen === 'boolean' ? parsed.rightWingOpen : true,
+          starfieldEnabled:
+            typeof parsed.starfieldEnabled === 'boolean'
+              ? parsed.starfieldEnabled
+              : defaultStarfield,
+          surfaceClarity:
+            parsed.surfaceClarity === 'solid' ||
+            parsed.surfaceClarity === 'frosted' ||
+            parsed.surfaceClarity === 'translucent'
+              ? parsed.surfaceClarity
+              : 'frosted',
+        };
+        setPreferences(next);
+        applyDocumentAttributes(next);
+      } catch {
+        // Ignore malformed cross-tab payload
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
   // Update a single preference field and persist
@@ -283,9 +325,16 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const resetPreferences = useCallback(() => {
-    setPreferences(DEFAULT_PREFERENCES);
-    persistPreferences(DEFAULT_PREFERENCES);
-    applyDocumentAttributes(DEFAULT_PREFERENCES);
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const resetState: PreferencesState = prefersReducedMotion
+      ? { ...DEFAULT_PREFERENCES, starfieldEnabled: false }
+      : DEFAULT_PREFERENCES;
+    setPreferences(resetState);
+    persistPreferences(resetState);
+    applyDocumentAttributes(resetState);
   }, []);
 
   const t = useCallback(

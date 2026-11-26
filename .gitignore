@@ -34,6 +34,7 @@ next-env.d.ts
 # raw data & dumps
 data/raw/
 public/data/*.json
+/.cache/
 node_modules
 
 # python bytecode

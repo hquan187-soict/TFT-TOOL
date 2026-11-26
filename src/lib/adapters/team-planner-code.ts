@@ -99,7 +99,16 @@ export const SET18_TEAM_PLANNER_CHAMPIONS: TeamPlannerChampionRecord[] = [
 ];
 
 /**
- * Deterministic 12-bit Team Planner codes (1201..1294 / 0x4b1..0x50e) for all 94 Set 19 champions.
+ * Returns true when official Riot Team Planner champion IDs are verified for the given Set.
+ * Set 19 PBE uses deterministic internal IDs (1201..1294) until Riot publishes official Set 19 planner IDs.
+ */
+export function isOfficialSetTeamPlannerSupported(setId: string): boolean {
+  return !setId.toUpperCase().includes('19');
+}
+
+/**
+ * Deterministic internal 12-bit Team Planner codes (1201..1294 / 0x4b1..0x50e) for all 94 Set 19 champions
+ * (used for internal tool round-trip until official Riot Set 19 Team Planner IDs ship on Live).
  */
 export const SET19_TEAM_PLANNER_CHAMPIONS: TeamPlannerChampionRecord[] = SET19_CHAMPIONS.map(
   (champ: Set19ChampionDef, index: number) => ({

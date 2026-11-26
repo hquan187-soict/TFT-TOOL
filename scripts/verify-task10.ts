@@ -79,16 +79,16 @@ function runAssertions() {
   assert(decoded.champions[3].display_name === 'Ahri', 'Fourth decoded champ is Ahri');
 
   // 4. Verify CompCard.tsx implementation
-  const compCardSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/meta/CompCard.tsx'), 'utf-8');
+  const compCardSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/comps/CompCard.tsx'), 'utf-8');
   assert(compCardSrc.includes('encodeTeamPlannerCode'), 'CompCard imports encodeTeamPlannerCode');
   assert(compCardSrc.includes('defaultExpanded = false'), 'CompCard defaultExpanded is false');
   assert(compCardSrc.includes('handleCopyTeamPlanner'), 'CompCard includes handleCopyTeamPlanner');
-  assert(compCardSrc.includes('size="md"'), 'CompCard renders 48px core champion avatars (size="md")');
+  assert(compCardSrc.includes('CompUnitPortrait'), 'CompCard renders CompUnitPortrait avatars');
   assert(compCardSrc.includes('topTraits'), 'CompCard renders compact Trait Strip directly above champions');
   assert(compCardSrc.includes('copiedCodeToast'), 'CompCard renders copy toast notification');
 
   // 5. Verify CompListClient.tsx implementation
-  const compListSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/meta/CompListClient.tsx'), 'utf-8');
+  const compListSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/comps/CompListClient.tsx'), 'utf-8');
   assert(compListSrc.includes('const PAGE_SIZE = 10'), 'CompListClient sets PAGE_SIZE = 10');
   assert(compListSrc.includes('defaultExpanded={false}'), 'CompListClient passes defaultExpanded={false} strictly');
   assert(compListSrc.includes('displayedComps'), 'CompListClient slices displayedComps for pagination');

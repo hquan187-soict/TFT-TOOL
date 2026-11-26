@@ -516,15 +516,15 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 </div>
                 <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {telemetry.hpByStar[0].toLocaleString()}
+                    {telemetry.hpByStar[0].toLocaleString('en-US')}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
-                    {telemetry.hpByStar[1].toLocaleString()}
+                    {telemetry.hpByStar[1].toLocaleString('en-US')}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span className="text-sm font-black" style={{ color: 'var(--tier-b)' }}>
-                    {telemetry.hpByStar[2].toLocaleString()}
+                    {telemetry.hpByStar[2].toLocaleString('en-US')}
                   </span>
                 </div>
               </div>

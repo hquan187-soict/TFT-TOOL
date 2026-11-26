@@ -5,7 +5,7 @@
  *
  * Re-aggregates all already-recorded `public.processed_matches` rows in Supabase:
  * 1. Reads participant boards from `processed_matches.raw_participants` (if migrated)
- *    or local cache `/tmp/telemetry-audit/match-cache.json`, fetching `/tft/match/v1/matches/{matchId}`
+ *    or local cache `.cache/telemetry-audit/match-cache.json`, fetching `/tft/match/v1/matches/{matchId}`
  *    ONLY for uncached `match_id`s (burning ZERO Riot ladder crawl calls and ZERO Riot calls on repeat runs).
  * 2. Backfills real Set-based TFT `patch` (plus `game_version` + `raw_participants` when columns exist)
  *    into `public.processed_matches`.
@@ -13,7 +13,7 @@
  *    resolves clean bilingual `[Top Trait] [Primary Carry]` titles via `entity-resolver.ts`,
  *    and purges stale noise / 1-unit / legacy mock comps while preserving genuine Admin curations.
  * 4. Recomputes real Challenger `entity_telemetry` (`unit`, `item`, `trait`) + Top 3 `top_relations`,
- *    upserting into `public.entity_telemetry` and saving `/tmp/telemetry-audit/entity_telemetry_snapshot.json`.
+ *    upserting into `public.entity_telemetry` and saving `.cache/telemetry-audit/entity_telemetry_snapshot.json`.
  *
  * Usage:
  *   npx tsx --env-file=.env scripts/recompute-telemetry.ts
@@ -137,7 +137,7 @@ async function main(): Promise<void> {
       continue;
     }
 
-    // Priority 2: Local disk cache `/tmp/telemetry-audit/match-cache.json`
+    // Priority 2: Local disk cache `.cache/telemetry-audit/match-cache.json`
     if (localCache[matchId]?.info?.participants) {
       hitsFromLocalCache++;
       const dto = localCache[matchId];

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { BookOpen, Package } from 'lucide-react';
 import { StaticEntity, MetaComp } from '@/types/tft';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import {
   BaseComponent,
   COMPONENT_NAME_TO_ID,
@@ -184,8 +185,8 @@ function compareTelemetryStrength(
   const tierA = telA ? TIER_ORDER[telA.tier] : 9;
   const tierB = telB ? TIER_ORDER[telB.tier] : 9;
   if (tierA !== tierB) return tierA - tierB;
-  const deltaA = telA ? telA.delta : 99;
-  const deltaB = telB ? telB.delta : 99;
+  const deltaA = telA && telA.delta !== null ? telA.delta : 99;
+  const deltaB = telB && telB.delta !== null ? telB.delta : 99;
   return deltaA - deltaB;
 }
 
@@ -589,6 +590,12 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   const pathname = usePathname();
   const { language } = usePreferences();
   const isEn = language === 'en';
+  const tooltipCtx = useOptionalEntityTooltip();
+
+  useEffect(() => {
+    if (!tooltipCtx?.syncStaticData) return;
+    tooltipCtx.syncStaticData([...champions, ...traits, ...items], undefined, metaComps);
+  }, [tooltipCtx, champions, traits, items, metaComps]);
 
   const activeTab: 'flex' | 'encyclopedia' =
     searchParams.get('tab') === 'encyclopedia' ? 'encyclopedia' : 'flex';

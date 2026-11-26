@@ -13,6 +13,9 @@ import { validateRegion } from '@/lib/security/validators';
 
 export const dynamic = 'force-dynamic';
 
+const LEADERBOARD_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+const lastLeaderboardRefreshByRegion = new Map<string, number>();
+
 /**
  * GET /api/leaderboard
  *
@@ -50,15 +53,36 @@ export async function GET(request: NextRequest) {
     ? Math.min(Math.max(1, parsedLimit), DEFAULT_LEADERBOARD_LIMIT)
     : DEFAULT_LEADERBOARD_LIMIT;
 
-  const bypassCache =
+  const wantsBypass =
     searchParams.get('refresh') === '1' ||
     searchParams.get('refresh') === 'true';
+
+  let bypassCache = false;
+  if (wantsBypass) {
+    const nowMs = Date.now();
+    const lastRefresh = lastLeaderboardRefreshByRegion.get(region) || 0;
+    const elapsed = nowMs - lastRefresh;
+    if (lastRefresh > 0 && elapsed < LEADERBOARD_REFRESH_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((LEADERBOARD_REFRESH_COOLDOWN_MS - elapsed) / 1000)
+      );
+      return createRateLimitResponse(
+        retryAfterSeconds,
+        `Bảng xếp hạng khu vực ${region.toUpperCase()} đang trong thời gian bảo vệ chống spam. Vui lòng đợi ${retryAfterSeconds} giây nữa để làm mới.`
+      );
+    }
+    bypassCache = true;
+  }
 
   try {
     const leaderboard = await getCachedChallengerLeaderboard(region, {
       limit,
       bypassCache,
     });
+    if (bypassCache && !leaderboard.stale) {
+      lastLeaderboardRefreshByRegion.set(region, Date.now());
+    }
     const { stale, notice, ...data } = leaderboard;
 
     return NextResponse.json(
@@ -78,9 +102,10 @@ export async function GET(request: NextRequest) {
       {
         status: 200,
         headers: {
-          'Cache-Control': stale
-            ? 'no-store'
-            : 'public, s-maxage=1800, stale-while-revalidate=120',
+          'Cache-Control':
+            stale || bypassCache
+              ? 'no-store'
+              : 'public, s-maxage=1800, stale-while-revalidate=120',
         },
       }
     );

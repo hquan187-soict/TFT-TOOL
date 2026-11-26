@@ -53,9 +53,9 @@ export const UnlockGuideWidget: React.FC = () => {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" weight="fill" />
-          <h3 className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
             {language === 'vi' ? 'Sổ Tay Mở Khóa' : 'Unlock Guide'}
-          </h3>
+          </div>
         </div>
         <span className="text-[10.5px] font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
           {filteredChampions.length}/{lockedChampions.length}

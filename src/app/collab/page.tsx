@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import {
   EntityTelemetry,
   MetaComp,
   Set19UnlockableMechanic,
   StaticEntity,
 } from '@/types/tft';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
@@ -28,6 +30,7 @@ import {
   stripControlChars,
 } from '@/lib/security/validators';
 import { CollabFlexClient } from '@/components/collab/CollabFlexClient';
+import CollabLoading from './loading';
 
 export const metadata: Metadata = {
   title: 'Xoay Bài Theo Collab (Mùa 19) | TFT Tool',
@@ -36,8 +39,6 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 300; // 5-minute ISR cache
-
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 
 const OUTDATED_MOCK_SIGNATURES = new Set<string>([
   'corki-rumble-gangplank-vi',
@@ -445,10 +446,16 @@ interface CollabPageProps {
   }>;
 }
 
+const getCachedCollabPayload = unstable_cache(
+  async () => fetchCollabPayload(),
+  ['collab-payload-v1'],
+  { revalidate: 300, tags: ['meta-comps', 'curated-tiers'] }
+);
+
 export default async function CollabPage({ searchParams }: CollabPageProps) {
   const [resolvedParams, payload] = await Promise.all([
     searchParams,
-    fetchCollabPayload(),
+    getCachedCollabPayload(),
   ]);
 
   const initialCollabId = sanitizeCollabIdQueryParam(resolvedParams.collab);
@@ -473,16 +480,18 @@ export default async function CollabPage({ searchParams }: CollabPageProps) {
   }
 
   return (
-    <CollabFlexClient
-      key={`${matchedPreset?.id ?? ''}:${initialUnitIds.join(',')}`}
-      champions={payload.champions}
-      traits={payload.traits}
-      metaComps={payload.metaComps}
-      telemetry={payload.telemetry}
-      sonaChampion={payload.sonaChampion}
-      initialUnitIds={initialUnitIds}
-      initialCollabId={matchedPreset ? matchedPreset.id : null}
-      activeSetId={ACTIVE_SET_ID}
-    />
+    <Suspense fallback={<CollabLoading />}>
+      <CollabFlexClient
+        key={`${matchedPreset?.id ?? ''}:${initialUnitIds.join(',')}`}
+        champions={payload.champions}
+        traits={payload.traits}
+        metaComps={payload.metaComps}
+        telemetry={payload.telemetry}
+        sonaChampion={payload.sonaChampion}
+        initialUnitIds={initialUnitIds}
+        initialCollabId={matchedPreset ? matchedPreset.id : null}
+        activeSetId={ACTIVE_SET_ID}
+      />
+    </Suspense>
   );
 }

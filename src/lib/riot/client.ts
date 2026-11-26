@@ -346,6 +346,7 @@ export async function riotApiRequest<T>(
       'X-Riot-Token': apiKey,
     },
     cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
   });
 
   if (!res.ok) {

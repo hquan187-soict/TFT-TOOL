@@ -14,9 +14,8 @@ import {
   TIER_RANKS,
   TierRank,
 } from '@/lib/tier-list/tier-data';
+import { logoutAdmin } from '@/app/admin/actions';
 import type { SupportedLanguage } from '@/types/tft';
-
-export const ADMIN_TIER_KEY_STORAGE = 'tft_tier_admin_key';
 
 export interface SelectedAdminEntity {
   entityType: CuratedEntityType;
@@ -64,34 +63,10 @@ function getEntityTypeLabel(
   }
 }
 
-function readStoredAdminKey(): string | null {
-  try {
-    const val = sessionStorage.getItem(ADMIN_TIER_KEY_STORAGE);
-    return val && val.trim().length > 0 ? val.trim() : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredAdminKey(key: string): void {
-  try {
-    sessionStorage.setItem(ADMIN_TIER_KEY_STORAGE, key);
-  } catch {
-    // ignore storage quota / private mode error
-  }
-}
-
-function clearStoredAdminKey(): void {
-  try {
-    sessionStorage.removeItem(ADMIN_TIER_KEY_STORAGE);
-  } catch {
-    // ignore storage error
-  }
-}
-
 interface AdminApiResponse {
   ok?: boolean;
   verified?: boolean;
+  authenticated?: boolean;
   migrationPending?: boolean;
   error?: string;
 }
@@ -104,7 +79,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
   onClearSelection,
   onClose,
 }) => {
-  const [adminKey, setAdminKey] = useState<string | null>(null);
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
   const [keyInput, setKeyInput] = useState<string>('');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -114,12 +89,32 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
     migrationPending: boolean;
   } | null>(null);
 
-  // Hydrate verified key from sessionStorage on mount
+  // Check existing HTTP-only session cookie on mount and purge any legacy storage secret
   useEffect(() => {
-    const saved = readStoredAdminKey();
-    if (saved) {
-      setAdminKey(saved);
+    try {
+      sessionStorage.removeItem('tft_tier_admin_key');
+    } catch {
+      // ignore storage errors
     }
+
+    let cancelled = false;
+    fetch('/api/admin/tiers?checkSession=1', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then((res) => {
+        if (!cancelled && res.ok) {
+          setIsUnlocked(true);
+        }
+      })
+      .catch(() => {
+        // Stay locked on network failure
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Auto-dismiss status toast
@@ -155,6 +150,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
           'Content-Type': 'application/json',
           'x-admin-key': trimmed,
         },
+        credentials: 'same-origin',
         body: JSON.stringify({ verifyOnly: true }),
       });
 
@@ -184,8 +180,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
         return;
       }
 
-      writeStoredAdminKey(trimmed);
-      setAdminKey(trimmed);
+      setIsUnlocked(true);
       setKeyInput('');
       setErrorMsg(null);
     } catch {
@@ -200,8 +195,8 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
   };
 
   const handleLock = () => {
-    clearStoredAdminKey();
-    setAdminKey(null);
+    void logoutAdmin();
+    setIsUnlocked(false);
     setKeyInput('');
     setErrorMsg(null);
     setToast(null);
@@ -209,7 +204,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
   };
 
   const handleAssignTier = async (targetTier: TierRank) => {
-    if (!adminKey || !selectedEntity || isSubmitting) return;
+    if (!isUnlocked || !selectedEntity || isSubmitting) return;
 
     setIsSubmitting(true);
     setErrorMsg(null);
@@ -219,8 +214,8 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-key': adminKey,
         },
+        credentials: 'same-origin',
         body: JSON.stringify({
           entity_id: selectedEntity.id,
           set_id: setId,
@@ -237,13 +232,12 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
       }
 
       if (res.status === 401) {
-        clearStoredAdminKey();
-        setAdminKey(null);
+        setIsUnlocked(false);
         setToast(null);
         setErrorMsg(
           language === 'vi'
-            ? 'Khóa Admin hết hạn hoặc không hợp lệ (401).'
-            : 'Admin key expired or invalid (401).'
+            ? 'Phiên Admin hết hạn hoặc không hợp lệ (401).'
+            : 'Admin session expired or invalid (401).'
         );
         return;
       }
@@ -296,7 +290,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
         language === 'vi' ? 'Thanh quản trị xếp hạng nhanh' : 'Admin quick tier bar'
       }
     >
-      {!adminKey ? (
+      {!isUnlocked ? (
         <form
           onSubmit={handleUnlock}
           className="flex flex-wrap items-center justify-between gap-2"

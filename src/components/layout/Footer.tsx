@@ -13,7 +13,7 @@ export const Footer: React.FC<FooterProps> = ({ setNumber, cleanPatch }) => {
   const { t } = usePreferences();
 
   return (
-    <footer className="relative z-10 w-full bg-[var(--header-bg)] backdrop-blur-md border-t border-[var(--divider-hairline)] py-3 text-[11px] text-[var(--text-muted)]">
+    <footer className="relative z-10 w-full bg-[var(--header-bg)] backdrop-blur-md border-t border-[var(--divider-hairline)] py-3 safe-area-footer text-[11px] text-[var(--text-muted)]">
       <div className="max-w-[1720px] mx-auto px-4 sm:px-6 flex flex-col gap-1.5">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5">
           <span className="font-medium tabular-nums">

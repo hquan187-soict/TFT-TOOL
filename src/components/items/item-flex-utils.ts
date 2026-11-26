@@ -16,8 +16,8 @@ export type TelemetryTierRank = TelemetryTier;
 
 export interface ItemTelemetryEntry {
   tier: TelemetryTierRank;
-  delta: number;
-  avgPlacement: number;
+  delta: number | null;
+  avgPlacement: number | null;
   isLive: boolean;
 }
 

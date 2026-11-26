@@ -315,7 +315,14 @@ export function getLocalizedRiotErrorMessage(
   const trimmed = (rawMessage || '').trim();
 
   if (!isEn) {
-    if (trimmed) return trimmed;
+    if (code === 'NETWORK_ERROR') {
+      return targetRegion
+        ? 'Lỗi kết nối mạng khi tải Bảng Xếp Hạng Thách Đấu. Vui lòng thử lại.'
+        : 'Lỗi kết nối mạng khi truy vấn hồ sơ Riot API. Vui lòng thử lại.';
+    }
+    if (trimmed && !/^failed to fetch|^unexpected token|^networkerror/i.test(trimmed)) {
+      return trimmed;
+    }
     if (targetRegion) {
       return `Không thể tải bảng xếp hạng khu vực ${targetRegion.toUpperCase()} (HTTP ${status}).`;
     }
@@ -357,9 +364,6 @@ export function getLocalizedRiotErrorMessage(
       : 'Riot API rate limit reached (HTTP 429). Please retry shortly.';
   }
   if (code === 'NETWORK_ERROR') {
-    if (trimmed && !VIETNAMESE_CHAR_RE.test(trimmed)) {
-      return trimmed;
-    }
     return targetRegion
       ? 'Network error while loading the Challenger Leaderboard.'
       : 'Network error while querying Riot API player profile.';

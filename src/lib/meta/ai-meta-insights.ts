@@ -549,8 +549,7 @@ export async function fetchTftMetaRow(): Promise<{
   if (!supabase) {
     return {
       row: null,
-      error:
-        'Thiếu cấu hình NEXT_PUBLIC_SUPABASE_URL hoặc Publishable key trong .env.local.',
+      error: 'Chưa cấu hình kết nối cơ sở dữ liệu.',
     };
   }
 
@@ -562,24 +561,27 @@ export async function fetchTftMetaRow(): Promise<{
       .maybeSingle();
 
     if (error) {
+      if (error.code === '42P01' || error.code === 'PGRST205') {
+        return { row: null, error: null };
+      }
+      console.error('[ai-meta-insights] Query error:', error);
       return {
         row: null,
-        error: `Lỗi truy vấn bảng tft_meta: ${error.message}`,
+        error: 'Không thể tải dữ liệu phân tích Meta AI lúc này.',
       };
     }
 
     if (!data) {
       return {
         row: null,
-        error: 'Chưa tìm thấy dòng id = 1 trong bảng tft_meta trên Supabase.',
+        error: null,
       };
     }
 
     return { row: data as TftMetaRow, error: null };
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Không thể kết nối tới Supabase.';
-    return { row: null, error: message };
+    console.error('[ai-meta-insights] Unexpected error:', err);
+    return { row: null, error: 'Không thể kết nối tới máy chủ dữ liệu.' };
   }
 }
 

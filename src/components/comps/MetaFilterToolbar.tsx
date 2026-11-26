@@ -689,10 +689,10 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
           </span>
         </div>
 
-        {/* ── Desktop Right Cluster (hidden on <md since mobile uses compact top row) ── */}
-        <div className="hidden md:flex flex-nowrap items-center gap-2 flex-1 lg:flex-initial justify-end min-w-[240px]">
+        {/* ── Desktop Right Cluster (wraps cleanly onto row 2 at 768px md, inline at >= 1024px lg) ── */}
+        <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center gap-2 w-full lg:w-auto lg:flex-initial justify-between lg:justify-end min-w-0">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[180px] sm:w-[220px] lg:w-[252px]">
+          <div className="relative flex-1 min-w-[200px] lg:w-[252px]">
             <MagnifyingGlass
               className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"

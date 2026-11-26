@@ -19,6 +19,13 @@ on:
           - euw1
           - all
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tft-meta-crawler
+  cancel-in-progress: false
+
 jobs:
   crawl-and-cluster:
     name: Crawl Riot High-ELO Matches & Cluster Meta Comps
@@ -40,35 +47,39 @@ jobs:
 
       - name: Resolve Round-Robin Target Region
         id: region
+        env:
+          INPUT_REGION: ${{ github.event.inputs.region || 'auto' }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          INPUT_REGION="${{ github.event.inputs.region || 'auto' }}"
+          case "$INPUT_REGION" in
+            auto|vn2|kr|na1|euw1|all) ;;
+            *)
+              echo "Invalid region input: $INPUT_REGION" >&2
+              exit 1
+              ;;
+          esac
           if [ "$INPUT_REGION" = "auto" ] || [ -z "$INPUT_REGION" ]; then
             REGIONS=("vn2" "kr" "na1" "euw1")
-            IDX=$(( ${{ github.run_number }} % 4 ))
+            IDX=$(( RUN_NUMBER % 4 ))
             TARGET="${REGIONS[$IDX]}"
           else
             TARGET="$INPUT_REGION"
           fi
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
-          echo "Selected crawler target region: $TARGET (run_number=${{ github.run_number }})"
+          echo "Selected crawler target region: $TARGET (run_number=$RUN_NUMBER)"
 
       - name: Run Meta Crawler & Clustering Worker
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # ── Active Set Configuration ─────────────────────────────────────────
-          # Keep current Live Riot set active (TFT18).
-          # When Set 19 hits Live servers, enable with a 1-line flip below
-          # (or set repository Secret/Variable NEXT_PUBLIC_ACTIVE_SET_ID=TFT19):
-          NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT18' }}
-          # NEXT_PUBLIC_ACTIVE_SET_ID: 'TFT19'
-          CURRENT_PATCH: ${{ secrets.CURRENT_PATCH || '18.1' }}
-          # CURRENT_PATCH: '19.1'
+          NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19' }}
+          CURRENT_PATCH: ${{ secrets.CURRENT_PATCH || '19.1' }}
+          TARGET_REGION: ${{ steps.region.outputs.target }}
         run: |
-          if [ "${{ steps.region.outputs.target }}" = "all" ]; then
+          if [ "$TARGET_REGION" = "all" ]; then
             npx tsx scripts/crawl-meta.ts
           else
-            npx tsx scripts/crawl-meta.ts --region="${{ steps.region.outputs.target }}"
+            npx tsx scripts/crawl-meta.ts --region="$TARGET_REGION"
           fi

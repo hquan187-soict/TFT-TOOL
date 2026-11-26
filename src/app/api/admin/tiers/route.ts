@@ -1,11 +1,16 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import {
+  ADMIN_COOKIE_NAME,
+  ADMIN_SESSION_TTL_SECONDS,
+  createAdminSessionToken,
+  getConfiguredAdminSecret,
   parseBoundedJsonBody,
   verifyAdminRequest,
 } from '@/lib/security/admin-auth';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import {
   MAX_ADMIN_BODY_BYTES,
   stripControlChars,
@@ -53,24 +58,36 @@ function isMissingCuratedTableError(error: {
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  const authError = await verifyAdminRequest(request);
+  if (authError) return authError;
+
   const { searchParams } = new URL(request.url);
+  if (searchParams.get('checkSession') === '1') {
+    return NextResponse.json(
+      { ok: true, authenticated: true },
+      { headers: NO_STORE_HEADERS }
+    );
+  }
+
   const rawSetId = searchParams.get('set_id');
-  const defaultSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const setId =
     rawSetId && rawSetId.trim().length > 0
       ? validateSetId(rawSetId)
-      : defaultSetId;
+      : ACTIVE_SET_ID;
 
   if (!setId) {
     return NextResponse.json(
       { ok: false, error: 'Tham số set_id không hợp lệ.' },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
   const supabase = getSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({ ok: true, data: [] as CuratedTierRecord[] });
+    return NextResponse.json(
+      { ok: true, data: [] as CuratedTierRecord[] },
+      { headers: NO_STORE_HEADERS }
+    );
   }
 
   try {
@@ -82,27 +99,39 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     if (error) {
       if (isMissingCuratedTableError(error)) {
-        return NextResponse.json({
+        return NextResponse.json(
+          {
+            ok: true,
+            data: [] as CuratedTierRecord[],
+            migrationPending: true,
+          },
+          { headers: NO_STORE_HEADERS }
+        );
+      }
+      return NextResponse.json(
+        {
           ok: true,
           data: [] as CuratedTierRecord[],
-          migrationPending: true,
-        });
-      }
-      return NextResponse.json({
-        ok: true,
-        data: [] as CuratedTierRecord[],
-      });
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
 
-    return NextResponse.json({
-      ok: true,
-      data: (data as CuratedTierRecord[]) ?? [],
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        data: (data as CuratedTierRecord[]) ?? [],
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch {
-    return NextResponse.json({
-      ok: true,
-      data: [] as CuratedTierRecord[],
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        data: [] as CuratedTierRecord[],
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   }
 }
 
@@ -121,10 +150,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const body = parsedBody.data;
 
   if (body.verifyOnly === true) {
-    return NextResponse.json(
+    const response = NextResponse.json(
       { ok: true, verified: true },
       { headers: NO_STORE_HEADERS }
     );
+    const serverKey = getConfiguredAdminSecret();
+    if (serverKey) {
+      const token = createAdminSessionToken(serverKey, ADMIN_SESSION_TTL_SECONDS);
+      response.cookies.set(ADMIN_COOKIE_NAME, token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: ADMIN_SESSION_TTL_SECONDS,
+        path: '/',
+      });
+    }
+    return response;
   }
 
   const rawEntityId =
@@ -290,9 +331,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
+    revalidateTag('shell-data');
+    revalidateTag('meta-comps');
+    revalidateTag('curated-tiers');
     revalidatePath('/tier-list');
     revalidatePath('/');
     revalidatePath('/', 'layout');
+    revalidatePath('/items');
+    revalidatePath('/database');
+    revalidatePath('/collab');
+    revalidatePath('/builder');
+    revalidatePath('/units/[slug]', 'page');
   } catch {
     // Non-request context fallback
   }

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Link2, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { COLLAB_GROUPS, isCanonicalCollabEligibleId } from '@/data/tft19-collab-groups';
 import { COLLAB_RULES, isEligibleCollabCandidate } from '@/lib/collab/types';
 import { narrowCollabPresetGroups } from '@/lib/collab/preset-groups';
@@ -53,6 +54,12 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
 }) => {
   const { language, t } = usePreferences();
   const isEn = language === 'en';
+  const tooltipCtx = useOptionalEntityTooltip();
+
+  useEffect(() => {
+    if (!tooltipCtx?.syncStaticData) return;
+    tooltipCtx.syncStaticData([...champions, ...traits, sonaChampion], telemetry, metaComps);
+  }, [tooltipCtx, champions, traits, sonaChampion, metaComps, telemetry]);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     initialUnitIds.slice(0, COLLAB_RULES.MAX_RANDOM_SLOTS)

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   verifyAdminKey,
   logoutAdmin,
@@ -22,9 +22,7 @@ import {
   Shield,
 } from 'lucide-react';
 
-// ─── Constants ───────────────────────────────────────────────────────────────
-
-const LOCAL_STORAGE_KEY = 'tft_admin_authed';
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface AdminClientProps {
   initialAuthed: boolean;
@@ -33,10 +31,8 @@ interface AdminClientProps {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
-  // Auth state: combine server cookie check with localStorage for quick rehydration
+  // Auth state strictly backed by server HTTP-only session cookie
   const [isAuthed, setIsAuthed] = useState(initialAuthed);
-  const [adminKey, setAdminKey] = useState('');
-  const [adminKeyReady, setAdminKeyReady] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -57,35 +53,22 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
   // Toast state
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ── Sync localStorage & Auto Rehydration ───────────────────────────────────
+  // ── Clean up any legacy plaintext secret keys in browser storage ───────────
 
   useEffect(() => {
-    const savedKey = localStorage.getItem('tft_admin_key') ?? '';
-    setAdminKey(savedKey);
-    setAdminKeyReady(true);
-
-    // If not authed via server cookie, check if key is stored in localStorage
-    if (!initialAuthed && !isAuthed) {
-      if (savedKey) {
-        setAuthLoading(true);
-        verifyAdminKey(savedKey)
-          .then((result) => {
-            if (result.success) {
-              setIsAuthed(true);
-            } else {
-              localStorage.removeItem('tft_admin_key');
-              localStorage.removeItem(LOCAL_STORAGE_KEY);
-              setAdminKey('');
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            setAuthLoading(false);
-          });
-      }
+    try {
+      localStorage.removeItem('tft_admin_key');
+      localStorage.removeItem('tft_admin_authed');
+      sessionStorage.removeItem('tft_tier_admin_key');
+    } catch {
+      // Ignore storage errors
     }
-  }, [initialAuthed, isAuthed]);
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // ── Login handler ──────────────────────────────────────────────────────────
 
@@ -97,10 +80,6 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       const result = await verifyAdminKey(trimmedKey);
       if (result.success) {
         setIsAuthed(true);
-        setAdminKey(trimmedKey);
-        setAdminKeyReady(true);
-        localStorage.setItem('tft_admin_key', trimmedKey);
-        localStorage.setItem(LOCAL_STORAGE_KEY, 'true');
         setKeyInput('');
       } else {
         setAuthError(result.error ?? 'Lỗi không xác định.');
@@ -116,9 +95,13 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
   const handleLogout = useCallback(async () => {
     await logoutAdmin();
-    localStorage.removeItem('tft_admin_key');
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
-    setAdminKey('');
+    try {
+      localStorage.removeItem('tft_admin_key');
+      localStorage.removeItem('tft_admin_authed');
+      sessionStorage.removeItem('tft_tier_admin_key');
+    } catch {
+      // Ignore storage errors
+    }
     setIsAuthed(false);
     setComps([]);
     setChampions([]);
@@ -170,7 +153,10 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
         result = result.filter((c) => c.is_pinned);
       } else if (tierFilter === 'Spicy') {
         result = result.filter(
-          (c) => c.tier_override === 'Spicy' || Boolean(c.guide_notes?.is_spicy)
+          (c) =>
+            c.tier_override === 'Spicy' ||
+            c.tier_override === 'SPECIAL' ||
+            Boolean(c.guide_notes?.is_spicy)
         );
       } else {
         result = result.filter(
@@ -206,8 +192,9 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
   const showToast = useCallback(
     (type: 'success' | 'error', message: string) => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       setToast({ type, message });
-      setTimeout(() => setToast(null), 3000);
+      toastTimerRef.current = setTimeout(() => setToast(null), 3000);
     },
     []
   );
@@ -316,8 +303,6 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
       {/* ── System Health & 3-Second Hot-Swap Console ──────────────────── */}
       <SystemHealthPanel
-        adminKey={adminKey}
-        adminKeyReady={adminKeyReady}
         onRequireReauth={handleLogout}
         onToast={showToast}
       />
@@ -339,7 +324,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
           {/* Tier filter pills */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            {['Tất Cả', 'S', 'A', 'B', 'C', 'D', 'Spicy', 'Pinned'].map((pill) => (
+            {['Tất Cả', 'SPECIAL', 'S', 'A', 'B', 'C', 'D', 'Spicy', 'Pinned'].map((pill) => (
               <button
                 key={pill}
                 type="button"
@@ -350,7 +335,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {pill === 'Pinned' ? 'Đã Ghim' : pill === 'Spicy' ? 'Bài Dị' : pill}
+                {pill === 'Pinned' ? 'Đã Ghim' : pill === 'Spicy' ? 'Bài Dị' : pill === 'SPECIAL' ? 'Special' : pill}
               </button>
             ))}
           </div>
@@ -401,7 +386,15 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
         </div>
       )}
 
-      {/* ── Comp List ──────────────────────────────────────────────────── */}
+      {/* ── Empty DB / Filtered State ─────────────────────────────────── */}
+      {!loading && comps.length === 0 && !dataError && (
+        <div className="flex flex-col items-center justify-center py-12 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] gap-2">
+          <Search className="w-8 h-8 text-[var(--text-muted)]" />
+          <p className="text-sm font-medium">Chưa có đội hình nào trong cơ sở dữ liệu cho mùa hiện tại.</p>
+          <p className="text-xs text-[var(--text-muted)]">Hãy chạy crawler hoặc seed dữ liệu mẫu để bắt đầu quản trị.</p>
+        </div>
+      )}
+
       {!loading && filteredComps.length === 0 && comps.length > 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-[var(--text-secondary)]">
           <Search className="w-8 h-8 mb-2" />

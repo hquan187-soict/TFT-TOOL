@@ -5,7 +5,7 @@ export const MAX_ADMIN_BODY_BYTES = 32 * 1024;
 
 const ALLOWED_REGIONS = new Set<RegionCode>(['vn2', 'kr', 'na1', 'euw1']);
 const CONTROL_CHAR_REGEX = /[\x00-\x1F\x7F]/;
-const TAG_LINE_REGEX = /^[A-Za-z0-9]{2,8}$/;
+const TAG_LINE_REGEX = /^[\p{L}\p{N}]{2,8}$/u;
 const SET_ID_REGEX = /^[A-Za-z0-9_-]{2,16}$/;
 
 /**
@@ -59,6 +59,12 @@ export function validateRiotId(
 
   if (
     CONTROL_CHAR_REGEX.test(cleanTag) ||
+    cleanTag.includes('..') ||
+    cleanTag.includes('/') ||
+    cleanTag.includes('\\') ||
+    cleanTag.includes('?') ||
+    cleanTag.includes('&') ||
+    cleanTag.includes('#') ||
     !TAG_LINE_REGEX.test(cleanTag)
   ) {
     return {
