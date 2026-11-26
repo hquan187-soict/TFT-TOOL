@@ -12,6 +12,7 @@ import { StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { Set19Encounters } from './Set19Encounters';
+import { Set19DisconnectedMap } from './Set19DisconnectedMap';
 
 const HEADER_ICONS: Record<string, string> = {
   hyperpop: '/rewards/hyperpop.png',
@@ -123,7 +124,7 @@ function PoolReward({ label, pool, champions }: { label: string; pool: Set19Rewa
 
 export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; champions: StaticEntity[] }) {
   const { language } = usePreferences();
-  const [category, setCategory] = useState<'traits' | 'augments' | 'encounters'>('traits');
+  const [category, setCategory] = useState<'traits' | 'augments' | 'encounters' | 'disconnected'>('traits');
   const [augmentId, setAugmentId] = useState<string>(SET19_AUGMENT_REWARDS[0].id);
   const [cheatTier, setCheatTier] = useState<'Bạc' | 'Vàng' | 'Kim cương'>('Bạc');
   const [stage, setStage] = useState(0);
@@ -188,12 +189,13 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
 
   return (
     <section aria-label={isEn ? 'Reward odds' : 'Tỉ lệ phần thưởng'} className="space-y-3">
-      <div className="flex gap-1 border-b border-[var(--border-subtle)] pb-2" role="group" aria-label="Nhóm phần thưởng">
+      <div className="flex flex-wrap gap-1 border-b border-[var(--border-subtle)] pb-2" role="group" aria-label="Nhóm phần thưởng">
         <button type="button" onClick={() => setCategory('traits')} aria-pressed={category === 'traits'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'traits' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Traits & champions' : 'Tộc hệ & tướng'}</button>
         <button type="button" onClick={() => setCategory('augments')} aria-pressed={category === 'augments'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'augments' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? '20 augments' : '20 lõi'}</button>
         <button type="button" onClick={() => setCategory('encounters')} aria-pressed={category === 'encounters'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'encounters' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Encounters' : 'Sự kiện'}</button>
+        <button type="button" onClick={() => setCategory('disconnected')} aria-pressed={category === 'disconnected'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'disconnected' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Disconnected' : 'Kết nối gián đoạn'}</button>
       </div>
-      {category === 'encounters' ? <Set19Encounters /> : category === 'augments' ? <div className="space-y-3">
+      {category === 'disconnected' ? <Set19DisconnectedMap champions={champions} /> : category === 'encounters' ? <Set19Encounters /> : category === 'augments' ? <div className="space-y-3">
         <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4" role="group" aria-label="Chọn lõi">
           {SET19_AUGMENT_REWARDS.map((entry) => <button key={entry.id} type="button" aria-pressed={augmentId === entry.id} onClick={() => { setAugmentId(entry.id); setStage(0); }} className={`flex min-h-16 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm font-semibold leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${augmentId === entry.id ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}><Image src={`/arguments/${({ 'stats-on-stats': 'tons-of-stats', 'bundle-o-shrooms': "Bundle-o'-Shrooms", 'magic-roll': 'Magic-roll', 'cheat-code': 'cheat-code', 'slightly-magic-roll': 'slightly-magic-roll', 'reunion-show': 'Reunion-Show', 'booster-pack': 'Booster-Pack', 'booster-box': 'Booster-Box', 'backline-blueprint': 'Backline Blueprint' } as Record<string,string>)[entry.id] ?? entry.titleEn.replaceAll(' ', '-')}.png`} alt="" width={40} height={40} unoptimized className="h-10 w-10 shrink-0 object-contain"/><span>{isEn ? entry.titleEn : entry.titleVi}</span></button>)}
         </div>

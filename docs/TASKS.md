@@ -488,4 +488,10 @@
   - [x] **Polish (`MetaChangelogStrip.tsx`, `MetaFilterToolbar.tsx`, `CompCard.tsx`, `PinnedCompsWidget.tsx`, `Navbar.tsx`):** Shortened `<sm` prefix/toggle (`Meta` / `Chi tiết`, `h: 36px`) so `Kobuko A→S` displays untruncated (`kobukoTruncated: false`); raised mobile Sort `CustomSelect` to `h-9` (`36px` matching `search` & `filter`); switched mobile trait pill strip to `overflow-x-auto scrollbar-none pr-3`; upgraded `PinnedCompsWidget` SVG contrast for light paper (`text-amber-600 dark:text-amber-400`, `text-purple-600 dark:text-purple-400`); squared mobile `Tìm nhanh` to `40×40px` matching `Tùy Chỉnh Hiển Thị`.
   - [x] **Verification:** `npm run typecheck` (`0`), `npm run build` (`14/14`), `impeccable detect` (`1440×900` `0`, `390×844` `0`), and Playwright verification (`descId: "pbe-region-lock-desc"`, `390×844` `searchBtn: 40×40`, `gearBtn: 40×40`, `toolbarHeights: 36/36/36`, `kobukoTruncated: false`, `detailBtnH: 36`, `0` broken images, `0` overflow).
 
+- [x] **Task 51: Set 19 "Kết nối gián đoạn" (Disconnected) Orb-Position Map under `/database?tab=rewards`.**
+  - [x] Created `src/lib/data/set19-disconnected.ts` (`SET19_DISCONNECTED_SLOTS`, `getDisconnectedOrbCoords`) mapping all 14 standard Set 19 1-cost units in exact counter-clockwise alphabetical order from Elise (`12:00`) through Zoe (`12:50`), excluding unlockable Kobuko.
+  - [x] Built `src/components/database/Set19DisconnectedMap.tsx` with quick 14-unit selector strip, interactive arena oval ring, click-to-locate pickup vector & center readout (clock position, direction, `#index/14`, neighbor landmarks, Esc/reset), mandatory 1-cost border (`getCostBorderColor(1)`), semantic Cream Stone / Smoked Basalt tokens, and `<EntityTrigger type="unit" focusable={false}>` hover/focus tooltips.
+  - [x] Wired `"Kết nối gián đoạn"` (`"Disconnected"`) sub-tab into `src/components/database/Set19RewardsTab.tsx` right next to `Tộc hệ & tướng`, `20 lõi`, and `Sự kiện`.
+  - [x] Verified via Playwright MCP (`1440×900` desktop default + selected/hover `UnitTooltipCard` & `390×844` mobile), `npx tsc --noEmit`, and `npm run build`.
+
 
