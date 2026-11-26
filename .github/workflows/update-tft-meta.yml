@@ -10,6 +10,10 @@ on:
         description: 'Số lượng trận Ranked mục tiêu cần thu thập (VD: 2500)'
         required: false
         default: '2500'
+      min_matches_to_publish:
+        description: 'Ngưỡng trận sạch tối thiểu mới cho phép ghi đè public.tft_meta'
+        required: false
+        default: '200'
       target_set_number:
         description: 'Số mùa mục tiêu ("auto" hoặc ép cứng "19" khi Mùa 19 lên sóng)'
         required: false
@@ -48,8 +52,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/kaggle/requirements.txt
 
-      - name: Restore crawl checkpoint cache (optional)
-        uses: actions/cache@v4
+      - name: Restore crawl checkpoint cache
+        uses: actions/cache/restore@v4
         with:
           path: tft_meta_v2
           key: tft-meta-cache-${{ github.run_id }}
@@ -62,10 +66,18 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           TARGET_MATCHES: ${{ github.event.inputs.target_matches || '2500' }}
+          MIN_MATCHES_TO_PUBLISH: ${{ github.event.inputs.min_matches_to_publish || '200' }}
           TARGET_SET_NUMBER: ${{ github.event.inputs.target_set_number || 'auto' }}
-          PUSH_TO_SUPABASE: ${{ github.event.inputs.push_to_supabase != '' && github.event.inputs.push_to_supabase || 'true' }}
+          PUSH_TO_SUPABASE: ${{ github.event_name == 'schedule' && 'true' || format('{0}', github.event.inputs.push_to_supabase) }}
         run: |
           python scripts/kaggle/train_meta_v2.py
+
+      - name: Always save crawl checkpoint cache (even on 403/timeout)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: tft_meta_v2
+          key: tft-meta-cache-${{ github.run_id }}
 
       - name: Upload meta_insights_v2.json artifact
         if: always()
@@ -74,4 +86,5 @@ jobs:
           name: tft-meta-ai-output
           path: |
             tft_meta_v2/meta_insights_v2.json
+          if-no-files-found: ignore
           retention-days: 7

@@ -15,6 +15,7 @@ import {
 import { validateRegion, validateRiotId } from '@/lib/security/validators';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 /**
  * GET /api/player

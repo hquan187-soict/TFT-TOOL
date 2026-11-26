@@ -12,6 +12,7 @@ import { MAX_ADMIN_BODY_BYTES } from '@/lib/security/validators';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
