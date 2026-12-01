@@ -288,7 +288,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
                 ariaLabel={it.name}
               >
                 <span
-                  title={it.name}
+                  title={it.fallbackKind === 'generic' ? it.name : undefined}
                   className="w-4 h-4 rounded-sm overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center"
                 >
                   {it.iconUrl ? (

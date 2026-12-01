@@ -7,6 +7,8 @@
  * legacy URL normalization, and Vietnamese localized names.
  */
 
+import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { EntityTelemetryRelation, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import {
   SET19_BASELINE_COMPS,
@@ -847,6 +849,15 @@ export function resolveItemEntity(
     };
   }
 
+  const setId = itemMap.values().next().value?.set_id ?? DEFAULT_ITEM_SET_ID;
+  const catalogItem = findSetEquipment(setId, rawItemId);
+  if (catalogItem) {
+    const live = itemMap.get(catalogItem.id) ?? itemMap.get(catalogItem.id.toLowerCase());
+    return live?.mechanics.catalog_source === 'active-set'
+      ? { ...live, icon_url: catalogItem.icon_url }
+      : catalogItem;
+  }
+
   const rawTrimmed = rawItemId.trim();
   const rawLower = rawTrimmed.toLowerCase();
   const clean = normalizeItemKey(rawTrimmed);
@@ -1123,10 +1134,9 @@ export function buildDynamicItemRecipes(
   const pairLookup = new Map<string, DynamicRecipeEntry>();
   const byComponentSlug = new Map<string, DynamicRecipeEntry[]>();
 
-  for (const ent of entities) {
+  for (const ent of excludeSet18 ? equipmentForSet(activeSetId, entities) : entities) {
     if (!ent || ent.entity_type !== 'item') continue;
     if (options?.setId && ent.set_id && ent.set_id !== options.setId) continue;
-    if (excludeSet18 && /^(?:da_18_|da_|tft18_)/i.test(ent.id)) continue;
     if (excludeSet18 && isSet19SpecialItem(ent.id, ent.name, ent.name_en || ent.mechanics?.name_en)) continue;
 
     if (ent.mechanics?.category === 'component') {
@@ -1140,9 +1150,7 @@ export function buildDynamicItemRecipes(
 
     const cat = ent.mechanics?.category;
     if (cat !== 'craftable' && cat !== 'emblem') continue;
-    const emblem = excludeSet18 ? getSet19EmblemVisual(ent.id, ent.name)?.emblemDef : undefined;
-    if (excludeSet18 && cat === 'emblem' && !emblem && /emblem/i.test(ent.id)) continue;
-    const comp = emblem?.composition ?? ent.mechanics?.composition;
+    const comp = ent.mechanics?.composition;
     if (!Array.isArray(comp) || comp.length !== 2) continue;
 
     const slugA = normalizeItemKey(comp[0]);
@@ -1411,7 +1419,7 @@ export function computeSet19ItemTopHolders(
         id: champ.id,
         name: champ.name,
         name_en: champ.nameEn,
-        icon_url: champ.icon,
+        icon_url: getSet19UnitArt(champ.id) ?? champ.icon,
         games_count: 0,
         avg_placement: 4.05,
       }));
@@ -1490,7 +1498,7 @@ export function computeSet19ItemTopHolders(
     id: champ.id,
     name: champ.name,
     name_en: champ.nameEn,
-    icon_url: champ.icon,
+    icon_url: getSet19UnitArt(champ.id) ?? champ.icon,
     games_count: 0,
     avg_placement: 4.15,
   }));

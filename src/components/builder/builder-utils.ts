@@ -8,6 +8,7 @@
  * - In-Game Team Planner Code auto-placement & MetaComp hydration
  */
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { BuilderHexUnit, encodeBoardState, decodeBoardState, DecodedBoardState } from '@/lib/builder-codec';
 import type { BuilderSpecialState } from '@/types/tft';
@@ -707,7 +708,7 @@ export function autoPlaceDecodedChampions(
             entity_type: 'champion',
             name: gt.name,
             name_en: gt.nameEn,
-            icon_url: gt.icon,
+            icon_url: getSet19UnitArt(gt.id) ?? gt.icon,
             cost: gt.cost,
             traits: gt.traits,
             stats: {},
@@ -796,6 +797,7 @@ export function buildUnitsFromMetaComp(
       cost: entity?.cost || pos.cost || coreMatch?.cost || 1,
       star_level: coreMatch?.star_level || 2,
       items: rawItems.slice(0, 3),
+      bias: pos.bias,
       icon_url: entity?.icon_url || pos.icon_url || coreMatch?.icon_url || '',
       traits: entity?.traits || [],
       slotsRequired: pos.slots_required ?? coreMatch?.slots_required ?? flags.slotsRequired,

@@ -1181,7 +1181,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             id={row.id}
                             focusable={!adminMode}
                           >
-                            {getSet19EmblemVisual(row.id, itemName) ? (
+                            {!row.iconUrl.startsWith('/emblem/') && getSet19EmblemVisual(row.id, itemName) ? (
                               <EmblemCompositeIcon
                                 emblemIdOrName={row.id}
                                 fallbackName={itemName}

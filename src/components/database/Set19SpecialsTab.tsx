@@ -1,5 +1,6 @@
 'use client';
 
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Search } from 'lucide-react';
@@ -80,7 +81,7 @@ export function Set19SpecialsTab({ entities }: { entities: StaticEntity[] }) {
             return (
               <article key={item.id} className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                 <div className="flex gap-3">
-                  <SpecialIcon group={item.group} src={item.apiNameMatch ? iconById.get(item.apiNameMatch.toLowerCase()) : undefined} name={name} />
+                  <SpecialIcon group={item.group} src={findSetEquipment('TFT19', item.id)?.icon_url ?? (item.apiNameMatch ? iconById.get(item.apiNameMatch.toLowerCase()) : undefined)} name={name} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                       <div className="min-w-0">

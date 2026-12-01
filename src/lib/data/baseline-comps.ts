@@ -1,30 +1,45 @@
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { MetaComp } from '@/types/tft';
 import { SET19_BASELINE_COMPS, SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
 import type { StaticEntity } from '@/types/tft';
+import { biasNumber, normalizeBoardEquipment } from '@/lib/builder/board-objects';
+import { findSetEquipment, SET19_EQUIPMENT } from './catalog/equipment';
 
 export function enrichSet19CompSpecialItems(comp: MetaComp, champions: StaticEntity[] = []): MetaComp {
   if (comp.set_id !== 'TFT19') return comp;
-  const isBard = (id: string, name?: string) => /(?:^|_)Bard$/i.test(id) || name?.toLowerCase() === 'bard';
-  const isGuFeng = (id: string, name?: string) => {
-    const entity = champions.find((champion) => champion.id === id || champion.name === name || champion.name_en === name);
-    const fallback = SET19_CHAMPIONS.find((champion) => champion.id === id || champion.name === name || champion.nameEn === name);
-    return [...(entity?.traits ?? []), ...(fallback?.traits ?? []), ...(fallback?.traitsEn ?? [])].some((trait) => /^(?:TFT19_GuFeng|Gu Feng|Cổ Phong)$/i.test(trait));
-  };
-  const withSpecials = (id: string, name: string | undefined, items: string[]) => {
-    if (isBard(id, name)) return [...items.filter((item) => item !== 'bard-horn').slice(0, 2), 'bard-horn'];
-    if (isGuFeng(id, name)) {
-      const scroll = items.find((item) => item === 'beast-scroll' || item === 'heavenly-scroll') ?? 'beast-scroll';
-      return [...items.filter((item) => item !== 'beast-scroll' && item !== 'heavenly-scroll').slice(0, 2), scroll];
-    }
-    return items;
-  };
-  const coreById = new Map(comp.core_units.map((unit) => [unit.champion_id, unit]));
+  const championsById = new Map(champions.filter((entry) => entry.entity_type === 'champion')
+    .map((entry) => [entry.id.toLowerCase(), entry]));
+  const fallback = new Map(SET19_CHAMPIONS.map((entry) => [entry.id.toLowerCase(), entry]));
+  const core = new Map(comp.core_units.map((unit) => [unit.champion_id.toLowerCase(), unit]));
+  const positions = comp.board_positioning.length ? comp.board_positioning : comp.core_units.map((unit, index) => ({
+    champion_id: unit.champion_id, row: Math.floor(index / 7), col: index % 7, items: unit.bis_items, bias: undefined,
+  }));
+  const board = normalizeBoardEquipment(positions.map((position) => {
+    const id = position.champion_id.toLowerCase();
+    const unit = core.get(id);
+    const champion = championsById.get(id);
+    return {
+      ...position,
+      name: champion?.name || unit?.name || position.champion_id,
+      traits: champion?.traits ?? fallback.get(id)?.traits ?? [],
+      items: position.items ?? unit?.bis_items ?? [],
+    };
+  }), comp.set_id);
+  const byId = new Map(board.map((unit) => [unit.champion_id.toLowerCase(), unit]));
+  const normalizeLooseItems = (items: string[]) => items.flatMap((id) => {
+    const item = findSetEquipment(comp.set_id, id);
+    if (!item || item.id === SET19_EQUIPMENT.beast || item.id === SET19_EQUIPMENT.prayer || biasNumber(item.id)) return [];
+    return [item.id];
+  }).slice(0, 3);
   return {
     ...comp,
-    core_units: comp.core_units.map((unit) => ({ ...unit, bis_items: withSpecials(unit.champion_id, unit.name, unit.bis_items ?? []) })),
-    board_positioning: comp.board_positioning.map((position) => ({
-      ...position,
-      items: withSpecials(position.champion_id, coreById.get(position.champion_id)?.name, position.items ?? coreById.get(position.champion_id)?.bis_items ?? []),
+    core_units: comp.core_units.map((unit) => ({
+      ...unit, icon_url: getSet19UnitArt(unit.champion_id) ?? unit.icon_url,
+      bis_items: byId.get(unit.champion_id.toLowerCase())?.items ?? normalizeLooseItems(unit.bis_items ?? []),
+    })),
+    board_positioning: comp.board_positioning.map((position, index) => ({
+      ...position, icon_url: getSet19UnitArt(position.champion_id) ?? position.icon_url,
+      items: board[index].items, bias: board[index].bias,
     })),
   };
 }

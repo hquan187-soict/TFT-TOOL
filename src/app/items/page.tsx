@@ -1,3 +1,5 @@
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { Suspense } from 'react';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -193,6 +195,7 @@ function mergeSet19Champions(live: StaticEntity[], activeSetId: string): StaticE
     }
     byId.set(champ.id.toLowerCase(), {
       ...champ,
+      icon_url: getSet19UnitArt(gt.id) ?? champ.icon_url,
       name_en: champ.name_en || champ.mechanics?.name_en || gt.nameEn,
       traits: gt.traits,
       stats: {
@@ -713,7 +716,9 @@ async function fetchItemsHubPayload(): Promise<{
 
   const champions = mergeSet19Champions(rawChampions, ACTIVE_SET_ID);
   const traits = mergeSet19Traits(rawTraits, ACTIVE_SET_ID);
-  const items = mergeSet19Items(rawItems, ACTIVE_SET_ID);
+  const items = ACTIVE_SET_ID === 'TFT19'
+    ? equipmentForSet(ACTIVE_SET_ID, rawItems)
+    : mergeSet19Items(rawItems, ACTIVE_SET_ID);
 
   const traitMap = buildTraitEntityMap(traits, ACTIVE_SET_ID);
   const metaComps = rawComps.map((comp) => enrichSet19CompSpecialItems({

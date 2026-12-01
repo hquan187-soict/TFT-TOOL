@@ -1,5 +1,6 @@
 'use client';
 
+import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { StaticEntity, MetaComp } from '@/types/tft';
@@ -326,7 +327,34 @@ function getGroupBadgeStyle(group: Exclude<CodexItemGroup, 'all'>, subLabel: str
   }
 }
 
-export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): UnifiedCodexItem[] {
+export function buildUnifiedCodexItems(
+  staticItems: StaticEntity[] = [],
+  activeSetId = 'TFT19'
+): UnifiedCodexItem[] {
+  if (activeSetId === 'TFT19') {
+    return equipmentForSet(activeSetId, staticItems).map((item) => {
+      const category = item.mechanics.category;
+      const group = category === 'craftable' ? 'combined' :
+        category === 'component' || category === 'artifact' || category === 'emblem' ? category : 'special';
+      const components = item.mechanics.composition?.map((id) => findSetEquipment(activeSetId, id));
+      const [first, second] = components ?? [];
+      return {
+        id: item.id,
+        name: item.name,
+        nameEn: item.name_en,
+        iconUrl: item.icon_url,
+        group,
+        subLabelVi: category === 'radiant' ? 'Trang Bị Ánh Sáng' : category === 'support' ? 'Trang Bị Hỗ Trợ' : '',
+        subLabelEn: category === 'radiant' ? 'Radiant Item' : category === 'support' ? 'Support Item' : '',
+        recipe: first && second ? [first.name, second.name] : undefined,
+        recipeEn: first && second ? [first.name_en || first.name, second.name_en || second.name] : undefined,
+        statPills: item.stats.statBonuses ?? [],
+        statPillsEn: item.mechanics.stat_bonuses_en ?? [],
+        effectVi: item.mechanics.desc_vi ?? '',
+        effectEn: item.mechanics.desc_en ?? '',
+      };
+    });
+  }
   const list: UnifiedCodexItem[] = [];
   const seenNames = new Set<string>();
   const seenIds = new Set<string>();
@@ -790,8 +818,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
   }, [initialSearch]);
 
   const allCodexItems = useMemo(
-    () => buildUnifiedCodexItems(staticItems),
-    [staticItems]
+    () => buildUnifiedCodexItems(staticItems, activeSetId),
+    [staticItems, activeSetId]
   );
 
   // Build Symmetrical 10x10 Recipe Grid via buildDynamicItemRecipes + Set 19 canonical catalog
@@ -853,8 +881,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
           return {
             id: dyn.id,
             normKey,
-            nameVi: canon?.nameVi || dyn.nameVi,
-            nameEn: canon?.nameEn || dyn.nameEn || dyn.nameVi,
+            nameVi: dyn.nameVi,
+            nameEn: dyn.nameEn || dyn.nameVi,
             iconUrl: dyn.iconUrl || canon?.iconUrl || '',
             isEmblemOrTactician:
               dyn.category === 'emblem' ||
@@ -1167,7 +1195,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     className="w-full h-full flex items-center justify-center"
                   >
                     <ItemIcon
-                      item={comp.iconUrl}
+                      item={getComponentEntityId(comp.id)}
                       name={compLabel}
                       size={26}
                       className="max-sm:!size-[22px]"
@@ -1214,7 +1242,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       className="w-full h-full flex items-center justify-center"
                     >
                       <ItemIcon
-                        item={rowComp.iconUrl}
+                        item={getComponentEntityId(rowComp.id)}
                         name={rowCompLabel}
                         size={26}
                         className="max-sm:!size-[22px]"
@@ -1267,7 +1295,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                           className="w-full h-full flex items-center justify-center"
                         >
                           <ItemIcon
-                            item={cell.iconUrl || cell.id}
+                            item={cell.id}
+                            iconUrl={cell.iconUrl || undefined}
                             name={cellName}
                             size={28}
                             className="max-sm:!size-[22px]"
@@ -1406,7 +1435,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     className="w-full flex flex-col items-center gap-1"
                   >
                     <ItemIcon
-                      item={comp.iconUrl}
+                      item={getComponentEntityId(comp.id)}
                       name={compName}
                       size={22}
                       showTooltip={false}
@@ -1477,7 +1506,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     <div className="flex items-center gap-2.5 min-w-0">
                       <EntityTrigger type="item" id={item.id}>
                         <ItemIcon
-                          item={item.iconUrl || item.id}
+                          item={item.id}
+                          iconUrl={item.iconUrl || undefined}
                           name={primaryName}
                           size={36}
                           showTooltip={false}

@@ -12,6 +12,7 @@ import {
 export interface ItemIconProps {
   item: string;
   name?: string;
+  iconUrl?: string;
   size?: number; // default 18
   className?: string;
   showTooltip?: boolean;
@@ -20,6 +21,7 @@ export interface ItemIconProps {
 export const ItemIcon: React.FC<ItemIconProps> = ({
   item,
   name,
+  iconUrl,
   size = 18,
   className = '',
   showTooltip = true,
@@ -27,17 +29,17 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
   const [imgError, setImgError] = useState(false);
   const resolved: ItemMeta = resolveItem(item);
   const displayName = name || resolved.name;
-  const emblemCrest =
+  const emblemCrest = (iconUrl ?? resolved.icon_url)?.startsWith('/emblem/') ? null :
     resolveEmblemCrestVisual(item, name) ??
     resolveEmblemCrestVisual(resolved.id, resolved.name);
-  const safeIconUrl =
+  const safeIconUrl = iconUrl !== undefined ? iconUrl :
     resolved.icon_url && !isProxySet18EmblemUrl(resolved.icon_url)
       ? resolved.icon_url
       : '';
 
   React.useEffect(() => {
     setImgError(false);
-  }, [item]);
+  }, [item, iconUrl]);
 
   return (
     <div

@@ -9,6 +9,8 @@
  * - Applies `curated_tiers` overrides at highest precedence
  */
 
+import { equipmentForSet, findSetEquipment, SET19_EQUIPMENT } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import {
   EntityTelemetryRelation,
   ChampionCost,
@@ -619,7 +621,11 @@ function clampChampionCost(cost: number): ChampionCost {
   return 1;
 }
 
-function canonicalItemSlug(rawId: string): string {
+function canonicalItemSlug(rawId: string, setId = ''): string {
+  if (setId.toUpperCase() === 'TFT19') {
+    const item = findSetEquipment(setId, rawId);
+    return item ? normalizeItemKey(item.id) : '';
+  }
   const norm = normalizeItemKey(rawId);
   if (!norm) return '';
   return ITEM_ALIASES[norm] || norm;
@@ -916,6 +922,7 @@ function mergeStaticEntitiesForTooltip(
             };
         merged.push({
           ...ent,
+          icon_url: getSet19UnitArt(gt.id) ?? ent.icon_url,
           name: ent.name?.trim() || gt.name,
           name_en: ent.name_en?.trim() || ent.mechanics?.name_en?.trim() || gt.nameEn,
           stats: mergedStats,
@@ -1032,7 +1039,7 @@ function mergeStaticEntitiesForTooltip(
         entity_type: 'champion',
         name: c.name,
         name_en: c.nameEn,
-        icon_url: c.icon,
+        icon_url: getSet19UnitArt(c.id) ?? c.icon,
         cost: c.cost,
         traits: c.traits,
         stats: seedStats,
@@ -1664,12 +1671,13 @@ function buildUnitRows(
         gt.nameEn ||
         nameVi;
       const cost = clampChampionCost(dbEnt?.cost || gt.cost);
-      const iconUrl =
+      const iconUrl = getSet19UnitArt(gt.id) ?? (
         dbEnt?.icon_url &&
         !dbEnt.icon_url.includes('placeholder') &&
         !/\.(tex|dds)$/i.test(dbEnt.icon_url)
           ? dbEnt.icon_url
-          : gt.icon;
+          : gt.icon
+      );
       const traitsVi =
         dbEnt?.traits && dbEnt.traits.length > 0 ? dbEnt.traits : gt.traits;
       const traitsEn =
@@ -1893,7 +1901,7 @@ function buildItemRows(
 ): TierItemRow[] {
   // Index 10 base components for recipeIcons lookup
   const componentByKey = new Map<string, TierMiniIcon>();
-  for (const base of TFT_BASE_COMPONENTS) {
+  for (const base of isSet19 ? [] : TFT_BASE_COMPONENTS) {
     const mini: TierMiniIcon = {
       id: `TFT_Item_${base.id}`,
       nameVi: base.name,
@@ -1970,20 +1978,20 @@ function buildItemRows(
     itemMap.set(cand.canonicalSlug, cand);
   };
 
-  // 1. Live DB items (authoritative IDs & descriptions, excluding components & Set 18 leftovers)
+  // 1. Equipment from the merged catalog, excluding components.
   for (const ent of dbEntities) {
     if (ent.entity_type !== 'item') continue;
-    if (isExcludedSet18OrDummy(ent.id, ent.icon_url, isSet19)) continue;
+    if (!isSet19 && isExcludedSet18OrDummy(ent.id, ent.icon_url, false)) continue;
+    if (isSet19 && (ent.id === SET19_EQUIPMENT.bias1 || ent.id === SET19_EQUIPMENT.bias2)) continue;
     const rawCat = ent.mechanics?.category;
     if (rawCat === 'component') continue;
 
     const norm = normalizeItemKey(ent.id);
-    const canon = canonicalItemSlug(ent.id);
+    const canon = canonicalItemSlug(ent.id, resolverIndex.activeSetId);
     if (!canon || componentByKey.has(norm) || componentByKey.has(canon)) continue;
 
     const nameVi = sanitizeCleanText(ent.name) || ent.name;
     if (!nameVi || nameVi.toLowerCase() === 'null') continue;
-    const reworked = getReworkedItemDef(ent.id, isSet19);
     const fallbackEn = getItemEnFallback(ent.id);
 
     const inferredCat: ItemCategory = TACTICIAN_SLUGS.has(canon)
@@ -2001,7 +2009,6 @@ function buildItemRows(
       : 'support';
 
     const nameEn =
-      reworked?.nameEn ||
       ent.name_en?.trim() ||
       ent.mechanics?.name_en?.trim() ||
       fallbackEn?.nameEn ||
@@ -2009,24 +2016,19 @@ function buildItemRows(
       STATIC_ITEM_NAMES_EN[canon] ||
       nameVi;
 
-    const descVi = sanitizeCleanText(
-      reworked?.descriptionVi || ent.mechanics?.desc_vi || ent.stats?.descriptionVi
-    );
+    const descVi = sanitizeCleanText(ent.mechanics?.desc_vi || ent.stats?.descriptionVi);
     const descEn =
       sanitizeCleanText(
-        reworked?.descriptionEn ||
-          ent.mechanics?.desc_en ||
-          ent.stats?.descriptionEn ||
-          fallbackEn?.descEn
+        ent.mechanics?.desc_en || ent.stats?.descriptionEn || fallbackEn?.descEn
       ) || descVi;
 
     registerCandidate(
       {
         id: ent.id,
         canonicalSlug: canon,
-        nameVi: reworked?.nameVi || nameVi,
+        nameVi,
         nameEn,
-        iconUrl: reworked?.iconUrl || ent.icon_url,
+        iconUrl: ent.icon_url,
         rawCategory: inferredCat,
         recipeRaw: Array.isArray(ent.mechanics?.composition)
           ? ent.mechanics.composition
@@ -2039,135 +2041,66 @@ function buildItemRows(
     );
   }
 
-  // 2. Standard Craftable Items (reconciled with Set 19 reworked items)
-  for (const meta of Object.values(TFT_STANDARD_ITEMS)) {
-    const canon = canonicalItemSlug(meta.id);
-    const norm = normalizeItemKey(meta.id);
-    const reworked = getReworkedItemDef(meta.id, isSet19);
-    const fallbackEn = getItemEnFallback(meta.id);
-    const existing = itemMap.get(canon);
+  if (!isSet19) {
+    // 2. Standard craftable items
+    for (const meta of Object.values(TFT_STANDARD_ITEMS)) {
+      const canon = canonicalItemSlug(meta.id);
+      const norm = normalizeItemKey(meta.id);
+      const fallbackEn = getItemEnFallback(meta.id);
+      const existing = itemMap.get(canon);
 
-    if (existing) {
-      if (existing.recipeRaw.length === 0 && meta.recipe) {
-        existing.recipeRaw = [...meta.recipe];
-      }
-      if (reworked) {
-        existing.nameVi = reworked.nameVi;
-        existing.nameEn = reworked.nameEn;
-        existing.iconUrl = reworked.iconUrl;
-        existing.descVi = sanitizeCleanText(reworked.descriptionVi);
-        existing.descEn = sanitizeCleanText(reworked.descriptionEn);
-      } else {
+      if (existing) {
+        if (existing.recipeRaw.length === 0 && meta.recipe) {
+          existing.recipeRaw = [...meta.recipe];
+        }
         if (!existing.descVi && meta.description) {
           existing.descVi = sanitizeCleanText(meta.description);
         }
         if (!existing.descEn || existing.descEn === existing.descVi) {
-          existing.descEn =
-            sanitizeCleanText(fallbackEn?.descEn) || existing.descVi;
+          existing.descEn = sanitizeCleanText(fallbackEn?.descEn) || existing.descVi;
         }
-      }
-      continue;
-    }
-
-    const nameVi = reworked?.nameVi || meta.name;
-    const nameEn =
-      reworked?.nameEn ||
-      fallbackEn?.nameEn ||
-      STATIC_ITEM_NAMES_EN[norm] ||
-      STATIC_ITEM_NAMES_EN[canon] ||
-      nameVi;
-    const descVi = sanitizeCleanText(reworked?.descriptionVi || meta.description);
-    const descEn =
-      sanitizeCleanText(reworked?.descriptionEn || fallbackEn?.descEn) || descVi;
-
-    registerCandidate({
-      id: meta.id,
-      canonicalSlug: canon,
-      nameVi,
-      nameEn,
-      iconUrl: reworked?.iconUrl || meta.icon_url,
-      rawCategory: 'craftable',
-      recipeRaw: meta.recipe ? [...meta.recipe] : [],
-      descVi,
-      descEn,
-    });
-  }
-
-  // 3. All 16 Set 19 Emblems + Tactician items
-  if (isSet19) {
-    for (const emb of SET19_EMBLEMS) {
-      const canon = canonicalItemSlug(emb.id);
-      const existing = itemMap.get(canon);
-      if (existing) {
-        existing.recipeRaw = [...emb.composition];
-        if (!existing.descVi) existing.descVi = emb.descriptionVi;
-        if (!existing.descEn) existing.descEn = emb.descriptionEn;
         continue;
       }
+
+      const nameVi = meta.name;
+      const nameEn =
+        fallbackEn?.nameEn ||
+        STATIC_ITEM_NAMES_EN[norm] ||
+        STATIC_ITEM_NAMES_EN[canon] ||
+        nameVi;
+      const descVi = sanitizeCleanText(meta.description);
+      const descEn =
+        sanitizeCleanText(fallbackEn?.descEn) || descVi;
+
       registerCandidate({
-        id: emb.id,
+        id: meta.id,
         canonicalSlug: canon,
-        nameVi: emb.name,
-        nameEn: emb.nameEn,
-        iconUrl: emb.iconUrl,
-        rawCategory: 'emblem',
-        recipeRaw: [...emb.composition],
-        descVi: emb.descriptionVi,
-        descEn: emb.descriptionEn,
+        nameVi,
+        nameEn,
+        iconUrl: meta.icon_url,
+        rawCategory: 'craftable',
+        recipeRaw: meta.recipe ? [...meta.recipe] : [],
+        descVi,
+        descEn,
       });
     }
-  }
 
-  for (const meta of Object.values(TFT_EMBLEM_ITEMS)) {
-    const canon = canonicalItemSlug(meta.id);
-    const norm = normalizeItemKey(meta.id);
-    const isTactician = TACTICIAN_SLUGS.has(canon) || TACTICIAN_SLUGS.has(norm);
-    if (!isTactician && isSet19) continue; // Set 19 emblems already loaded from SET19_EMBLEMS
-    const fallbackEn = getItemEnFallback(meta.id);
-    const existing = itemMap.get(canon);
-    if (existing) {
-      if (existing.recipeRaw.length === 0 && meta.recipe) {
-        existing.recipeRaw = [...meta.recipe];
-      }
-      if ((!existing.descEn || existing.descEn === existing.descVi) && fallbackEn?.descEn) {
-        existing.descEn = sanitizeCleanText(fallbackEn.descEn);
-      }
-      continue;
-    }
-    const descVi = sanitizeCleanText(meta.description);
-    registerCandidate({
-      id: meta.id,
-      canonicalSlug: canon,
-      nameVi: meta.name,
-      nameEn: fallbackEn?.nameEn || STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
-      iconUrl: meta.icon_url,
-      rawCategory: isTactician ? 'support' : 'emblem',
-      recipeRaw: meta.recipe ? [...meta.recipe] : [],
-      descVi,
-      descEn: sanitizeCleanText(fallbackEn?.descEn) || descVi,
-    });
-  }
-
-  // 4. Artifacts & Special (Radiant / Support) Fallbacks
-  const seenItemNamesByGroup = new Set<string>();
-  for (const existing of itemMap.values()) {
-    seenItemNamesByGroup.add(`${existing.rawCategory}:${existing.nameVi.trim().toLowerCase()}`);
-  }
-
-  const registerFallbackDict = (dict: Record<string, ItemMeta>, cat: ItemCategory) => {
-    for (const meta of Object.values(dict)) {
-      if (isExcludedSet18OrDummy(meta.id, meta.icon_url, isSet19)) continue;
+    // 3. Emblems and Tactician items
+    for (const meta of Object.values(TFT_EMBLEM_ITEMS)) {
       const canon = canonicalItemSlug(meta.id);
       const norm = normalizeItemKey(meta.id);
-      if (itemMap.has(canon)) continue;
-      const finalCat: ItemCategory =
-        cat === 'support' && (meta.id.toLowerCase().includes('radiant') || meta.name.includes('Ánh Sáng'))
-          ? 'radiant'
-          : cat;
-      const groupNameKey = `${finalCat}:${meta.name.trim().toLowerCase()}`;
-      if (seenItemNamesByGroup.has(groupNameKey)) continue;
-      seenItemNamesByGroup.add(groupNameKey);
+      const isTactician = TACTICIAN_SLUGS.has(canon) || TACTICIAN_SLUGS.has(norm);
       const fallbackEn = getItemEnFallback(meta.id);
+      const existing = itemMap.get(canon);
+      if (existing) {
+        if (existing.recipeRaw.length === 0 && meta.recipe) {
+          existing.recipeRaw = [...meta.recipe];
+        }
+        if ((!existing.descEn || existing.descEn === existing.descVi) && fallbackEn?.descEn) {
+          existing.descEn = sanitizeCleanText(fallbackEn.descEn);
+        }
+        continue;
+      }
       const descVi = sanitizeCleanText(meta.description);
       registerCandidate({
         id: meta.id,
@@ -2175,15 +2108,50 @@ function buildItemRows(
         nameVi: meta.name,
         nameEn: fallbackEn?.nameEn || STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
         iconUrl: meta.icon_url,
-        rawCategory: finalCat,
+        rawCategory: isTactician ? 'support' : 'emblem',
         recipeRaw: meta.recipe ? [...meta.recipe] : [],
         descVi,
         descEn: sanitizeCleanText(fallbackEn?.descEn) || descVi,
       });
     }
-  };
-  registerFallbackDict(TFT_ARTIFACT_ITEMS, 'artifact');
-  registerFallbackDict(TFT_SPECIAL_ITEMS, 'support');
+
+    // 4. Artifacts & Special (Radiant / Support) Fallbacks
+    const seenItemNamesByGroup = new Set<string>();
+    for (const existing of itemMap.values()) {
+      seenItemNamesByGroup.add(`${existing.rawCategory}:${existing.nameVi.trim().toLowerCase()}`);
+    }
+
+    const registerFallbackDict = (dict: Record<string, ItemMeta>, cat: ItemCategory) => {
+      for (const meta of Object.values(dict)) {
+        if (isExcludedSet18OrDummy(meta.id, meta.icon_url, isSet19)) continue;
+        const canon = canonicalItemSlug(meta.id);
+        const norm = normalizeItemKey(meta.id);
+        if (itemMap.has(canon)) continue;
+        const finalCat: ItemCategory =
+          cat === 'support' && (meta.id.toLowerCase().includes('radiant') || meta.name.includes('Ánh Sáng'))
+            ? 'radiant'
+            : cat;
+        const groupNameKey = `${finalCat}:${meta.name.trim().toLowerCase()}`;
+        if (seenItemNamesByGroup.has(groupNameKey)) continue;
+        seenItemNamesByGroup.add(groupNameKey);
+        const fallbackEn = getItemEnFallback(meta.id);
+        const descVi = sanitizeCleanText(meta.description);
+        registerCandidate({
+          id: meta.id,
+          canonicalSlug: canon,
+          nameVi: meta.name,
+          nameEn: fallbackEn?.nameEn || STATIC_ITEM_NAMES_EN[norm] || STATIC_ITEM_NAMES_EN[canon] || meta.name,
+          iconUrl: meta.icon_url,
+          rawCategory: finalCat,
+          recipeRaw: meta.recipe ? [...meta.recipe] : [],
+          descVi,
+          descEn: sanitizeCleanText(fallbackEn?.descEn) || descVi,
+        });
+      }
+    };
+    registerFallbackDict(TFT_ARTIFACT_ITEMS, 'artifact');
+    registerFallbackDict(TFT_SPECIAL_ITEMS, 'support');
+  }
 
   const rows: TierItemRow[] = Array.from(itemMap.values()).map((it) => {
     const filterCategory = toFilterCategory(it.rawCategory);
@@ -2314,20 +2282,13 @@ function buildItemRows(
       appendRelationHolders(derived);
     }
 
-    const emblemVisual = isSet19 ? getSet19EmblemVisual(it.id, it.nameVi) : null;
-    const safeIconUrl = emblemVisual
-      ? emblemVisual.iconUrl
-      : isProxySet18EmblemUrl(it.iconUrl) && isSet19
-      ? ''
-      : it.iconUrl;
-
     return {
       id: it.id,
       tier,
       isCurated,
       nameVi: it.nameVi,
       nameEn: it.nameEn,
-      iconUrl: safeIconUrl,
+      iconUrl: it.iconUrl,
       rawCategory: it.rawCategory,
       filterCategory,
       recipeIcons,
@@ -3124,7 +3085,7 @@ export async function loadTierListHubData(
   );
 
   const itemRows = buildItemRows(
-    staticEntities,
+    isSet19 ? equipmentForSet(resolvedSetId, dbEntities) : staticEntities,
     isSet19,
     globalMeanPlacement,
     telemetryMap,

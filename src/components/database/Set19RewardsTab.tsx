@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Gift, Heart } from 'lucide-react';
@@ -18,8 +19,6 @@ const HEADER_ICONS: Record<string, string> = {
   hyperpop: '/rewards/hyperpop.png',
   'true-damage': '/rewards/true-damage.png',
   'ionic-spark': '/rewards/ionic-spark.png',
-  seraphine: '/rewards/seraphine.png',
-  'miss-fortune': '/rewards/miss%20fortune.png',
 };
 
 const REWARD_ASSETS: readonly [RegExp, string][] = [
@@ -79,7 +78,7 @@ function HardCommitTable() {
     </div>
     <div className="overflow-x-auto rounded border border-[var(--border-subtle)]"><table className="w-full min-w-[36rem] text-left text-[11px]">
       <thead className="bg-[var(--bg-elevated)] text-[var(--text-muted)]"><tr><th scope="col" className="px-2 py-1.5">{en ? 'Emblem' : 'Ấn'}</th>{[2, 3, 4, 5].map((stage) => <th key={stage} scope="col" className="px-2 py-1.5">{en ? 'Stage' : 'Giai đoạn'} {stage}</th>)}</tr></thead>
-      <tbody className="divide-y divide-[var(--border-subtle)]">{shown.map((name) => <tr key={name}><th scope="row" className="px-2 py-2 font-semibold text-[var(--text-primary)]">{traitName(name)}</th>{[2, 3, 4, 5].map((stage) => <td key={stage} className="px-2 py-2"><div className="flex flex-wrap gap-1.5">{SET19_CHAMPIONS.filter((champion) => champion.cost === stage && champion.traits.includes(name)).map((champion) => <EntityTrigger key={champion.id} type="unit" id={champion.id} ariaLabel={`${champion.name}, ${champion.cost} vàng`}><span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] pr-1 text-[var(--text-secondary)]"><RewardIcon src={champion.icon} cost={champion.cost} size={48}/>{champion.name}</span></EntityTrigger>)}</div></td>)}</tr>)}</tbody>
+      <tbody className="divide-y divide-[var(--border-subtle)]">{shown.map((name) => <tr key={name}><th scope="row" className="px-2 py-2 font-semibold text-[var(--text-primary)]">{traitName(name)}</th>{[2, 3, 4, 5].map((stage) => <td key={stage} className="px-2 py-2"><div className="flex flex-wrap gap-1.5">{SET19_CHAMPIONS.filter((champion) => champion.cost === stage && champion.traits.includes(name)).map((champion) => <EntityTrigger key={champion.id} type="unit" id={champion.id} ariaLabel={`${champion.name}, ${champion.cost} vàng`}><span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] pr-1 text-[var(--text-secondary)]"><RewardIcon src={getSet19UnitArt(champion.id) ?? champion.icon} cost={champion.cost} size={48}/>{champion.name}</span></EntityTrigger>)}</div></td>)}</tr>)}</tbody>
     </table></div>
     <p className="text-[11px] text-[var(--text-muted)]">{en ? 'Based on current Set 19 champion data. Hover or focus a champion for details.' : 'Bảng lọc theo tướng 1–5 vàng trong dữ liệu Mùa 19 hiện có. Rê chuột hoặc dùng Tab trên tướng để xem chi tiết.'}</p>
   </div>;
@@ -148,12 +147,13 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
     return icons;
   }, [items]);
   const championIcons = useMemo(() => {
-    const icons = new Map<string, ChampionVisual>(SET19_CHAMPIONS.map((champion) => [champion.name.toLowerCase(), { src: champion.icon, cost: champion.cost }]));
+    const icons = new Map<string, ChampionVisual>(SET19_CHAMPIONS.map((champion) => [champion.name.toLowerCase(), { src: getSet19UnitArt(champion.id) ?? champion.icon, cost: champion.cost }]));
     champions.forEach((champion) => {
       if (champion.set_id === 'TFT19' && champion.icon_url) icons.set(champion.name.toLowerCase(), { src: champion.icon_url, cost: champion.cost });
     });
     return icons;
   }, [champions]);
+  const headerChampion = championIcons.get(table.id.replaceAll('-', ' '));
   const rewardIcon = (reward: string) => {
     const plain = reward.replace(/^\d+\s+/, '');
     const normalized = plain.toLowerCase();
@@ -176,7 +176,7 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
       const trait = pairedChampion.traitsEn[pairedChampion.traits.indexOf(pair[2])] ?? pair[2];
       const emblemName = trait.toLowerCase().replace('heartsteel', 'heart-steel').replace('k/da', 'kda').replaceAll(' ', '-');
       const emblem = SET19_EMBLEMS.find((item) => item.nameEn.toLowerCase() === `${trait.toLowerCase()} emblem`);
-      return <span className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><EntityTrigger type="unit" id={pairedChampion.id} ariaLabel={pairedChampion.name}><RewardIcon src={pairedChampion.icon} cost={pairedChampion.cost} size={40}/></EntityTrigger><EntityTrigger type="info" id={emblem?.id ?? pair[2]} infoData={{ id: emblem?.id ?? pair[2], title: `Ấn ${pair[2]}`, subtitle: emblem?.descriptionVi ?? `Người mang nhận thêm tộc/hệ ${pair[2]}.`, rows: emblem ? [{ label: 'Công thức', value: emblem.recipeVi.join(' + ') }] : [] }} ariaLabel={`Ấn ${pair[2]}`}><RewardIcon src={`/emblem/${emblemName}.png`} size={40}/></EntityTrigger><span>{pairedChampion.name}<br/><span className="text-[var(--text-muted)]">Ấn {pair[2]}</span></span></span>;
+      return <span className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><EntityTrigger type="unit" id={pairedChampion.id} ariaLabel={pairedChampion.name}><RewardIcon src={getSet19UnitArt(pairedChampion.id) ?? pairedChampion.icon} cost={pairedChampion.cost} size={40}/></EntityTrigger><EntityTrigger type="info" id={emblem?.id ?? pair[2]} infoData={{ id: emblem?.id ?? pair[2], title: `Ấn ${pair[2]}`, subtitle: emblem?.descriptionVi ?? `Người mang nhận thêm tộc/hệ ${pair[2]}.`, rows: emblem ? [{ label: 'Công thức', value: emblem.recipeVi.join(' + ') }] : [] }} ariaLabel={`Ấn ${pair[2]}`}><RewardIcon src={`/emblem/${emblemName}.png`} size={40}/></EntityTrigger><span>{pairedChampion.name}<br/><span className="text-[var(--text-muted)]">Ấn {pair[2]}</span></span></span>;
     }
     const alternative = /^(\d+ )?tướng (\d(?:, \d)+) vàng(?: (\d) sao)?$/i.exec(reward);
     if (alternative) return <span className="inline-flex flex-wrap items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><span>{alternative[1] ?? ''}tướng</span>{alternative[2].split(', ').map((cost, index) => <span key={`${cost}-${index}`} className="inline-flex items-center gap-1">{index > 0 && <span className="text-[var(--text-muted)]">{['reunion-show', 'high-rolling'].includes(selectedAugment.id) ? 'hoặc' : '·'}</span>}<RewardIcon src={`/rewards/${cost}-cost.png`} cost={Number(cost)} size={40}/><span>{cost} vàng</span></span>)}{alternative[3] && <span>{alternative[3]} sao</span>}</span>;
@@ -232,7 +232,7 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
       <div className="space-y-3">
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <div className="flex items-start gap-2.5">
-            <RewardIcon src={HEADER_ICONS[table.id] ?? championIcons.get('twisted fate')?.src} cost={table.id === 'twisted-fate' ? championIcons.get('twisted fate')?.cost : undefined} size={32} />
+            <RewardIcon src={HEADER_ICONS[table.id] ?? headerChampion?.src} cost={headerChampion?.cost} size={32} />
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">{table.titleVi}</h2>
               <p className="mt-1 max-w-[80ch] text-xs leading-5 text-[var(--text-secondary)]">{table.summaryVi}</p>

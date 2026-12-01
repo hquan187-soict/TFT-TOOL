@@ -10,6 +10,7 @@
  * STRICT MODE: No `any` allowed. 100% deterministic.
  */
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { MetaComp, StaticEntity } from '@/types/tft';
 import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
 import {
@@ -125,7 +126,7 @@ function buildDefaultChampionMap(): Map<string, StaticEntity> {
       entity_type: 'champion',
       name: c.name,
       name_en: c.nameEn,
-      icon_url: c.icon,
+      icon_url: getSet19UnitArt(c.id) ?? c.icon,
       cost: c.cost,
       traits: c.traits,
       stats: { range: c.range },

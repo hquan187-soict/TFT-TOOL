@@ -40,6 +40,7 @@ import { canEquipBoardItem } from '@/lib/builder/board-objects';
 interface ItemPickerProps {
   selectedUnit: ExtendedBuilderUnit | null;
   allItems?: StaticEntity[];
+  activeSetId: string;
   onEquipItem: (itemId: string) => void;
 }
 
@@ -102,6 +103,7 @@ function renderRoleIcon(role: ItemRole, size = 11): React.ReactNode {
 export const ItemPicker: React.FC<ItemPickerProps> = ({
   selectedUnit,
   allItems = [],
+  activeSetId,
   onEquipItem,
 }) => {
   const { language, t } = usePreferences();
@@ -537,7 +539,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
 
   const renderItemTile = (item: PickerItemTile) => {
     const incompatibleSelected = Boolean(
-      selectedUnit && !canEquipBoardItem(item.id, selectedUnit)
+      selectedUnit && !canEquipBoardItem(item.id, selectedUnit, [selectedUnit], activeSetId)
     );
     return (
       <button

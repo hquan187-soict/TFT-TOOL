@@ -257,7 +257,8 @@ const HexCell: React.FC<HexCellProps> = ({
         resolveItem(raw, { index, lang }) ?? resolveByIconUrl?.(raw) ?? null;
       return {
         raw,
-        id: special?.apiNameMatch ?? resolved?.id ?? raw,
+        id: resolved?.id ?? special?.apiNameMatch ?? raw,
+        iconUrl: resolved?.iconUrl,
         name: special
           ? lang === 'en'
             ? special.nameEn
@@ -444,18 +445,16 @@ const HexCell: React.FC<HexCellProps> = ({
       {equippedItems.length > 0 && (
         <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
           {equippedItems.map((it, idx) =>
-            it.special && !it.special.apiNameMatch ? (
-              <span
+            it.special && !it.iconUrl && !it.special.apiNameMatch ? (
+              <EntityTrigger
                 key={`${it.id}-${idx}`}
-                title={`${it.name}: ${
-                  lang === 'en'
-                    ? it.special.descriptionEn
-                    : it.special.descriptionVi
-                }`}
-                className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-sm border border-primary bg-surface-lowest text-primary-text"
+                type="item"
+                id={it.id}
+                ariaLabel={it.name}
+                className="h-[15px] w-[15px] items-center justify-center border border-primary bg-surface-lowest text-primary-text"
               >
                 <ScrollText className="h-[11px] w-[11px]" aria-hidden="true" />
-              </span>
+              </EntityTrigger>
             ) : (
               <EntityTrigger
                 key={`${it.id}-${idx}`}
@@ -466,6 +465,7 @@ const HexCell: React.FC<HexCellProps> = ({
                 <span className="inline-flex items-center justify-center rounded-sm bg-surface-lowest">
                   <ItemIcon
                     item={it.id}
+                    iconUrl={it.iconUrl}
                     name={it.name}
                     size={15}
                     showTooltip={false}

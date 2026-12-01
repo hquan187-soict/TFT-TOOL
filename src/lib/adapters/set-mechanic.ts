@@ -1,3 +1,4 @@
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import {
   ChampionCost,
   ChampionMechanic,
@@ -304,7 +305,7 @@ export function getSet19UnlockConditions(options?: {
       name: dbEnt?.name || u.name,
       nameEn: dbEnt?.name_en || dbEnt?.mechanics?.name_en || u.nameEn,
       cost: (dbEnt?.cost as ChampionCost) || u.cost,
-      iconUrl: dbEnt?.icon_url || u.icon,
+      iconUrl: getSet19UnitArt(u.id) ?? (dbEnt?.icon_url || u.icon),
       category,
       conditionVi,
       conditionEn,

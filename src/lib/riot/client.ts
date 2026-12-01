@@ -12,6 +12,8 @@
  * - Vercel serverless-safe 5-minute cache (`public.riot_api_cache` + in-memory fallback)
  */
 
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { RegionCode, RiotMatchDto, RiotParticipantDto, StaticEntity } from '@/types/tft';
 import {
   PlayerProfileData,
@@ -604,7 +606,7 @@ function mapSet19DefToStaticEntity(def: (typeof SET19_CHAMPIONS)[number]): Stati
     entity_type: 'champion',
     name: def.name,
     name_en: def.nameEn,
-    icon_url: def.icon,
+    icon_url: getSet19UnitArt(def.id) ?? def.icon,
     cost: def.cost,
     traits: def.traits,
     stats: {},
@@ -954,6 +956,15 @@ export function resolveMatchItem(
   maps: StaticEntityMaps
 ): PlayerUnitItemMatch {
   const trimmed = rawItem.trim();
+  const equipment = tftSetNumber === 19 ? findSetEquipment('TFT19', trimmed) : undefined;
+  if (equipment) {
+    return {
+      id: equipment.id,
+      nameVi: equipment.name,
+      nameEn: equipment.name_en || equipment.name,
+      iconUrl: equipment.icon_url,
+    };
+  }
 
   // 1. Set 18 Emblems (`DA_18_EmblemElderwood`, `DA_18_EmblemBrawler`, `DA_18_EmblemFloraFatalis`, etc.)
   const set18EmblemMatch =
@@ -1256,8 +1267,11 @@ export function mapRawRiotMatchToDetail(
       humanizeUnknownSlug(rawCharId || u.name || '', nameVi);
 
     const cost = champEntity?.cost || mapRiotRarityToCost(u.rarity);
+    const localIcon = setMeta.tftSetNumber === 19
+      ? getSet19UnitArt(rawCharId) ?? getSet19UnitArt(champEntity?.id)
+      : undefined;
     const iconUrl =
-      champEntity?.icon_url ||
+      localIcon || champEntity?.icon_url ||
       'https://raw.communitydragon.org/latest/game/assets/ux/tft/championsplashes/tft_placeholder.png';
 
     const resolvedItems: PlayerUnitItemMatch[] = (u.itemNames || []).map((rawItem) =>

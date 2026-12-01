@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Compass, RotateCcw, Unplug, X } from 'lucide-react';
@@ -65,9 +66,9 @@ export function Set19DisconnectedMap({
         liveById.get(slot.id.toLowerCase()) ??
         liveByName.get(slot.name.toLowerCase());
       const fallback = fallbackById.get(slot.id.toLowerCase());
-      const icon = isValidPngUrl(live?.icon_url)
-        ? (live!.icon_url as string)
-        : fallback?.icon || '/rewards/1-cost.png';
+      const icon = getSet19UnitArt(slot.id) ?? (
+        isValidPngUrl(live?.icon_url) ? live!.icon_url : fallback?.icon || '/rewards/1-cost.png'
+      );
 
       return {
         ...slot,

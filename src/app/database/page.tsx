@@ -1,3 +1,5 @@
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { StaticEntity, MetaComp } from '@/types/tft';
@@ -43,7 +45,7 @@ function buildSet19ChampionFallbacks(): StaticEntity[] {
     entity_type: 'champion',
     name: c.name,
     name_en: c.nameEn,
-    icon_url: c.icon,
+    icon_url: getSet19UnitArt(c.id) ?? c.icon,
     cost: c.cost,
     traits: c.traits,
     stats: c.range !== undefined ? { range: c.range } : {},
@@ -191,9 +193,9 @@ function mergeSet19Champions(liveChampions: StaticEntity[]): StaticEntity[] {
       ...live,
       id: resolvedId,
       name_en: live.name_en || live.mechanics?.name_en || fb?.name_en,
-      icon_url: isValidPngUrl(live.icon_url)
+      icon_url: getSet19UnitArt(resolvedId) ?? (isValidPngUrl(live.icon_url)
         ? live.icon_url
-        : fb?.icon_url || live.icon_url,
+        : fb?.icon_url || live.icon_url),
       traits: fb?.traits && fb.traits.length > 0 ? fb.traits : live.traits,
       mechanics: mergedMechanics,
     });
@@ -403,13 +405,14 @@ export default async function DatabasePage() {
     await fetchDatabasePayload();
 
   const mechanicTables = getSetMechanicTables(ACTIVE_SET_ID);
+  const equipment = IS_SET_19 ? equipmentForSet(ACTIVE_SET_ID, items) : items;
 
   return (
     <Suspense fallback={<DatabaseLoading />}>
       <DatabaseHubClient
         champions={champions}
         traits={traits}
-        items={items}
+        items={equipment}
         augments={augments}
         metaComps={metaComps}
         mechanicTables={mechanicTables}

@@ -518,3 +518,18 @@
   - [x] **Phase 4 — Player Profile, AI Meta, Admin & Final QA (`/player`, `/ai-meta`, `/admin`, `npm run build`).** Production build and 12 Playwright configurations passed. Admin form QA used intercepted responses with zero forwarded write requests.
   - [x] **Post-review UI refinement:** Promoted Builder, Collab, and Set 19 to the primary navigation. Softened shared corners and restored the six original brand tier images. Verified five Playwright configurations.
   - [x] **Encounter follow-up:** Fixed mobile table overflow and verified all four panels and the Slightly Magic Roll translation at 390px and 1440px. Confirmed the published AI Meta row is readable.
+
+- [x] **Task 56: Replace Set 19 champion artwork with local DataTFT assets.**
+  - [x] Import all 94 card backgrounds from `#unit` and all 94 champion portraits from `#trait-grid` as named PNGs.
+  - [x] Prefer the local artwork across champion displays, including both Akali forms and previously saved lineup portraits.
+  - [x] Verify asset coverage, legacy URL overrides, TypeScript, the six regression suites, the production build, and desktop and mobile browser rendering.
+
+- [x] **Task 57: Fix home special-item details and switch the default font to Google Sans Flex.**
+  - [x] Display existing localized item information in compact and expanded comp views.
+  - [x] Self-host the font with Vietnamese coverage and preserve alternate font preferences.
+  - [x] Verify the tooltips, both viewport widths, the font preference, and the regression suites.
+
+- [x] **Task 58: Restore Set 19 equipment data and remove duplicate armory entries.**
+  - [x] Reconcile the 152 visible equipment IDs with DataTFT and restore or download local artwork.
+  - [x] Route the item directory, Builder, tier list, recipes, and comp item displays through verified data.
+  - [x] Verify desktop, tablet, and mobile displays, equip controls, seven regression scripts, and the production build.

@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import {
@@ -255,7 +256,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
         id: live?.id || c.id,
         name: live?.name || c.name,
         nameEn: live?.name_en || live?.mechanics?.name_en || c.nameEn,
-        iconUrl: live?.icon_url || c.icon,
+        iconUrl: getSet19UnitArt(c.id) ?? (live?.icon_url || c.icon),
         slotsRequired: c.slotsRequired ?? 1,
       };
     });

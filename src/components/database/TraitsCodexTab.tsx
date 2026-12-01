@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { StaticEntity, TraitEffectTier } from '@/types/tft';
@@ -550,7 +551,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         entity_type: 'champion',
         name: c.name,
         name_en: c.nameEn,
-        icon_url: c.icon,
+        icon_url: getSet19UnitArt(c.id) ?? c.icon,
         cost: c.cost,
         traits: c.traits,
         stats: {},

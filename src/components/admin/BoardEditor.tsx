@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import type { HexPosition, StaticEntity, ChampionCost } from '@/types/tft';
@@ -292,6 +293,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                 const placedChamp = placedUnit
                   ? championById.get(placedUnit.champion_id.toLowerCase())
                   : undefined;
+                const placedIcon = getSet19UnitArt(placedUnit?.champion_id) ?? placedUnit?.icon_url;
                 const unitCost = placedChamp?.cost ?? placedUnit?.cost ?? 1;
                 const isCost7 = unitCost === 7;
                 const unlockInfo = placedUnit
@@ -363,9 +365,9 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                         className="w-full h-full block"
                       >
                         <div className="relative w-full h-full rounded-md overflow-hidden p-0.5">
-                          {placedUnit.icon_url ? (
+                          {placedIcon ? (
                             <Image
-                              src={placedUnit.icon_url}
+                              src={placedIcon}
                               alt={placedChamp?.name || placedUnit.champion_id}
                               width={44}
                               height={44}
@@ -436,6 +438,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
           </span>
           {positions.map((pos) => {
             const champ = championById.get(pos.champion_id.toLowerCase());
+            const iconUrl = getSet19UnitArt(pos.champion_id) ?? pos.icon_url;
             const label =
               champ?.name ||
               pos.champion_id
@@ -462,14 +465,14 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                {pos.icon_url && (
+                {iconUrl && (
                   <EntityTrigger
                     type="unit"
                     id={pos.champion_id}
                     focusable={false}
                   >
                     <Image
-                      src={pos.icon_url}
+                      src={iconUrl}
                       alt={label}
                       width={14}
                       height={14}
@@ -684,6 +687,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
             .replace(/^TFT\d+_/, '')
             .replace(/^DA_18_/, '')
             .replace(/^DA_/, '');
+        const activeIcon = getSet19UnitArt(activeUnit.champion_id) ?? activeUnit.icon_url;
         const unitCost = champEntity?.cost ?? activeUnit.cost ?? 1;
         const isCost7 = unitCost === 7;
         const borderColor = isCost7
@@ -726,9 +730,9 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                       border: `2px solid ${borderColor}`,
                     }}
                   >
-                    {activeUnit.icon_url ? (
+                    {activeIcon ? (
                       <Image
-                        src={activeUnit.icon_url}
+                        src={activeIcon}
                         alt={champName}
                         width={48}
                         height={48}

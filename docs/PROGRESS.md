@@ -879,6 +879,25 @@
     - The AI Meta refresh returned HTTP 200 and displayed the published VN2 batch updated at 16:13 ICT on 1 Dec 2026. The payload is labeled Mùa 18 Live and reports 2,500 matches. No new batch was run.
     - TypeScript, all six regression suites, production build, and diff checks passed. The updated local build is running on port 3001. Evidence is in `/tmp/tft-resume-qa/`.
 
+67. **Set 19 champion artwork (2 Dec 2026, local):**
+    - Matched all 94 champions in the English DataTFT Set 19 roster to the project IDs. Downloaded the 94 rendered card images from `#unit` and the 94 rendered portraits from `#trait-grid`. Converted the source JPEGs to palette PNG at source dimensions under `public/units/background` and `public/units/icon`. Akali K/DA and Akali True Damage have distinct assets.
+    - Applied local art to champion cards, roster and comp portraits, player match mapping, and saved lineup previews. Preserved existing asset selection for other sets and actual spell icons.
+    - Typecheck, all six regression suites, and the isolated production build (13/13 prerendered pages) passed. The asset regression checked 188 PNG headers, unique mappings, and the stored-URL override. Playwright decoded all 94 backgrounds at 1440×900 and 390×844 and all 94 tier-list icons at both widths. It also verified the Elise drawer, both Akali variants, Home, Builder, Collab, Jinx detail, Traits, Items, the three champion reward headers, 14 orb map portraits, and the local Elise icon in a pinned lineup containing a legacy URL.
+    - Next step: review the local artwork. Reconcile the temporary asset manifest against the official Set 19 assets when they become available.
+
+68. **Home special-item tooltips and Google Sans Flex (2 Dec 2026, local):**
+    - Special item tooltips fall back to the bilingual catalog for unmatched Set 19 equipable IDs. The compact comp portraits and expanded board expose the same item information via hover and keyboard focus. The UI uses the existing descriptions, owners, and fallback icons.
+    - Google Sans Flex is the default body and heading font, with self-hosted Latin, Latin Extended, and Vietnamese WOFF2 subsets and their OFL license. Existing alternate font preferences and monospace statistics are preserved.
+    - Playwright verified the Beast Scroll and Bard horn in Vietnamese and English at 1440px, keyboard focus in the expanded board, and the Vietnamese font assets loaded. The 390px viewport had no document overflow, and an existing Be Vietnam Pro selection still applied. TypeScript, all six regression suites, and the isolated production build passed.
+    - Next step: review the refreshed local homepage on port 3021 before any production release.
+
+69. **Set 19 equipment catalog and local artwork (2 Dec 2026, local):**
+    - The working branch lacked the equipment catalog and five local item PNGs present in the Vercel reference commit. Restored the equipment-specific code and assets from `origin/main` while preserving the local champion artwork and font changes.
+    - Matched all 152 visible DataTFT item IDs against the reference catalog. Restored five PNGs under `public/item`, reused 26 existing emblem and reward images, and downloaded 121 verified PNGs. The two records marked removed by DataTFT are outside the visible catalog.
+    - Home, the equipment directory, Builder, tier views, the recipe matrix, item flex, and item tooltips resolve the same named artwork. Builder lists 32 distinct artifacts and 11 special entries before Bias conditions are met. Comp enrichment keeps the source board assignments and applies the restored Bard and Gu Feng restrictions. Legacy identifiers and board URLs resolve through the same equipment catalog.
+    - Playwright decoded all 152 catalog images and checked the Builder and home at 390, 768, 1024, and 1440px. Grid/table tiers, the recipe matrix, Deathblade crafting, and expanded home boards passed at 390 and 1440px. Bard horn equip and repeat protection passed at 1680px; the Zhonya detail dialog opened and closed by touch at 390px. TypeScript, all seven regression scripts, and the isolated production build passed.
+    - Next step: review the corrected local pages on port 3021 before a production release.
+
 ## Blockers
 
 - **Phase 2 clipboard verification (1 Dec 2026):** Automatic approval review denied granting the local origin clipboard read/write access. Clipboard payload contents remain unverified.

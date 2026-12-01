@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { StaticEntity, MetaComp, ChampionCost } from '@/types/tft';
@@ -147,10 +148,12 @@ function AkaliPairCallout({
 
   const kdaId = akaliKda?.id || 'TFT19_AkaliKDA';
   const tdId = akaliTd?.id || 'TFT19_AkaliTD';
-  const kdaIcon =
-    akaliKda && 'icon_url' in akaliKda ? akaliKda.icon_url : akaliKda?.icon || '';
-  const tdIcon =
-    akaliTd && 'icon_url' in akaliTd ? akaliTd.icon_url : akaliTd?.icon || '';
+  const kdaIcon = getSet19UnitArt(kdaId) ?? (
+    akaliKda && 'icon_url' in akaliKda ? akaliKda.icon_url : akaliKda?.icon || ''
+  );
+  const tdIcon = getSet19UnitArt(tdId) ?? (
+    akaliTd && 'icon_url' in akaliTd ? akaliTd.icon_url : akaliTd?.icon || ''
+  );
   const goldBorder = getCostBorderColor(5);
 
   return (
@@ -547,6 +550,8 @@ function ChampionGridTile({
       ? telemetry.ability.icon_url
       : '';
 
+  const bannerUrl = getSet19UnitArt(champion.id, 'background') ?? champion.icon_url;
+
   return (
     <article
       className={`surface-card rounded-sm overflow-hidden flex flex-col transition-colors ${
@@ -574,9 +579,9 @@ function ChampionGridTile({
           borderBottom: `2px solid ${borderColor}`,
         }}
       >
-        {!imgErr && champion.icon_url ? (
+        {!imgErr && bannerUrl ? (
           <Image
-            src={champion.icon_url}
+            src={bannerUrl}
             alt={displayName}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"

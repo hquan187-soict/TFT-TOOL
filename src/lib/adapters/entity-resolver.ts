@@ -14,6 +14,8 @@
  * - Returns clean localized strings for `lang: 'vi' | 'en'`.
  */
 
+import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import {
   ChampionCost,
   CompTraitInfo,
@@ -1159,13 +1161,14 @@ export function createEntityResolverIndex(
             desc_en: u.ability.description_en || u.ability.description,
           }
         : {};
+      const iconUrl = getSet19UnitArt(u.id) ?? u.icon;
       const seedEntity: StaticEntity = {
         id: u.id,
         set_id: activeSetId,
         entity_type: 'champion',
         name: u.name,
         name_en: u.nameEn,
-        icon_url: u.icon,
+        icon_url: iconUrl,
         cost: u.cost,
         traits: u.traits,
         stats: seedStats,
@@ -1194,7 +1197,7 @@ export function createEntityResolverIndex(
         nameVi: u.name,
         nameEn: u.nameEn,
         cost: u.cost as ChampionCost,
-        iconUrl: u.icon,
+        iconUrl,
         traits: u.traits,
         traitsVi: u.traits,
         traitsEn: u.traitsEn,
@@ -1395,10 +1398,11 @@ export function createEntityResolverIndex(
           nameVi;
         const traitsVi = ent.traits.length > 0 ? ent.traits : seed?.traitsVi || [];
         const traitsEn = ent.mechanics?.traits_en || seed?.traitsEn || traitsVi;
-        const iconUrl =
+        const iconUrl = getSet19UnitArt(gtChamp?.id) ?? (
           ent.icon_url && !ent.icon_url.includes('placeholder') && !ent.icon_url.includes('{')
             ? ent.icon_url
-            : seed?.icon || ent.icon_url;
+            : seed?.icon || ent.icon_url
+        );
 
         const existingUnlockMech =
           ent.mechanics && ent.mechanics.type === 'unlockable' ? ent.mechanics : undefined;
@@ -1540,6 +1544,7 @@ export function createEntityResolverIndex(
           entity: ent,
         });
       } else if (ent.entity_type === 'item') {
+        if (activeSetId.toUpperCase() === 'TFT19') continue;
         const nameVi = ent.name?.trim();
         if (!nameVi || nameVi === 'null') continue;
         const cleanKey = normalizeItemKey(ent.id);
@@ -1694,6 +1699,21 @@ export function createEntityResolverIndex(
     }
   }
 
+  if (activeSetId.toUpperCase() === 'TFT19') {
+    items.clear();
+    for (const entity of equipmentForSet(activeSetId, entities ?? [])) {
+      const nameEn = entity.name_en || entity.name;
+      const descVi = entity.mechanics.desc_vi || entity.stats.descriptionVi || '';
+      const descEn = entity.mechanics.desc_en || entity.stats.descriptionEn || descVi;
+      registerItemKeys(items, {
+        id: entity.id, name: entity.name, nameVi: entity.name, nameEn,
+        description: descVi, descVi, descEn, iconUrl: entity.icon_url,
+        category: entity.mechanics.category ?? 'special',
+        composition: entity.mechanics.composition ?? [], entity,
+      });
+    }
+  }
+
   const built: EntityResolverIndex = {
     activeSetId,
     units,
@@ -1801,6 +1821,16 @@ export function resolveItem(
   const lower = trimmed.toLowerCase();
   const slug = normalizeEntitySlug(trimmed, 'item');
   const normKey = normalizeItemKey(trimmed);
+  if (index.activeSetId.toUpperCase() === 'TFT19') {
+    const catalogItem = findSetEquipment(index.activeSetId, trimmed);
+    const item = catalogItem ? index.items.get(catalogItem.id) :
+      index.items.get(trimmed) ?? index.items.get(lower);
+    return item ? {
+      ...item,
+      name: lang === 'en' ? item.nameEn : item.nameVi,
+      description: lang === 'en' ? item.descEn : item.descVi,
+    } : null;
+  }
   const aliased = ITEM_ALIASES[normKey] || ITEM_ALIASES[slug];
 
   const isUrlOrFilename = trimmed.includes('/') || /\.(png|dds|tex)$/i.test(trimmed);

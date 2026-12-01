@@ -106,16 +106,14 @@ export function computeCraftableItems(
     TFT_BASE_COMPONENTS.map((c) => [normalizeItemKey(c.id), c.name])
   );
 
-  if (extraItems.length > 0) {
+  if (isSet19 || extraItems.length > 0) {
     const matrix = buildDynamicItemRecipes(extraItems, { setId: activeSetId });
     const dynamicMatches = matrix.findCraftableFromBench(benchIds);
     for (const entry of dynamicMatches) {
       const idLower = entry.id.toLowerCase();
       const nameLower = entry.nameVi.toLowerCase();
       if (
-        isSet19 &&
-        (/^(?:da_18_|da_|tft18_)/i.test(idLower) ||
-          SET18_EXCLUDED_EMBLEM_NAMES.has(nameLower))
+        isSet19 && SET18_EXCLUDED_EMBLEM_NAMES.has(nameLower)
       ) {
         continue;
       }
@@ -134,13 +132,14 @@ export function computeCraftableItems(
       craftable.push({
         id: entry.id,
         name: entry.nameVi,
-        description: reworked ? reworked.descriptionVi : entry.descriptionVi,
+        description: entry.descriptionVi || reworked?.descriptionVi,
         icon_url: entry.iconUrl,
         category: entry.category === 'emblem' ? 'emblem' : 'standard',
         recipe: [compAName, compBName],
       });
     }
   }
+  if (isSet19) return craftable;
 
   // Fallback / supplement from canonical Set 19 TFT_STANDARD_ITEMS & TFT_EMBLEM_ITEMS
   const candidatePool: ItemMeta[] = [
