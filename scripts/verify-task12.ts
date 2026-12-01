@@ -101,8 +101,8 @@ function runVerification() {
     `Set 19 exposes 5 Prismatic Quests (got ${getSet19PrismaticQuests().length})`
   );
   assert(
-    getSet19UnlockConditions().length === 36,
-    `Set 19 exposes 36 Unlock Conditions (got ${getSet19UnlockConditions().length})`
+    getSet19UnlockConditions().length === 32,
+    `Set 19 exposes 32 Unlock Conditions (got ${getSet19UnlockConditions().length})`
   );
 
   // 3. Tab 2: Champion Telemetry, CDragon Raw Ability Parser & Conditional Builds

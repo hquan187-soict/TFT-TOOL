@@ -16,7 +16,7 @@ type TraitReference = {
 
 const references = {
   TFT19: {
-    version: 'PBE 11-18',
+    version: 'PBE · 2026-12-01',
     units: new Map(units.map((unit) => [unit.id, unit])),
     traits: traits as TraitReference[],
     augments: augments as StaticEntity[],

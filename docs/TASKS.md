@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Set 19 PDF reference audit (1 Dec 2026):** Reconcile the MetaTFT printout with the current set catalog. Correct 32 unlocks, update champion abilities and trait effects, and fill empty augment artwork and Vietnamese descriptions.
+  - [x] Extract and cross-check all 52 pages, verify 94 champion cards, and generate the PDF-only Graphify reports.
+  - [x] Add transparent cropped icon PNGs and prepare the repeatable Supabase SQL correction.
+  - [ ] Deploy the app, then apply the SQL in Supabase and review the affected and unmatched row counts.
+  - [ ] Verify the official TFT Unreal champion portrait export or supply matching files in `public/unit`. Reconcile unmatched augment cards and the documented source conflicts when verified game data is available.
+
 - [x] **Database reference catalog (1 Dec 2026):** Make champions, items, traits, and augments directly browsable on `/database`. Keep recipe, roll odds, rewards, and special mechanics available.
   - [x] Cross-check the four PDFs and the Set 19 PBE 11-18 source. Include 94 champions, 49 traits, 357 augments, and 152 items.
   - [x] Verify the local Riot key against TFT League VN2 and wire available Data Dragon item images.

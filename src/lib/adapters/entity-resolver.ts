@@ -14,6 +14,7 @@
  * - Returns clean localized strings for `lang: 'vi' | 'en'`.
  */
 
+import { reconcileSet19ChampionMechanics } from './set-mechanic';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import {
   ChampionCost,
@@ -1401,8 +1402,6 @@ export function createEntityResolverIndex(
             ? ent.icon_url
             : seed?.icon || ent.icon_url;
 
-        const existingUnlockMech =
-          ent.mechanics && ent.mechanics.type === 'unlockable' ? ent.mechanics : undefined;
         const isLegacyPlaceholderStats = Boolean(
           gtChamp?.stats &&
             !ent.stats?.ability &&
@@ -1452,39 +1451,10 @@ export function createEntityResolverIndex(
             }
           : {};
         const mergedMechanics = gtChamp
-          ? gtChamp.isLocked
-            ? {
-                ...(ent.mechanics || {}),
-                type: 'unlockable' as const,
-                name_en: ent.mechanics?.name_en || gtChamp.nameEn,
-                traits_en:
-                  ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
-                    ? ent.mechanics.traits_en
-                    : gtChamp.traitsEn,
-                ...gtAbilityMechFields,
-                isLocked: true,
-                unlockCategory:
-                  existingUnlockMech?.unlockCategory || gtChamp.unlockCategory,
-                unlockCondition_vi:
-                  existingUnlockMech?.unlockCondition_vi ||
-                  existingUnlockMech?.unlockConditionVi ||
-                  gtChamp.unlockCondition_vi,
-                unlockCondition_en:
-                  existingUnlockMech?.unlockCondition_en ||
-                  existingUnlockMech?.unlockCondition ||
-                  gtChamp.unlockCondition_en,
-                slotsRequired:
-                  existingUnlockMech?.slotsRequired ?? gtChamp.slotsRequired,
-              }
-            : {
-                ...(ent.mechanics || { type: 'standard' as const }),
-                name_en: ent.mechanics?.name_en || gtChamp.nameEn,
-                traits_en:
-                  ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
-                    ? ent.mechanics.traits_en
-                    : gtChamp.traitsEn,
-                ...gtAbilityMechFields,
-              }
+          ? reconcileSet19ChampionMechanics(gtChamp, {
+              ...ent.mechanics,
+              ...gtAbilityMechFields,
+            })
           : ent.mechanics;
         const mergedEntity: StaticEntity = gtChamp
           ? {

@@ -1,5 +1,17 @@
 # Project Progress Log
 
+## Set 19 PDF Audit (1 Dec 2026)
+
+- Audited all 52 pages of the supplied MetaTFT printout with positioned text and image extraction. Starting and maximum mana matched on all 94 champion cards. Updated 28 ability records, 11 traits, 22 bilingual unlock conditions, and the augment catalog. Nasus, Renata Glasc, Galio, and Syndra no longer show stale unlocks. The guide now lists 32.
+- Added 119 cropped, transparent augment PNGs and reused six existing icons to fill all 125 missing artwork references in the 357-row catalog. Added Vietnamese descriptions. See [the audit](./set19-pdf-audit.md) for discordant values, source-only cards, and coverage.
+- Built the PDF-only Graphify artifact in `artifacts/set19-pdf-graph` with 20 nodes, 23 edges, and four communities. Prepared `supabase/set19-pdf-reference-2026-12-01.sql` for manual execution after app deployment. The SQL only updates matching rows in `public.static_entities` and reports catalog, missing, and updated counts.
+- Verified TypeScript and the regression suite. Playwright confirmed the 32-unit unlock filter excluded Nasus, Renata Glasc, Galio, and Syndra. The augment tab rendered 128 local image references, and all 119 new files decoded as square PNGs with transparency.
+- Next step: deploy with the new PNGs, run the SQL in Supabase SQL Editor, and check the reported counts. Recheck the official TFT Unreal export for portraits and the outstanding source differences.
+
+### Blockers
+
+- Riot Data Dragon 19.1.0 champion JSON and the sample square icon returned 403. The accessible 16.23.1 champion catalog contained zero Set 19 IDs. Set 19 portraits await the official export or local `public/unit` files.
+
 ## Database Reference Catalog (1 Dec 2026)
 
 - Reworked `/database` around compact champion, equipment, trait, and augment catalogs. The page retains its direct links for unlocks, recipes, odds, rewards, and set-specific mechanics.

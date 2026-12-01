@@ -11,6 +11,7 @@ import {
   getUnlockCondition,
   isTwoSlotUnit,
   isUnlockableChampion,
+  reconcileSet19ChampionMechanics,
 } from '@/lib/adapters/set-mechanic';
 import {
   ChampionConditionalBuilds,
@@ -548,36 +549,10 @@ export function ChampionEncyclopedia({
               ...champ.stats,
               range: champ.stats?.range && champ.stats.range > 1 ? champ.stats.range : gt.range ?? champ.stats?.range ?? 1,
             },
-            mechanics: gt.isLocked
-              ? {
-                  ...champ.mechanics,
-                  type: 'unlockable',
-                  name_en: champ.mechanics?.name_en || gt.nameEn,
-                  traits_en: gt.traitsEn,
-                  isLocked: true,
-                  unlockCategory:
-                    (champ.mechanics && 'unlockCategory' in champ.mechanics
-                      ? champ.mechanics.unlockCategory
-                      : undefined) || gt.unlockCategory,
-                  unlockCondition_vi:
-                    (champ.mechanics && 'unlockCondition_vi' in champ.mechanics
-                      ? champ.mechanics.unlockCondition_vi
-                      : undefined) || gt.unlockCondition_vi,
-                  unlockCondition_en:
-                    (champ.mechanics && 'unlockCondition_en' in champ.mechanics
-                      ? champ.mechanics.unlockCondition_en
-                      : undefined) || gt.unlockCondition_en,
-                  slotsRequired:
-                    (champ.mechanics && 'slotsRequired' in champ.mechanics
-                      ? champ.mechanics.slotsRequired
-                      : undefined) ?? gt.slotsRequired,
-                }
-              : {
-                  ...champ.mechanics,
-                  type: champ.mechanics?.type || 'standard',
-                  name_en: champ.mechanics?.name_en || gt.nameEn,
-                  traits_en: gt.traitsEn,
-                },
+            mechanics: reconcileSet19ChampionMechanics(gt, {
+              ...champ.mechanics,
+              traits_en: gt.traitsEn,
+            }),
           }
         : champ;
       byKey.set(champ.id.toLowerCase(), merged);
