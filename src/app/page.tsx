@@ -1,3 +1,4 @@
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React from 'react';
 import {
   CompUnit,
@@ -139,7 +140,7 @@ function enrichCompUnits(
       ...unit,
       champion_id: canonicalChampionId,
       name: entity?.name || resolvedUnit?.nameVi || unit.name,
-      icon_url: entity?.icon_url || resolvedUnit?.iconUrl || unit.icon_url,
+      icon_url: getSet19UnitArt(resolvedUnit?.id) ?? (entity?.icon_url || resolvedUnit?.iconUrl || unit.icon_url),
       cost: ((entity?.cost || resolvedUnit?.cost || unit.cost) as CompUnit['cost']),
       bis_items: canonicalBisItems,
     };
@@ -164,7 +165,7 @@ function enrichBoardPositioning(
     return {
       ...pos,
       champion_id: canonicalChampionId,
-      icon_url: entity?.icon_url || resolvedUnit?.iconUrl || pos.icon_url,
+      icon_url: getSet19UnitArt(resolvedUnit?.id) ?? (entity?.icon_url || resolvedUnit?.iconUrl || pos.icon_url),
       cost: ((entity?.cost || resolvedUnit?.cost || pos.cost) as HexPosition['cost']),
       items: canonicalItems,
     };

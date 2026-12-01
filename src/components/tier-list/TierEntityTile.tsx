@@ -143,7 +143,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
   const unitSlotsRequired = isUnit ? props.item.slotsRequired : 1;
   const isTrait = props.entityType === 'trait';
   const emblemVisual =
-    props.entityType === 'item'
+    props.entityType === 'item' && !props.item.iconUrl.startsWith('/emblem/')
       ? getSet19EmblemVisual(props.item.id, displayName)
       : null;
 

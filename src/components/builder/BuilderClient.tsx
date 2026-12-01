@@ -1,5 +1,6 @@
 'use client';
 
+import { Set19ItemPicker } from './Set19ItemPicker';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -32,10 +33,10 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { isProducerUnit, isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
 import {
-  canEquipBoardItem,
+  equipBoardItem,
   countsTowardTeamSlots,
   findFreeBoardHex,
-  keepOneGuFengScroll,
+  normalizeBoardEquipment,
   reconcileBoardObjects,
   requiredBoardObjects,
 } from '@/lib/builder/board-objects';
@@ -141,7 +142,8 @@ function hydrateUnitsFromUrlToken(
       col: u.col,
       cost: entity?.cost || 1,
       star_level: u.star_level,
-      items: keepOneGuFengScroll(u.items),
+      items: u.items,
+      bias: u.bias,
       icon_url: entity?.icon_url || '',
       traits: entity?.traits || [],
       slotsRequired: flags.slotsRequired,
@@ -225,8 +227,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       if (hydrated) {
         return {
           title: hydrated.title || defaultCompTitle,
-          units: hydrated.units,
-          extras: hydrated.extras || {},
+          units: normalizeBoardEquipment(hydrated.units, activeSetId, hydrated.extras?.traitConfig),
+          extras: {
+            ...hydrated.extras,
+            traitConfig: hydrated.extras?.traitConfig && {
+              ...hydrated.extras?.traitConfig,
+              heartsteelBias: undefined,
+            },
+          },
         };
       }
     }
@@ -258,6 +266,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     champMap,
     metaComps,
     isEn,
+    activeSetId,
   ]);
 
   const initialState = useMemo(
@@ -266,7 +275,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   );
 
   const [title, setTitle] = useState<string>(() => initialState.title);
-  const [units, setUnits] = useState<ExtendedBuilderUnit[]>(
+  const [storedUnits, setUnits] = useState<ExtendedBuilderUnit[]>(
     () => initialState.units
   );
   const [boardObjects, setBoardObjects] = useState<
@@ -296,6 +305,16 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   const [toast, setToast] = useState<ToastBanner | null>(null);
   const [copiedLinkFlag, setCopiedLinkFlag] = useState(false);
   const [copiedExportFlag, setCopiedExportFlag] = useState(false);
+
+  const units = useMemo(
+    () => normalizeBoardEquipment(storedUnits, activeSetId, traitConfig),
+    [storedUnits, activeSetId, traitConfig]
+  );
+  useEffect(() => {
+    if (storedUnits !== units) {
+      setUnits((current) => normalizeBoardEquipment(current, activeSetId, traitConfig));
+    }
+  }, [storedUnits, units, activeSetId, traitConfig]);
 
   const boardUnits = units;
   const extras = useMemo<BuilderSpecialState>(
@@ -531,26 +550,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     [units, selectedHex, boardObjects]
   );
 
-  const handleEquipItem = useCallback(
-    (itemId: string) => {
-      if (!selectedHex) return;
-      setUnits((prev) =>
-        prev.map((u) => {
-          if (u.row === selectedHex.row && u.col === selectedHex.col) {
-            const currentItems = u.items || [];
-            if (currentItems.length >= 3 || !canEquipBoardItem(itemId, u))
-              return u;
-            return {
-              ...u,
-              items: [...currentItems, itemId],
-            };
-          }
-          return u;
-        })
-      );
-    },
-    [selectedHex]
-  );
+  const handleEquipItem = useCallback((itemId: string) => {
+    if (selectedHex) setUnits((previous) => equipBoardItem(previous, selectedHex, itemId, activeSetId, traitConfig));
+  }, [selectedHex, activeSetId, traitConfig]);
 
   // Cycle star level: 1★ -> 2★ -> 3★ -> 4★ -> 1★
   const handleCycleStarLevel = useCallback((row: number, col: number) => {
@@ -675,26 +677,15 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     [units, champMap, boardObjects]
   );
 
-  const handleDropItem = useCallback(
-    (row: number, col: number, itemId: string) => {
-      setUnits((prev) =>
-        prev.map((u) => {
-          if (u.row === row && u.col === col) {
-            const currentItems = u.items || [];
-            if (currentItems.length >= 3 || !canEquipBoardItem(itemId, u))
-              return u;
-            return {
-              ...u,
-              items: [...currentItems, itemId],
-            };
-          }
-          return u;
-        })
-      );
-      setSelectedHex({ row, col });
-    },
-    []
-  );
+  const handleDropItem = useCallback((row: number, col: number, itemId: string) => {
+    setUnits((previous) => equipBoardItem(previous, { row, col }, itemId, activeSetId, traitConfig));
+    setSelectedHex({ row, col });
+  }, [activeSetId, traitConfig]);
+
+  const handleRemoveBias = useCallback((row: number, col: number) => {
+    setUnits((previous) => previous.map((unit) => unit.row === row && unit.col === col ?
+      { ...unit, bias: undefined } : unit));
+  }, []);
 
   const handlePlaceSpecial = useCallback(
     (row: number, col: number) => {
@@ -1265,6 +1256,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             onRemoveUnit={handleRemoveUnit}
             onCycleStarLevel={handleCycleStarLevel}
             onRemoveItem={handleRemoveItem}
+            onRemoveBias={handleRemoveBias}
             onMoveUnit={handleMoveUnit}
             onDropChampion={handleDropChampion}
             onDropItem={handleDropItem}
@@ -1433,11 +1425,12 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
               activeTab === 'items' ? 'block' : 'hidden lg:block'
             }`}
           >
-            <ItemPicker
-              selectedUnit={selectedUnit}
-              allItems={allItems}
-              onEquipItem={handleEquipItem}
-            />
+            {activeSetId === 'TFT19' ? (
+              <Set19ItemPicker selectedUnit={selectedUnit} allItems={allItems} units={units}
+                activeSetId={activeSetId} traitConfig={traitConfig} onEquipItem={handleEquipItem} />
+            ) : (
+              <ItemPicker selectedUnit={selectedUnit} allItems={allItems} activeSetId={activeSetId} onEquipItem={handleEquipItem} />
+            )}
           </div>
         </div>
       </section>

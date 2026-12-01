@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { TierCrest } from '@/components/ui/TierCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
@@ -75,10 +76,11 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({
   compact = false,
 }) => {
   const [imgError, setImgError] = useState(false);
+  const iconUrl = getSet19UnitArt(unit.champion_id) ?? unit.icon_url;
 
   useEffect(() => {
     setImgError(false);
-  }, [unit.icon_url]);
+  }, [iconUrl]);
 
   const borderColor = getCostBorderColor(unit.cost);
   const imgSize = compact ? 36 : 40;
@@ -92,9 +94,9 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({
         )}
         style={{ border: `2px solid ${borderColor}` }}
       >
-        {!imgError && unit.icon_url ? (
+        {!imgError && iconUrl ? (
           <Image
-            src={unit.icon_url}
+            src={iconUrl}
             alt={displayName}
             width={imgSize}
             height={imgSize}

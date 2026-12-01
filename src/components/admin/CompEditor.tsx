@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { saveComp } from '@/app/admin/actions';
@@ -381,7 +382,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                   title={`${unit.name} (${unitCost}g)${isLocked ? ' · [Mở Khóa]' : ''}`}
                 >
                   <Image
-                    src={unit.icon_url}
+                    src={getSet19UnitArt(unit.champion_id) ?? unit.icon_url}
                     alt={unit.name}
                     width={36}
                     height={36}

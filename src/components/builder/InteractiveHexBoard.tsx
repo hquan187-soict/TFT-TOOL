@@ -17,6 +17,7 @@ import { Lock, ScrollText, X } from 'lucide-react';
 import { ExtendedBuilderUnit } from './builder-utils';
 import { getAdjacentHexes } from '@/lib/builder/hex-adjacency';
 import { SET19_SPECIALS } from '@/lib/data/set19-specials';
+import { SET19_EQUIPMENT } from '@/lib/data/catalog/equipment';
 import {
   BOARD_OBJECT_OPTIONS,
   SpecialPlacementTool,
@@ -32,6 +33,7 @@ interface InteractiveHexBoardProps {
   onRemoveUnit: (row: number, col: number) => void;
   onCycleStarLevel: (row: number, col: number) => void;
   onRemoveItem: (row: number, col: number, itemIndex: number) => void;
+  onRemoveBias: (row: number, col: number) => void;
   onMoveUnit: (
     fromRow: number,
     fromCol: number,
@@ -83,6 +85,7 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
   onRemoveUnit,
   onCycleStarLevel,
   onRemoveItem,
+  onRemoveBias,
   onMoveUnit,
   onDropChampion,
   onDropItem,
@@ -269,6 +272,7 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
               onRemoveUnit={() => onRemoveUnit(row, col)}
               onCycleStar={() => onCycleStarLevel(row, col)}
               onRemoveItem={(itemIdx) => onRemoveItem(row, col, itemIdx)}
+              onRemoveBias={() => onRemoveBias(row, col)}
               onDragStart={(e) => handleDragStart(e, row, col, object?.type)}
               onDragOver={(e) => handleDragOver(e, row, col)}
               onDragLeave={() => handleDragLeave(row, col)}
@@ -412,6 +416,7 @@ interface HexCellProps {
   onRemoveUnit: () => void;
   onCycleStar: () => void;
   onRemoveItem: (itemIdx: number) => void;
+  onRemoveBias: () => void;
   onDragStart: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -439,6 +444,7 @@ const HexCell: React.FC<HexCellProps> = ({
   onRemoveUnit,
   onCycleStar,
   onRemoveItem,
+  onRemoveBias,
   onDragStart,
   onDragOver,
   onDragLeave,
@@ -563,12 +569,7 @@ const HexCell: React.FC<HexCellProps> = ({
       ) : unit ? (
         /* Occupied Champion Hex Tile */
         <>
-          <EntityTrigger
-            type="unit"
-            id={unit.champion_id}
-            focusable={false}
-            className="block w-full h-full"
-          >
+          <EntityTrigger type="unit" id={unit.champion_id} focusable={false} className="block w-full h-full">
             <div className="relative w-full h-full">
               <div
                 className="absolute inset-0 overflow-hidden flex items-center justify-center bg-surface-lowest"
@@ -648,11 +649,22 @@ const HexCell: React.FC<HexCellProps> = ({
           {/* Corner Lock Micro-Stamp */}
           {isLocked && (
             <span
-              className="absolute top-1.5 -left-1 z-20 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong flex items-center justify-center text-primary-text pointer-events-none"
+              className={cn('absolute top-1.5 z-20 flex size-3.5 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-primary-text pointer-events-none', unit.bias ? '-right-1' : '-left-1')}
               aria-label={isEn ? 'Unlockable Unit' : 'Tướng Mở Khóa'}
             >
               <Lock className="w-2 h-2" aria-hidden="true" />
             </span>
+          )}
+
+          {unit.bias && (
+            <button type="button"
+              onClick={(event) => { event.stopPropagation(); onRemoveBias(); }}
+              onPointerDown={(event) => event.stopPropagation()}
+              className="absolute top-0 -left-1 z-30 rounded-sm ring-1 ring-primary"
+              aria-label={isEn ? `Remove Bias ${unit.bias}` : `Gỡ Bias ${unit.bias}`}>
+              <ItemIcon item={unit.bias === 1 ? SET19_EQUIPMENT.bias1 : SET19_EQUIPMENT.bias2}
+                name={`Bias ${unit.bias}`} size={16} showTooltip={false} />
+            </button>
           )}
 
           {/* Baron Nashor / 2-Slot Stamp */}
@@ -724,7 +736,8 @@ const HexCell: React.FC<HexCellProps> = ({
                         focusable={false}
                       >
                         <ItemIcon
-                          item={dbItem?.icon_url || itemUrlOrId}
+                          item={itemUrlOrId}
+                          iconUrl={dbItem?.icon_url}
                           name={dbItem?.name}
                           size={15}
                           showTooltip={false}

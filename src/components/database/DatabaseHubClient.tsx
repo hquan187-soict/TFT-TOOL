@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemDirectoryTab } from './ItemDirectoryTab';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { StaticEntity, MetaComp } from '@/types/tft';
@@ -21,9 +22,10 @@ import {
   Database,
   Boxes,
   Gift,
+  Sword,
 } from 'lucide-react';
 
-export type DatabaseTabKey = 'odds' | 'rewards' | 'matrix' | 'champions' | 'traits' | 'specials';
+export type DatabaseTabKey = 'odds' | 'rewards' | 'items' | 'matrix' | 'champions' | 'traits' | 'specials';
 
 interface DatabaseHubClientProps {
   champions: StaticEntity[];
@@ -39,7 +41,7 @@ interface DatabaseHubClientProps {
 function resolveTabParam(rawTab: string | null): DatabaseTabKey {
   if (!rawTab) return 'odds';
   const normalized = rawTab.trim().toLowerCase();
-  if (normalized === 'items' || normalized === 'matrix') return 'matrix';
+  if (normalized === 'items' || normalized === 'matrix') return normalized;
   if (normalized === 'champions' || normalized === 'unlocks') return 'champions';
   if (normalized === 'traits') return 'traits';
   if (normalized === 'specials') return 'specials';
@@ -161,6 +163,11 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       icon: <Gift className="w-3.5 h-3.5" />,
     },
     {
+      id: 'items',
+      label: language === 'en' ? 'Equipment' : 'Trang bị',
+      icon: <Sword className="w-3.5 h-3.5" />,
+    },
+    {
       id: 'matrix',
       label: t('db_tab_matrix_set19', { set: setNumber }),
       icon: <Grid3X3 className="w-3.5 h-3.5" />,
@@ -271,6 +278,10 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
             champions={orderedChampions}
             onInspectChampion={(id) => setInspectedChampionId(id)}
           />
+        )}
+
+        {activeTab === 'items' && (
+          <ItemDirectoryTab items={items} initialSearch={urlQuery} onOpenMatrix={() => handleTabChange('matrix')} />
         )}
 
         {activeTab === 'matrix' && (

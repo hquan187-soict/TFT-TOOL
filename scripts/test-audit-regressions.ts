@@ -9,6 +9,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
+import { parseChampionTelemetry } from '../src/lib/adapters/champion-ability';
+import { createEntityResolverIndex, resolveUnit } from '../src/lib/adapters/entity-resolver';
+import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
+import { getSet19UnitArt } from '../src/lib/data/set19-unit-art';
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
@@ -324,7 +328,34 @@ async function runTests(): Promise<void> {
   }
   pass('End-to-end Kaggle / GitHub Actions / Crawler / Vercel / AI-Meta contracts verified');
 
-  console.log(`\nAudit Regression Suite PASSED: ${passed}/9 invariants verified.`);
+  const set19Index = createEntityResolverIndex([], 'TFT19');
+  for (const kind of ['icon', 'background'] as const) {
+    const paths = new Set(SET19_CHAMPIONS.map(({ id }) => {
+      const asset = getSet19UnitArt(id, kind);
+      assert.ok(asset, `${id} must have local ${kind} art`);
+      const png = fs.readFileSync(path.join(process.cwd(), 'public', asset));
+      assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', asset);
+      return asset;
+    }));
+    assert.equal(paths.size, SET19_CHAMPIONS.length);
+  }
+  const oldElise = resolveUnit('TFT19_Elise', { index: set19Index });
+  assert.ok(oldElise?.entity);
+  const liveIndex = createEntityResolverIndex(
+    [{ ...oldElise.entity, icon_url: 'https://example.com/old-elise.png' }],
+    'TFT19'
+  );
+  assert.equal(resolveUnit('TFT19_Elise', { index: liveIndex })?.iconUrl, '/units/icon/elise_icon.png');
+  const eliseLegacy = SET19_CHAMPIONS.find(({ id }) => id === 'TFT19_Elise');
+  assert.ok(eliseLegacy?.ability);
+  assert.equal(parseChampionTelemetry({
+    ...oldElise.entity,
+    stats: { ...oldElise.entity.stats, ability: { ...eliseLegacy.ability, icon_url: eliseLegacy.icon } },
+  }).ability.icon_url, '/units/icon/elise_icon.png');
+  assert.equal(getSet19UnitArt('DA_18_Elise'), undefined);
+  pass('Set 19 local champion art covers the roster and replaces stored portrait URLs');
+
+  console.log(`\nAudit Regression Suite PASSED: ${passed}/10 invariants verified.`);
 }
 
 runTests().catch((err) => {

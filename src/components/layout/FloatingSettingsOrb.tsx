@@ -35,7 +35,7 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
   } = usePreferences();
 
   const fontFamilies: Array<{ id: FontFamily; label: string; short: string }> = [
-    { id: 'tactical-hud', label: 'Afacad + Instrument', short: 'HUD' },
+    { id: 'tactical-hud', label: 'Google Sans Flex', short: 'Google' },
     { id: 'be-vietnam-pro', label: 'Be Vietnam Pro', short: 'BeVN' },
     { id: 'plus-jakarta-sans', label: 'Plus Jakarta Sans', short: 'Jakarta' },
     { id: 'jetbrains-mono', label: 'Source / JetBrains Mono', short: 'Mono' },

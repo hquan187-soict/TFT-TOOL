@@ -23,7 +23,10 @@ import {
   TFT18_CHAMPION_NAME_EN_BY_ID,
   TFT18_CODEX_CHAMPIONS,
 } from '@/lib/data/tft18-codex';
-import { getSet19ChampionTelemetry } from './set19-ground-truth';
+import { SET19_CHAMPIONS, getSet19ChampionTelemetry } from './set19-ground-truth';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+
+const set19PortraitFallbacks = new Set(SET19_CHAMPIONS.map((champion) => champion.icon));
 
 export interface ParsedChampionTelemetry {
   hpByStar: [number, number, number];
@@ -666,6 +669,11 @@ export function parseChampionTelemetry(
     } else {
       resolvedAbility = buildUnavailableAbility(champion, lang);
     }
+  }
+
+  const localPortrait = getSet19UnitArt(champion.id);
+  if (localPortrait && resolvedAbility.icon_url && set19PortraitFallbacks.has(resolvedAbility.icon_url)) {
+    resolvedAbility = { ...resolvedAbility, icon_url: localPortrait };
   }
 
   return {

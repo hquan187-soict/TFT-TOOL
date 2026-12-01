@@ -25,6 +25,7 @@ import {
   COMPONENT_NAME_TO_ID,
   resolveItem as resolveLegacyItem,
 } from '@/lib/items';
+import { SET19_SPECIALS } from '@/lib/data/set19-specials';
 import { getCostBorderColor } from '@/lib/utils';
 import {
   Activity,
@@ -353,16 +354,26 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
     : null;
 
   if (!resolved) {
+    const special = resolverIndex.activeSetId === 'TFT19'
+      ? SET19_SPECIALS.find((item) => item.id === entityId && item.group === 'equipable')
+      : undefined;
+    const isEn = language === 'en';
+
     return (
       <div className="w-[315px] rounded-sm p-3.5 text-xs text-[var(--text-secondary)]">
         <div className="font-semibold text-[var(--text-primary)] truncate">
-          {entityId}
+          {special ? (isEn ? special.nameEn : special.nameVi) : entityId}
         </div>
-        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-          {language === 'en'
-            ? 'Item details unavailable.'
-            : 'Chưa có thông tin chi tiết trang bị.'}
+        <p className="mt-1 text-[11px] leading-relaxed">
+          {special
+            ? (isEn ? special.descriptionEn : special.descriptionVi)
+            : (isEn ? 'Item details unavailable.' : 'Chưa có thông tin chi tiết trang bị.')}
         </p>
+        {special && (
+          <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+            {isEn ? special.ownerEn : special.ownerVi}
+          </p>
+        )}
       </div>
     );
   }
@@ -412,7 +423,8 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
         .filter((x): x is { id: string; name: string; iconUrl: string } => x !== null)
     : [];
 
-  const entityStatBonuses = resolved.entity.stats?.statBonuses ?? [];
+  const entityStatBonuses = (language === 'en' ? resolved.entity.mechanics.stat_bonuses_en : undefined)
+    ?? resolved.entity.stats?.statBonuses ?? [];
   const rawStatBonuses =
     entityStatBonuses.length > 0
       ? entityStatBonuses
@@ -440,7 +452,8 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
     reworkedDef,
     language
   );
-  const emblemVisual = getSet19EmblemVisual(resolved.id, resolved.name);
+  const emblemVisual = resolved.iconUrl.startsWith('/emblem/') ? null :
+    getSet19EmblemVisual(resolved.id, resolved.name);
 
   const extractEntityRelations = (ent: StaticEntity): EntityTelemetryRelation[] => {
     const mechRec = ent.mechanics as unknown as Record<string, unknown> | undefined;

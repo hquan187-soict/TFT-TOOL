@@ -1,3 +1,4 @@
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
@@ -150,7 +151,7 @@ function mergeChampionsWithGroundTruth(
       entity_type: 'champion',
       name: live?.name || gt.name,
       name_en: live?.name_en || live?.mechanics?.name_en || gt.nameEn,
-      icon_url: isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon,
+      icon_url: getSet19UnitArt(gt.id) ?? (isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon),
       cost:
         live?.cost && live.cost >= 1 && live.cost <= 7 ? live.cost : gt.cost,
       traits: gt.traits,
@@ -235,7 +236,7 @@ function buildFallbackSonaChampion(activeSetId: string): StaticEntity {
       entity_type: 'champion',
       name: gtSona.name,
       name_en: gtSona.nameEn,
-      icon_url: gtSona.icon,
+      icon_url: getSet19UnitArt(gtSona.id) ?? gtSona.icon,
       cost: gtSona.cost,
       traits: gtSona.traits,
       stats: {

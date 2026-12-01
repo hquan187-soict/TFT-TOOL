@@ -1,5 +1,6 @@
 'use server';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -274,7 +275,7 @@ function mergeAdminChampions(
       entity_type: 'champion',
       name: live?.name || gt.name,
       name_en: live?.name_en || live?.mechanics?.name_en || gt.nameEn,
-      icon_url: isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon,
+      icon_url: getSet19UnitArt(gt.id) ?? (isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon),
       cost:
         live?.cost && live.cost >= 1 && live.cost <= 7 ? live.cost : gt.cost,
       traits:

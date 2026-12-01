@@ -1,3 +1,6 @@
+import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import type { CSSProperties } from 'react';
 import { CompUnit, StaticEntity, TelemetryTier } from '@/types/tft';
 import {
@@ -97,6 +100,8 @@ export function canonicalItemKey(rawIdOrName: string): string {
   if (!rawIdOrName || typeof rawIdOrName !== 'string') return '';
   const trimmed = rawIdOrName.trim();
   if (!trimmed) return '';
+  const catalogItem = findSetEquipment(ACTIVE_SET_ID, trimmed);
+  if (catalogItem) return normalizeItemKey(catalogItem.id);
 
   const isTechnicalIdOrUrl =
     trimmed.includes('/') ||
@@ -443,7 +448,7 @@ export function buildSet19FallbackChampions(
     entity_type: 'champion',
     name: c.name,
     name_en: c.nameEn,
-    icon_url: c.icon,
+    icon_url: getSet19UnitArt(c.id) ?? c.icon,
     cost: c.cost,
     traits: c.traits,
     stats: c.range !== undefined ? { range: c.range } : {},

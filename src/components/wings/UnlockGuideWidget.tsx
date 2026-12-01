@@ -1,5 +1,6 @@
 'use client';
 
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
@@ -131,7 +132,7 @@ export const UnlockGuideWidget: React.FC = () => {
                     }}
                   >
                     <Image
-                      src={champ.icon}
+                      src={getSet19UnitArt(champ.id) ?? champ.icon}
                       alt={displayName}
                       width={32}
                       height={32}

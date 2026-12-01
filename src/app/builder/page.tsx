@@ -1,3 +1,5 @@
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
@@ -112,7 +114,7 @@ function mergeChampionsWithGroundTruth(
       entity_type: 'champion',
       name: live?.name || gt.name,
       name_en: live?.name_en || live?.mechanics?.name_en || gt.nameEn,
-      icon_url: isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon,
+      icon_url: getSet19UnitArt(gt.id) ?? (isValidPngUrl(live?.icon_url) ? live!.icon_url : gt.icon),
       cost:
         live?.cost && live.cost >= 1 && live.cost <= 7 ? live.cost : gt.cost,
       traits:
@@ -273,13 +275,14 @@ async function fetchBuilderPayloadForSet(activeSetId: string): Promise<{
 export default async function BuilderPage() {
   const { champions, traits, items, metaComps } =
     await getCachedBuilderPayload(ACTIVE_SET_ID);
+  const equipment = IS_SET_19 ? equipmentForSet(ACTIVE_SET_ID, items) : items;
 
   return (
     <Suspense fallback={<BuilderLoading />}>
       <BuilderClient
         allChampions={champions}
         allTraits={traits}
-        allItems={items}
+        allItems={equipment}
         metaComps={metaComps}
         activeSetId={ACTIVE_SET_ID}
       />

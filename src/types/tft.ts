@@ -61,6 +61,8 @@ export interface BilingualEntityMetadata {
   composition?: string[];
   category?: ItemCategory;
   stage_tags?: string[];
+  stat_bonuses_en?: string[];
+  catalog_source?: 'active-set';
   associated_traits?: string[];
   ability_name_en?: string;
   traits_en?: string[];
@@ -237,6 +239,7 @@ export interface HexPosition {
   cost?: ChampionCost;
   icon_url?: string;
   items?: string[];              // Up to 3 item IDs or icon URLs
+  bias?: 1 | 2;
   is_locked?: boolean;
   slots_required?: number;
 }
@@ -249,6 +252,7 @@ export interface BoardUnit {
   cost: number;
   star_level: 1 | 2 | 3 | 4;
   items: string[];
+  bias?: 1 | 2;
   icon_url: string;
   traits?: string[];
 }
