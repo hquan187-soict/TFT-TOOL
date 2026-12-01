@@ -14,6 +14,7 @@
  * - Returns clean localized strings for `lang: 'vi' | 'en'`.
  */
 
+import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import {
   ChampionCost,
   CompTraitInfo,
@@ -1540,6 +1541,7 @@ export function createEntityResolverIndex(
           entity: ent,
         });
       } else if (ent.entity_type === 'item') {
+        if (activeSetId.toUpperCase() === 'TFT19') continue;
         const nameVi = ent.name?.trim();
         if (!nameVi || nameVi === 'null') continue;
         const cleanKey = normalizeItemKey(ent.id);
@@ -1694,6 +1696,21 @@ export function createEntityResolverIndex(
     }
   }
 
+  if (activeSetId.toUpperCase() === 'TFT19') {
+    items.clear();
+    for (const entity of equipmentForSet(activeSetId, entities ?? [])) {
+      const nameEn = entity.name_en || entity.name;
+      const descVi = entity.mechanics.desc_vi || entity.stats.descriptionVi || '';
+      const descEn = entity.mechanics.desc_en || entity.stats.descriptionEn || descVi;
+      registerItemKeys(items, {
+        id: entity.id, name: entity.name, nameVi: entity.name, nameEn,
+        description: descVi, descVi, descEn, iconUrl: entity.icon_url,
+        category: entity.mechanics.category ?? 'special',
+        composition: entity.mechanics.composition ?? [], entity,
+      });
+    }
+  }
+
   const built: EntityResolverIndex = {
     activeSetId,
     units,
@@ -1801,6 +1818,16 @@ export function resolveItem(
   const lower = trimmed.toLowerCase();
   const slug = normalizeEntitySlug(trimmed, 'item');
   const normKey = normalizeItemKey(trimmed);
+  if (index.activeSetId.toUpperCase() === 'TFT19') {
+    const catalogItem = findSetEquipment(index.activeSetId, trimmed);
+    const item = catalogItem ? index.items.get(catalogItem.id) :
+      index.items.get(trimmed) ?? index.items.get(lower);
+    return item ? {
+      ...item,
+      name: lang === 'en' ? item.nameEn : item.nameVi,
+      description: lang === 'en' ? item.descEn : item.descVi,
+    } : null;
+  }
   const aliased = ITEM_ALIASES[normKey] || ITEM_ALIASES[slug];
 
   const isUrlOrFilename = trimmed.includes('/') || /\.(png|dds|tex)$/i.test(trimmed);

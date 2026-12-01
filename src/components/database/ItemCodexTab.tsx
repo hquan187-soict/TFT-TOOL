@@ -1,5 +1,6 @@
 'use client';
 
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { StaticEntity, MetaComp } from '@/types/tft';
@@ -326,7 +327,31 @@ function getGroupBadgeStyle(group: Exclude<CodexItemGroup, 'all'>, subLabel: str
   }
 }
 
-export function buildUnifiedCodexItems(staticItems: StaticEntity[] = []): UnifiedCodexItem[] {
+export function buildUnifiedCodexItems(staticItems: StaticEntity[] = [], activeSetId = 'TFT19'): UnifiedCodexItem[] {
+  if (activeSetId.toUpperCase() === 'TFT19') {
+    const catalog = equipmentForSet(activeSetId, staticItems);
+    const byId = new Map(catalog.map((item) => [item.id, item]));
+    return catalog.map((item): UnifiedCodexItem => {
+      const { category, composition, desc_vi, desc_en, stat_bonuses_en } = item.mechanics;
+      const parts = composition?.flatMap((id) => {
+        const component = byId.get(id);
+        return component ? [component] : [];
+      });
+      const group = category === 'craftable' ? 'combined' :
+        category === 'component' || category === 'emblem' || category === 'artifact' ? category : 'special';
+      return {
+        id: item.id, name: item.name, nameEn: item.name_en, iconUrl: item.icon_url, group,
+        subLabelVi: '', subLabelEn: '',
+        recipe: parts?.length === 2 ? [parts[0].name, parts[1].name] : undefined,
+        recipeEn: parts?.length === 2 ? [parts[0].name_en || parts[0].name, parts[1].name_en || parts[1].name] : undefined,
+        statPills: item.stats.statBonuses ?? [],
+        statPillsEn: stat_bonuses_en ?? item.stats.statBonuses ?? [],
+        effectVi: desc_vi || desc_en || '',
+        effectEn: desc_en || desc_vi || '',
+      };
+    });
+  }
+
   const list: UnifiedCodexItem[] = [];
   const seenNames = new Set<string>();
   const seenIds = new Set<string>();
@@ -790,8 +815,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
   }, [initialSearch]);
 
   const allCodexItems = useMemo(
-    () => buildUnifiedCodexItems(staticItems),
-    [staticItems]
+    () => buildUnifiedCodexItems(staticItems, activeSetId),
+    [staticItems, activeSetId]
   );
 
   // Build Symmetrical 10x10 Recipe Grid via buildDynamicItemRecipes + Set 19 canonical catalog
@@ -853,8 +878,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
           return {
             id: dyn.id,
             normKey,
-            nameVi: canon?.nameVi || dyn.nameVi,
-            nameEn: canon?.nameEn || dyn.nameEn || dyn.nameVi,
+            nameVi: dyn.nameVi,
+            nameEn: dyn.nameEn || dyn.nameVi,
             iconUrl: dyn.iconUrl || canon?.iconUrl || '',
             isEmblemOrTactician:
               dyn.category === 'emblem' ||
@@ -867,7 +892,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
           };
         }
 
-        if (canon) return canon;
+        if (canon && activeSetId.toUpperCase() !== 'TFT19') return canon;
 
         return {
           id: `${slugR}_${slugC}`,

@@ -6,6 +6,7 @@ import { Lock } from 'lucide-react';
 import { ChampionCost, ChampionMechanic } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
 import { parseMechanicBadge } from '@/lib/adapters/set-mechanic';
+import { usePreferences } from '@/context/PreferencesContext';
 import { ItemIcon } from './ItemIcon';
 
 export interface ChampionIconProps {
@@ -41,8 +42,9 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   showName = true,
   className = '',
 }) => {
+  const { language } = usePreferences();
   const borderColor = getCostBorderColor(cost);
-  const parsedMechanic = parseMechanicBadge(mechanics);
+  const parsedMechanic = parseMechanicBadge(mechanics, language);
   const activeBadge = mechanicBadge || parsedMechanic?.label;
 
   const isActuallyLocked =

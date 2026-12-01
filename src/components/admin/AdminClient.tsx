@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/context/PreferencesContext';
+
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   verifyAdminKey,
@@ -32,6 +34,8 @@ interface AdminClientProps {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
+  const { language } = usePreferences();
+  const en = language === 'en';
   // Auth state strictly backed by server HTTP-only session cookie
   const [isAuthed, setIsAuthed] = useState(initialAuthed);
   const [keyInput, setKeyInput] = useState('');
@@ -83,14 +87,14 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
         setIsAuthed(true);
         setKeyInput('');
       } else {
-        setAuthError(result.error ?? 'Lỗi không xác định.');
+        setAuthError(result.error ?? (en ? 'Unknown error.' : 'Lỗi không xác định.'));
       }
     } catch {
-      setAuthError('Lỗi kết nối đến server.');
+      setAuthError((en ? 'Could not reach the server.' : 'Lỗi kết nối đến server.'));
     } finally {
       setAuthLoading(false);
     }
-  }, [keyInput]);
+  }, [en, keyInput]);
 
   // ── Logout handler ─────────────────────────────────────────────────────────
 
@@ -131,11 +135,11 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       setChampions(champsResult.champions);
       setItems(itemsResult.items);
     } catch {
-      setDataError('Lỗi tải dữ liệu.');
+      setDataError((en ? 'Could not load the data.' : 'Lỗi tải dữ liệu.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [en]);
 
   useEffect(() => {
     if (isAuthed) {
@@ -222,10 +226,10 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             </div>
             <div className="min-w-0">
               <h2 className="font-headline text-xl font-bold text-on-surface">
-                Xác Thực Admin
+                {en ? 'Admin Authentication' : 'Xác Thực Admin'}
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Nhập mật khẩu bí mật để truy cập bảng quản trị
+                {en ? 'Enter the admin password to continue' : 'Nhập mật khẩu bí mật để truy cập bảng quản trị'}
               </p>
             </div>
           </div>
@@ -236,7 +240,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                 htmlFor="admin-key"
                 className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5"
               >
-                Mật Khẩu Admin
+                {en ? 'Admin Password' : 'Mật Khẩu Admin'}
               </label>
               <input
                 key="admin-secret-key-login-input"
@@ -272,7 +276,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
               ) : (
                 <Shield className="w-4 h-4" />
               )}
-              <span>{authLoading ? 'Đang xác thực...' : 'Đăng Nhập'}</span>
+              <span>{authLoading ? (en ? 'Authenticating...' : 'Đang xác thực...') : (en ? 'Sign In' : 'Đăng Nhập')}</span>
             </button>
           </div>
         </div>
@@ -318,7 +322,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo tên tướng, hệ, đội hình..."
+              placeholder={en ? 'Search champions, traits, or comps...' : 'Tìm theo tên tướng, hệ, đội hình...'}
               className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
             />
           </div>
@@ -337,7 +341,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {pill === 'Pinned' ? 'Đã Ghim' : pill === 'Spicy' ? 'Bài Dị' : pill === 'SPECIAL' ? 'Special' : pill}
+                {pill === 'Pinned' ? (en ? 'Pinned' : 'Đã Ghim') : pill === 'Spicy' ? (en ? 'Off-Meta' : 'Bài Dị') : pill === 'SPECIAL' ? 'Special' : pill === 'Tất Cả' && en ? 'All' : pill}
               </button>
             ))}
           </div>
@@ -352,12 +356,12 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-semibold transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Tải lại</span>
+            <span>{en ? 'Reload' : 'Tải lại'}</span>
           </button>
 
           {/* Count */}
           <span className="text-xs text-[var(--text-muted)] tabular-nums">
-            {filteredComps.length}/{comps.length} đội hình
+            {filteredComps.length}/{comps.length} {en ? 'comps' : 'đội hình'}
           </span>
 
           {/* Logout */}
@@ -367,7 +371,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--tier-s-bg)] text-[var(--tier-s)] hover:opacity-90 text-xs font-semibold border border-[var(--tier-s)]/35 transition-opacity"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Đăng xuất</span>
+            <span>{en ? 'Sign Out' : 'Đăng xuất'}</span>
           </button>
         </div>
       </div>
@@ -384,7 +388,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       {loading && (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
-          <span className="ml-2 text-sm text-[var(--text-secondary)]">Đang tải dữ liệu...</span>
+          <span className="ml-2 text-sm text-[var(--text-secondary)]">{en ? 'Loading data...' : 'Đang tải dữ liệu...'}</span>
         </div>
       )}
 
@@ -392,15 +396,15 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       {!loading && comps.length === 0 && !dataError && (
         <div className="flex flex-col items-center justify-center py-12 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] gap-2">
           <Search className="w-8 h-8 text-[var(--text-muted)]" />
-          <p className="text-sm font-medium">Chưa có đội hình nào trong cơ sở dữ liệu cho mùa hiện tại.</p>
-          <p className="text-xs text-[var(--text-muted)]">Hãy chạy crawler hoặc seed dữ liệu mẫu để bắt đầu quản trị.</p>
+          <p className="text-sm font-medium">{en ? 'No comps are available for this set.' : 'Chưa có đội hình nào trong cơ sở dữ liệu cho mùa hiện tại.'}</p>
+          <p className="text-xs text-[var(--text-muted)]">{en ? 'Run the crawler or seed the database to get started.' : 'Hãy chạy crawler hoặc seed dữ liệu mẫu để bắt đầu quản trị.'}</p>
         </div>
       )}
 
       {!loading && filteredComps.length === 0 && comps.length > 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-[var(--text-secondary)]">
           <Search className="w-8 h-8 mb-2" />
-          <p className="text-sm">Không tìm thấy đội hình phù hợp.</p>
+          <p className="text-sm">{en ? 'No matching comps.' : 'Không tìm thấy đội hình phù hợp.'}</p>
         </div>
       )}
 
@@ -408,7 +412,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start">
           <section className="min-w-0 border border-hairline bg-surface-low" aria-labelledby="admin-queue-title">
             <h2 id="admin-queue-title" className="border-b border-hairline px-3 py-2 font-headline text-lg font-bold text-on-surface">
-              Danh sách đội hình
+              {en ? 'Comp list' : 'Danh sách đội hình'}
             </h2>
             <ul className="max-h-56 divide-y divide-hairline overflow-y-auto lg:max-h-[70vh]">
               {filteredComps.map((comp) => (
@@ -428,10 +432,10 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             </ul>
           </section>
 
-          <div aria-label="Chỉnh sửa đội hình" className="min-w-0">
+          <div aria-label={en ? 'Edit comp' : 'Chỉnh sửa đội hình'} className="min-w-0">
             {!filteredComps.some((comp) => comp.comp_signature === editingSignature) && (
               <p className="border border-hairline bg-surface-low px-4 py-5 text-sm text-on-surface-muted">
-                Chọn đội hình trong danh sách để chỉnh sửa.
+                {en ? 'Select a comp to edit.' : 'Chọn đội hình trong danh sách để chỉnh sửa.'}
               </p>
             )}
             {filteredComps.map((comp) => (
@@ -453,3 +457,23 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
     </div>
   );
 };
+
+export function AdminHeader({ setNumber }: { setNumber: string }) {
+  const { language } = usePreferences();
+  const en = language === 'en';
+  return (
+      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="font-headline text-[28px] leading-none font-bold text-on-surface sm:text-4xl">
+            {en ? 'Admin — Meta Comp Manager' : 'Admin — Quản Lý Đội Hình Meta'}
+          </h1>
+          <p className="mt-1 text-sm text-on-surface-muted">
+            {en ? 'Edit localized names, tier ratings, guides, and board positions.' : 'Chỉnh sửa tên Việt hóa, xếp hạng tier, ghi chú hướng dẫn và bảng vị trí tướng.'}
+          </p>
+        </div>
+        <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-secondary)] shrink-0 self-start sm:self-auto tabular-nums">
+          {en ? 'Set' : 'Mùa'} {setNumber} · Editor
+        </span>
+      </div>
+  );
+}

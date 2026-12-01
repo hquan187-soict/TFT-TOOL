@@ -1,3 +1,5 @@
+import { augmentTextEn } from './set19-augment-rewards';
+
 /** Snapshot transcribed from the Set 19 reward screenshots supplied by the user. */
 export interface Set19RewardRow {
   label: string;
@@ -119,7 +121,7 @@ export const SET19_REWARD_TABLES: readonly Set19RewardTable[] = [
   {
     id: 'hyperpop',
     titleVi: 'Phần thưởng Hyperpop',
-    summaryVi: 'Tướng Hyperpop nhận Máu và Tốc Độ Đánh. Sau giao tranh người chơi, họ tạo 4/6/12/40 Phấn Khích theo cấp sao và thêm 1 cho mỗi lần tham gia hạ gục. Đạt mốc mới sẽ nhận thưởng.',
+    summaryVi: 'Tướng Hyperpop nhận Máu và Tốc Độ Đánh. Sau giao tranh người chơi, họ tạo 3/6/12/40 Phấn Khích theo cấp sao và thêm 1 cho mỗi lần tham gia hạ gục. Đạt mốc mới sẽ nhận thưởng.',
     notesVi: ['(2) 100 Máu, 10% Tốc Độ Đánh', '(3) 150 Máu, 15% Tốc Độ Đánh, 1,5× Phấn Khích', '(4) 200 Máu, 20% Tốc Độ Đánh, 2,5× Phấn Khích', '(5) 350 Máu, 33% Tốc Độ Đánh, 3× Phấn Khích'],
     groups: [{
       titleVi: 'Tổng Phấn Khích',
@@ -177,7 +179,7 @@ export const SET19_REWARD_TABLES: readonly Set19RewardTable[] = [
     id: 'ionic-spark',
     titleVi: 'Phần thưởng Ionic Spark',
     summaryVi: 'Người hâm mộ cổ vũ thành viên Ionic Spark bằng quà mỗi 4 giây. Thành viên nhận thêm Máu. Ở mốc (7), sau mỗi 2 giao tranh người chơi, nhận vàng và 1 vật phẩm tiêu thụ.',
-    notesVi: ['(3) 100 Máu; lá thư hồi 2% Máu và cho 7% Tốc Độ Đánh', '(5) 225 Máu; quà cá nhân hóa cho 22% Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật', '(7) 450 Máu; mỗi 2 giao tranh người chơi nhận một gói', '(10) Người hâm mộ tràn lên sân khấu', 'Ảnh cho biết mỗi trong 4 gói xuất hiện một lần theo thứ tự ngẫu nhiên; hết vòng thì bắt đầu lại.'],
+    notesVi: ['(3) 100 Máu; lá thư hồi 2% Máu và cho 7% Tốc Độ Đánh', '(5) 225 Máu; quà cá nhân hóa cho 22% Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật', '(7) 400 Máu; mỗi 2 giao tranh người chơi nhận một gói', '(10) Người hâm mộ tràn lên sân khấu', 'Ảnh cho biết mỗi trong 4 gói xuất hiện một lần theo thứ tự ngẫu nhiên; hết vòng thì bắt đầu lại.'],
     groups: [{ titleVi: 'Gói giao sau mỗi 2 giao tranh', rows: [row('Có trong mọi gói', '5 vàng'), row('Một trong số này, tùy gói', 'Energetic Charm', 'Passion Charm', 'Joyous Charm', 'Fearless Charm')] }],
   },
   {
@@ -218,3 +220,91 @@ export const SET19_REWARD_TABLES: readonly Set19RewardTable[] = [
     ] }],
   },
 ];
+
+const REWARD_TEXT_EN: Record<string, string> = {
+  "Phần thưởng": "Rewards",
+  "Nội tại Wildcard Cortado: khi bắt đầu giao tranh, rút một lá bài cho mỗi tướng trong cửa hàng. Nếu đã làm mới cửa hàng ở vòng này, nhận phần thưởng.": "Wildcard Cortado passive: At combat start, draw one card per champion in the shop. Gain a reward if you refreshed the shop this round.",
+  "Phần thưởng bài đặc biệt được xét theo thứ tự từ trên xuống.": "Special hands are evaluated from top to bottom.",
+  "Tỷ lệ bài đặc biệt không nằm trong bảng tỷ lệ cấp độ (dưới 0,01%).": "Special hands are excluded from the level odds table (below 0.01%).",
+  "Nếu sở hữu 3–5 bản Twisted Fate, Twisted Fate không xuất hiện trong phần thưởng.": "If you own 3–5 copies of Twisted Fate, he does not appear in the reward.",
+  "1 / 1 / 100 vàng theo Twisted Fate 1 / 2 / 3 sao": "1 / 1 / 100 gold based on Twisted Fate at 1 / 2 / 3 stars",
+  "Tướng ngẫu nhiên": "Random champion",
+  "Hộp Bí Ẩn": "Mystery Box",
+  "Hộp Bí Ẩn Hoàng Gia": "Royal Mystery Box",
+  "Bài đặc biệt": "Special hands",
+  "5 bản sao cùng tướng": "5 copies of the same champion",
+  "9 bản sao của tướng đó": "9 copies of that champion",
+  "4 Graves trở lên": "4 or more copies of Graves",
+  "đúng 4 Jhin": "exactly 4 copies of Jhin",
+  "3 tướng 7 vàng liên tiếp": "3 consecutive 7-cost champions",
+  "Baron Nashor, Sona, Smeech hoặc Rakan; tính cả bản trùng": "Baron Nashor, Sona, Smeech, or Rakan, including duplicates",
+  "5 tướng hoàng gia khác nhau": "5 different royal champions",
+  "đủ đội hình K/DA": "all K/DA champions",
+  "Tỷ lệ theo cấp": "Odds by level",
+  "Thứ tự: 5 lá / 4 lá / 3 lá / tối đa 2 lá cùng giá.": "Order: 5 / 4 / 3 / up to 2 cards of the same cost.",
+  "Tướng Hyperpop nhận Máu và Tốc Độ Đánh. Sau giao tranh người chơi, họ tạo 3/6/12/40 Phấn Khích theo cấp sao và thêm 1 cho mỗi lần tham gia hạ gục. Đạt mốc mới sẽ nhận thưởng.": "Hyperpop champions gain Health and Attack Speed. After player combat, they generate 3/6/12/40 Hype based on star level plus 1 per takedown. Each new Hype milestone grants a reward.",
+  "Tổng Phấn Khích": "Total Hype",
+  "2–3 bản sao của 1 trong 8 tướng": "2–3 copies of 1 of 8 champions",
+  "1 trong 5 tướng": "1 of 5 champions",
+  "1 trong 8 tướng": "1 of 8 champions",
+  "1 trong 8 tướng ×2": "1 of 8 champions ×2",
+  "1 trong 5 ấn": "1 of 5 Emblems",
+  "Chuyển tất cả trang bị thành Trang bị Ánh Sáng": "Convert all items to Radiant items",
+  "Phe A nhận Bling khi thắng giao tranh người chơi; phe B nhận khi thua. Cứ mỗi 4 vòng, chọn đổi Bling lấy phần thưởng hoặc tiếp tục tích lũy. Lượng Bling quyết định bậc thưởng.": "Side A earns Bling from wins. Side B earns it from losses. Every four rounds, cash out or save your Bling. Bling determines the reward tier.",
+  "Phe A: thắng nhận 15/20/30 Bling ở mốc (3)/(5)/Kim Cương; tướng địch gục nhận 2/4/10 Bling. Cả hạ gục do ai hạ cũng được tính.": "Side A: Wins grant 15/20/30 Bling at the 3/5/Prismatic tiers. Each enemy takedown grants 2/4/10 Bling, regardless of who scores it.",
+  "Phe B: thua nhận 24 Bling, tăng 4 mỗi trận thua; thắng mất 20% Bling và đưa chuỗi thua về 0.": "Side B: Losses grant 24 Bling, increasing by 4 per loss. Winning costs 20% of your Bling and resets the loss streak.",
+  "Chỉ chuỗi thua ở phe B bị xóa khi thắng; chuyển sang phe A vẫn giữ chuỗi. Các giá trị không tăng theo giai đoạn.": "Only a Side B win resets the loss streak. Switching to Side A preserves it. Values do not scale with stage.",
+  "Ảnh ghi các lựa chọn cùng bậc với xác suất hiển thị; tổng 33% ở bậc ba lựa chọn do làm tròn.": "The source shows the displayed odds for each option. In tiers with three options, the displayed 33% values are rounded.",
+  "Trang bị hoàn chỉnh ngẫu nhiên (gồm Ấn)": "Random completed item (including Emblems)",
+  "Người hâm mộ cổ vũ thành viên Ionic Spark bằng quà mỗi 4 giây. Thành viên nhận thêm Máu. Ở mốc (7), sau mỗi 2 giao tranh người chơi, nhận vàng và 1 vật phẩm tiêu thụ.": "Fans send Ionic Spark champions gifts every 4 seconds. These champions gain Health. At (7), gain gold and a consumable every 2 player combats.",
+  "(3) 100 Máu; lá thư hồi 2% Máu và cho 7% Tốc Độ Đánh": "(3) 100 Health. Letters restore 2% Health and grant 7% Attack Speed.",
+  "(5) 225 Máu; quà cá nhân hóa cho 22% Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật": "(5) 225 Health. Personalized gifts grant 22% Attack Damage or Ability Power.",
+  "(7) 400 Máu; mỗi 2 giao tranh người chơi nhận một gói": "(7) 400 Health. Receive a bundle every 2 player combats.",
+  "(10) Người hâm mộ tràn lên sân khấu": "(10) Fans rush the stage.",
+  "Ảnh cho biết mỗi trong 4 gói xuất hiện một lần theo thứ tự ngẫu nhiên; hết vòng thì bắt đầu lại.": "All four bundles appear once in random order before the cycle repeats.",
+  "Gói giao sau mỗi 2 giao tranh": "Bundle every 2 player combats",
+  "Có trong mọi gói": "In every bundle",
+  "Một trong số này, tùy gói": "One of these, depending on the bundle",
+  "Quà của Seraphine": "Seraphine's Gifts",
+  "Sau giao tranh, Seraphine thu hút người theo dõi và tặng một tướng. Nâng một tướng khác nhau lên 3 sao để mở phần thưởng Tân Binh; nâng bốn tướng khác nhau lên 3 sao để mở Siêu Sao.": "After combat, Seraphine gains followers and gifts a champion. Three-star one champion to unlock Rising Star, or four different champions to unlock Superstar.",
+  "Quỹ tăng sau mỗi giao tranh người chơi khi Seraphine ở trên sân. Giá tướng được trừ khỏi quỹ sau khi tặng.": "The budget increases after each player combat with Seraphine on the board. The gift's cost is deducted from the budget.",
+  "75% thử chọn tướng đang trên sân, rồi đến hàng chờ nếu không đủ điều kiện; các tướng trong lựa chọn phải đáp ứng quỹ và giới hạn bản sao.": "There is a 75% chance to look for an eligible champion on the board first, then on the bench. The budget and copy limits apply.",
+  "Nếu không tìm được ứng viên, chọn ngẫu nhiên tướng bạn chưa có. Tướng đã nhận không xuất hiện lại trong 2 lần tặng tiếp theo.": "If no candidate qualifies, you receive a random unowned champion. A gifted champion is excluded from the next two gifts.",
+  "Trước giai đoạn 3, quỹ không đủ nên lần nào cũng nhận tướng 1 vàng chưa có.": "Before stage 3, the budget is too low, so every gift is an unowned 1-cost champion.",
+  "Số tiền cộng vào quỹ": "Budget gain",
+  "Giá và điều kiện theo mức vàng": "Cost and eligibility by champion tier",
+  "Số bản sao: 1 sao tính 1, 2 sao tính 3, 3 sao tính 9.": "A 1-, 2-, or 3-star champion counts as 1, 3, or 9 copies.",
+  "Thưởng khi nâng 3 sao": "Three-star rewards",
+  "Tân Binh · 1 tướng khác nhau lên 3 sao": "Rising Star · 1 three-star champion",
+  "Siêu Sao · 4 tướng khác nhau lên 3 sao": "Superstar · 4 different three-star champions",
+  "8-Bit ghi nhận sát thương đội gây ra; sát thương của Miss Fortune được tính gấp ba. Khi vượt mốc điểm cao, nhận một phần thưởng.": "8-Bit tracks your team's damage, counting Miss Fortune's damage three times. Beating a high score grants a reward.",
+  "Điểm cao": "High score"
+};
+
+export function rewardTextEn(text: string): string {
+  if (REWARD_TEXT_EN[text]) return REWARD_TEXT_EN[text];
+  if (text.includes(' · ')) return text.split(' · ').map(rewardTextEn).join(' · ');
+  return augmentTextEn(text
+    .replace(/Phần thưởng (.+)/i, '$1 Rewards')
+    .replace(/(\d+) lá cùng giá/gi, '$1 cards of the same cost')
+    .replace(/^1 hoặc 2 cards/i, '1 or 2 cards')
+    .replace(/Cấp (\d+)/gi, 'Level $1')
+    .replace(/Giá trị ước tính:/gi, 'Estimated value:')
+    .replace(/([0-9]),([0-9])× Phấn Khích/g, '$1.$2× Hype')
+    .replace(/(\d+)× Phấn Khích/g, '$1× Hype')
+    .replace(/Trang bị mảnh thành phần ngẫu nhiên/gi, 'random component')
+    .replace(/Biểu Tượng ngẫu nhiên/gi, 'random Emblem')
+    .replace(/Trang bị Linh Thú ngẫu nhiên/gi, 'random Tactician item')
+    .replace(/Rương Trang Bị Ánh Sáng May Mắn/gi, 'Radiant Lucky Item Chest')
+    .replace(/Nam Châm Ma Thuật/gi, 'Magnetic Remover')
+    .replace(/Nam Châm Hoàng Kim/gi, 'Golden Remover')
+    .replace(/Ấn (Beach Pop|True Damage)/gi, '$1 Emblem')
+    .replace(/Kiếm B\.F\./gi, 'B.F. Sword')
+    .replace(/lượt làm mới cửa hàng/gi, 'shop rerolls')
+    .replace(/, hoặc | hoặc /gi, ', or ')
+    .replace(/ và Kai'Sa/g, ", and Kai'Sa")
+    .replace(/Giai đoạn 7 trở đi/gi, 'Stage 7 onward')
+    .replace(/Từ sân đấu: trừ ([\d,]+); loại khi có (\d+)\+ bản/gi, (_, cost: string, owned: string) => `Board: costs ${cost.replace(',', '.')}. Excluded at ${owned}+ copies.`)
+    .replace(/Ngẫu nhiên: trừ 1; quỹ luôn đủ/gi, 'Random: costs 1. No minimum budget.')
+    .replace(/Ngẫu nhiên: trừ (\d+); cần quỹ (\d+)\+/gi, 'Random: costs $1. Requires budget $2+.'));
+}

@@ -10,6 +10,7 @@ import { ACTIVE_SET_ID, IS_SET_19 } from '@/lib/config/set';
 import { isSafeHttpUrl } from '@/lib/security/validators';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import {
   SET19_CHAMPIONS,
   SET19_TRAITS,
@@ -279,7 +280,7 @@ export default async function BuilderPage() {
       <BuilderClient
         allChampions={champions}
         allTraits={traits}
-        allItems={items}
+        allItems={equipmentForSet(ACTIVE_SET_ID, items)}
         metaComps={metaComps}
         activeSetId={ACTIVE_SET_ID}
       />

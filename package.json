@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/test-audit-regressions.ts && tsx scripts/test-trait-calc.ts && tsx scripts/test-builder-board-objects.ts && tsx scripts/test-set19-emblem-recipes.ts && tsx scripts/test-set19-reward-tables.ts && tsx scripts/verify-task10.ts",
+    "test": "tsx scripts/test-audit-regressions.ts && tsx scripts/test-trait-calc.ts && tsx scripts/test-builder-board-objects.ts && tsx scripts/test-equipment-sync.ts && tsx scripts/test-database-reference.ts && tsx scripts/test-set19-emblem-recipes.ts && tsx scripts/test-set19-reward-tables.ts && tsx scripts/verify-task10.ts",
     "sync:cdragon": "tsx scripts/sync-cdragon.ts",
     "crawl:meta": "tsx scripts/crawl-meta.ts",
     "seed:comps": "tsx scripts/seed-tft18-comps.ts",

@@ -1,3 +1,5 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { StaticEntity, MetaComp } from '@/types/tft';
@@ -13,12 +15,13 @@ import { buildTraitEntityMap, enrichCoreTraits } from '@/lib/adapters/trait-reso
 import { isNonPlayableUnit, isSet19BenchOnlyUnit } from '@/lib/adapters/entity-resolver';
 import { ACTIVE_SET_DIGITS, ACTIVE_SET_ID, IS_SET_19 } from '@/lib/config/set';
 import { DatabaseHubClient } from '@/components/database/DatabaseHubClient';
+import { applyDatabaseReference } from '@/lib/data/catalog/database-reference';
 import DatabaseLoading from './loading';
 
 export const metadata: Metadata = {
   title: `Thông Số & Bách Khoa Toàn Thư TFT Mùa ${ACTIVE_SET_DIGITS} | TFT Tool`,
   description:
-    'Tra cứu tỉ lệ roll cửa hàng, bể tướng, ma trận ghép đồ & ấn 10×10, cẩm nang tướng mở khóa, tộc hệ và cơ chế mùa giải.',
+    'Tra cứu tướng, trang bị, tộc hệ, nâng cấp, ma trận ghép đồ và tỉ lệ roll trong mùa giải TFT.',
 };
 
 export const revalidate = 300; // ISR: 5-minute edge cache
@@ -399,17 +402,27 @@ async function fetchDatabasePayload(): Promise<{
 }
 
 export default async function DatabasePage() {
-  const { champions, traits, items, augments, metaComps, isLiveDb } =
-    await fetchDatabasePayload();
+  const payload = await fetchDatabasePayload();
+  const { augments, metaComps, isLiveDb } = payload;
+  const { champions, traits, catalogItems, catalogAugments, referenceVersion } =
+    applyDatabaseReference(ACTIVE_SET_ID, payload);
 
   const mechanicTables = getSetMechanicTables(ACTIVE_SET_ID);
+  const iconDirectory = join(process.cwd(), 'public', 'icon');
+  const specialIcons = (existsSync(iconDirectory) ? readdirSync(iconDirectory) : [])
+    .filter((filename) => /^[a-z0-9-]+\.png$/.test(filename))
+    .map((filename) => filename.slice(0, -4));
 
   return (
     <Suspense fallback={<DatabaseLoading />}>
       <DatabaseHubClient
         champions={champions}
         traits={traits}
-        items={items}
+        items={catalogItems}
+        catalogItems={catalogItems}
+        specialIcons={specialIcons}
+        catalogAugments={catalogAugments}
+        referenceVersion={referenceVersion}
         augments={augments}
         metaComps={metaComps}
         mechanicTables={mechanicTables}

@@ -22,6 +22,7 @@ interface CompactUnitPayload {
   k: number; // col
   s?: number; // star level (default 2 omitted to save bytes)
   i?: string[]; // items (ids or names)
+  b?: 1 | 2;
 }
 
 interface CompactBoardPayload {
@@ -40,6 +41,7 @@ export interface DecodedBoardUnit {
   col: number;
   star_level: 1 | 2 | 3 | 4;
   items: string[];
+  bias?: 1 | 2;
 }
 
 export interface DecodedBoardState {
@@ -108,7 +110,8 @@ function validExtras(payload: Record<string, unknown>): boolean {
 function compactUnit(u: BoardUnit): CompactUnitPayload {
   return { c: u.champion_id, r: u.row, k: u.col,
     ...(u.star_level !== 2 ? { s: u.star_level } : {}),
-    ...(u.items.length ? { i: u.items.slice(0, 3) } : {}) };
+    ...(u.items.length ? { i: u.items.slice(0, 3) } : {}),
+    ...(u.bias ? { b: u.bias } : {}) };
 }
 
 /**
@@ -221,6 +224,7 @@ export function decodeBoardState(code: string): DecodedBoardState | null {
         col: Math.min(Math.max(colNum, 0), 6),
         star_level: star,
         items,
+        ...(u.b === 1 || u.b === 2 ? { bias: u.b } : {}),
       });
     }
 

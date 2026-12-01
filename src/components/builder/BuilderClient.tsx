@@ -32,10 +32,10 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { isProducerUnit, isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
 import {
-  canEquipBoardItem,
+  equipBoardItem,
   countsTowardTeamSlots,
   findFreeBoardHex,
-  keepOneGuFengScroll,
+  normalizeBoardEquipment,
   reconcileBoardObjects,
   requiredBoardObjects,
 } from '@/lib/builder/board-objects';
@@ -59,8 +59,6 @@ import {
   extractChampionMetaFlags,
   autoPlaceDecodedChampions,
   buildUnitsFromMetaComp,
-  countBoardSlots,
-  getMaxBoardSlots,
 } from './builder-utils';
 
 interface BuilderClientProps {
@@ -141,7 +139,8 @@ function hydrateUnitsFromUrlToken(
       col: u.col,
       cost: entity?.cost || 1,
       star_level: u.star_level,
-      items: keepOneGuFengScroll(u.items),
+      items: u.items,
+      bias: u.bias,
       icon_url: entity?.icon_url || '',
       traits: entity?.traits || [],
       slotsRequired: flags.slotsRequired,
@@ -225,8 +224,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       if (hydrated) {
         return {
           title: hydrated.title || defaultCompTitle,
-          units: hydrated.units,
-          extras: hydrated.extras || {},
+          units: normalizeBoardEquipment(hydrated.units, activeSetId, hydrated.extras?.traitConfig),
+          extras: {
+            ...hydrated.extras,
+            traitConfig: hydrated.extras?.traitConfig && {
+              ...hydrated.extras.traitConfig,
+              heartsteelBias: undefined,
+            },
+          },
         };
       }
     }
@@ -257,6 +262,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     allChampions,
     champMap,
     metaComps,
+    activeSetId,
     isEn,
   ]);
 
@@ -266,7 +272,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   );
 
   const [title, setTitle] = useState<string>(() => initialState.title);
-  const [units, setUnits] = useState<ExtendedBuilderUnit[]>(
+  const [storedUnits, setUnits] = useState<ExtendedBuilderUnit[]>(
     () => initialState.units
   );
   const [boardObjects, setBoardObjects] = useState<
@@ -296,6 +302,15 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   const [toast, setToast] = useState<ToastBanner | null>(null);
   const [copiedLinkFlag, setCopiedLinkFlag] = useState(false);
   const [copiedExportFlag, setCopiedExportFlag] = useState(false);
+
+  const units = useMemo(
+    () => normalizeBoardEquipment(storedUnits, activeSetId, traitConfig),
+    [storedUnits, activeSetId, traitConfig]
+  );
+  useEffect(() => {
+    if (storedUnits !== units) setUnits((current) =>
+      normalizeBoardEquipment(current, activeSetId, traitConfig));
+  }, [storedUnits, units, activeSetId, traitConfig]);
 
   const boardUnits = units;
   const extras = useMemo<BuilderSpecialState>(
@@ -489,19 +504,6 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     () => boardObjects.filter((object) => countsTowardTeamSlots(object.type)).length,
     [boardObjects]
   );
-  const totalSlotsUsed = useMemo(
-    () => countBoardSlots(boardUnits) + objectSlots,
-    [boardUnits, objectSlots]
-  );
-  const maxSlots = useMemo(() => getMaxBoardSlots(boardUnits), [boardUnits]);
-  const twoSlotUnitNames = useMemo(
-    () =>
-      boardUnits
-        .filter((u) => isTwoSlotUnit(u))
-        .map((u) => u.name),
-    [boardUnits]
-  );
-
   // ── Board Handlers ──────────────────────────────────────────────────────────
 
   const handleSelectHex = useCallback(
@@ -531,26 +533,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     [units, selectedHex, boardObjects]
   );
 
-  const handleEquipItem = useCallback(
-    (itemId: string) => {
-      if (!selectedHex) return;
-      setUnits((prev) =>
-        prev.map((u) => {
-          if (u.row === selectedHex.row && u.col === selectedHex.col) {
-            const currentItems = u.items || [];
-            if (currentItems.length >= 3 || !canEquipBoardItem(itemId, u))
-              return u;
-            return {
-              ...u,
-              items: [...currentItems, itemId],
-            };
-          }
-          return u;
-        })
-      );
-    },
-    [selectedHex]
-  );
+  const handleEquipItem = useCallback((itemId: string) => {
+    if (selectedHex) setUnits((previous) => equipBoardItem(previous, selectedHex, itemId, activeSetId, traitConfig));
+  }, [selectedHex, activeSetId, traitConfig]);
 
   // Cycle star level: 1★ -> 2★ -> 3★ -> 4★ -> 1★
   const handleCycleStarLevel = useCallback((row: number, col: number) => {
@@ -675,26 +660,15 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     [units, champMap, boardObjects]
   );
 
-  const handleDropItem = useCallback(
-    (row: number, col: number, itemId: string) => {
-      setUnits((prev) =>
-        prev.map((u) => {
-          if (u.row === row && u.col === col) {
-            const currentItems = u.items || [];
-            if (currentItems.length >= 3 || !canEquipBoardItem(itemId, u))
-              return u;
-            return {
-              ...u,
-              items: [...currentItems, itemId],
-            };
-          }
-          return u;
-        })
-      );
-      setSelectedHex({ row, col });
-    },
-    []
-  );
+  const handleDropItem = useCallback((row: number, col: number, itemId: string) => {
+    setUnits((previous) => equipBoardItem(previous, { row, col }, itemId, activeSetId, traitConfig));
+    setSelectedHex({ row, col });
+  }, [activeSetId, traitConfig]);
+
+  const handleRemoveBias = useCallback((row: number, col: number) => {
+    setUnits((previous) => previous.map((unit) => unit.row === row && unit.col === col ?
+      { ...unit, bias: undefined } : unit));
+  }, []);
 
   const handlePlaceSpecial = useCallback(
     (row: number, col: number) => {
@@ -1010,27 +984,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             className="w-full sm:w-56 md:w-64 h-9 px-3 bg-surface-lowest border border-hairline-strong rounded-sm font-headline text-base font-semibold text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
           />
 
-          {/* Sharp Team Slot Counter */}
-          <div className="h-9 px-3 bg-surface-container border border-hairline-strong rounded-sm inline-flex items-center gap-2 font-mono text-xs tabular-nums shrink-0">
-            <span className="text-on-surface-muted uppercase text-[11px]">
-              {isEn ? 'SLOTS:' : 'VỊ TRÍ:'}
-            </span>
-            <span
-              className={
-                totalSlotsUsed > maxSlots
-                  ? 'font-bold text-delta-bad'
-                  : 'font-bold text-secondary'
-              }
-            >
-              {String(totalSlotsUsed).padStart(2, '0')} /{' '}
-              {String(maxSlots).padStart(2, '0')}
-            </span>
-            {twoSlotUnitNames.length > 0 && (
-              <span className="text-[10px] text-cost-7 hidden xl:inline">
-                (2x {twoSlotUnitNames.join(', ')})
-              </span>
-            )}
-          </div>
+
         </div>
 
         {/* Crisp Action Buttons */}
@@ -1189,32 +1143,29 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         </div>
       )}
 
-      {/* 2. MAIN FORMATION WORKSPACE (LEFT SYNERGY RAIL + CENTER 28-HEX BOARD) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pb-4 border-b border-hairline items-start">
-        {/* Left Synergy Rail (3 Cols) */}
-        <aside
-          aria-label={isEn ? 'Trait synergies' : 'Hệ thống Tộc / Hệ'}
-          className="lg:col-span-3 flex flex-col gap-3 lg:pr-4 lg:border-r lg:border-hairline min-w-0 order-2 lg:order-1"
-        >
-          <TraitSidebar
-            activeTraits={sidebarTraits.activeTraits}
-            inactiveTraits={sidebarTraits.inactiveTraits}
-            units={boardUnits}
-            objectSlots={objectSlots}
-          />
-
-          <TraitSelectorPanel
-            units={boardUnits}
-            activeTraits={activeTraits}
-            traitConfig={traitConfig}
-            onChange={setTraitConfig}
-          />
-        </aside>
-
-        {/* Center Tactical 28-Hex Board Arena (9 Cols) */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section aria-label={isEn ? 'Champions and items armory' : 'Kho tướng và trang bị'} className="min-w-0 rounded-md border border-hairline bg-surface-low p-3">
+          <div role="group" aria-label={isEn ? 'Armory tabs' : 'Chọn kho'} className="mb-3 flex gap-3 border-b border-hairline">
+            <button type="button" aria-pressed={activeTab === 'roster'} onClick={() => setActiveTab('roster')}
+              className="inline-flex min-h-9 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-primary aria-pressed:text-on-surface">
+              <Layers className="size-4" aria-hidden /> {isEn ? 'Champions' : 'Tướng'}
+            </button>
+            <button type="button" aria-pressed={activeTab === 'items'} onClick={() => setActiveTab('items')}
+              className="inline-flex min-h-9 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-primary aria-pressed:text-on-surface">
+              <Sword className="size-4" aria-hidden /> {isEn ? 'Items & Emblems' : 'Trang bị & Ấn'}
+            </button>
+          </div>
+          <div hidden={activeTab !== 'roster'} className="max-h-[370px] overflow-y-auto lg:max-h-[520px]">
+            <RosterPicker champions={allChampions} onSelectChampion={handleSelectChampion} />
+          </div>
+          <div hidden={activeTab !== 'items'}>
+            <ItemPicker selectedUnit={selectedUnit} allItems={allItems} units={units}
+              activeSetId={activeSetId} traitConfig={traitConfig} onEquipItem={handleEquipItem} />
+          </div>
+        </section>
         <section
           aria-label={isEn ? '28-hex tactical board' : 'Bàn cờ chiến thuật 28 ô'}
-          className="lg:col-span-9 flex flex-col gap-2.5 min-w-0 order-1 lg:order-2"
+          className="flex flex-col gap-2.5 min-w-0"
         >
           <SpecialBoardToolbar
             activeTool={placementTool}
@@ -1265,11 +1216,16 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             onRemoveUnit={handleRemoveUnit}
             onCycleStarLevel={handleCycleStarLevel}
             onRemoveItem={handleRemoveItem}
+            onRemoveBias={handleRemoveBias}
             onMoveUnit={handleMoveUnit}
             onDropChampion={handleDropChampion}
             onDropItem={handleDropItem}
           />
 
+        </section>
+      </div>
+
+      <section aria-label={isEn ? 'Hex and team details' : 'Thông tin ô và đội hình'} className="space-y-4 border-t border-hairline pt-4">
           {/* Inline Selected Unit Bar OR Compact Set/Share Strip */}
           {selectedUnit && selectedHex ? (
             <div className="bg-surface-container border border-hairline-strong px-3 py-1.5 rounded-sm flex flex-wrap items-center justify-between gap-2.5">
@@ -1345,7 +1301,8 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                       className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-surface-high border border-hairline-strong hover:border-delta-bad rounded-sm font-mono text-[11px] text-on-surface"
                     >
                       <ItemIcon
-                        item={dbItem?.icon_url || itemId}
+                        item={itemId}
+                        iconUrl={dbItem?.icon_url}
                         name={label}
                         size={14}
                         showTooltip={false}
@@ -1380,66 +1337,24 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
               </span>
             </div>
           )}
-        </section>
-      </div>
+        <aside
+          aria-label={isEn ? 'Trait synergies' : 'Hệ thống Tộc / Hệ'}
+          className="grid gap-4 lg:grid-cols-2 min-w-0"
+        >
+          <TraitSidebar
+            activeTraits={sidebarTraits.activeTraits}
+            inactiveTraits={sidebarTraits.inactiveTraits}
+            units={boardUnits}
+            objectSlots={objectSlots}
+          />
 
-      {/* 3. CLEAN DOCKED BOTTOM ARMORY (2-COLUMN SPLIT ON DESKTOP, TABBED ON MOBILE) */}
-      <section aria-label={isEn ? 'Champions and items armory' : 'Kho tướng và trang bị'}>
-        {/* Mobile Tab Switcher (< lg) */}
-        <div className="flex lg:hidden items-center gap-4 border-b border-hairline mb-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab('roster')}
-            className={`inline-flex items-center gap-1.5 pb-2 border-b-2 font-label text-xs font-semibold transition-colors duration-100 tabular-nums ${
-              activeTab === 'roster'
-                ? 'border-primary text-on-surface'
-                : 'border-transparent text-on-surface-muted hover:text-on-surface'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5 text-primary-text" />
-            <span>{t('builder_roster', { count: allChampions.length })}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('items')}
-            className={`inline-flex items-center gap-1.5 pb-2 border-b-2 font-label text-xs font-semibold transition-colors duration-100 ${
-              activeTab === 'items'
-                ? 'border-primary text-on-surface'
-                : 'border-transparent text-on-surface-muted hover:text-on-surface'
-            }`}
-          >
-            <Sword className="w-3.5 h-3.5 text-secondary" />
-            <span>{t('builder_armory')}</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Champion Roster (7 Cols on lg+) */}
-          <div
-            className={`lg:col-span-7 min-w-0 ${
-              activeTab === 'roster' ? 'block' : 'hidden lg:block'
-            }`}
-          >
-            <RosterPicker
-              champions={allChampions}
-              onSelectChampion={handleSelectChampion}
-            />
-          </div>
-
-          {/* Right: Item Armory (5 Cols on lg+) */}
-          <div
-            className={`lg:col-span-5 min-w-0 lg:pl-5 lg:border-l lg:border-hairline ${
-              activeTab === 'items' ? 'block' : 'hidden lg:block'
-            }`}
-          >
-            <ItemPicker
-              selectedUnit={selectedUnit}
-              allItems={allItems}
-              onEquipItem={handleEquipItem}
-            />
-          </div>
-        </div>
+          <TraitSelectorPanel
+            units={boardUnits}
+            activeTraits={activeTraits}
+            traitConfig={traitConfig}
+            onChange={setTraitConfig}
+          />
+        </aside>
       </section>
     </div>
   );
