@@ -464,18 +464,6 @@ export function normalizeChampionId(
     .replace(/^DA_/, '');
 }
 
-/**
- * Resolves an item identifier to a verified CDragon PNG icon URL.
- */
-export function normalizeItemIcon(
-  itemName: string,
-  resolverIndex?: EntityResolverIndex
-): string {
-  const resolved = resolveItem(itemName, { index: resolverIndex });
-  if (resolved?.iconUrl) return resolved.iconUrl;
-  return 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_unknown.png';
-}
-
 function isBaseComponentItem(rawItemId: string, resolverIndex?: EntityResolverIndex): boolean {
   if (!rawItemId) return true;
   const lower = rawItemId.toLowerCase();
@@ -680,7 +668,8 @@ export class CompCluster {
 
       for (const rawItem of itemList) {
         const resolvedItem = resolveItem(rawItem, { index: resolverIndex });
-        const itemKey = resolvedItem?.id || rawItem;
+        if (!resolvedItem || /_Heartsteel19_Selector[12]$/i.test(resolvedItem.id)) continue;
+        const itemKey = resolvedItem.id;
         if (isBaseComponentItem(rawItem, resolverIndex)) {
           tracker.fallbackComponentCounts.set(
             itemKey,
@@ -893,7 +882,7 @@ export class CompCluster {
         .sort((a, b) => b[1] - a[1])
         .slice(0, isCarry || isMainTank ? 3 : 2)
         .filter(([, count]) => isCarry || isMainTank || count >= Math.ceil(u.totalOccurrences * 0.35))
-        .map(([itemKey]) => normalizeItemIcon(itemKey, resolverIndex));
+        .map(([itemKey]) => itemKey);
 
       const avgStar = Math.round(
         u.starLevels.reduce((acc, s) => acc + s, 0) / Math.max(u.starLevels.length, 1)
@@ -1369,7 +1358,7 @@ export function aggregateMatchesTelemetry(
 
         for (const rawItem of u.itemNames || []) {
           const resolvedIt = resolveItem(rawItem, { index: resolverIndex });
-          if (!resolvedIt) continue;
+          if (!resolvedIt || /_Heartsteel19_Selector[12]$/i.test(resolvedIt.id)) continue;
           boardItemIds.add(resolvedIt.id);
 
           // Exclude base components from Champion <-> Item BiS `top_relations`

@@ -1,3 +1,5 @@
+import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
 import type { CSSProperties } from 'react';
 import { CompUnit, StaticEntity, TelemetryTier } from '@/types/tft';
 import {
@@ -97,6 +99,8 @@ export function canonicalItemKey(rawIdOrName: string): string {
   if (!rawIdOrName || typeof rawIdOrName !== 'string') return '';
   const trimmed = rawIdOrName.trim();
   if (!trimmed) return '';
+  const catalogItem = findSetEquipment(ACTIVE_SET_ID, trimmed);
+  if (catalogItem) return normalizeItemKey(catalogItem.id);
 
   const isTechnicalIdOrUrl =
     trimmed.includes('/') ||

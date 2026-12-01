@@ -11,6 +11,8 @@ import { ChampionInspectorTab } from './ChampionInspectorTab';
 import { ChampionDetailDrawer } from './ChampionDetailDrawer';
 import { TraitsCodexTab } from './TraitsCodexTab';
 import { ItemCodexTab } from './ItemCodexTab';
+import { ItemDirectoryTab } from './ItemDirectoryTab';
+import { AugmentDirectoryTab } from './AugmentDirectoryTab';
 import { Set19SpecialsTab } from './Set19SpecialsTab';
 import { Set19RewardsTab } from './Set19RewardsTab';
 import {
@@ -21,14 +23,20 @@ import {
   Database,
   Boxes,
   Gift,
+  Sparkles,
+  Sword,
 } from 'lucide-react';
 
-export type DatabaseTabKey = 'odds' | 'rewards' | 'matrix' | 'champions' | 'traits' | 'specials';
+export type DatabaseTabKey = 'odds' | 'rewards' | 'items' | 'matrix' | 'champions' | 'traits' | 'augments' | 'specials';
 
 interface DatabaseHubClientProps {
   champions: StaticEntity[];
   traits: StaticEntity[];
   items: StaticEntity[];
+  catalogItems: StaticEntity[];
+  specialIcons: string[];
+  catalogAugments: StaticEntity[];
+  referenceVersion?: string;
   augments?: StaticEntity[];
   metaComps: MetaComp[];
   mechanicTables: SetMechanicTable[];
@@ -37,9 +45,9 @@ interface DatabaseHubClientProps {
 }
 
 function resolveTabParam(rawTab: string | null): DatabaseTabKey {
-  if (!rawTab) return 'odds';
+  if (!rawTab) return 'champions';
   const normalized = rawTab.trim().toLowerCase();
-  if (normalized === 'items' || normalized === 'matrix') return 'matrix';
+  if (normalized === 'items' || normalized === 'matrix' || normalized === 'augments') return normalized;
   if (normalized === 'champions' || normalized === 'unlocks') return 'champions';
   if (normalized === 'traits') return 'traits';
   if (normalized === 'specials') return 'specials';
@@ -51,6 +59,10 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   champions,
   traits,
   items,
+  catalogItems,
+  specialIcons,
+  catalogAugments,
+  referenceVersion,
   augments = [],
   metaComps,
   mechanicTables,
@@ -73,7 +85,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   const [inspectedChampionId, setInspectedChampionId] = useState<string | null>(null);
   const [jumpedTraitFilter, setJumpedTraitFilter] = useState<string>('');
 
-  const setNumber = activeSetId.replace(/\D/g, '') || '19';
+  const setNumber = activeSetId.replace(/\D/g, '') || activeSetId;
 
   // Sync URL query param changes (e.g., CommandPalette jumps) into activeTab
   useEffect(() => {
@@ -92,8 +104,8 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   const handleTabChange = useCallback((tab: DatabaseTabKey) => {
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
-      const nextUrl = tab === 'odds' ? '/database' : `/database?tab=${tab}`;
-      window.history.replaceState(null, '', nextUrl);
+      const nextUrl = tab === 'champions' ? '/database' : `/database?tab=${tab}`;
+      window.history.pushState(null, '', nextUrl);
     }
   }, []);
 
@@ -147,38 +159,46 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   const TABS: Array<{
     id: DatabaseTabKey;
     label: string;
-    badgeCount?: number;
     icon: React.ReactNode;
   }> = [
     {
+      id: 'champions',
+      label: language === 'en' ? 'Champions' : 'Tướng',
+      icon: <Users className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'items',
+      label: language === 'en' ? 'Items' : 'Trang bị',
+      icon: <Sword className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'traits',
+      label: language === 'en' ? 'Traits' : 'Tộc hệ',
+      icon: <Hexagon className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'augments',
+      label: language === 'en' ? 'Augments' : 'Nâng cấp',
+      icon: <Sparkles className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'matrix',
+      label: language === 'en' ? 'Recipes' : 'Ghép đồ',
+      icon: <Grid3X3 className="w-3.5 h-3.5" />,
+    },
+    {
       id: 'odds',
-      label: t('db_tab_odds_set19'),
+      label: language === 'en' ? 'Odds' : 'Tỉ lệ roll',
       icon: <Percent className="w-3.5 h-3.5" />,
     },
     {
       id: 'rewards',
-      label: t('db_tab_rewards'),
+      label: language === 'en' ? 'Rewards' : 'Phần thưởng',
       icon: <Gift className="w-3.5 h-3.5" />,
     },
     {
-      id: 'matrix',
-      label: t('db_tab_matrix_set19', { set: setNumber }),
-      icon: <Grid3X3 className="w-3.5 h-3.5" />,
-    },
-    {
-      id: 'champions',
-      label: t('db_tab_champions_set19'),
-      badgeCount: orderedChampions.length,
-      icon: <Users className="w-3.5 h-3.5" />,
-    },
-    {
-      id: 'traits',
-      label: t('db_tab_traits_set19'),
-      icon: <Hexagon className="w-3.5 h-3.5" />,
-    },
-    {
       id: 'specials',
-      label: t('db_tab_specials'),
+      label: language === 'en' ? 'Specials' : 'Cơ chế riêng',
       icon: <Boxes className="w-3.5 h-3.5" />,
     },
   ];
@@ -202,7 +222,9 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
             <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
-              {activeTab === 'rewards'
+              {referenceVersion && ['champions', 'items', 'traits', 'augments'].includes(activeTab)
+                ? `${referenceVersion} · ${language === 'en' ? 'Reference' : 'Bản đối chiếu'}`
+                : activeTab === 'rewards'
                 ? t('db_source_rewards')
                 : isLiveDb
                 ? t('db_source_live', { set: setNumber })
@@ -214,20 +236,19 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
 
       {/* ── Set 19 database tabs ── */}
       <div
-        role="tablist"
+        role="group"
         aria-label={t('db_tablist_aria', { set: setNumber })}
-        className="grid grid-cols-2 gap-px border border-hairline bg-hairline sm:grid-cols-3 lg:grid-cols-6"
+        className="flex flex-wrap gap-x-1 border-b border-hairline bg-surface-low px-2"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
-              role="tab"
-              aria-selected={isActive}
+              aria-pressed={isActive}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold leading-tight border-b-2 transition-colors ${
+              className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold leading-tight border-b-2 transition-colors ${
                 isActive
                   ? 'bg-primary-container text-on-primary-container border-primary'
                   : 'bg-surface-low text-on-surface-muted border-transparent hover:text-on-surface hover:bg-surface-container'
@@ -243,17 +264,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
                 {tab.icon}
               </span>
               <span className="text-center md:text-left">{tab.label}</span>
-              {tab.badgeCount !== undefined && (
-                <span
-                  className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-sm tabular-nums shrink-0 ${
-                    isActive
-                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
-                      : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'
-                  }`}
-                >
-                  {tab.badgeCount}
-                </span>
-              )}
             </button>
           );
         })}
@@ -284,9 +294,15 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           />
         )}
 
+        {activeTab === 'items' && (
+          <ItemDirectoryTab items={catalogItems} initialSearch={urlQuery} onOpenMatrix={() => handleTabChange('matrix')} />
+        )}
+        {activeTab === 'augments' && <AugmentDirectoryTab augments={catalogAugments} initialSearch={urlQuery} />}
+
         {activeTab === 'champions' && (
           <ChampionInspectorTab
             champions={orderedChampions}
+            traits={traits}
             metaComps={metaComps}
             staticItems={items}
             selectedChampionId={inspectedChampionId}
@@ -312,7 +328,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
           />
         )}
 
-        {activeTab === 'specials' && <Set19SpecialsTab entities={items} />}
+        {activeTab === 'specials' && <Set19SpecialsTab entities={items} localIcons={specialIcons} />}
         {activeTab === 'rewards' && <Set19RewardsTab items={items} champions={orderedChampions} />}
       </div>
 

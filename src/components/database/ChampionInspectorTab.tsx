@@ -21,6 +21,7 @@ import { ItemIcon } from '@/components/ui/ItemIcon';
 import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { matchesCatalogSearch } from './catalog-search';
 import {
   ADIcon,
   HPIcon,
@@ -43,6 +44,7 @@ import {
 
 interface ChampionInspectorTabProps {
   champions: StaticEntity[];
+  traits: StaticEntity[];
   metaComps: MetaComp[];
   staticItems: StaticEntity[];
   selectedChampionId: string | null;
@@ -447,11 +449,30 @@ const FIGHTER_ROLE_TRAITS = new Set([
   'đấu sĩ', 'liên kích', 'song đấu', 'pentakill', 'bruiser', 'edgelord', 'duelist',
 ]);
 
+const ROLE_NAMES: Record<string, [string, string]> = {
+  ADFighter: ['Đấu sĩ vật lý', 'Attack Fighter'],
+  APFighter: ['Đấu sĩ phép', 'Magic Fighter'],
+  ADTank: ['Đỡ đòn vật lý', 'Attack Tank'],
+  APTank: ['Đỡ đòn phép', 'Magic Tank'],
+  ADCaster: ['Thuật sư vật lý', 'Attack Caster'],
+  APCaster: ['Thuật sư phép', 'Magic Caster'],
+  ADCarry: ['Xạ thủ vật lý', 'Attack Marksman'],
+  APCarry: ['Xạ thủ phép', 'Magic Marksman'],
+  ADSpecialist: ['Chuyên gia vật lý', 'Attack Specialist'],
+  APSpecialist: ['Chuyên gia phép', 'Magic Specialist'],
+  HybridSpecialist: ['Chuyên gia hỗn hợp', 'Hybrid Specialist'],
+  ADReaper: ['Sát thủ vật lý', 'Attack Reaper'],
+  APReaper: ['Sát thủ phép', 'Magic Reaper'],
+};
+
 function deriveChampionRole(
   champion: StaticEntity,
   telemetry: ParsedChampionTelemetry,
   isEn: boolean
 ): string {
+  const officialRole = champion.mechanics.role && ROLE_NAMES[champion.mechanics.role];
+  if (officialRole) return officialRole[isEn ? 1 : 0];
+
   const traitsLower = [
     ...(champion.traits || []),
     ...resolveChampionTraitsEn(champion),
@@ -496,6 +517,42 @@ function deriveChampionRole(
     : isEn
     ? 'Frontline Bruiser'
     : 'Đấu Sĩ';
+}
+
+function CompactChampion({ champion, isEn, onSelect }: {
+  champion: StaticEntity;
+  isEn: boolean;
+  onSelect: () => void;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const name = isEn ? resolveChampionNameEn(champion) || champion.name : champion.name;
+  const traits = isEn ? resolveChampionTraitsEn(champion) : champion.traits;
+  const role = deriveChampionRole(champion, parseChampionTelemetry(champion, isEn ? 'en' : 'vi'), isEn);
+  return (
+    <button type="button" onClick={onSelect} aria-haspopup="dialog"
+      className="flex min-h-[76px] min-w-0 items-center gap-2.5 rounded-md border border-hairline bg-surface-low px-2.5 py-2 text-left hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      <span style={{ borderColor: getCostBorderColor(champion.cost) }}
+        className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border-2 bg-surface-container text-on-surface">
+        {champion.icon_url && !imageFailed ? (
+          <Image src={champion.icon_url} alt="" width={48} height={48} unoptimized loading="lazy"
+            className="size-full object-cover" onError={() => setImageFailed(true)} />
+        ) : name.slice(0, 1)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-on-surface">
+          {name}
+          {isUnlockableChampion(champion.mechanics) && (
+            <span aria-label={isEn ? 'Unlockable' : 'Cần mở khóa'} className="shrink-0"><UnlockCrestIcon size={13} /></span>
+          )}
+        </span>
+        <span className="block text-xs leading-snug text-on-surface-muted">{traits.join(' · ')}</span>
+        <span className="block text-[11px] text-on-surface-muted">{role}</span>
+      </span>
+      <span className="shrink-0 text-xs font-bold tabular-nums" style={{ color: getCostBorderColor(champion.cost) }}>
+        {champion.cost}<span className="sr-only"> {isEn ? 'gold' : 'vàng'}</span>
+      </span>
+    </button>
+  );
 }
 
 function ChampionGridTile({
@@ -935,6 +992,7 @@ function ChampionGridTile({
 
 export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
   champions,
+  traits,
   metaComps,
   staticItems,
   selectedChampionId,
@@ -951,21 +1009,26 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
   const [search, setSearch] = useState(initialSearch);
   const [costFilter, setCostFilter] = useState<number>(0);
   const [traitFilter, setTraitFilter] = useState<string>(initialTraitFilter);
+  const [classFilter, setClassFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
   const [unlockFilter, setUnlockFilter] = useState<UnlockFilter>('all');
   const [strategicTierFilter, setStrategicTierFilter] =
     useState<StrategicTierFilter>('all');
 
-  useEffect(() => {
-    if (initialTraitFilter !== undefined) {
-      setTraitFilter(initialTraitFilter);
-    }
-  }, [initialTraitFilter]);
+  const classNames = useMemo(() => new Set(traits
+    .filter((trait) => trait.mechanics.trait_category === 'class')
+    .map((trait) => trait.name)), [traits]);
 
   useEffect(() => {
-    if (initialSearch) {
-      setSearch(initialSearch);
-      setSubView('encyclopedia');
-    }
+    const isClass = classNames.has(initialTraitFilter);
+    setTraitFilter(isClass ? '' : initialTraitFilter);
+    setClassFilter(isClass ? initialTraitFilter : '');
+  }, [initialTraitFilter, classNames]);
+
+  useEffect(() => {
+    setSearch(initialSearch);
+    if (initialSearch) setSubView('encyclopedia');
   }, [initialSearch]);
 
   // Playable 1–7g units sorted by cost ascending then localized name
@@ -1021,6 +1084,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
   // Precompute top 3 BiS items per champion for ultra-fast card preview
   const previewItemMap = useMemo(() => {
     const map = new Map<string, string[]>();
+    if (!showDetails) return map;
     for (const c of playableChampions) {
       const b = computeChampionConditionalBuilds(c, metaComps, staticItems);
       map.set(
@@ -1029,13 +1093,21 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
       );
     }
     return map;
-  }, [playableChampions, metaComps, staticItems]);
+  }, [playableChampions, metaComps, staticItems, showDetails]);
+
+  const roleOptions = useMemo(() => Array.from(new Set(playableChampions.flatMap((champ) => {
+    const role = champ.mechanics.role;
+    return role && ROLE_NAMES[role] ? [role] : [];
+  }))).map((role) => ({ value: role, label: ROLE_NAMES[role][isEn ? 1 : 0] }))
+    .sort((a, b) => a.label.localeCompare(b.label, language)), [playableChampions, isEn, language]);
 
   const filteredChampions = useMemo(() => {
     const q = search.trim().toLowerCase();
     return playableChampions.filter((champ) => {
       if (costFilter > 0 && champ.cost !== costFilter) return false;
       if (traitFilter && !(champ.traits || []).includes(traitFilter)) return false;
+      if (classFilter && !champ.traits.includes(classFilter)) return false;
+      if (roleFilter && champ.mechanics.role !== roleFilter) return false;
 
       const isLocked = isUnlockableChampion(champ.mechanics);
       if (unlockFilter === 'unlockable' && !isLocked) return false;
@@ -1043,29 +1115,20 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
       if (q) {
         const telemetry = parseChampionTelemetry(champ, language);
-        const nameEn = (resolveChampionNameEn(champ) || '').toLowerCase();
-        const traitsEn = resolveChampionTraitsEn(champ);
-        const matchesName =
-          champ.name.toLowerCase().includes(q) || nameEn.includes(q);
-        const matchesId = champ.id.toLowerCase().includes(q);
-        const matchesTrait =
-          (champ.traits || []).some((tName) => tName.toLowerCase().includes(q)) ||
-          traitsEn.some((tName) => tName.toLowerCase().includes(q));
-        const matchesAbility =
-          telemetry.ability.name.toLowerCase().includes(q) ||
-          telemetry.ability.description.toLowerCase().includes(q);
-        return matchesName || matchesId || matchesTrait || matchesAbility;
+        return matchesCatalogSearch(q, champ.name, resolveChampionNameEn(champ), champ.id,
+          ...champ.traits, ...resolveChampionTraitsEn(champ), telemetry.ability.name, telemetry.ability.description);
       }
 
       return true;
     });
-  }, [playableChampions, costFilter, traitFilter, unlockFilter, search, language]);
+  }, [playableChampions, costFilter, traitFilter, classFilter, roleFilter, unlockFilter, search, language]);
 
   const filteredUnlockables = useMemo(() => {
     const q = search.trim().toLowerCase();
     return unlockConditions.filter((u) => {
       if (costFilter > 0 && u.cost !== costFilter) return false;
       if (traitFilter && !u.traits.includes(traitFilter)) return false;
+      if (classFilter && !u.traits.includes(classFilter)) return false;
       if (strategicTierFilter !== 'all' && u.category !== strategicTierFilter) {
         return false;
       }
@@ -1081,12 +1144,14 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
       }
       return true;
     });
-  }, [unlockConditions, costFilter, traitFilter, strategicTierFilter, search]);
+  }, [unlockConditions, costFilter, traitFilter, classFilter, strategicTierFilter, search]);
 
   const clearFilters = useCallback(() => {
     setSearch('');
     setCostFilter(0);
     setTraitFilter('');
+    setClassFilter('');
+    setRoleFilter('');
     setUnlockFilter('all');
     setStrategicTierFilter('all');
   }, []);
@@ -1095,6 +1160,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
     Boolean(search) ||
     costFilter > 0 ||
     Boolean(traitFilter) ||
+    Boolean(classFilter) ||
+    Boolean(roleFilter) ||
     unlockFilter !== 'all' ||
     strategicTierFilter !== 'all';
 
@@ -1151,12 +1218,13 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
         </div>
 
         {/* Search + Trait Select + Unlock Quick Filter */}
-        <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
+              aria-label={isEn ? 'Search champions' : 'Tìm tướng'}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
                 subView === 'unlockables'
@@ -1181,13 +1249,28 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             value={traitFilter}
             onChange={setTraitFilter}
             options={[
-              { value: '', label: t('db_champ_all_traits') },
-              ...allTraitOptions,
+              { value: '', label: classNames.size > 0 ? (isEn ? 'All origins' : 'Mọi tộc') : t('db_champ_all_traits') },
+              ...allTraitOptions.filter((option) => !classNames.has(option.value)),
             ]}
-            ariaLabel={t('db_champ_all_traits')}
-            fixedWidthClass="w-full md:w-[196px]"
+            ariaLabel={isEn ? 'Filter by origin' : 'Lọc theo tộc'}
+            fixedWidthClass="w-full md:w-[150px]"
             size="sm"
           />
+
+          {classNames.size > 0 && (
+            <CustomSelect value={classFilter} onChange={setClassFilter}
+              options={[{ value: '', label: isEn ? 'All classes' : 'Mọi hệ' },
+                ...allTraitOptions.filter((option) => classNames.has(option.value))]}
+              ariaLabel={isEn ? 'Filter by class' : 'Lọc theo hệ'}
+              fixedWidthClass="w-full md:w-[150px]" size="sm" />
+          )}
+
+          {subView === 'encyclopedia' && roleOptions.length > 0 && (
+            <CustomSelect value={roleFilter} onChange={setRoleFilter}
+              options={[{ value: '', label: isEn ? 'All roles' : 'Mọi vai trò' }, ...roleOptions]}
+              ariaLabel={isEn ? 'Filter by role' : 'Lọc theo vai trò'}
+              fixedWidthClass="w-full md:w-[170px]" size="sm" />
+          )}
 
           {/* Unlockable / Strategic Tier Pills */}
           {subView === 'encyclopedia' ? (
@@ -1252,6 +1335,13 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             </div>
           )}
         </div>
+
+        {subView === 'encyclopedia' && (
+          <button type="button" aria-pressed={showDetails} onClick={() => setShowDetails(!showDetails)}
+            className="min-h-8 rounded-md border border-hairline px-2.5 text-xs font-semibold text-on-surface hover:bg-surface-container aria-pressed:bg-primary-container">
+            {showDetails ? (isEn ? 'Compact view' : 'Xem gọn') : (isEn ? 'Show abilities and stats' : 'Hiện kỹ năng và chỉ số')}
+          </button>
+        )}
 
         {/* Bottom Row: Cost Pills 1g–7g */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1390,8 +1480,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {filteredChampions.map((champ) => (
+            <div className={`grid gap-2 sm:grid-cols-2 ${showDetails ? 'xl:grid-cols-3' : 'lg:grid-cols-3 2xl:grid-cols-4'}`}>
+              {filteredChampions.map((champ) => showDetails ? (
                 <ChampionGridTile
                   key={champ.id}
                   champion={champ}
@@ -1399,6 +1489,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                   isSelected={selectedChampionId === champ.id}
                   onSelect={() => onSelectChampion(champ.id)}
                 />
+              ) : (
+                <CompactChampion key={champ.id} champion={champ} isEn={isEn} onSelect={() => onSelectChampion(champ.id)} />
               ))}
             </div>
           )}

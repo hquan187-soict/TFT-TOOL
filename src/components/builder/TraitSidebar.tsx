@@ -49,7 +49,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
             <Users className="w-3 h-3 text-primary-text shrink-0" />
             <span className="truncate">{t('builder_slots')}</span>
           </div>
-          <div className="mt-0.5 font-mono text-sm font-bold text-on-surface">
+          <div className={`mt-0.5 font-mono text-sm font-bold ${totalSlotsUsed > maxSlots ? 'text-delta-bad' : 'text-on-surface'}`}>
             {String(totalSlotsUsed).padStart(2, '0')}
             <span className="text-on-surface-subtle font-normal">
               {' '}

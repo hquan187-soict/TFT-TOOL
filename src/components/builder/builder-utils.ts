@@ -16,7 +16,6 @@ import {
   SET19_CHAMPIONS,
   SET19_TRAITS,
   SET19_EMBLEMS,
-  Set19TraitDef,
 } from '@/lib/adapters/set19-ground-truth';
 import { isTwoSlotUnit, isUnlockableChampion } from '@/lib/adapters/set-mechanic';
 import { normalizeItemKey } from '@/lib/adapters/item-resolver';
@@ -796,6 +795,7 @@ export function buildUnitsFromMetaComp(
       cost: entity?.cost || pos.cost || coreMatch?.cost || 1,
       star_level: coreMatch?.star_level || 2,
       items: rawItems.slice(0, 3),
+      bias: pos.bias,
       icon_url: entity?.icon_url || pos.icon_url || coreMatch?.icon_url || '',
       traits: entity?.traits || [],
       slotsRequired: pos.slots_required ?? coreMatch?.slots_required ?? flags.slotsRequired,

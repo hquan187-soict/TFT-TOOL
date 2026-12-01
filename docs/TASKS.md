@@ -1,5 +1,22 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Database reference catalog (1 Dec 2026):** Make champions, items, traits, and augments directly browsable on `/database`. Keep recipe, roll odds, rewards, and special mechanics available.
+  - [x] Cross-check the four PDFs and the Set 19 PBE 11-18 source. Include 94 champions, 49 traits, 357 augments, and 152 items.
+  - [x] Verify the local Riot key against TFT League VN2 and wire available Data Dragon item images.
+  - [x] Connect the five supplied PNGs in `public/item` by catalog ID.
+
+- [x] **Equipment synchronization and Team Builder (1 Dec 2026):**
+  - [x] Share one active-set equipment catalog across Database, Builder, Item Flex, Quick Search, tier lists, item tooltips, and meta comps. Resolve old identifiers to canonical IDs for display and scheduled sync.
+  - [x] Place champion and equipment tabs to the left of the 28-hex board, with position and team information below. Validate Heartsteel Bias badges and Gu Feng scrolls on equip and on board changes.
+  - [x] Publish and read back all 152 active equipment rows in Supabase. Verify equipment references across all 48 stored meta comps and exercise Builder on desktop and mobile.
+  - [ ] Verify the next Set 19 upstream equipment manifest when available and update the reference list for any new or retired items.
+
+- [x] **Builder and Set 19 localization follow-up (1 Dec 2026):**
+  - [x] Suppress champion portrait hover on placed Builder units and reject emblems for traits the holder already has, including on saved boards.
+  - [x] Match Set 19 special item cards to catalog artwork and reuse available reward assets. Record the remaining dedicated image filenames in PROGRESS.md.
+  - [x] Reconcile supplied item and trait translations and fix mixed-language UI found in the route audit.
+  - [ ] Add dedicated special-mechanic images and complete Vietnamese source translations for remaining augments.
+
 - [x] **Task 1: Fix Supabase upsert error in `scripts/sync-cdragon.ts` and sync all 4,330 TFT18 entities.**
   - [x] Deduplicate by entity `id` via `Map` to prevent PostgreSQL batch collision.
   - [x] Implement chunked upserts of 250 items with real-time progress logging.

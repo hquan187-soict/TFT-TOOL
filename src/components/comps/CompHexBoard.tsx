@@ -257,6 +257,7 @@ const HexCell: React.FC<HexCellProps> = ({
         resolveItem(raw, { index, lang }) ?? resolveByIconUrl?.(raw) ?? null;
       return {
         raw,
+        iconUrl: resolved?.iconUrl,
         id: special?.apiNameMatch ?? resolved?.id ?? raw,
         name: special
           ? lang === 'en'
@@ -466,6 +467,7 @@ const HexCell: React.FC<HexCellProps> = ({
                 <span className="inline-flex items-center justify-center rounded-sm bg-surface-lowest">
                   <ItemIcon
                     item={it.id}
+                    iconUrl={it.iconUrl}
                     name={it.name}
                     size={15}
                     showTooltip={false}

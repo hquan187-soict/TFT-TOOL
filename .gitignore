@@ -35,6 +35,8 @@ next-env.d.ts
 data/raw/
 public/data/*.json
 /.cache/
+/graphify-out/
+/src/graphify-out/
 node_modules
 
 # python bytecode

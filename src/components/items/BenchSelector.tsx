@@ -3,6 +3,8 @@
 import React from 'react';
 import { X, Trash2 } from 'lucide-react';
 import { TFT_BASE_COMPONENTS, BaseComponent } from '@/lib/items';
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -29,13 +31,14 @@ function ComponentButton({
   isEn: boolean;
 }) {
   const itemEntityId = `TFT_Item_${comp.id}`;
+  const name = isEn ? findSetEquipment(ACTIVE_SET_ID, itemEntityId)?.name_en || comp.id : comp.name;
 
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={isEn ? `Add ${comp.name}` : `Thêm ${comp.name}`}
+      aria-label={isEn ? `Add ${name}` : `Thêm ${name}`}
       className={`group flex min-w-0 flex-col items-center gap-1 px-0.5 py-1 sm:p-1.5 rounded-sm border transition-colors duration-150 select-none ${
         disabled
           ? 'border-transparent bg-[var(--bg-slot)] opacity-45 cursor-not-allowed'
@@ -46,19 +49,19 @@ function ComponentButton({
         type="item"
         id={itemEntityId}
         focusable={false}
-        ariaLabel={comp.name}
+        ariaLabel={name}
       >
         <div className="rounded-sm overflow-hidden bg-[var(--bg-surface)] transition-transform duration-150 group-hover:scale-105">
           <ItemIcon
             item={itemEntityId}
-            name={comp.name}
+            name={name}
             size={40}
             showTooltip={false}
           />
         </div>
       </EntityTrigger>
       <span className="text-[10px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] text-center leading-tight text-balance w-full px-0.5 transition-colors">
-        {comp.name}
+        {name}
       </span>
     </button>
   );
@@ -91,6 +94,7 @@ function BenchSlot({
   }
 
   const itemEntityId = `TFT_Item_${comp.id}`;
+  const name = isEn ? findSetEquipment(ACTIVE_SET_ID, itemEntityId)?.name_en || comp.id : comp.name;
 
   return (
     <button
@@ -100,19 +104,19 @@ function BenchSlot({
         e.preventDefault();
         onRemove(index);
       }}
-      aria-label={isEn ? `Remove ${comp.name}` : `Bỏ ${comp.name}`}
+      aria-label={isEn ? `Remove ${name}` : `Bỏ ${name}`}
       className="relative group h-9 rounded-sm sm:h-12 border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--tier-s)]/60 flex items-center justify-center transition-colors cursor-pointer select-none"
     >
       <EntityTrigger
         type="item"
         id={itemEntityId}
         focusable={false}
-        ariaLabel={comp.name}
+        ariaLabel={name}
       >
         <div className="rounded-sm overflow-hidden bg-[var(--bg-surface)] transition-transform duration-150 group-hover:scale-105">
           <ItemIcon
             item={itemEntityId}
-            name={comp.name}
+            name={name}
             size={36}
             showTooltip={false}
           />

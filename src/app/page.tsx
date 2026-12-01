@@ -13,6 +13,7 @@ import {
   CompListClient,
 } from '@/components/comps/CompListClient';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import {
   buildItemEntityMap,
   normalizeItemKey,
@@ -157,7 +158,7 @@ function enrichBoardPositioning(
     const resolvedUnit = resolveUnit(pos.champion_id, { index: resolverIndex });
 
     const canonicalChampionId = entity?.id || resolvedUnit?.id || pos.champion_id;
-    const canonicalItems = (pos.items || []).map((rawItem) =>
+    const canonicalItems = pos.items?.map((rawItem) =>
       resolveCanonicalItemId(rawItem, itemMap, resolverIndex)
     );
 
@@ -203,7 +204,7 @@ function enrichCompsWithEntities(
   }
 
   const traitMap = buildTraitEntityMap(traitEntities, activeSetId);
-  const itemMap = buildItemEntityMap(itemEntities);
+  const itemMap = buildItemEntityMap(equipmentForSet(activeSetId, itemEntities));
   const resolverIndex = createEntityResolverIndex(staticEntities, activeSetId);
 
   const enriched = rawComps.map((comp) => ({
@@ -414,8 +415,9 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
 
   const syncStatus = await syncStatusPromise;
   const usedBaselineFallback = rawComps.length === 0;
-  const sourceComps = (usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps).map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
-  const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId);
+  const sourceComps = usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps;
+  const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId)
+    .map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const allPbeEditorialComps =
     sourceComps.length > 0 &&
     sourceComps.every((comp) => (comp.patch || '').toLowerCase().includes('pbe'));

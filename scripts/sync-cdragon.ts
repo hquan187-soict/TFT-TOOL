@@ -26,6 +26,7 @@
  *   npx tsx --env-file=.env scripts/sync-cdragon.ts
  */
 
+import { equipmentForSet, findSetEquipment } from '../src/lib/data/catalog/equipment';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -1129,6 +1130,7 @@ function extractStatBonusesVi(effects?: Record<string, number | null>): string[]
 }
 
 async function main(): Promise<void> {
+  const equipmentOnly = process.argv.includes('--equipment-only');
   const setNum = SET_NUM;
 
   console.log(`[CDragon Sync] ====================================================`);
@@ -1137,7 +1139,7 @@ async function main(): Promise<void> {
   console.log(`[CDragon Sync] EN Source : ${CDRAGON_EN_US_URL}`);
   console.log(`[CDragon Sync] ====================================================`);
 
-  const hasSupabaseCreds = Boolean(
+  const hasSupabaseCreds = !process.argv.includes('--dry-run') && Boolean(
     process.env.SUPABASE_SERVICE_ROLE_KEY &&
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
   );
@@ -1966,6 +1968,59 @@ async function main(): Promise<void> {
   // ── E. Asset 404 Verification & Zero-Leak Pre-Flight Check ─────────────────
   const deduplicatedEntities = Array.from(entityMap.values());
   if (isSet19) {
+    const authoritativeIds = new Set(viSetData?.items ?? []);
+    const liveItems = equipmentForSet(ACTIVE_SET_ID, []).flatMap((reference) => {
+      const id = reference.id;
+      const vi = viItemMap.get(id);
+      const en = enItemMap.get(id);
+      if (!hasLiveSetData || !authoritativeIds.has(id) || !vi || vi.isAugment) return [];
+      const readDescription = (row: CDragonItem | undefined, lang: 'vi' | 'en') => {
+        if (!row?.desc || (row.desc.includes('@') && !Object.keys(row.effects ?? {}).length)) return undefined;
+        const result = interpolateCDragonText(row.desc, row.effects, lang);
+        return result && !/[@{}]/.test(result) ? result : undefined;
+      };
+      const descVi = readDescription(vi, 'vi');
+      const descEn = readDescription(en, 'en');
+      const updatedStats = extractStatBonusesVi(vi.effects);
+      const recipe = vi.composition?.map((component) => findSetEquipment(ACTIVE_SET_ID, component)?.id);
+      const composition = recipe?.length === 2 && recipe.every((component) => Boolean(component))
+        ? recipe.filter((component): component is string => Boolean(component))
+        : reference.mechanics.composition;
+      return [{
+        ...reference,
+        stats: { ...reference.stats, ...(updatedStats.length > 0 && { statBonuses: updatedStats }) },
+        mechanics: {
+          ...reference.mechanics,
+          catalog_source: 'active-set' as const,
+          desc_vi: descVi || reference.mechanics.desc_vi,
+          desc_en: descEn || reference.mechanics.desc_en,
+          composition,
+          ...(updatedStats.length > 0 && { stat_bonuses_en: undefined }),
+        },
+      }];
+    });
+    const liveIds = new Set(liveItems.map((item) => item.id));
+    let previousItems: StaticEntity[] = [];
+    if (hasSupabaseCreds) {
+      const { data, error } = await getSupabaseAdmin()
+        .from('static_entities')
+        .select('*')
+        .eq('set_id', ACTIVE_SET_ID)
+        .eq('entity_type', 'item')
+        .eq('mechanics->>catalog_source', 'active-set')
+        .returns<StaticEntity[]>();
+      if (error) throw new Error(`Could not read previously verified equipment: ${error.message}`);
+      previousItems = data.filter((item) => !liveIds.has(item.id));
+    }
+    const setItems = equipmentForSet(ACTIVE_SET_ID, [...previousItems, ...liveItems]).map((item) => {
+      const { name_en, ...row } = item;
+      return { ...row, ...(hasNameEnColumn ? { name_en } : {}), updated_at: new Date().toISOString() };
+    });
+    deduplicatedEntities.splice(0, deduplicatedEntities.length,
+      ...deduplicatedEntities.filter((entity) => entity.entity_type !== 'item'), ...setItems);
+    console.log(`[Equipment] ${setItems.length} canonical rows, ${liveItems.length} refreshed and ${previousItems.length} retained from prior verified pulls.`);
+  }
+  if (isSet19) {
     await verifyPbeIconsWithLatestFallback(deduplicatedEntities);
   }
 
@@ -2049,7 +2104,8 @@ async function main(): Promise<void> {
 
   // ── F. Upsert Clean Catalog & Purge Stale Garbage Rows ─────────────────────
   const admin = getSupabaseAdmin();
-  const batches = chunkArray(deduplicatedEntities, BATCH_SIZE);
+  const rowsToPublish = equipmentOnly ? itemsList : deduplicatedEntities;
+  const batches = chunkArray(rowsToPublish, BATCH_SIZE);
   let upsertedCount = 0;
 
   console.log(`[CDragon Sync] Upserting ${batches.length} batches (${BATCH_SIZE} rows/batch)...`);
@@ -2076,7 +2132,19 @@ async function main(): Promise<void> {
     }
 
     upsertedCount += batch.length;
-    console.log(`[CDragon Sync] Batch ${i + 1}/${batches.length} upserted (${upsertedCount}/${deduplicatedEntities.length}).`);
+    console.log(`[CDragon Sync] Batch ${i + 1}/${batches.length} upserted (${upsertedCount}/${rowsToPublish.length}).`);
+  }
+
+  if (equipmentOnly) {
+    const expected = new Map(itemsList.map((item) => [item.id, item]));
+    const { data, error } = await admin.from('static_entities')
+      .select('id,icon_url').eq('set_id', ACTIVE_SET_ID).eq('entity_type', 'item')
+      .in('id', [...expected.keys()]);
+    if (error || data?.length !== expected.size || data.some((item) => item.icon_url !== expected.get(item.id)?.icon_url)) {
+      throw new Error(`Equipment verification failed: ${error?.message ?? 'IDs or artwork differ from publication'}`);
+    }
+    console.log(`[Equipment] Verified ${data.length} published rows.`);
+    return;
   }
 
   // Paginate through all existing rows for ACTIVE_SET_ID and purge stale garbage + Set 18 leftovers
@@ -2185,7 +2253,7 @@ async function main(): Promise<void> {
 
 main().catch(async (err) => {
   console.error('[CDragon Sync Fatal Error]', err);
-  const hasSupabaseCreds = Boolean(
+  const hasSupabaseCreds = !process.argv.includes('--dry-run') && !process.argv.includes('--equipment-only') && Boolean(
     process.env.SUPABASE_SERVICE_ROLE_KEY &&
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
   );

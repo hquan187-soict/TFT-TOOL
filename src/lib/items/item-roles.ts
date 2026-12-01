@@ -45,6 +45,7 @@ function normalizeRoleLookupKey(rawId: string): string {
   return rawId
     .toLowerCase()
     .replace(/^tft\d*_item_/i, '')
+    .replace(/^da_(?:item_|component_)?/i, '')
     .replace(/^item_/i, '')
     .replace(/^ornn/i, '')
     .replace(/^artifact_/i, '')

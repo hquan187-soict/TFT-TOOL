@@ -278,6 +278,7 @@ export function buildBuilderBoardUnits(
       cost: resolved?.cost ?? pos.cost ?? matchedCore?.cost ?? 1,
       star_level: matchedCore?.star_level ?? 2,
       items: normalizeItemIds(rawItems),
+      bias: pos.bias,
       icon_url: resolved?.iconUrl || pos.icon_url || matchedCore?.icon_url || '',
       traits: resolved?.traitsVi ?? [],
     });

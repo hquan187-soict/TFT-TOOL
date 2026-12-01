@@ -412,7 +412,8 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
         .filter((x): x is { id: string; name: string; iconUrl: string } => x !== null)
     : [];
 
-  const entityStatBonuses = resolved.entity.stats?.statBonuses ?? [];
+  const entityStatBonuses = (language === 'en' ? resolved.entity.mechanics.stat_bonuses_en : undefined)
+    ?? resolved.entity.stats?.statBonuses ?? [];
   const rawStatBonuses =
     entityStatBonuses.length > 0
       ? entityStatBonuses
@@ -440,7 +441,8 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
     reworkedDef,
     language
   );
-  const emblemVisual = getSet19EmblemVisual(resolved.id, resolved.name);
+  const emblemVisual = resolved.iconUrl.startsWith('/emblem/') ? null :
+    getSet19EmblemVisual(resolved.id, resolved.name);
 
   const extractEntityRelations = (ent: StaticEntity): EntityTelemetryRelation[] => {
     const mechRec = ent.mechanics as unknown as Record<string, unknown> | undefined;

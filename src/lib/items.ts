@@ -7,6 +7,8 @@
  */
 
 import { resolveItemEntity } from './adapters/item-resolver';
+import { findSetEquipment } from './data/catalog/equipment';
+import { ACTIVE_SET_ID } from './config/set';
 import { SET19_EMBLEMS, SET19_REWORKED_ITEMS } from './adapters/set19-ground-truth';
 
 export interface ItemMeta {
@@ -959,6 +961,24 @@ export function resolveItem(itemInput: string): ItemMeta {
       name: 'Trang Bị',
       icon_url: '',
       category: 'standard',
+    };
+  }
+
+  const catalogItem = findSetEquipment(ACTIVE_SET_ID, itemInput);
+  if (catalogItem) {
+    const { category, composition, desc_vi } = catalogItem.mechanics;
+    return {
+      id: catalogItem.id,
+      name: catalogItem.name,
+      icon_url: catalogItem.icon_url,
+      recipe: composition?.length === 2 ? [
+        findSetEquipment(ACTIVE_SET_ID, composition[0])?.name ?? composition[0],
+        findSetEquipment(ACTIVE_SET_ID, composition[1])?.name ?? composition[1],
+      ] : undefined,
+      description: desc_vi,
+      statBonuses: catalogItem.stats.statBonuses,
+      category: category === 'emblem' || category === 'artifact' ? category :
+        category === 'craftable' || category === 'component' ? 'standard' : 'special',
     };
   }
 

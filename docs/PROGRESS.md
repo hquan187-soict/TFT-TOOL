@@ -1,5 +1,37 @@
 # Project Progress Log
 
+## Database Reference Catalog (1 Dec 2026)
+
+- Reworked `/database` around compact champion, equipment, trait, and augment catalogs. The page retains its direct links for unlocks, recipes, odds, rewards, and set-specific mechanics.
+- Matched the four DataTFT PDFs and their 1 Dec 2026, 13:18 catalog export for `pbe-11-18`. The active-set snapshot covers 94 champion stat/ability records, 49 traits including Seraphine variants, 357 augments, and 152 equipment entries. Representative corrections include Zoe's 470/705/1200/2000 damage, Silver Destiny at stage 2-1 and Mogul's Mail at +300 Health with the 11-second gold payout.
+- The configured Riot token returned HTTP 200 from the VN2 TFT Challenger League endpoint. TFT League data serves ranking. The public Data Dragon 16.23.1 catalog supplied item artwork, with verified local emblem and reward art filling gaps. The direct 19.1.0 item export returned HTTP 403 during the check. Use the PDF values and the matching reference export for PBE gameplay details. [Riot TFT developer documentation](https://developer.riotgames.com/docs/tft) · [DataTFT reference](https://www.datatft.com/database?season=19)
+- The default Vietnamese interface uses the supplied original English descriptions when a verified Vietnamese description is unavailable. Augments with unavailable art use a fallback icon.
+- Verified with `npm run typecheck`, `npm test`, and `tsx scripts/test-database-reference.ts`. Playwright in an isolated local preview exercised comma-separated search, the desktop item preview, the mobile dialog, augment filters, the Jazz breakpoint, and Zoe's skill details at 1440 px and 390 px. All 147 available equipment icons loaded.
+
+## Equipment Synchronization and Team Builder (1 Dec 2026)
+
+- Published and read back 152 equipment records in Supabase. Database, Builder, Item Flex, Quick Search, the tier list, shared tooltips, and the home meta list use the same active-set IDs, names, stats, and icons. The five supplied local images cover Bard's Horn, the two Gu Feng scrolls, and both Heartsteel Bias selectors. All 140 tier entries matched the reference by ID and icon, after excluding components and Bias selectors.
+- The crawler stores canonical item IDs. The home page reconciles older IDs and image URLs when reading existing comps. A Supabase read verified all 56 distinct references across 48 meta comps and all 645 reconciled board item slots resolved.
+- Builder places the champion and equipment tabs to the left of the 28-hex board on desktop, with position and team details below. Bias badges use their own upper-left slot and unlock at 3 and 5 Heartsteel. Gu Feng scrolls require four distinct Gu Feng champions and occupy one shared allowance per board. Builder links preserve equipped Bias badges and validate special equipment against the loaded board.
+- `npm run typecheck`, `npm test`, and the local production build passed. Playwright checked the Builder at desktop and mobile widths, including the horn image, Heartsteel thresholds and share-link reload, and Gu Feng restrictions. Graphify generated `graphify-out/GRAPH_REPORT.md` and `graphify-out/graph.html` from `src`. The UI and workflow changes are available locally and await deployment.
+
+## Builder and Set 19 Localization Follow-up (1 Dec 2026)
+
+- Reviewed six supplied PDFs and the two special-item screenshots. The PDF named `Tạo tác tiến Việt.pdf` contains the English artifact export. Used the separate Vietnamese database PDF for artifact names and retained the prior names as search aliases. Preserved `Kèn Của Lữ Khách`.
+- Updated item descriptions and Set 19 trait names and breakpoints from the references, then audited localized public routes. Added localized reward-table text, item bench labels, unlock badges, AI Meta, and Admin shell strings. The reference augment catalog still has 299 records without a verified Vietnamese description. These use the original text where available. Authenticated Admin mutations were outside the browser checks.
+- Placed champion portraits no longer open unit tooltips. The roster and equipment retain their tooltip behavior. The Set 19 emblem rule uses trait IDs and accepts known Vietnamese and English aliases. It rejects native, dynamically chosen, and already equipped duplicate traits and removes conflicting emblems when loading older boards.
+- Specials use exact equipment IDs for the four Ionic Spark charms, the two Bias selectors, Bard's horn, the two Gu Feng scrolls, and the four pictured support items. Existing reward artwork covers the tiny duplicator, both lucky chests, and the golden remover. Use the filenames below for additional dedicated artwork. The page discovers supplied PNGs at build time.
+- Playwright verified 18 decoded images across 54 special cards, both Builder portrait tooltip targets, and the disabled Heartsteel Emblem for Kayn. The two-language route sweep covered the public app routes, the database tabs, the guest Admin screen, and the 404 page. TypeScript and the regression suites passed.
+
+### Special artwork pending in `public/icon`
+
+- Equipment and consumables: `record-contract.png`, `stats-on-stats.png`, `tf-mystery-box.png`, `smeech-emblem.png`.
+- Bench: `mystical-instrument-1.png` through `mystical-instrument-5.png`, `bard-meep.png`, `classical-captive.png`.
+- Board objects: `beach-instrument.png`, `boy-band-copy.png`, `dummify.png`, `tower-dummy.png`, `sacrificial-dummy.png`, `thiefs-gloves-dummy.png`.
+- Hexes: `spotlight-hex.png`, `here-i-am-hex.png`, `akali-paint-hex.png`, `gwen-mist.png`, `find-your-center.png`.
+- Summons: `rock-statue.png`, `pentakill-demon.png`, `pentakill-iron-maiden.png`, `orchestra.png`, `rift-herald.png`, `rell-speakers.png`, `nunu-disco-ball.png`, `collab-copy.png`, `zzrot-bug.png`.
+- Selectors: `illbeats-mixer.png`, `true-damage-disc.png`, `sona-band.png`, `tf-tango.png`, `mel-rell-rnb.png`.
+
 ## Current Status Overview
 - **Repository State:** Set 19 (`TFT19` — *"Nhạc Hội Muôn Màu / Prismatic Tour"*) pipeline + **Task 52 Full Comprehensive Audit & Phase 0–3 Hardening** + **Task 53 End-to-End Pipeline Hardening (Kaggle ↔ GitHub Actions ↔ Supabase ↔ Vercel)** complete locally on `main` (`npm run lint` → 0 errors, `npm run typecheck` → 0 errors, `npm test` → 6/6 suites pass incl. 9/9 invariants in `scripts/test-audit-regressions.ts`, `python3 -m py_compile scripts/kaggle/train_meta_v2.py` → exit 0, `npm run build` → `14/14` routes cleanly compiled on Next.js `15.5.29`, `npm audit --omit=dev` → `0 vulnerabilities`). **Local only — live Vercel deploy & Supabase migration `007_tft_meta_and_constraints.sql` are manual (`001`–`006` verified already live on Supabase).**
 - **Runtime Environment:** Next.js `15.5.29` App Router (`vercel.json` pinned to `sin1`, `export const maxDuration = 30` across all App Router API routes), React 19, TypeScript 5.8+ Strict Mode, Tailwind CSS v3 (`postcss` `^8.5.33` override), Node `22` (`.nvmrc` & `engines`).
@@ -881,6 +913,9 @@
 
 ## Blockers
 
+- **Upstream equipment manifest (1 Dec 2026):** The CommunityDragon PBE export returned no active Set 19 equipment manifest in either language. The scheduled sync uses the verified PBE 11-18 snapshot and retains previously verified live updates if a later export is incomplete. New or retired items require updating the reference list.
+- **Existing local server (1 Dec 2026):** The process on port 3000 returned HTTP 500. The isolated Next.js preview served the updated route and passed the browser checks.
+
 - **Phase 2 clipboard verification (1 Dec 2026):** Automatic approval review denied granting the local origin clipboard read/write access. Clipboard payload contents remain unverified.
 
 
@@ -894,6 +929,10 @@
 
 ## Exact Next Step
 
+Accept the 36 dedicated special-mechanic PNGs under `public/icon` using the filenames above and recheck the resulting cards in both locales. Complete the remaining Vietnamese augment descriptions when a matching reference is available.
+
+Verify the active Set 19 equipment manifest on the next pull that includes it, then reconcile additions and removals against the reference catalog.
+
 Review the updated navigation, corner radii, and tier artwork on the local production preview at port 3001. The real Riot ID lookup and authenticated Admin draft checks are pending.
 
-The 12 labeled Hard Commit emblems and a sharper Booster Box image are still needed to reconcile those reward rows. No production deployment or live sync was performed.
+The 12 labeled Hard Commit emblems and a sharper Booster Box image are still needed to reconcile those reward rows. The live equipment sync is complete. The Vercel release is pending.

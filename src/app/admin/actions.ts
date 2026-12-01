@@ -1,5 +1,6 @@
 'use server';
 
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -360,7 +361,7 @@ export async function fetchItemsForAdmin(): Promise<{
       return { items: [], error: 'Không thể tải danh sách trang bị.' };
     }
 
-    return { items: (data as StaticEntity[]) ?? [] };
+    return { items: equipmentForSet(ACTIVE_SET_ID, (data as StaticEntity[]) ?? []) };
   } catch (err) {
     console.error('[admin/actions] fetchItemsForAdmin exception:', err);
     return { items: [], error: 'Lỗi máy chủ khi tải danh sách trang bị.' };

@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import { usePreferences } from '@/context/PreferencesContext';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -64,6 +67,8 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
   defaultLimit = 10,
   standalone = false,
 }) => {
+  const { language } = usePreferences();
+  const en = language === 'en';
   const [row, setRow] = useState<TftMetaRow | null>(initialRow);
   const [isLoading, setIsLoading] = useState<boolean>(!initialRow);
   const [error, setError] = useState<string | null>(null);
@@ -125,7 +130,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
 
   return (
     <section
-      aria-label="Phân tích Meta AI từ Supabase"
+      aria-label={en ? 'AI meta analysis' : 'Phân tích Meta AI từ Supabase'}
       className="surface-card overflow-hidden"
     >
       {/* ── Compact Telemetry Header ── */}
@@ -133,7 +138,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h2 className="flex w-full items-center gap-2 font-headline text-lg font-bold leading-tight text-on-surface lg:w-auto">
             <Cpu className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
-            {hasComps ? 'Đội Hình & Tướng Leo Rank' : 'Top Tướng Leo Rank'}
+            {hasComps ? (en ? 'Ranked Comps and Champions' : 'Đội Hình & Tướng Leo Rank') : (en ? 'Top Ranked Champions' : 'Top Tướng Leo Rank')}
           </h2>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-container border border-hairline text-[11px] font-semibold text-on-surface-muted whitespace-nowrap">
             <Database className="w-2.5 h-2.5" />
@@ -149,7 +154,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-on-surface-subtle tabular-nums">
           {parsed?.updatedAt && (
             <span className="whitespace-nowrap">
-              Cập nhật:{' '}
+              {en ? 'Updated:' : 'Cập nhật:'}{' '}
               <strong className="text-[var(--text-secondary)] font-semibold">
                 {formatIsoVi(parsed.updatedAt)}
               </strong>
@@ -167,11 +172,11 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             type="button"
             onClick={() => void loadData()}
             disabled={isLoading}
-            title="Tải lại dữ liệu từ Supabase"
+            title={en ? 'Reload data' : 'Tải lại dữ liệu từ Supabase'}
             className="min-h-9 px-2.5 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-            <span className="font-semibold">Làm mới</span>
+            <span className="font-semibold">{en ? 'Refresh' : 'Làm mới'}</span>
           </button>
         </div>
       </div>
@@ -192,9 +197,9 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold text-[var(--text-primary)]">
-                Không thể tải dữ liệu AI Meta từ Supabase
+                {en ? 'Could not load AI meta data' : 'Không thể tải dữ liệu AI Meta từ Supabase'}
               </div>
-              <div className="text-[var(--text-muted)] mt-0.5">{error}</div>
+              <div className="text-[var(--text-muted)] mt-0.5">{en ? 'The database connection is unavailable.' : error}</div>
             </div>
           </div>
           <button
@@ -202,12 +207,12 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             onClick={() => void loadData()}
             className="px-3 py-1.5 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]"
           >
-            Thử lại
+            {en ? 'Retry' : 'Thử lại'}
           </button>
         </div>
       ) : parsed && parsed.units.length === 0 && parsed.metaComps.length === 0 ? (
         <div className="px-4 py-6 text-xs text-[var(--text-muted)] text-center">
-          Bảng <code className="text-[var(--text-primary)]">tft_meta</code> (id = 1) hiện chưa có dữ liệu AI Meta để hiển thị.
+          {en ? 'No AI meta data is available.' : 'Chưa có dữ liệu AI Meta.'}
         </div>
       ) : parsed ? (
         <div className="p-3 space-y-3">
@@ -225,7 +230,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
               </span>
               {parsed.patch && (
                 <span>
-                  Bản vá:{' '}
+                  {en ? 'Patch:' : 'Bản vá:'}{' '}
                   <strong className="text-[var(--text-secondary)]">
                     {parsed.patch}
                   </strong>
@@ -233,9 +238,9 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
               )}
               {parsed.sampleMatches !== null && (
                 <span>
-                  Mẫu:{' '}
+                  {en ? 'Sample:' : 'Mẫu:'}{' '}
                   <strong className="text-[var(--text-secondary)]">
-                    {parsed.sampleMatches.toLocaleString('vi-VN')} trận
+                    {parsed.sampleMatches.toLocaleString(en ? 'en-US' : 'vi-VN')} {en ? 'games' : 'trận'}
                   </strong>
                 </span>
               )}
@@ -274,7 +279,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                     }`}
                   >
                     <Layers className="w-3 h-3" />
-                    <span>Đội hình AI ({parsed.metaComps.length})</span>
+                    <span>{en ? 'AI comps' : 'Đội hình AI'} ({parsed.metaComps.length})</span>
                   </button>
                   <button
                     type="button"
@@ -287,7 +292,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                     }`}
                   >
                     <Users className="w-3 h-3" />
-                    <span>Top Tướng ({parsed.units.length})</span>
+                    <span>{en ? 'Top champions' : 'Top Tướng'} ({parsed.units.length})</span>
                   </button>
                 </div>
 
@@ -299,14 +304,14 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                         type="button"
                         onClick={() => setTierFilter(t)}
                         aria-pressed={tierFilter === t}
-                        aria-label={t === 'ALL' ? 'Tất cả' : `Tier ${t}`}
+                        aria-label={t === 'ALL' ? (en ? 'All' : 'Tất cả') : `Tier ${t}`}
                         className={`grid min-h-8 min-w-8 place-items-center px-1 py-0.5 rounded-sm text-[10px] font-bold border transition-colors ${
                           tierFilter === t
                             ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                             : 'bg-[var(--bg-slot)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        {t === 'ALL' ? 'Tất cả' : <TierCrest tier={t} size={20} />}
+                        {t === 'ALL' ? (en ? 'All' : 'Tất cả') : <TierCrest tier={t} size={20} />}
                       </button>
                     ))}
                   </div>
@@ -319,7 +324,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
           {effectiveTab === 'comps' ? (
             <div className="divide-y divide-hairline border border-hairline">
           {displayedComps.length === 0 && (
-            <p className="px-3 py-4 text-sm text-on-surface-muted">Chưa có đội hình ở hạng này.</p>
+            <p className="px-3 py-4 text-sm text-on-surface-muted">{en ? 'No comps in this tier.' : 'Chưa có đội hình ở hạng này.'}</p>
           )}
           {displayedComps.map((comp, compIdx) => {
             const keyHolders = comp.coreUnits
@@ -357,24 +362,24 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums">
                         <span
                           className="text-[var(--text-primary)] font-bold"
-                          title="Hạng trung bình thực tế"
+                          title={en ? 'Average placement' : 'Hạng trung bình thực tế'}
                         >
                           Avg {comp.avgPlacement.toFixed(2)}
                         </span>
                         <span
                           className="text-delta-good font-semibold"
-                          title="Tỷ lệ vào Top 4"
+                          title={en ? 'Top 4 rate' : 'Tỷ lệ vào Top 4'}
                         >
                           T4 {comp.top4Rate}%
                         </span>
                         <span
                           className="text-secondary font-semibold"
-                          title="Tỷ lệ Top 1"
+                          title={en ? 'Win rate' : 'Tỷ lệ Top 1'}
                         >
                           W {comp.winRate}%
                         </span>
                         <span className="text-[var(--text-muted)]">
-                          {comp.gamesCount} trận
+                          {comp.gamesCount} {en ? 'games' : 'trận'}
                         </span>
                       </div>
                     </div>
@@ -387,7 +392,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                           <div
                             key={unit.characterId}
                             className="flex flex-col items-center gap-0.5 w-[52px]"
-                            title={`${unit.nameVi} · Xuất hiện ${unit.playRateInComp ?? '--'}% · TB ${unit.avgStar ?? '--'}★`}
+                            title={`${en ? unit.nameEn : unit.nameVi} · ${en ? 'Play rate' : 'Xuất hiện'} ${unit.playRateInComp ?? '--'}% · ${en ? 'Avg' : 'TB'} ${unit.avgStar ?? '--'}★`}
                           >
                             <div className="relative">
                               <ChampionIcon
@@ -401,7 +406,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                               {unit.role === 'carry' && (
                                 <span
                                   className="absolute -bottom-1 -right-1 w-4 h-4 rounded-sm bg-amber-500 text-black flex items-center justify-center"
-                                  title="Chủ lực (Carry)"
+                                  title={en ? 'Carry' : 'Chủ lực (Carry)'}
                                 >
                                   <Swords className="w-2.5 h-2.5" />
                                 </span>
@@ -409,14 +414,14 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                               {unit.role === 'tank' && (
                                 <span
                                   className="absolute -bottom-1 -right-1 w-4 h-4 rounded-sm bg-sky-500 text-black flex items-center justify-center"
-                                  title="Chống chịu (Tank)"
+                                  title={en ? 'Tank' : 'Chống chịu (Tank)'}
                                 >
                                   <Shield className="w-2.5 h-2.5" />
                                 </span>
                               )}
                             </div>
                             <span className="text-[10px] text-[var(--text-secondary)] truncate w-full text-center leading-tight">
-                              {unit.nameVi}
+                              {en ? unit.nameEn : unit.nameVi}
                             </span>
                           </div>
                         );
@@ -432,7 +437,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                             className="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px]"
                           >
                             <span className="font-bold text-[var(--text-primary)]">
-                              {holder.nameVi}
+                              {en ? holder.nameEn : holder.nameVi}
                             </span>
                             <span className="uppercase text-[9px] font-semibold px-1 py-0.2 rounded bg-[var(--bg-slot)] text-[var(--text-muted)]">
                               {holder.role}
@@ -443,13 +448,13 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                                 <span
                                   key={it.itemId}
                                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
-                                  title={`${it.nameVi} · Avg ${it.avgPlacement ?? '--'} (${it.games ?? 0} trận)`}
+                                  title={`${en ? it.nameEn : it.nameVi} · ${en ? 'Avg' : 'TB'} ${it.avgPlacement ?? '--'} (${it.games ?? 0} ${en ? 'games' : 'trận'})`}
                                 >
                                   {it.iconUrl && (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                       src={it.iconUrl}
-                                      alt={it.nameVi}
+                                      alt={en ? it.nameEn : it.nameVi}
                                       className="w-3.5 h-3.5 rounded-sm object-cover"
                                     />
                                   )}
@@ -484,7 +489,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                   >
                     <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                    <span>Xem đủ {filteredComps.length} đội hình AI</span>
+                    <span>{en ? `View all ${filteredComps.length} AI comps` : `Xem đủ ${filteredComps.length} đội hình AI`}</span>
                   </button>
                 </div>
               )}
@@ -534,7 +539,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                           {hasExtraMetrics.top4 && unit.top4Rate !== null && (
                             <span
                               className="text-delta-good font-semibold"
-                              title="Tỷ lệ vào Top 4"
+                              title={en ? 'Top 4 rate' : 'Tỷ lệ vào Top 4'}
                             >
                               T4 {unit.top4Rate}%
                             </span>
@@ -542,7 +547,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                           {hasExtraMetrics.avg && unit.avgPlacement !== null && (
                             <span
                               className="text-[var(--text-secondary)] font-semibold"
-                              title="Hạng trung bình"
+                              title={en ? 'Average placement' : 'Hạng trung bình'}
                             >
                               Avg {unit.avgPlacement}
                             </span>
@@ -550,7 +555,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                           {hasExtraMetrics.win && unit.winRate !== null && (
                             <span
                               className="text-secondary font-semibold"
-                              title="Tỷ lệ Top 1"
+                              title={en ? 'Win rate' : 'Tỷ lệ Top 1'}
                             >
                               W {unit.winRate}%
                             </span>
@@ -594,12 +599,12 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                     {showAll ? (
                       <>
                         <ChevronUp className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                        <span>Thu gọn Top {defaultLimit}</span>
+                        <span>{en ? `Show top ${defaultLimit}` : `Thu gọn Top ${defaultLimit}`}</span>
                       </>
                     ) : (
                       <>
                         <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                        <span>Xem đủ Top {parsed.units.length} tướng AI</span>
+                        <span>{en ? `View all ${parsed.units.length} AI champions` : `Xem đủ Top ${parsed.units.length} tướng AI`}</span>
                       </>
                     )}
                   </button>
@@ -612,3 +617,19 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
     </section>
   );
 };
+
+export function AiMetaHeader() {
+  const { language } = usePreferences();
+  const en = language === 'en';
+  return (
+    <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4">
+        <Link href="/" className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-on-surface-muted hover:text-primary-text">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          {en ? 'Home' : 'Trang chủ'}
+        </Link>
+        <h1 className="font-headline text-[28px] font-bold leading-none text-on-surface sm:text-4xl">
+          {en ? 'TFT AI Meta Analysis' : 'AI Phân Tích Meta TFT'}
+        </h1>
+      </div>
+  );
+}
