@@ -61,7 +61,11 @@ export interface BilingualEntityMetadata {
   composition?: string[];
   category?: ItemCategory;
   stage_tags?: string[];
+  augment_categories?: string[];
   stat_bonuses_en?: string[];
+  role?: string;
+  trait_category?: 'band' | 'class' | 'unique';
+  associated_units?: string[];
   catalog_source?: 'active-set';
   associated_traits?: string[];
   ability_name_en?: string;

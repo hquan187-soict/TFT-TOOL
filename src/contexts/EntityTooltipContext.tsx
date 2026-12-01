@@ -621,7 +621,7 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
     }
   }, [clearTimers]);
 
-  // Global scroll (capture + passive) and Escape immediate dismissal
+  // Stored anchor positions are invalid after scroll or viewport resize.
   useEffect(() => {
     const handleScroll = () => {
       closeImmediately();
@@ -633,10 +633,12 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
     };
 
     window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    window.addEventListener('resize', closeImmediately);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', closeImmediately);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [closeImmediately]);

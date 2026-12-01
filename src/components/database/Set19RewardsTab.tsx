@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Gift, Heart } from 'lucide-react';
 import { SET19_CHAMPIONS, SET19_EMBLEMS } from '@/lib/adapters/set19-ground-truth';
-import { SET19_REWARD_POOLS, SET19_REWARD_TABLES, Set19RewardPool } from '@/lib/data/set19-reward-tables';
+import { SET19_REWARD_POOLS, SET19_REWARD_TABLES, rewardTextEn, Set19RewardPool } from '@/lib/data/set19-reward-tables';
 import { SET19_AUGMENT_REWARDS, SET19_AUGMENT_ENGLISH, augmentTextEn } from '@/lib/data/set19-augment-rewards';
 import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
 import { getCostBorderColor } from '@/lib/utils';
@@ -94,7 +94,7 @@ function RewardIcon({ src, cost, size = 22 }: { src?: string; cost?: number; siz
   return <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />;
 }
 
-function PoolReward({ label, pool, champions }: { label: string; pool: Set19RewardPool; champions: Map<string, ChampionVisual> }) {
+function PoolReward({ label, pool, champions, isEn }: { label: string; isEn: boolean; pool: Set19RewardPool; champions: Map<string, ChampionVisual> }) {
   const memberIcon = (name: string) => pool.kind === 'emblem'
     ? { src: `/emblem/${name.toLowerCase()}.png`, cost: undefined }
     : champions.get(name.toLowerCase());
@@ -113,10 +113,10 @@ function PoolReward({ label, pool, champions }: { label: string; pool: Set19Rewa
         const icon = memberIcon(member.name);
         return <span key={member.name} className="flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
           <RewardIcon src={icon?.src} cost={icon?.cost} size={25} />
-          <span className="min-w-0 break-words">{member.name}{pool.kind === 'emblem' ? ' Emblem' : ''}{member.copies ? ` ×${member.copies}` : ''}</span>
+          <span className="min-w-0 break-words">{member.name}{pool.kind === 'emblem' && isEn ? ' Emblem' : ''}{member.copies ? ` ×${member.copies}` : ''}</span>
         </span>;
       })}</div>
-      {pool.members.length < pool.total && <p className="mt-2 border-t border-[var(--border-subtle)] pt-2 text-[var(--text-muted)]">Còn {pool.total - pool.members.length} tướng chưa xác định từ ảnh nguồn.</p>}
+      {pool.members.length < pool.total && <p className="mt-2 border-t border-[var(--border-subtle)] pt-2 text-[var(--text-muted)]">{isEn ? `${pool.total - pool.members.length} champions are unidentified in the source.` : `Còn ${pool.total - pool.members.length} tướng chưa xác định từ ảnh nguồn.`}</p>}
     </div>
   </details>;
 }
@@ -164,6 +164,13 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
     return { src: asset ? `/rewards/${asset}.png` : emblem ?? champion?.src ?? iconByName.get(normalized) ?? (knownItem && iconByName.get(knownItem)), cost: champion?.cost };
   };
   const isEn = language === 'en';
+  const englishItems = useMemo(() => new Map(items.filter((item) => item.name_en).map((item) => [item.name.toLowerCase(), item.name_en])), [items]);
+  const rewardLabel = (value: string) => {
+    if (!isEn) return value;
+    const quantity = /^(\d+) (.+)$/.exec(value);
+    const itemName = englishItems.get((quantity?.[2] ?? value).toLowerCase());
+    return itemName ? `${quantity ? quantity[1] + ' ' : ''}${itemName}` : rewardTextEn(value);
+  };
   const selectedAugment = SET19_AUGMENT_REWARDS.find((entry) => entry.id === augmentId) ?? SET19_AUGMENT_REWARDS[0];
   const hasStagePicker = ['booster-pack', 'booster-box', 'expected-unexpectedness', 'reunion-show'].includes(selectedAugment.id);
   const augmentGroups = hasStagePicker ? selectedAugment.groups.slice(stage, stage + 1) : selectedAugment.groups;
@@ -176,10 +183,13 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
       const trait = pairedChampion.traitsEn[pairedChampion.traits.indexOf(pair[2])] ?? pair[2];
       const emblemName = trait.toLowerCase().replace('heartsteel', 'heart-steel').replace('k/da', 'kda').replaceAll(' ', '-');
       const emblem = SET19_EMBLEMS.find((item) => item.nameEn.toLowerCase() === `${trait.toLowerCase()} emblem`);
-      return <span className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><EntityTrigger type="unit" id={pairedChampion.id} ariaLabel={pairedChampion.name}><RewardIcon src={getSet19UnitArt(pairedChampion.id) ?? pairedChampion.icon} cost={pairedChampion.cost} size={40}/></EntityTrigger><EntityTrigger type="info" id={emblem?.id ?? pair[2]} infoData={{ id: emblem?.id ?? pair[2], title: `Ấn ${pair[2]}`, subtitle: emblem?.descriptionVi ?? `Người mang nhận thêm tộc/hệ ${pair[2]}.`, rows: emblem ? [{ label: 'Công thức', value: emblem.recipeVi.join(' + ') }] : [] }} ariaLabel={`Ấn ${pair[2]}`}><RewardIcon src={`/emblem/${emblemName}.png`} size={40}/></EntityTrigger><span>{pairedChampion.name}<br/><span className="text-[var(--text-muted)]">Ấn {pair[2]}</span></span></span>;
+      const emblemLabel = isEn ? `${trait} Emblem` : `Ấn ${pair[2]}`;
+      const championName = isEn ? pairedChampion.nameEn : pairedChampion.name;
+      const subtitle = isEn ? emblem?.descriptionEn ?? `The holder gains ${trait}.` : emblem?.descriptionVi ?? `Người mang nhận thêm tộc/hệ ${pair[2]}.`;
+      return <span className="inline-flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><EntityTrigger type="unit" id={pairedChampion.id} ariaLabel={championName}><RewardIcon src={getSet19UnitArt(pairedChampion.id) ?? pairedChampion.icon} cost={pairedChampion.cost} size={40}/></EntityTrigger><EntityTrigger type="info" id={emblem?.id ?? pair[2]} infoData={{ id: emblem?.id ?? pair[2], title: emblemLabel, subtitle, rows: !isEn && emblem ? [{ label: 'Công thức', value: emblem.recipeVi.join(' + ') }] : [] }} ariaLabel={emblemLabel}><RewardIcon src={`/emblem/${emblemName}.png`} size={40}/></EntityTrigger><span>{championName}<br/><span className="text-[var(--text-muted)]">{emblemLabel}</span></span></span>;
     }
     const alternative = /^(\d+ )?tướng (\d(?:, \d)+) vàng(?: (\d) sao)?$/i.exec(reward);
-    if (alternative) return <span className="inline-flex flex-wrap items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><span>{alternative[1] ?? ''}tướng</span>{alternative[2].split(', ').map((cost, index) => <span key={`${cost}-${index}`} className="inline-flex items-center gap-1">{index > 0 && <span className="text-[var(--text-muted)]">{['reunion-show', 'high-rolling'].includes(selectedAugment.id) ? 'hoặc' : '·'}</span>}<RewardIcon src={`/rewards/${cost}-cost.png`} cost={Number(cost)} size={40}/><span>{cost} vàng</span></span>)}{alternative[3] && <span>{alternative[3]} sao</span>}</span>;
+    if (alternative) return <span className="inline-flex flex-wrap items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]"><span>{alternative[1] ?? ''}tướng</span>{alternative[2].split(', ').map((cost, index) => <span key={`${cost}-${index}`} className="inline-flex items-center gap-1">{index > 0 && <span className="text-[var(--text-muted)]">{['reunion-show', 'high-rolling'].includes(selectedAugment.id) ? 'hoặc' : '·'}</span>}<RewardIcon src={`/rewards/${cost}-cost.png`} cost={Number(cost)} size={40}/><span>{cost} vàng</span></span>)}{alternative[3] && <span>{alternative[3]} {isEn ? 'stars' : 'sao'}</span>}</span>;
     const icon = rewardIcon(reward);
     const isHealth = /máu/i.test(reward) && !/^\+/.test(reward);
     if (/^\+.*máu/i.test(reward)) icon.src = '/rewards/health.png';
@@ -219,7 +229,7 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
             </div>)}
           </div>
         </div>
-        <p className="text-[11px] text-[var(--text-muted)]">Nguồn: ảnh bảng lõi Mùa 19 bạn cung cấp. Tỉ lệ là dữ liệu tham khảo theo bản chụp, có thể thay đổi qua bản vá.</p>
+        <p className="text-[11px] text-[var(--text-muted)]">{isEn ? 'Source: Set 19 augment screenshots. Odds may change with each patch.' : 'Nguồn: ảnh bảng lõi Mùa 19 bạn cung cấp. Tỉ lệ là dữ liệu tham khảo theo bản chụp, có thể thay đổi qua bản vá.'}</p>
       </div> : <>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={isEn ? 'Reward type' : 'Loại phần thưởng'}>
         {SET19_REWARD_TABLES.map((entry) => (
@@ -234,11 +244,11 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
           <div className="flex items-start gap-2.5">
             <RewardIcon src={HEADER_ICONS[table.id] ?? headerChampion?.src} cost={headerChampion?.cost} size={32} />
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">{table.titleVi}</h2>
-              <p className="mt-1 max-w-[80ch] text-xs leading-5 text-[var(--text-secondary)]">{table.summaryVi}</p>
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">{isEn && table.id !== 'seraphine' ? rewardTextEn(table.titleVi) : rewardLabel(table.titleVi)}</h2>
+              <p className="mt-1 max-w-[80ch] text-xs leading-5 text-[var(--text-secondary)]">{rewardLabel(table.summaryVi)}</p>
             </div>
           </div>
-          {table.notesVi && <ul className="mt-3 grid gap-x-5 gap-y-1 border-t border-[var(--border-subtle)] pt-2 text-[11px] leading-4 text-[var(--text-muted)] md:grid-cols-2">{table.notesVi.map((note) => <li key={note}>• {note}</li>)}</ul>}
+          {table.notesVi && <ul className="mt-3 grid gap-x-5 gap-y-1 border-t border-[var(--border-subtle)] pt-2 text-[11px] leading-4 text-[var(--text-muted)] md:grid-cols-2">{table.notesVi.map((note) => <li key={note}>• {rewardLabel(note)}</li>)}</ul>}
         </div>
 
         <div className="grid gap-2 lg:grid-cols-2 lg:items-start">
@@ -247,29 +257,29 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
             const plain = odds || (table.id === 'seraphine' && group.titleVi !== 'Thưởng khi nâng 3 sao');
             return <div key={`${group.titleVi}-${groupIndex}`} className={`min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${groups.length === 1 || odds || group.titleVi === 'Bài đặc biệt' ? 'lg:col-span-2' : ''}`}>
               <div className="rounded-t-lg border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2">
-                <h3 className="text-xs font-semibold tabular-nums text-[var(--text-primary)]">{group.titleVi}</h3>
-                {group.subtitleVi && <p className="text-[11px] text-[var(--text-muted)]">{group.subtitleVi}</p>}
+                <h3 className="text-xs font-semibold tabular-nums text-[var(--text-primary)]">{rewardLabel(group.titleVi)}</h3>
+                {group.subtitleVi && <p className="text-[11px] text-[var(--text-muted)]">{rewardLabel(group.subtitleVi)}</p>}
               </div>
               {odds ? <div className="overflow-x-auto"><table className="w-full min-w-[32rem] text-left text-xs tabular-nums">
-                <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]"><tr>{['Cấp', '5 lá', '4 lá', '3 lá', '≤2 lá'].map((head) => <th key={head} scope="col" className="px-3 py-2 font-medium">{head}</th>)}</tr></thead>
+                <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]"><tr>{(isEn ? ['Level', '5 cards', '4 cards', '3 cards', '≤2 cards'] : ['Cấp', '5 lá', '4 lá', '3 lá', '≤2 lá']).map((head) => <th key={head} scope="col" className="px-3 py-2 font-medium">{head}</th>)}</tr></thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">{group.rows.map((row) => <tr key={row.label}>
-                  <th scope="row" className="px-3 py-2 font-semibold text-[var(--text-primary)]">{row.label}</th>
+                  <th scope="row" className="px-3 py-2 font-semibold text-[var(--text-primary)]">{rewardLabel(row.label)}</th>
                   {row.rewards[0].split(' / ').map((value, index) => <td key={index} className="px-3 py-2 text-[var(--text-secondary)]">{value}</td>)}
                 </tr>)}</tbody>
               </table></div> : <div className="divide-y divide-[var(--border-subtle)]">
                 {group.rows.map((row, index) => <div key={`${row.label}-${index}`} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 px-3 py-2 text-xs sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-                  <span className={`self-center font-semibold tabular-nums ${row.chance ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]'}`}>{row.chance ?? row.label}</span>
+                  <span className={`self-center font-semibold tabular-nums ${row.chance ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]'}`}>{row.chance ?? rewardLabel(row.label)}</span>
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     {row.rewards.map((reward, rewardIndex) => {
                       if (plain || /^(?:Baron Nashor,|Ashe,|Evelynn,|9 bản sao|1 \/ 1 \/ 100|Tân Binh ·|Siêu Sao ·)/.test(reward)) {
-                        return <span key={`${reward}-${rewardIndex}`} className="text-[11px] leading-5 text-[var(--text-secondary)]">{reward}</span>;
+                        return <span key={`${reward}-${rewardIndex}`} className="text-[11px] leading-5 text-[var(--text-secondary)]">{rewardLabel(reward)}</span>;
                       }
                       const pool = SET19_REWARD_POOLS[reward];
-                      if (pool) return <PoolReward key={`${reward}-${rewardIndex}`} label={reward} pool={pool} champions={championIcons} />;
+                      if (pool) return <PoolReward key={`${reward}-${rewardIndex}`} label={rewardLabel(reward)} isEn={isEn} pool={pool} champions={championIcons} />;
                       const icon = rewardIcon(reward);
                       return <span key={`${reward}-${rewardIndex}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 py-1 text-[11px] leading-4 text-[var(--text-secondary)]">
                         <RewardIcon src={icon.src} cost={icon.cost} />
-                        <span className="min-w-0 break-words">{reward}</span>
+                        <span className="min-w-0 break-words">{rewardLabel(reward)}</span>
                       </span>;
                     })}
                   </div>

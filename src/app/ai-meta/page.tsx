@@ -1,13 +1,11 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { fetchTftMetaRow, TftMetaRow } from '@/lib/meta/ai-meta-insights';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { StaticEntity } from '@/types/tft';
-import { AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
+import { AiMetaHeader, AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
 
 export const revalidate = 300;
 
@@ -70,15 +68,7 @@ export default async function AiMetaPage() {
 
   return (
     <div className="space-y-3">
-      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4">
-        <Link href="/" className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-on-surface-muted hover:text-primary-text">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Trang chủ
-        </Link>
-        <h1 className="font-headline text-[28px] font-bold leading-none text-on-surface sm:text-4xl">
-          AI Phân Tích Meta TFT
-        </h1>
-      </div>
+      <AiMetaHeader />
 
       <AiMetaInsightsPanel
         staticEntities={staticEntities}

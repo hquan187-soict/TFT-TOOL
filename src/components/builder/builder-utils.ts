@@ -17,7 +17,6 @@ import {
   SET19_CHAMPIONS,
   SET19_TRAITS,
   SET19_EMBLEMS,
-  Set19TraitDef,
 } from '@/lib/adapters/set19-ground-truth';
 import { isTwoSlotUnit, isUnlockableChampion } from '@/lib/adapters/set-mechanic';
 import { normalizeItemKey } from '@/lib/adapters/item-resolver';

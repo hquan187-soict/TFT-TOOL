@@ -6,9 +6,9 @@
  * Vietnamese localized names, and recipe components.
  */
 
+import { resolveItemEntity } from './adapters/item-resolver';
 import { findSetEquipment } from './data/catalog/equipment';
 import { ACTIVE_SET_ID } from './config/set';
-import { resolveItemEntity } from './adapters/item-resolver';
 import { SET19_EMBLEMS, SET19_REWORKED_ITEMS } from './adapters/set19-ground-truth';
 
 export interface ItemMeta {
