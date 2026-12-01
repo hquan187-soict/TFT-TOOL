@@ -1,3 +1,4 @@
+import { reconcileSet19ChampionMechanics } from '@/lib/adapters/set-mechanic';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import React, { Suspense } from 'react';
@@ -128,6 +129,7 @@ function mergeSet19Champions(liveChampions: StaticEntity[]): StaticEntity[] {
     return fallbacks;
   }
 
+  const groundTruthById = new Map(SET19_CHAMPIONS.map((champion) => [champion.id, champion]));
   const fallbackById = new Map<string, StaticEntity>();
   const fallbackByNameEn = new Map<string, StaticEntity>();
   for (const fb of fallbacks) {
@@ -161,33 +163,10 @@ function mergeSet19Champions(liveChampions: StaticEntity[]): StaticEntity[] {
       (live.name_en ? fallbackByNameEn.get(live.name_en.toLowerCase()) : undefined) ??
       fallbackByNameEn.get(live.name.toLowerCase());
 
-    const isLiveUnlock =
-      live.mechanics?.type === 'unlockable' ||
-      Boolean((live.mechanics as { isLocked?: boolean } | undefined)?.isLocked);
-    const isFbUnlock = fb?.mechanics?.type === 'unlockable';
-
-    const mergedMechanics: StaticEntity['mechanics'] =
-      isLiveUnlock || isFbUnlock
-        ? {
-            ...(fb?.mechanics?.type === 'unlockable' ? fb.mechanics : {}),
-            ...(live.mechanics?.type === 'unlockable' ? live.mechanics : {}),
-            type: 'unlockable',
-            isLocked: true,
-            name_en:
-              live.name_en ||
-              live.mechanics?.name_en ||
-              fb?.mechanics?.name_en ||
-              fb?.name_en,
-            traits_en: live.mechanics?.traits_en || fb?.mechanics?.traits_en,
-          }
-        : {
-            type: 'standard',
-            name_en: live.name_en || live.mechanics?.name_en || fb?.name_en,
-            desc_vi: live.mechanics?.desc_vi,
-            desc_en: live.mechanics?.desc_en,
-            ability_name_en: live.mechanics?.ability_name_en,
-            traits_en: live.mechanics?.traits_en || fb?.mechanics?.traits_en,
-          };
+    const groundTruth = fb && groundTruthById.get(fb.id);
+    const mergedMechanics = groundTruth
+      ? reconcileSet19ChampionMechanics(groundTruth, live.mechanics)
+      : live.mechanics;
 
     const resolvedId = fb?.id || live.id;
     mergedById.set(resolvedId.toLowerCase(), {

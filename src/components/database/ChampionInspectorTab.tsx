@@ -1167,7 +1167,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* ── Seamless Sub-View Switcher (94 Champions Grid vs 36 Unlockables Guide) ── */}
+      {/* ── Seamless Sub-View Switcher (94 Champions Grid vs 32 Unlockables Guide) ── */}
       <div className="surface-card p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-1.5 flex-wrap">

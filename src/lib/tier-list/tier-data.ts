@@ -53,6 +53,7 @@ import {
 import {
   getUnlockCategory,
   getUnlockCondition,
+  reconcileSet19ChampionMechanics,
   isUnlockableChampion,
 } from '@/lib/adapters/set-mechanic';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
@@ -834,10 +835,6 @@ function mergeStaticEntitiesForTooltip(
         set19ChampById.get(ent.id.toLowerCase()) ??
         (slug ? set19ChampBySlug.get(slug) : undefined);
       if (gt) {
-        const existingUnlock =
-          ent.mechanics && ent.mechanics.type === 'unlockable'
-            ? ent.mechanics
-            : undefined;
         const isLegacyPlaceholderStats = Boolean(
           gt.stats &&
             !ent.stats?.ability &&
@@ -881,39 +878,10 @@ function mergeStaticEntitiesForTooltip(
                 gt.ability.description,
             }
           : {};
-        const mergedMechanics: ChampionMechanic = gt.isLocked
-          ? {
-              ...(ent.mechanics || {}),
-              type: 'unlockable',
-              name_en: ent.mechanics?.name_en || gt.nameEn,
-              traits_en:
-                ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
-                  ? ent.mechanics.traits_en
-                  : gt.traitsEn,
-              ...gtAbilityMechFields,
-              isLocked: true,
-              unlockCategory:
-                existingUnlock?.unlockCategory || gt.unlockCategory,
-              unlockCondition_vi:
-                existingUnlock?.unlockCondition_vi ||
-                existingUnlock?.unlockConditionVi ||
-                gt.unlockCondition_vi,
-              unlockCondition_en:
-                existingUnlock?.unlockCondition_en ||
-                existingUnlock?.unlockCondition ||
-                gt.unlockCondition_en,
-              slotsRequired:
-                existingUnlock?.slotsRequired ?? gt.slotsRequired,
-            }
-          : {
-              ...(ent.mechanics || { type: 'standard' }),
-              name_en: ent.mechanics?.name_en || gt.nameEn,
-              traits_en:
-                ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
-                  ? ent.mechanics.traits_en
-                  : gt.traitsEn,
-              ...gtAbilityMechFields,
-            };
+        const mergedMechanics = reconcileSet19ChampionMechanics(gt, {
+          ...ent.mechanics,
+          ...gtAbilityMechFields,
+        });
         merged.push({
           ...ent,
           name: ent.name?.trim() || gt.name,
