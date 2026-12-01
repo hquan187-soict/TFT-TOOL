@@ -32,16 +32,7 @@ import {
   RangeIcon,
 } from '@/components/ui/StatIcons';
 import { usePreferences } from '@/context/PreferencesContext';
-import {
-  AlertCircle,
-  Boxes,
-  Search,
-  ScrollText,
-  Shield,
-  Sparkles,
-  Sword,
-  Wrench,
-} from 'lucide-react';
+import { AlertCircle, Search, ScrollText } from 'lucide-react';
 import { ExtendedBuilderUnit } from './builder-utils';
 import { cn } from '@/lib/utils';
 import { canEquipBoardItem } from '@/lib/builder/board-objects';
@@ -88,7 +79,7 @@ const TACTICIAN_FALLBACK_KEYS = new Set<string>([
   'tacticians_shield',
 ]);
 
-function renderRoleIcon(role: ItemRole, size = 12): React.ReactNode {
+function renderRoleIcon(role: ItemRole, size = 11): React.ReactNode {
   switch (role) {
     case 'ad':
       return <ADIcon size={size} />;
@@ -237,7 +228,12 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         iconUrl: item.icon_url,
         description,
         category: 'artifact',
-        role: classifyItemRole({ id: item.id, name: item.name, nameEn, description }),
+        role: classifyItemRole({
+          id: item.id,
+          name: item.name,
+          nameEn,
+          description,
+        }),
       });
     }
 
@@ -251,18 +247,26 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       iconUrl: meta.icon_url,
       description: meta.description,
       category: 'artifact',
-      role: classifyItemRole({ id: meta.id, name: meta.name, description: meta.description }),
+      role: classifyItemRole({
+        id: meta.id,
+        name: meta.name,
+        description: meta.description,
+      }),
     }));
   }, [allItems]);
 
-  // Tab 4: Radiant & Support Items
+  // Tab 4: Radiant, Support & Set 19 Special Items
   const specialList = useMemo<PickerItemTile[]>(() => {
     const seenIds = new Set<string>();
     const dbSpecials: PickerItemTile[] = [];
 
     for (const item of allItems) {
       if (!item || item.entity_type !== 'item') continue;
-      const cat = /prismatic.?crownguard/i.test(`${item.id} ${item.name_en || ''}`) || /Vương Miện Hoàng Gia Lăng Kính/i.test(item.name) ? 'radiant' : item.mechanics?.category;
+      const cat =
+        /prismatic.?crownguard/i.test(`${item.id} ${item.name_en || ''}`) ||
+        /Vương Miện Hoàng Gia Lăng Kính/i.test(item.name)
+          ? 'radiant'
+          : item.mechanics?.category;
       if (cat !== 'radiant' && cat !== 'support') continue;
       const lower = item.id.toLowerCase();
       if (seenIds.has(lower)) continue;
@@ -287,13 +291,20 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       });
     }
 
-    const set19Specials: PickerItemTile[] = SET19_SPECIALS.filter((item) => item.group === 'equipable').map((item) => {
-      const db = item.apiNameMatch ? dbItemById.get(item.apiNameMatch.toLowerCase()) : undefined;
+    const set19Specials: PickerItemTile[] = SET19_SPECIALS.filter(
+      (item) => item.group === 'equipable'
+    ).map((item) => {
+      const db = item.apiNameMatch
+        ? dbItemById.get(item.apiNameMatch.toLowerCase())
+        : undefined;
       return {
         id: item.id,
         name: item.nameVi,
         nameEn: item.nameEn,
-        iconUrl: db?.icon_url && /\.png(?:\?|$)/i.test(db.icon_url) ? db.icon_url : '',
+        iconUrl:
+          db?.icon_url && /\.png(?:\?|$)/i.test(db.icon_url)
+            ? db.icon_url
+            : '',
         description: item.descriptionVi,
         descriptionEn: item.descriptionEn,
         category: 'special',
@@ -302,29 +313,38 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       };
     });
 
-    const fallbackSpecials = Object.values(TFT_SPECIAL_ITEMS).filter((meta) =>
-      !dbSpecials.some((item) => item.id.toLowerCase() === meta.id.toLowerCase())
-    ).map((meta): PickerItemTile => {
-      const subType = meta.id.toLowerCase().includes('support') ? 'support' : 'radiant';
-      return {
-        id: meta.id,
-        name: meta.name,
-        iconUrl: meta.icon_url,
-        description: meta.description,
-        category: 'special',
-        subType,
-        role: classifyItemRole({
+    const fallbackSpecials = Object.values(TFT_SPECIAL_ITEMS)
+      .filter(
+        (meta) =>
+          !dbSpecials.some(
+            (item) => item.id.toLowerCase() === meta.id.toLowerCase()
+          )
+      )
+      .map((meta): PickerItemTile => {
+        const subType = meta.id.toLowerCase().includes('support')
+          ? 'support'
+          : 'radiant';
+        return {
           id: meta.id,
           name: meta.name,
+          iconUrl: meta.icon_url,
           description: meta.description,
+          category: 'special',
           subType,
-        }),
-      };
-    });
-    return [...dbSpecials, ...fallbackSpecials, ...set19Specials].sort((a, b) => {
-      if (a.subType !== b.subType) return a.subType === 'radiant' ? -1 : 1;
-      return a.name.localeCompare(b.name, 'vi');
-    });
+          role: classifyItemRole({
+            id: meta.id,
+            name: meta.name,
+            description: meta.description,
+            subType,
+          }),
+        };
+      });
+    return [...dbSpecials, ...fallbackSpecials, ...set19Specials].sort(
+      (a, b) => {
+        if (a.subType !== b.subType) return a.subType === 'radiant' ? -1 : 1;
+        return a.name.localeCompare(b.name, 'vi');
+      }
+    );
   }, [allItems, dbItemById]);
 
   // Tab 5: Base Components
@@ -367,42 +387,38 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
     id: ItemArmoryCategory;
     label: string;
     count: number;
-    icon: React.ReactNode;
   }> = [
     {
       id: 'standard',
       label: isEn ? 'Craftable' : 'Trang Bị Ghép',
       count: standardList.length,
-      icon: <Sword className="w-3 h-3 text-[var(--accent-primary)]" />,
     },
     {
       id: 'emblem',
-      label: isEn ? 'Emblems' : 'Ấn Tộc Hệ',
+      label: isEn ? 'Emblems' : 'Ấn Tộc/Hệ',
       count: emblemList.length,
-      icon: <Shield className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />,
     },
     {
       id: 'artifact',
       label: isEn ? 'Artifacts' : 'Tạo Tác',
       count: artifactList.length,
-      icon: <Wrench className="w-3 h-3" style={{ color: 'var(--tier-c)' }} />,
     },
     {
       id: 'special',
-      label: isEn ? 'Radiant & Special' : 'Ánh Sáng & Đặc Biệt',
+      label: isEn ? 'Special' : 'Đặc Biệt',
       count: specialList.length,
-      icon: <Sparkles className="w-3 h-3" style={{ color: 'var(--tier-a)' }} />,
     },
     {
       id: 'component',
       label: isEn ? 'Components' : 'Mảnh Đồ',
       count: componentList.length,
-      icon: <Boxes className="w-3 h-3 text-[var(--text-secondary)]" />,
     },
   ];
 
   const supportsRoleFilter =
-    category === 'standard' || category === 'artifact' || category === 'special';
+    category === 'standard' ||
+    category === 'artifact' ||
+    category === 'special';
 
   const currentCategoryPool = useMemo(() => {
     switch (category) {
@@ -466,7 +482,9 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       ];
       return haystacks.some((h) => {
         const lower = h.toLowerCase();
-        return lower.includes(qRaw) || foldSearchText(lower).includes(qFolded);
+        return (
+          lower.includes(qRaw) || foldSearchText(lower).includes(qFolded)
+        );
       });
     };
 
@@ -497,7 +515,8 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
     if (!supportsRoleFilter || roleFilter !== 'all' || search.trim() !== '') {
       return null;
     }
-    const groups: Array<{ role: ConcreteItemRole; items: PickerItemTile[] }> = [];
+    const groups: Array<{ role: ConcreteItemRole; items: PickerItemTile[] }> =
+      [];
     for (const role of ITEM_ROLE_ORDER) {
       const items = filteredItems.filter((item) => item.role === role);
       if (items.length > 0) {
@@ -516,100 +535,103 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
 
   const isFullItems = (selectedUnit?.items?.length || 0) >= 3;
 
-  const renderItemTile = (item: PickerItemTile) => (
-    <button
-      key={item.id}
-      type="button"
-      draggable={Boolean(selectedUnit && canEquipBoardItem(item.id, selectedUnit))}
-      onDragStart={(e) => handleDragStart(e, item)}
-      onClick={() => onEquipItem(item.id)}
-      disabled={Boolean(selectedUnit && !canEquipBoardItem(item.id, selectedUnit))}
-      title={item.subType === 'set19' ? `${isEn ? item.nameEn : item.name}: ${isEn ? item.descriptionEn : item.description}` : item.subType ? `${isEn ? item.nameEn || item.name : item.name} · ${item.subType}` : undefined}
-      aria-label={item.subType === 'set19' ? `${isEn ? item.nameEn : item.name}: ${isEn ? item.descriptionEn : item.description}` : undefined}
-      className="group relative flex flex-col items-center cursor-pointer p-1 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-35"
-    >
-      {item.isReworked && (
-        <span
-          className="absolute top-0.5 right-0.5 z-10 px-1 py-[1px] rounded bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[7px] font-black leading-none text-[var(--accent-primary)]"
-          title={isEn ? 'Reworked in Set 19' : 'Làm lại Mùa 19'}
-        >
-          M19
-        </span>
-      )}
-
-      {item.subType === 'set19' ? (
-        item.iconUrl ? <ItemIcon item={item.iconUrl} name={isEn && item.nameEn ? item.nameEn : item.name} size={28} showTooltip={false} /> :
-        <span className="flex h-7 w-7 items-center justify-center rounded-sm border border-[var(--border-strong)] text-[var(--accent-primary)]">
-          <ScrollText size={18} aria-hidden="true" />
-        </span>
-      ) : (
-        <EntityTrigger type="item" id={item.id} focusable={false}>
-          <ItemIcon
-            item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
-            name={isEn && item.nameEn ? item.nameEn : item.name}
-            size={28}
-            showTooltip={false}
-            className="group-hover:scale-110 transition-transform"
-          />
-        </EntityTrigger>
-      )}
-
-      <span className="text-[9px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate max-w-full text-center mt-0.5 leading-tight">
-        {isEn && item.nameEn ? item.nameEn : item.name}
-      </span>
-    </button>
-  );
-
-  return (
-    <div className="w-full surface-card-flat p-3 sm:p-4 space-y-3">
-      {/* Target Unit Status Bar & Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs">
-        {selectedUnit ? (
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[var(--text-muted)]">
-              {isEn ? 'Equipping:' : 'Lắp trang bị cho:'}
-            </span>
-            <span className="font-bold text-[var(--accent-primary)]">
-              {selectedUnit.name}
-            </span>
-            <span className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
-              ({selectedUnit.items?.length || 0}/3)
-            </span>
-            {isFullItems && (
-              <span
-                className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)]"
-                style={{ color: 'var(--tier-a)' }}
-              >
-                {isEn ? '3/3 Full' : 'Đã đủ 3 trang bị'}
-              </span>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 text-[var(--text-secondary)] text-xs">
-            <AlertCircle className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-            <span>
-              {isEn
-                ? 'Click a unit on board or drag an item onto a hex.'
-                : 'Nhấp vào tướng trên bàn cờ hoặc kéo thả trang bị vào ô tướng.'}
-            </span>
-          </div>
+  const renderItemTile = (item: PickerItemTile) => {
+    const incompatibleSelected = Boolean(
+      selectedUnit && !canEquipBoardItem(item.id, selectedUnit)
+    );
+    return (
+      <button
+        key={item.id}
+        type="button"
+        draggable={!incompatibleSelected}
+        onDragStart={(e) => handleDragStart(e, item)}
+        onClick={() => onEquipItem(item.id)}
+        disabled={incompatibleSelected}
+        title={
+          item.subType === 'set19'
+            ? `${isEn ? item.nameEn : item.name}: ${
+                isEn ? item.descriptionEn : item.description
+              }`
+            : item.subType
+              ? `${isEn ? item.nameEn || item.name : item.name} · ${
+                  item.subType
+                }`
+              : undefined
+        }
+        aria-label={
+          item.subType === 'set19'
+            ? `${isEn ? item.nameEn : item.name}: ${
+                isEn ? item.descriptionEn : item.description
+              }`
+            : undefined
+        }
+        className="group relative flex flex-col items-center cursor-pointer p-1 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline hover:border-primary transition-colors duration-100 select-none disabled:cursor-not-allowed disabled:opacity-35"
+      >
+        {item.isReworked && (
+          <span
+            className="absolute top-0.5 right-0.5 z-10 px-1 py-px rounded-sm bg-primary-container border border-primary font-mono text-[7px] font-bold leading-none text-primary-text"
+            title={isEn ? 'Reworked in Set 19' : 'Làm lại Mùa 19'}
+          >
+            M19
+          </span>
         )}
 
-        {/* Quick Search */}
-        <div className="relative w-full sm:w-52 shrink-0">
-          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+        {item.subType === 'set19' ? (
+          item.iconUrl ? (
+            <ItemIcon
+              item={item.iconUrl}
+              name={isEn && item.nameEn ? item.nameEn : item.name}
+              size={28}
+              showTooltip={false}
+            />
+          ) : (
+            <span className="flex h-7 w-7 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-primary-text">
+              <ScrollText size={16} aria-hidden="true" />
+            </span>
+          )
+        ) : (
+          <EntityTrigger type="item" id={item.id} focusable={false}>
+            <ItemIcon
+              item={item.category === 'emblem' ? item.id : item.iconUrl || item.id}
+              name={isEn && item.nameEn ? item.nameEn : item.name}
+              size={28}
+              showTooltip={false}
+            />
+          </EntityTrigger>
+        )}
+
+        <span className="text-[9px] font-medium text-on-surface-muted group-hover:text-on-surface truncate max-w-full text-center mt-0.5 leading-tight">
+          {isEn && item.nameEn ? item.nameEn : item.name}
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="w-full flex flex-col gap-2.5">
+      {/* Header Row: Title + Quick Search */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline">
+        <h2 className="font-headline text-base font-bold text-on-surface">
+          {t('builder_armory')}
+        </h2>
+
+        <div className="relative w-44 sm:w-48">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-subtle pointer-events-none" />
           <input
-            type="text"
+            type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={isEn ? 'Search items, emblems...' : 'Tìm trang bị, ấn, tạo tác...'}
-            className="w-full h-7 pl-7 pr-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[6px] text-[11px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+            aria-label={isEn ? 'Search items' : 'Tìm trang bị'}
+            placeholder={
+              isEn ? 'Search items, emblems...' : 'Tìm trang bị, ấn...'
+            }
+            className="w-full h-[30px] pl-7 pr-2 bg-surface-lowest border border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
           />
         </div>
       </div>
 
-      {/* 5 Categorized Armory Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
+      {/* Sharp Underline Category Tabs */}
+      <div className="flex items-center gap-3 overflow-x-auto border-b border-hairline scrollbar-none">
         {CATEGORY_TABS.map((tab) => {
           const isActive = category === tab.id;
           return (
@@ -622,29 +644,30 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                 setRoleFilter('all');
               }}
               className={cn(
-                'flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer',
+                'inline-flex items-center gap-1 pb-1.5 border-b-2 font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
                 isActive
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  ? 'border-primary text-on-surface'
+                  : 'border-transparent text-on-surface-muted hover:text-on-surface'
               )}
             >
-              {tab.icon}
               <span>{tab.label}</span>
-              <span className="text-[10px] font-mono opacity-75 tabular-nums">
-                ({tab.count})
+              <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
+                {tab.count}
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* Role Filter Pill Strip (for Craftable, Artifacts, Radiant & Special) */}
+      {/* Role & Special Sub-Filter Strip */}
       {supportsRoleFilter && (
-        <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[var(--divider-hairline)]">
+        <div className="flex items-center gap-1 flex-wrap">
           {(['all', ...ITEM_ROLE_ORDER] as const).map((role) => {
             const isActive = roleFilter === role;
             const roleCount =
-              role === 'all' ? currentCategoryPool.length : roleCounts.get(role) ?? 0;
+              role === 'all'
+                ? currentCategoryPool.length
+                : roleCounts.get(role) ?? 0;
             if (role !== 'all' && roleCount === 0) return null;
 
             const label = isEn
@@ -657,27 +680,45 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                 type="button"
                 onClick={() => setRoleFilter(role)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer tabular-nums',
+                  'inline-flex items-center gap-1 h-6 px-2 rounded-sm text-[10px] font-semibold transition-colors duration-100 whitespace-nowrap cursor-pointer tabular-nums border',
                   isActive
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                    ? 'bg-primary-container text-primary-text border-primary'
+                    : 'bg-surface-low text-on-surface-muted border-hairline hover:text-on-surface hover:border-hairline-strong'
                 )}
               >
-                {renderRoleIcon(role, 12)}
+                {renderRoleIcon(role, 11)}
                 <span>{label}</span>
-                <span className="text-[10px] font-mono opacity-70">{roleCount}</span>
+                <span className="font-mono text-[9px] text-on-surface-subtle">
+                  {roleCount}
+                </span>
               </button>
             );
           })}
 
           {category === 'special' && (
-            <div className="ml-auto flex items-center gap-1 pl-2 border-l border-[var(--divider-hairline)]">
+            <div className="flex items-center gap-1 pl-1.5 ml-auto border-l border-hairline">
               {(
                 [
-                  { key: 'all', label: isEn ? 'All' : 'Tất cả', count: specialList.length },
-                  { key: 'radiant', label: isEn ? 'Radiant' : 'Ánh Sáng', count: radiantCount },
-                  { key: 'support', label: isEn ? 'Support' : 'Hỗ Trợ', count: supportCount },
-                  { key: 'set19', label: t('board_special_item'), count: set19SpecialCount },
+                  {
+                    key: 'all',
+                    label: isEn ? 'All' : 'Tất cả',
+                    count: specialList.length,
+                  },
+                  {
+                    key: 'radiant',
+                    label: isEn ? 'Radiant' : 'Ánh Sáng',
+                    count: radiantCount,
+                  },
+                  {
+                    key: 'support',
+                    label: isEn ? 'Support' : 'Hỗ Trợ',
+                    count: supportCount,
+                  },
+                  {
+                    key: 'set19',
+                    label: t('board_special_item'),
+                    count: set19SpecialCount,
+                  },
                 ] as const
               ).map((sub) => {
                 const active = specialFilter === sub.key;
@@ -685,12 +726,15 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                   <button
                     key={sub.key}
                     type="button"
-                    onClick={() => { setSpecialFilter(sub.key); setRoleFilter('all'); }}
+                    onClick={() => {
+                      setSpecialFilter(sub.key);
+                      setRoleFilter('all');
+                    }}
                     className={cn(
-                      'px-2 py-1 rounded-[6px] text-[10px] font-semibold transition-colors tabular-nums cursor-pointer',
+                      'h-6 px-1.5 rounded-sm font-mono text-[10px] font-semibold transition-colors duration-100 tabular-nums cursor-pointer border',
                       active
-                        ? 'bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--accent-border)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        ? 'bg-secondary-container text-on-secondary-container border-secondary'
+                        : 'bg-surface-low text-on-surface-subtle border-hairline hover:text-on-surface'
                     )}
                   >
                     {sub.label} ({sub.count})
@@ -702,39 +746,75 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
         </div>
       )}
 
-      {/* Items Display: Role-Grouped Sections (1-layer hairline dividers) OR Flat Grid */}
+      {/* Selected Unit Equipping Context Strip */}
+      <div className="px-2.5 py-1 rounded-sm bg-surface-low border border-hairline text-[11px] flex items-center justify-between gap-2">
+        {selectedUnit ? (
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="text-on-surface-muted">
+              {isEn ? 'Target:' : 'Lắp cho:'}
+            </span>
+            <span className="font-headline font-bold text-primary-text truncate">
+              {selectedUnit.name}
+            </span>
+            <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
+              ({selectedUnit.items?.length || 0}/3)
+            </span>
+            {isFullItems && (
+              <span className="font-mono text-[10px] font-semibold px-1.5 py-px rounded-sm bg-secondary-container border border-secondary text-on-secondary-container">
+                {isEn ? '3/3 Full' : 'Đã đủ 3 đồ'}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 text-on-surface-muted truncate">
+            <AlertCircle className="w-3 h-3 text-primary-text shrink-0" />
+            <span className="truncate">
+              {isEn
+                ? 'Select a unit on board or drag an item onto a hex.'
+                : 'Chọn tướng trên bàn cờ hoặc kéo trang bị thả vào ô.'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Items Display: Role-Grouped Hairline Sections OR Flat Grid */}
       {groupedByRole ? (
-        <div className="max-h-[250px] overflow-y-auto pr-1 divide-y divide-[var(--divider-hairline)] scrollbar-thin">
+        <div className="max-h-[228px] overflow-y-auto pr-1 divide-y divide-hairline">
           {groupedByRole.map((group) => (
-            <div key={group.role} className="py-2.5 first:pt-0.5 last:pb-0.5 space-y-1.5">
+            <div
+              key={group.role}
+              className="py-2 first:pt-0.5 last:pb-0.5 space-y-1.5"
+            >
               <div className="flex items-center justify-between px-0.5">
                 <div className="inline-flex items-center gap-1.5">
-                  {renderRoleIcon(group.role, 12)}
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  {renderRoleIcon(group.role, 11)}
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-on-surface-muted">
                     {isEn
                       ? ITEM_ROLE_LABELS[group.role].en
                       : ITEM_ROLE_LABELS[group.role].vi}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
                   {group.items.length}
                 </span>
               </div>
-              <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-8 2xl:grid-cols-9 gap-1.5">
+              <div className="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-6 xl:grid-cols-7 gap-1.5">
                 {group.items.map(renderItemTile)}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-8 2xl:grid-cols-9 gap-1.5 max-h-[240px] overflow-y-auto p-0.5 scrollbar-thin">
+        <div className="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-6 xl:grid-cols-7 gap-1.5 max-h-[228px] overflow-y-auto pr-1">
           {filteredItems.map(renderItemTile)}
         </div>
       )}
 
       {filteredItems.length === 0 && (
-        <div className="text-center py-6 text-[var(--text-muted)] text-xs">
-          {isEn ? 'No matching items found.' : 'Không tìm thấy trang bị phù hợp.'}
+        <div className="text-center py-6 bg-surface-low border border-hairline rounded-sm text-on-surface-subtle text-xs">
+          {isEn
+            ? 'No matching items found.'
+            : 'Không tìm thấy trang bị phù hợp.'}
         </div>
       )}
     </div>

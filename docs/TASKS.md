@@ -507,4 +507,14 @@
   - [x] Wired `"Kết nối gián đoạn"` (`"Disconnected"`) sub-tab into `src/components/database/Set19RewardsTab.tsx` right next to `Tộc hệ & tướng`, `20 lõi`, and `Sự kiện`.
   - [x] Verified via Playwright MCP (`1440×900` desktop default + selected/hover `UnitTooltipCard` & `390×844` mobile), `npx tsc --noEmit`, and `npm run build`.
 
+- [x] **Task 54 (Prep): Organize Google Stitch UI Templates & Extract `DESIGN_TOKENS.md` (No app code modified).**
+  - [x] Inventoried all 10 Stitch screen HTML files + `tft.vn_bespoke_anime_tactical_hud.md` from `stitch_tft.vn_anime_tactical_hud/` mapped 1-to-1 across all 10 TFT.VN routes.
+  - [x] Split and organized into `_stitch_templates/00-shell-and-tokens.html` through `10-admin.html`, extracted `_stitch_templates/DESIGN_TOKENS.md`, verified `_stitch_templates/` in `.gitignore`, and removed the redundant source folder.
+
+- [ ] **Task 55: Stitch UI/UX Redesign (`Bespoke Anime Tactical HUD`) Across `src/`.**
+  - [x] **Phase 1 — Design Tokens, Global Shell & Shared UI Primitives:** Updated `globals.css`, `tailwind.config.ts`, `layout.tsx`, `PreferencesContext.tsx`, `utils.ts`; removed `StarfieldBackground.tsx`; refactored `AppShell.tsx`, `Navbar.tsx`, `Footer.tsx`, `FloatingSettingsOrb.tsx`, `CommandPalette.tsx`, and consolidated match wings into `UtilityDrawer.tsx`; standardized `BrandLogo.tsx`, `TierCrest.tsx`, `DeltaBadge.tsx`, `ChampionIcon.tsx`, `CompUnitPortrait.tsx`, `ItemIcon.tsx`, `TraitBadge.tsx`, `TraitIcon.tsx`, `CustomSelect.tsx`, `EntityTooltipPortal.tsx`, and all tooltip cards (`npx tsc --noEmit` -> 0 errors).
+  - [x] **Phase 2 — Core 3 Screens (`/`, `/tier-list`, `/builder`):** Completed local handoff and Playwright QA at 1440×900 and 390×844. Fixed comp telemetry overlap and portrait overflow, moved tier labels to the start of each swimlane, and fitted the 28-hex boards to mobile. Awaiting user review before Phase 3.
+  - [ ] **Phase 3 — Analytics & Set 19 Tools (`/units/[slug]`, `/items`, `/collab`, `/database`).**
+  - [ ] **Phase 4 — Player Profile, AI Meta, Admin & Final QA (`/player`, `/ai-meta`, `/admin`, `npm run build`).**
+
 

@@ -41,83 +41,82 @@ export const StageBoardSwitcher: React.FC<StageBoardSwitcherProps> = ({
   if (!activeStage) return null;
 
   return (
-    <div className="space-y-2">
-      {/* Compact Segmented Stage Switcher w/ Prev/Next Chevrons */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-0.5 w-full sm:w-auto">
-          {stages.length > 1 && (
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label={isEn ? 'Previous stage' : 'Giai đoạn trước'}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors shrink-0 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
-
-          <div
-            role="tablist"
-            aria-label={isEn ? 'Match stage boards' : 'Bàn cờ theo giai đoạn trận đấu'}
-            className="flex items-center gap-0.5 flex-1 sm:flex-initial"
-          >
-            {stages.map((stage) => {
-              const isActive = stage.id === activeStage.id;
-              const stageLabel = isEn ? stage.labelEn : stage.labelVi;
-              const lvRange = isEn ? stage.levelRangeEn : stage.levelRangeVi;
-              return (
-                <button
-                  key={stage.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => onChangeStage(stage.id)}
+    <div className="flex flex-col gap-2">
+      {/* Crisp Horizontal Underline Phase Tabs */}
+      <div className="flex items-end justify-between gap-2 border-b border-hairline">
+        <div
+          role="tablist"
+          aria-label={
+            isEn ? 'Match stage boards' : 'Bàn cờ theo giai đoạn trận đấu'
+          }
+          className="flex items-center gap-4 overflow-x-auto scrollbar-none"
+        >
+          {stages.map((stage) => {
+            const isActive = stage.id === activeStage.id;
+            const stageLabel = isEn ? stage.labelEn : stage.labelVi;
+            const lvRange = isEn ? stage.levelRangeEn : stage.levelRangeVi;
+            return (
+              <button
+                key={stage.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onChangeStage(stage.id)}
+                className={cn(
+                  'pb-2 px-0.5 -mb-px border-b-2 inline-flex items-center gap-1.5 font-label text-xs font-semibold transition-colors duration-100 whitespace-nowrap cursor-pointer tabular-nums',
+                  isActive
+                    ? 'border-primary text-on-surface'
+                    : 'border-transparent text-on-surface-muted hover:text-on-surface'
+                )}
+              >
+                <span>{stageLabel}</span>
+                <span
                   className={cn(
-                    'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-[6px] text-[11px] font-semibold transition-all whitespace-nowrap cursor-pointer tabular-nums',
-                    isActive
-                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--accent-border)] shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                    'font-mono text-[11px]',
+                    isActive ? 'text-primary-text' : 'text-on-surface-subtle'
                   )}
                 >
-                  <span>{stageLabel}</span>
-                  <span
-                    className={cn(
-                      'text-[10px] font-mono',
-                      isActive
-                        ? 'text-[var(--accent-primary)]/85'
-                        : 'text-[var(--text-muted)]'
-                    )}
-                  >
-                    ({lvRange})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {stages.length > 1 && (
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label={isEn ? 'Next stage' : 'Giai đoạn tiếp theo'}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-[6px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors shrink-0 cursor-pointer"
-            >
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
+                  {lvRange}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <span className="hidden xl:inline-flex items-center text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
-          {activeStage.units.length} {isEn ? 'units' : 'tướng'}
-        </span>
+        <div className="flex items-center gap-2 pb-1.5 shrink-0">
+          <span className="hidden sm:inline-flex items-center font-mono text-[11px] text-on-surface-subtle tabular-nums">
+            {activeStage.units.length} {isEn ? 'units' : 'tướng'}
+          </span>
+
+          {stages.length > 1 && (
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label={isEn ? 'Previous stage' : 'Giai đoạn trước'}
+                className="w-6 h-6 inline-flex items-center justify-center rounded-sm bg-surface-low border border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong transition-colors duration-100 cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label={isEn ? 'Next stage' : 'Giai đoạn tiếp theo'}
+                className="w-6 h-6 inline-flex items-center justify-center rounded-sm bg-surface-low border border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong transition-colors duration-100 cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Stage Tactical Tip (wrapped up to 2 lines so advice is never cut off mid-word) */}
-      <div className="px-2.5 py-1.5 rounded-[6px] bg-[var(--bg-slot)] flex items-start gap-2 text-[11px] leading-snug">
-        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent-primary)] shrink-0 mt-[1px]">
+      {/* Stage Tactical Tip */}
+      <div className="px-2.5 py-1.5 rounded-sm bg-surface-low border border-hairline flex items-start gap-2 text-xs leading-snug">
+        <span className="font-mono text-[11px] font-semibold text-primary-text shrink-0">
           {isEn ? activeStage.labelEn : activeStage.labelVi}:
         </span>
-        <span className="text-[var(--text-secondary)] line-clamp-2">
+        <span className="text-on-surface-muted line-clamp-2">
           {isEn ? activeStage.tipEn : activeStage.tipVi}
         </span>
       </div>

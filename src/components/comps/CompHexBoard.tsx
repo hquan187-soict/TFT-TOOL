@@ -2,7 +2,14 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { BoardObjectType, BoardUnit, BuilderSpecialState, CompUnit, HexPosition, SupportedLanguage } from '@/types/tft';
+import {
+  BoardObjectType,
+  BoardUnit,
+  BuilderSpecialState,
+  CompUnit,
+  HexPosition,
+  SupportedLanguage,
+} from '@/types/tft';
 import {
   EntityResolverIndex,
   ResolvedItem,
@@ -16,7 +23,11 @@ import { getAdjacentHexes } from '@/lib/builder/hex-adjacency';
 import { SET19_SPECIALS } from '@/lib/data/set19-specials';
 import { BOARD_OBJECT_OPTIONS } from '@/components/builder/SpecialBoardToolbar';
 import { BoardObjectTile } from '@/components/builder/BoardObjectTile';
-import { isRakanUnit, reconcileBoardObjects, requiredBoardObjects } from '@/lib/builder/board-objects';
+import {
+  isRakanUnit,
+  reconcileBoardObjects,
+  requiredBoardObjects,
+} from '@/lib/builder/board-objects';
 import { isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
 import { ScrollText } from 'lucide-react';
 
@@ -41,46 +52,46 @@ function getCostStrokePalette(cost: number): CostStrokePalette {
   switch (cost) {
     case 2:
       return {
-        top: '#4ade80',
-        mid: '#22c55e',
-        bottom: '#15803d',
-        base: '#22c55e',
+        top: '#34D399',
+        mid: '#1FA876',
+        bottom: '#147A54',
+        base: '#1FA876',
       };
     case 3:
       return {
-        top: '#60a5fa',
-        mid: '#3b82f6',
-        bottom: '#1d4ed8',
-        base: '#3b82f6',
+        top: '#609AE6',
+        mid: '#3B77C9',
+        bottom: '#255394',
+        base: '#3B77C9',
       };
     case 4:
       return {
-        top: '#c084fc',
-        mid: '#a855f7',
-        bottom: '#7e22ce',
-        base: '#a855f7',
+        top: '#C779E8',
+        mid: '#B055D6',
+        bottom: '#8234A6',
+        base: '#B055D6',
       };
     case 5:
       return {
-        top: '#fde047',
-        mid: '#eab308',
-        bottom: '#a16207',
-        base: '#eab308',
+        top: '#F0C36D',
+        mid: '#D9A441',
+        bottom: '#A67822',
+        base: '#D9A441',
       };
     case 7:
       return {
-        top: '#2dd4bf',
-        mid: '#f5c518',
-        bottom: '#c084fc',
-        base: '#2dd4bf',
+        top: '#4FD1C5',
+        mid: '#D9A441',
+        bottom: '#4FD1C5',
+        base: '#4FD1C5',
       };
     case 1:
     default:
       return {
-        top: '#94a3b8',
-        mid: '#64748b',
-        bottom: '#475569',
-        base: '#64748b',
+        top: '#95908B',
+        mid: '#7B7672',
+        bottom: '#5C5753',
+        base: '#7B7672',
       };
   }
 }
@@ -109,20 +120,84 @@ interface HexCellProps {
   isHereIAm?: boolean;
 }
 
-function SpecialCellOverlay({ objectType, cloneUnit, isAura, isSpotlight, isHereIAm, isEn }: Pick<HexCellProps, 'objectType' | 'cloneUnit' | 'isAura' | 'isSpotlight' | 'isHereIAm'> & { isEn: boolean }) {
-  const objectOption = BOARD_OBJECT_OPTIONS.find((option) => option.type === objectType);
-  const special = objectOption && SET19_SPECIALS.find((item) => item.id === objectOption.catalogId);
-  return <>
-    {(isAura || isSpotlight || isHereIAm) && <svg viewBox="0 0 56 64" className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true">
-      {isAura && <polygon points={INNER_BEVEL_POINTS} fill="rgba(245, 197, 24, 0.27)" stroke="var(--accent-primary)" strokeWidth="2" />}
-      {isSpotlight && <polygon points={OUTER_HEX_POINTS} fill="none" stroke="var(--accent-primary)" strokeWidth="2" />}
-      {isHereIAm && <polygon points={INNER_BEVEL_POINTS} fill="rgba(245, 197, 24, 0.23)" stroke="var(--accent-primary)" strokeWidth="2" />}
-    </svg>}
-    {isSpotlight && <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-sm bg-[var(--bg-surface)] px-0.5 text-[7px] font-bold text-[var(--accent-primary)]">{isEn ? 'Spotlight' : 'Tâm Điểm'}</span>}
-    {isHereIAm && <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-[var(--bg-surface)] px-1 text-[8px] font-bold text-[var(--accent-primary)]">+15% {isEn ? 'DMG/AS' : 'ST/AS'}</span>}
-    {objectOption && <span title={`${isEn ? special?.nameEn : special?.nameVi}: ${isEn ? special?.descriptionEn : special?.descriptionVi}`} className="pointer-events-none absolute inset-0 z-20"><BoardObjectTile type={objectType!} isEn={isEn} clone={cloneUnit} /></span>}
-    {objectType && !objectOption && <span className="pointer-events-none absolute inset-0 z-20"><BoardObjectTile type={objectType} isEn={isEn} clone={cloneUnit} /></span>}
-  </>;
+function SpecialCellOverlay({
+  objectType,
+  cloneUnit,
+  isAura,
+  isSpotlight,
+  isHereIAm,
+  isEn,
+}: Pick<
+  HexCellProps,
+  'objectType' | 'cloneUnit' | 'isAura' | 'isSpotlight' | 'isHereIAm'
+> & { isEn: boolean }) {
+  const objectOption = BOARD_OBJECT_OPTIONS.find(
+    (option) => option.type === objectType
+  );
+  const special =
+    objectOption &&
+    SET19_SPECIALS.find((item) => item.id === objectOption.catalogId);
+  return (
+    <>
+      {(isAura || isSpotlight || isHereIAm) && (
+        <svg
+          viewBox="0 0 56 64"
+          className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+          aria-hidden="true"
+        >
+          {isAura && (
+            <polygon
+              points={INNER_BEVEL_POINTS}
+              fill="rgba(217, 164, 65, 0.22)"
+              stroke="var(--accent-gold)"
+              strokeWidth="1.8"
+            />
+          )}
+          {isSpotlight && (
+            <polygon
+              points={OUTER_HEX_POINTS}
+              fill="none"
+              stroke="var(--accent-solid)"
+              strokeWidth="2"
+            />
+          )}
+          {isHereIAm && (
+            <polygon
+              points={INNER_BEVEL_POINTS}
+              fill="rgba(201, 50, 36, 0.2)"
+              stroke="var(--accent-solid)"
+              strokeWidth="1.8"
+            />
+          )}
+        </svg>
+      )}
+      {isSpotlight && (
+        <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-sm bg-surface-lowest border border-hairline px-1 font-mono text-[9px] font-bold text-primary-text">
+          {isEn ? 'Spot' : 'Tâm'}
+        </span>
+      )}
+      {isHereIAm && (
+        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-hairline px-1 font-mono text-[9px] font-bold text-primary-text">
+          +15%
+        </span>
+      )}
+      {objectOption && (
+        <span
+          title={`${isEn ? special?.nameEn : special?.nameVi}: ${
+            isEn ? special?.descriptionEn : special?.descriptionVi
+          }`}
+          className="pointer-events-none absolute inset-0 z-20"
+        >
+          <BoardObjectTile type={objectType!} isEn={isEn} clone={cloneUnit} />
+        </span>
+      )}
+      {objectType && !objectOption && (
+        <span className="pointer-events-none absolute inset-0 z-20">
+          <BoardObjectTile type={objectType} isEn={isEn} clone={cloneUnit} />
+        </span>
+      )}
+    </>
+  );
 }
 
 const HexCell: React.FC<HexCellProps> = ({
@@ -149,8 +224,12 @@ const HexCell: React.FC<HexCellProps> = ({
   const cost = resolvedUnit?.cost ?? unit?.cost ?? 1;
   const isCost7 = cost === 7;
   const strokePalette = getCostStrokePalette(cost);
-  const starLevel = coreMeta?.starLevel ?? (unit && 'star_level' in unit ? unit.star_level : undefined);
-  const isTwoSlot = unit ? isTwoSlotUnit(unit) || coreMeta?.slotsRequired === 2 : false;
+  const starLevel =
+    coreMeta?.starLevel ??
+    (unit && 'star_level' in unit ? unit.star_level : undefined);
+  const isTwoSlot = unit
+    ? isTwoSlotUnit(unit) || coreMeta?.slotsRequired === 2
+    : false;
 
   const displayName =
     resolvedUnit?.name ||
@@ -171,33 +250,36 @@ const HexCell: React.FC<HexCellProps> = ({
         : coreMeta?.bisItems ?? [];
     if (rawItems.length === 0) return [];
     return rawItems.slice(0, 3).map((raw) => {
-      const special = SET19_SPECIALS.find((item) => item.group === 'equipable' && item.id === raw);
+      const special = SET19_SPECIALS.find(
+        (item) => item.group === 'equipable' && item.id === raw
+      );
       const resolved =
         resolveItem(raw, { index, lang }) ?? resolveByIconUrl?.(raw) ?? null;
       return {
         raw,
         id: special?.apiNameMatch ?? resolved?.id ?? raw,
-        name: special ? (lang === 'en' ? special.nameEn : special.nameVi) : resolved?.name ?? raw,
+        name: special
+          ? lang === 'en'
+            ? special.nameEn
+            : special.nameVi
+          : resolved?.name ?? raw,
         special,
       };
     });
   }, [unit?.items, coreMeta?.bisItems, index, lang, resolveByIconUrl]);
 
-  // Show ★★★★ / ★★★ always; show compact silver ★★ for marked 2★ carries, main tanks, or itemized units
   const visibleStarBadge: { text: string; className: string } | null = (() => {
     if (!unit || !starLevel) return null;
     if (starLevel === 4) {
       return {
         text: '★★★★',
-        className:
-          'text-cyan-300 border-cyan-400/70 bg-[#0d1117]/95 shadow-[0_1px_4px_rgba(34,211,238,0.35)]',
+        className: 'text-[var(--cost-7)] border-[var(--cost-7)] bg-surface-lowest',
       };
     }
     if (starLevel === 3) {
       return {
         text: '★★★',
-        className:
-          'text-[#fde047] border-[#eab308]/75 bg-[#12100a]/95 shadow-[0_1px_4px_rgba(234,179,8,0.35)]',
+        className: 'text-secondary border-secondary bg-surface-lowest',
       };
     }
     if (
@@ -206,23 +288,21 @@ const HexCell: React.FC<HexCellProps> = ({
     ) {
       return {
         text: '★★',
-        className:
-          'text-slate-200 border-slate-400/55 bg-[#111319]/92',
+        className: 'text-on-surface border-hairline-strong bg-surface-lowest',
       };
     }
     return null;
   })();
 
   const frameGradId = `hex-stroke-${uid}`;
-  const emptyShadeId = `hex-empty-${uid}`;
 
-  // ── Empty Tactical Hex Tile ────────────────────────────────────────────────
+  // ── Empty Sumi-Ink Hex Tile ────────────────────────────────────────────────
   if (!unit) {
     const zoneAccent =
-      zone === 'frontline' ? 'var(--tier-c)' : 'var(--accent-primary)';
+      zone === 'frontline' ? 'var(--tier-c)' : 'var(--accent-solid)';
     return (
       <div
-        className="relative select-none shrink-0 w-[48px] h-[55px]"
+        className="relative select-none shrink-0 w-[var(--hex-width)] aspect-[48/55]"
         aria-hidden="true"
       >
         <svg
@@ -230,64 +310,53 @@ const HexCell: React.FC<HexCellProps> = ({
           className="w-full h-full block"
           overflow="visible"
         >
-          <defs>
-            <linearGradient id={emptyShadeId} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="var(--bg-elevated)" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="var(--bg-slot)" stopOpacity="1" />
-            </linearGradient>
-          </defs>
-          {/* Base recessed slot hex */}
           <polygon
             points={OUTER_HEX_POINTS}
-            fill="var(--bg-slot)"
+            fill="var(--bg-container)"
             stroke="var(--border-subtle)"
-            strokeWidth="1.4"
+            strokeWidth="1.25"
             strokeLinejoin="round"
           />
-          {/* Subtle inner bevel shade for depth in both Dark & Light themes */}
           <polygon
             points={INNER_BEVEL_POINTS}
-            fill={`url(#${emptyShadeId})`}
+            fill="var(--bg-slot)"
+            fillOpacity="0.45"
             stroke="var(--border-subtle)"
-            strokeOpacity="0.55"
+            strokeOpacity="0.5"
             strokeWidth="0.75"
             strokeLinejoin="round"
           />
-          {/* Subtle tactical center pip */}
           <circle
             cx="28"
             cy="32"
-            r="1.35"
+            r="1.3"
             fill={zoneAccent}
-            fillOpacity="0.22"
+            fillOpacity="0.28"
           />
         </svg>
-        <SpecialCellOverlay objectType={objectType} isAura={isAura} isSpotlight={isSpotlight} isHereIAm={isHereIAm} isEn={lang === 'en'} />
+        <SpecialCellOverlay
+          objectType={objectType}
+          isAura={isAura}
+          isSpotlight={isSpotlight}
+          isHereIAm={isHereIAm}
+          isEn={lang === 'en'}
+        />
       </div>
     );
   }
 
-  // ── Occupied Champion Hex Tile ─────────────────────────────────────────────
+  // ── Occupied Champion Hex Tile (Crisp Cost Frame, Zero Neon Glow) ──────────
   return (
-    <div
-      className="relative select-none shrink-0 w-[48px] h-[55px] group"
-      style={{
-        filter: isCost7
-          ? 'drop-shadow(0 0 6px var(--cost-7-glow))'
-          : undefined,
-      }}
-    >
-      {/* Unit Trigger (sibling to star badge & equipped item triggers for 0ms instant hover swap) */}
+    <div className="relative select-none shrink-0 w-[var(--hex-width)] aspect-[48/55] group">
       <EntityTrigger
         type="unit"
         id={canonicalUnitId}
         ariaLabel={displayName}
         className="block w-full h-full"
       >
-        <div className="relative w-full h-full transition-transform duration-150 group-hover:scale-[1.06]">
-          {/* Clipped Champion Portrait */}
+        <div className="relative w-full h-full transition-transform duration-100 group-hover:scale-[1.05]">
           <div
-            className="absolute inset-0 overflow-hidden flex items-center justify-center bg-[var(--bg-page)]"
+            className="absolute inset-0 overflow-hidden flex items-center justify-center bg-surface-lowest"
             style={{ clipPath: PORTRAIT_CLIP_PATH }}
           >
             {!imgErr && iconUrl ? (
@@ -302,23 +371,14 @@ const HexCell: React.FC<HexCellProps> = ({
               />
             ) : (
               <div
-                className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black"
+                className="w-full h-full flex items-center justify-center bg-surface-lowest font-mono text-[10px] font-bold"
                 style={{ color: strokePalette.base }}
               >
-                {displayName.slice(0, 3)}
+                {displayName.slice(0, 3).toUpperCase()}
               </div>
             )}
-            {/* Subtle bottom vignette so anchored BiS mini-items pop crisply */}
-            <div
-              className="absolute inset-x-0 bottom-0 h-5 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(to top, rgba(10, 12, 16, 0.72), transparent)',
-              }}
-            />
           </div>
 
-          {/* Crisp SVG Cost-Colored Hexagon Frame Overlay (perfectly even diagonals, zero jagged CSS clip edges) */}
           <svg
             viewBox="0 0 56 64"
             className="absolute inset-0 w-full h-full pointer-events-none"
@@ -326,70 +386,42 @@ const HexCell: React.FC<HexCellProps> = ({
             aria-hidden="true"
           >
             <defs>
-              {isCost7 ? (
-                <linearGradient
-                  id={frameGradId}
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor="#2dd4bf" />
-                  <stop offset="30%" stopColor="#38bdf8" />
-                  <stop offset="55%" stopColor="#f5c518" />
-                  <stop offset="80%" stopColor="#c084fc" />
-                  <stop offset="100%" stopColor="#2dd4bf" />
-                </linearGradient>
-              ) : (
-                <linearGradient
-                  id={frameGradId}
-                  x1="15%"
-                  y1="0%"
-                  x2="85%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor={strokePalette.top} />
-                  <stop offset="50%" stopColor={strokePalette.mid} />
-                  <stop offset="100%" stopColor={strokePalette.bottom} />
-                </linearGradient>
-              )}
+              <linearGradient
+                id={frameGradId}
+                x1="15%"
+                y1="0%"
+                x2="85%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor={strokePalette.top} />
+                <stop offset="50%" stopColor={strokePalette.mid} />
+                <stop offset="100%" stopColor={strokePalette.bottom} />
+              </linearGradient>
             </defs>
 
-            {/* Dark outer contour for crisp separation against Light & Dark canvases */}
             <polygon
               points={OUTER_HEX_POINTS}
               fill="none"
-              stroke="rgba(10, 12, 16, 0.65)"
-              strokeWidth="4.2"
+              stroke="var(--bg-slot)"
+              strokeWidth="3.8"
               strokeLinejoin="round"
             />
-            {/* Cost-colored metallic hex stroke */}
             <polygon
               points={OUTER_HEX_POINTS}
               fill="none"
               stroke={`url(#${frameGradId})`}
-              strokeWidth={isCost7 ? '3.1' : '2.7'}
-              strokeLinejoin="round"
-            />
-            {/* Subtle top specular edge highlight */}
-            <polyline
-              points="5.5,18 28,4.6 50.5,18"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeOpacity={isCost7 ? '0.55' : '0.28'}
-              strokeWidth="0.9"
-              strokeLinecap="round"
+              strokeWidth={isCost7 ? '2.8' : '2.4'}
               strokeLinejoin="round"
             />
           </svg>
         </div>
       </EntityTrigger>
 
-      {/* Mini Star Badge at Top Edge (sibling OUTSIDE clip-path -> NEVER clipped) */}
+      {/* Star Badge Above Hex */}
       {visibleStarBadge && (
         <span
           className={cn(
-            'absolute -top-[6px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1 py-px rounded-[3px] border text-[7px] font-black leading-none tracking-[-0.5px] whitespace-nowrap',
+            'absolute -top-[6px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1 py-px rounded-sm border font-mono text-[8px] font-bold leading-none tracking-tighter whitespace-nowrap',
             visibleStarBadge.className
           )}
           aria-hidden="true"
@@ -398,33 +430,60 @@ const HexCell: React.FC<HexCellProps> = ({
         </span>
       )}
 
-      {/* Subtle 2-Slot Footprint Micro-Indicator (e.g. Baron Nashor 7g) */}
+      {/* 2-Slot Unit Footprint Stamp */}
       {isTwoSlot && (
         <span
-          className="absolute top-[11px] -right-[4px] z-20 pointer-events-none px-1 py-px rounded-[3px] text-[7px] font-black leading-none border"
-          style={{
-            color: 'var(--cost-7)',
-            backgroundColor: '#0e1319',
-            borderColor: 'var(--cost-7)',
-          }}
+          className="absolute top-[10px] -right-[4px] z-20 pointer-events-none px-1 py-px rounded-sm bg-surface-lowest border border-[var(--cost-7)] font-mono text-[8px] font-bold leading-none text-[var(--cost-7)]"
           aria-hidden="true"
         >
           2Ô
         </span>
       )}
 
-      {/* Compact 1–3 BiS Item Mini-Icons Anchored Along Bottom Edge (sibling triggers) */}
+      {/* Anchored BiS Mini-Items */}
       {equippedItems.length > 0 && (
         <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
-          {equippedItems.map((it, idx) => (
-            it.special && !it.special.apiNameMatch ? <span key={`${it.id}-${idx}`} title={`${it.name}: ${lang === 'en' ? it.special.descriptionEn : it.special.descriptionVi}`} className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-[3px] border border-[var(--accent-primary)] bg-[var(--bg-slot)] text-[var(--accent-primary)]"><ScrollText className="h-[11px] w-[11px]" aria-hidden="true" /></span> :
-            <EntityTrigger key={`${it.id}-${idx}`} type="item" id={it.id} ariaLabel={it.name}>
-              <span className="inline-flex items-center justify-center rounded-[3px] shadow-[0_1px_3px_rgba(0,0,0,0.65)] ring-1 ring-[#0b0d12]/80"><ItemIcon item={it.id} name={it.name} size={15} showTooltip={false} /></span>
-            </EntityTrigger>
-          ))}
+          {equippedItems.map((it, idx) =>
+            it.special && !it.special.apiNameMatch ? (
+              <span
+                key={`${it.id}-${idx}`}
+                title={`${it.name}: ${
+                  lang === 'en'
+                    ? it.special.descriptionEn
+                    : it.special.descriptionVi
+                }`}
+                className="inline-flex h-[15px] w-[15px] items-center justify-center rounded-sm border border-primary bg-surface-lowest text-primary-text"
+              >
+                <ScrollText className="h-[11px] w-[11px]" aria-hidden="true" />
+              </span>
+            ) : (
+              <EntityTrigger
+                key={`${it.id}-${idx}`}
+                type="item"
+                id={it.id}
+                ariaLabel={it.name}
+              >
+                <span className="inline-flex items-center justify-center rounded-sm bg-surface-lowest">
+                  <ItemIcon
+                    item={it.id}
+                    name={it.name}
+                    size={15}
+                    showTooltip={false}
+                  />
+                </span>
+              </EntityTrigger>
+            )
+          )}
         </div>
       )}
-      <SpecialCellOverlay objectType={objectType} cloneUnit={cloneUnit} isAura={isAura} isSpotlight={isSpotlight} isHereIAm={isHereIAm} isEn={lang === 'en'} />
+      <SpecialCellOverlay
+        objectType={objectType}
+        cloneUnit={cloneUnit}
+        isAura={isAura}
+        isSpotlight={isSpotlight}
+        isHereIAm={isHereIAm}
+        isEn={lang === 'en'}
+      />
     </div>
   );
 };
@@ -454,24 +513,86 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
   boardObjects = [],
   spotlightHex,
   hereIAmEnabled = false,
-  hereIAmUnit,
 }) => {
   const isEn = language === 'en';
-  const boardChampions = useMemo(() => boardPositioning.map((position) => {
-    const core = coreUnits.find((unit) => unit.champion_id === position.champion_id);
-    const resolved = resolveUnit(position.champion_id, { index: resolverIndex });
-    return { champion_id: position.champion_id, name: core?.name || resolved?.nameEn || '', row: position.row, col: position.col, items: position.items?.length ? position.items : core?.bis_items ?? [], traits: resolved?.traitsEn ?? [] };
-  }), [boardPositioning, coreUnits, resolverIndex]);
+  const boardChampions = useMemo(
+    () =>
+      boardPositioning.map((position) => {
+        const core = coreUnits.find(
+          (unit) => unit.champion_id === position.champion_id
+        );
+        const resolved = resolveUnit(position.champion_id, {
+          index: resolverIndex,
+        });
+        return {
+          champion_id: position.champion_id,
+          name: core?.name || resolved?.nameEn || '',
+          row: position.row,
+          col: position.col,
+          items: position.items?.length
+            ? position.items
+            : core?.bis_items ?? [],
+          traits: resolved?.traitsEn ?? [],
+        };
+      }),
+    [boardPositioning, coreUnits, resolverIndex]
+  );
+
   const derivedObjects = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const unit of boardChampions) for (const trait of new Set(unit.traits)) counts.set(trait, (counts.get(trait) ?? 0) + 1);
-    return reconcileBoardObjects(boardObjects, boardChampions, requiredBoardObjects(boardChampions, [...counts].map(([traitName, count]) => ({ traitName, count }))));
+    for (const unit of boardChampions)
+      for (const trait of new Set(unit.traits))
+        counts.set(trait, (counts.get(trait) ?? 0) + 1);
+    return reconcileBoardObjects(
+      boardObjects,
+      boardChampions,
+      requiredBoardObjects(
+        boardChampions,
+        [...counts].map(([traitName, count]) => ({ traitName, count }))
+      )
+    );
   }, [boardObjects, boardChampions]);
+
   const rakan = boardChampions.find(isRakanUnit);
-  const rakanCore = rakan && coreUnits.find((unit) => unit.champion_id === rakan.champion_id);
-  const cloneUnit: BoardUnit | null = rakan ? { champion_id: rakan.champion_id, name: rakan.name, row: 0, col: 0, cost: rakanCore?.cost || 7, star_level: rakanCore?.star_level || 2, items: rakan.items, icon_url: rakanCore?.icon_url || resolveUnit(rakan.champion_id, { index: resolverIndex })?.iconUrl || '' } : null;
-  const objectMap = useMemo(() => new Map(derivedObjects.map((object) => [`${object.row}-${object.col}`, object])), [derivedObjects]);
-  const auraHexes = useMemo(() => new Set(derivedObjects.filter((object) => object.type === 'beach_instrument').flatMap((object) => getAdjacentHexes(object.row, object.col).map((hex) => `${hex.row}-${hex.col}`))), [derivedObjects]);
+  const rakanCore =
+    rakan && coreUnits.find((unit) => unit.champion_id === rakan.champion_id);
+  const cloneUnit: BoardUnit | null = rakan
+    ? {
+        champion_id: rakan.champion_id,
+        name: rakan.name,
+        row: 0,
+        col: 0,
+        cost: rakanCore?.cost || 7,
+        star_level: rakanCore?.star_level || 2,
+        items: rakan.items,
+        icon_url:
+          rakanCore?.icon_url ||
+          resolveUnit(rakan.champion_id, { index: resolverIndex })?.iconUrl ||
+          '',
+      }
+    : null;
+
+  const objectMap = useMemo(
+    () =>
+      new Map(
+        derivedObjects.map((object) => [`${object.row}-${object.col}`, object])
+      ),
+    [derivedObjects]
+  );
+
+  const auraHexes = useMemo(
+    () =>
+      new Set(
+        derivedObjects
+          .filter((object) => object.type === 'beach_instrument')
+          .flatMap((object) =>
+            getAdjacentHexes(object.row, object.col).map(
+              (hex) => `${hex.row}-${hex.col}`
+            )
+          )
+      ),
+    [derivedObjects]
+  );
 
   const { posMap, coreMetaByUnitId } = useMemo(() => {
     const pMap = new Map<string, HexPosition>();
@@ -506,13 +627,9 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
       <div
         key={row}
         className={cn(
-          'flex items-center gap-[4px]',
-          row === 1 || row === 3 ? '-mt-[6px]' : ''
+          'flex items-center gap-[var(--hex-gap)]',
+          isOddRow ? 'pl-[var(--hex-offset)] -mt-[6px]' : 'pr-[var(--hex-offset)]'
         )}
-        style={{
-          paddingLeft: isOddRow ? '26px' : '0px',
-          paddingRight: isOddRow ? '0px' : '26px',
-        }}
       >
         {BOARD_COLS.map((col) => {
           const unit = posMap.get(`${row}-${col}`);
@@ -539,7 +656,9 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
               objectType={object?.type}
               cloneUnit={object?.type === 'rakan_clone' ? cloneUnit : null}
               isAura={auraHexes.has(`${row}-${col}`)}
-              isSpotlight={spotlightHex?.row === row && spotlightHex?.col === col}
+              isSpotlight={
+                spotlightHex?.row === row && spotlightHex?.col === col
+              }
               isHereIAm={hereIAmEnabled && row === 3 && col === 6}
             />
           );
@@ -549,128 +668,99 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
   };
 
   return (
-    <div className="bg-[var(--bg-surface)] p-3 sm:p-4 rounded-lg border border-[var(--border-subtle)]">
+    <div className="reticle-frame bg-surface-low border border-hairline rounded-sm p-3 sm:p-3.5">
       {/* Header Strip */}
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wider truncate">
+      <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-hairline">
+        <div className="flex items-center gap-1.5 min-w-0 font-mono text-[11px] font-semibold">
+          <span className="text-primary-text shrink-0">HEX //</span>
+          <span className="text-on-surface truncate">
             {headerTitle ??
-              (isEn
-                ? '28-Hex Positioning Board'
-                : 'Trận Địa 28 Ô (Cuối Trận)')}
-          </span>
-          <span className="text-[9px] font-mono font-bold tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-muted)] shrink-0">
-            4×7
+              (isEn ? '28-Hex Positioning Board' : 'Sơ đồ đội hình 4×7')}
           </span>
         </div>
-        <span className="text-[10px] text-[var(--text-muted)] font-medium shrink-0 hidden sm:inline">
+        <span className="font-mono text-[11px] text-on-surface-subtle shrink-0 hidden sm:inline">
           {headerSubtitle ??
-            (isEn ? 'Challenger Positioning' : 'Đội Hình Chuẩn Thách Đấu')}
+            (isEn ? 'Challenger Positioning' : 'Đội hình chuẩn Thách Đấu')}
         </span>
       </div>
 
-      {/* Scrollable Tactical Frame (responsive on mobile, zero horizontal clipping) */}
-      <div className="w-full overflow-x-auto select-none">
-        <div className="min-w-[462px] mx-auto bg-[var(--bg-elevated)]/65 rounded-lg border border-[var(--border-subtle)] px-3 py-3">
-          {/* Vertical Zone Layout: Left Zone Margin Rail + 4×7 Honeycomb Grid */}
-          <div className="flex items-stretch justify-center gap-2.5">
-            {/* Left Vertical Zone Margin (Rows 1–2 Frontline / Tiền Tuyến · Rows 3–4 Backline / Hậu Phương) */}
-            <div className="w-[60px] sm:w-[66px] shrink-0 flex flex-col justify-between py-1">
-              {/* Frontline Bracket (Rows 1–2) */}
+      {/* Scrollable 28-Hex Honeycomb Grid (Single-Layer Surface) */}
+      <div className="w-full overflow-x-auto select-none scrollbar-none">
+        <div className="mx-auto py-1 [--hex-width:min(7.5vw,48px)] [--hex-gap:2px] sm:[--hex-width:48px] sm:[--hex-gap:4px] [--hex-offset:calc((var(--hex-width)+var(--hex-gap))/2)]">
+          <div className="flex items-stretch justify-center gap-1 sm:gap-2.5">
+            {/* Left Zone Rail (Frontline / Backline) */}
+            <div className="w-9 sm:w-[62px] shrink-0 flex flex-col justify-between py-1">
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
-                  <span
-                    className="text-[9px] font-extrabold uppercase tracking-wider leading-[1.15]"
-                    style={{ color: 'var(--tier-c)' }}
-                  >
-                    {isEn ? 'Frontline' : 'Tiền Tuyến'}
+                  <span className="font-mono text-[10px] font-bold text-tier-c">
+                    {isEn ? 'Front' : 'Tiền tuyến'}
                   </span>
-                  <span className="text-[8px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5">
+                  <span className="font-mono text-[10px] tabular-nums text-on-surface-subtle">
                     {isEn ? 'R1–2' : 'H1–2'}
                   </span>
                 </div>
                 <div
-                  className="w-[3px] self-stretch my-0.5 rounded-full relative"
-                  style={{
-                    backgroundColor: 'var(--tier-c)',
-                    opacity: 0.85,
-                  }}
+                  className="w-[2px] self-stretch my-0.5 bg-tier-c rounded-none"
                   aria-hidden="true"
                 />
               </div>
 
-              {/* Midfield Divider Tick */}
               <div className="h-[10px] flex items-center justify-end pr-0.5">
-                <div className="w-4 border-t border-dashed border-[var(--border-strong)]" />
+                <div className="w-4 border-t border-hairline-strong" />
               </div>
 
-              {/* Backline Bracket (Rows 3–4) */}
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="text-[9px] font-extrabold uppercase tracking-wider leading-[1.15] text-[var(--accent-primary)]">
-                    {isEn ? 'Backline' : 'Hậu Phương'}
+                  <span className="font-mono text-[10px] font-bold text-primary-text">
+                    {isEn ? 'Back' : 'Hậu phương'}
                   </span>
-                  <span className="text-[8px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5">
+                  <span className="font-mono text-[10px] tabular-nums text-on-surface-subtle">
                     {isEn ? 'R3–4' : 'H3–4'}
                   </span>
                 </div>
                 <div
-                  className="w-[3px] self-stretch my-0.5 rounded-full"
-                  style={{
-                    backgroundColor: 'var(--accent-primary)',
-                    opacity: 0.85,
-                  }}
+                  className="w-[2px] self-stretch my-0.5 bg-primary rounded-none"
                   aria-hidden="true"
                 />
               </div>
             </div>
 
-            {/* 4×7 Staggered Honeycomb Matrix (grouped into Frontline R1–2 & Backline R3–4) */}
-            <div className="flex flex-col py-1.5">
-              {/* Frontline Zone (Rows 0–1) */}
+            {/* 4×7 Staggered Honeycomb Matrix */}
+            <div className="flex flex-col py-1">
               <div className="flex flex-col">
                 {FRONTLINE_ROWS.map((row) => renderRow(row, 'frontline'))}
               </div>
 
-              {/* Subtle Midfield Horizon Line between Row 2 and Row 3 */}
               <div
-                className="my-[3px] mx-2 border-t border-dashed border-[var(--border-subtle)]"
+                className="my-[3px] mx-2 border-t border-dashed border-hairline"
                 aria-hidden="true"
               />
 
-              {/* Backline Zone (Rows 2–3) */}
               <div className="flex flex-col">
                 {BACKLINE_ROWS.map((row) => renderRow(row, 'backline'))}
               </div>
             </div>
           </div>
 
-          {/* Cost Border Legend */}
-          <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 text-[10px] text-[var(--text-muted)] font-medium mt-3 pt-2 border-t border-[var(--border-subtle)] tabular-nums">
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-[2px] bg-[#64748b]" /> 1g
+          {/* Stitch Cost Border Legend */}
+          <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 font-mono text-[11px] text-on-surface-subtle mt-3 pt-2.5 border-t border-hairline tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-none bg-cost-1" /> 1g
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-[2px] bg-[#22c55e]" /> 2g
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-none bg-cost-2" /> 2g
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-[2px] bg-[#3b82f6]" /> 3g
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-none bg-cost-3" /> 3g
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-[2px] bg-[#a855f7]" /> 4g
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-none bg-cost-4" /> 4g
             </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> 5g
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-none bg-cost-5" /> 5g
             </span>
-            <span
-              className="flex items-center gap-1 font-semibold"
-              style={{ color: 'var(--cost-7)' }}
-            >
-              <span
-                className="w-2.5 h-2.5 rounded-[3px] border cost-7-prismatic"
-                style={{ backgroundColor: 'var(--cost-7-bg)' }}
-              />
-              7g
+            <span className="inline-flex items-center gap-1 font-bold text-[var(--cost-7)]">
+              <span className="w-2 h-2 rounded-none bg-[var(--cost-7)]" /> 7g
             </span>
           </div>
         </div>

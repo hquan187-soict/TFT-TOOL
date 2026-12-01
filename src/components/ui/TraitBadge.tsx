@@ -46,33 +46,33 @@ function getBadgeStyleTokens(style?: TraitVisualStyle): BadgeStyleTokens {
   switch (style) {
     case 'prismatic':
       return {
-        pill: 'bg-sky-500/15 border-sky-500/45 text-sky-900 dark:text-sky-100',
-        countText: 'text-sky-800 dark:text-sky-200',
+        pill: 'bg-[#4FD1C5] border-[#4FD1C5] text-[#161310]',
+        countText: 'text-[#161310]',
       };
     case 'gold':
       return {
-        pill: 'bg-amber-500/15 border-amber-500/45 text-amber-950 dark:text-amber-100',
-        countText: 'text-amber-800 dark:text-amber-200',
+        pill: 'bg-[#D9A441] border-[#D9A441] text-[#161310]',
+        countText: 'text-[#161310]',
       };
     case 'silver':
       return {
-        pill: 'bg-[var(--bg-slot)] border-[var(--border-strong)] text-[var(--text-primary)]',
-        countText: 'text-[var(--text-primary)]',
+        pill: 'bg-[#8E969D] border-[#8E969D] text-[#161310]',
+        countText: 'text-[#161310]',
       };
     case 'bronze':
       return {
-        pill: 'bg-orange-500/15 border-orange-600/40 text-orange-950 dark:text-orange-100',
-        countText: 'text-orange-800 dark:text-orange-200',
+        pill: 'bg-[#9E6B47] border-[#9E6B47] text-white',
+        countText: 'text-white',
       };
     case 'unique':
       return {
-        pill: 'bg-purple-500/15 border-purple-500/40 text-purple-950 dark:text-purple-100',
-        countText: 'text-purple-800 dark:text-purple-200',
+        pill: 'bg-[#38290C] border-[#D9A441] text-[#FFDEAA]',
+        countText: 'text-[#FFDEAA]',
       };
     case 'neutral':
     default:
       return {
-        pill: 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-primary)]',
+        pill: 'bg-[var(--bg-container)] border-[var(--border-strong)] text-[var(--text-primary)]',
         countText: 'text-[var(--text-secondary)]',
       };
   }
@@ -83,15 +83,15 @@ const SIZE_CONFIG: Record<
   { iconPx: number; pillClasses: string }
 > = {
   compact: {
-    iconPx: 28,
-    pillClasses: 'gap-1.5 px-1.5 py-[1px] text-[11px]',
+    iconPx: 18,
+    pillClasses: 'gap-1 px-1.5 py-0.5 text-[11px]',
   },
   md: {
-    iconPx: 30,
+    iconPx: 20,
     pillClasses: 'gap-1.5 px-2 py-0.5 text-xs',
   },
   lg: {
-    iconPx: 34,
+    iconPx: 24,
     pillClasses: 'gap-2 px-2.5 py-1 text-xs',
   },
 };
@@ -136,10 +136,19 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
   const tokens = getBadgeStyleTokens(effectiveStyle);
   const sizeCfg = SIZE_CONFIG[size];
 
+  const iconTone: TraitIconTone =
+    effectiveStyle === 'bronze'
+      ? 'light'
+      : effectiveStyle === 'silver' ||
+          effectiveStyle === 'gold' ||
+          effectiveStyle === 'prismatic'
+        ? 'dark'
+        : tone;
+
   const badgePill = (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border select-none transition-colors',
+        'inline-flex items-center rounded-[2px] border font-mono select-none transition-colors duration-100',
         sizeCfg.pillClasses,
         tokens.pill,
         !interactive && className
@@ -151,7 +160,7 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
         size={sizeCfg.iconPx}
         style={effectiveStyle}
         variant="bare"
-        tone={tone}
+        tone={iconTone}
       />
       {hasCount && (
         <span className={cn('font-bold tabular-nums leading-none', tokens.countText)}>

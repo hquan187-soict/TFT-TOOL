@@ -7,7 +7,7 @@ import { Check, Copy, Lock, Pin } from 'lucide-react';
 import { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
-import { TierCompRow, getTierFrameClasses } from '@/lib/tier-list/tier-data';
+import { TierCompRow } from '@/lib/tier-list/tier-data';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
 export interface TierCompTileProps {
@@ -24,6 +24,7 @@ interface MiniUnitAvatarProps {
   name: string;
   cost: ChampionCost;
   iconUrl: string;
+  isLocked?: boolean;
 }
 
 const MiniUnitAvatar: React.FC<MiniUnitAvatarProps> = ({
@@ -31,6 +32,7 @@ const MiniUnitAvatar: React.FC<MiniUnitAvatarProps> = ({
   name,
   cost,
   iconUrl,
+  isLocked = false,
 }) => {
   const [imgError, setImgError] = useState(false);
 
@@ -48,32 +50,69 @@ const MiniUnitAvatar: React.FC<MiniUnitAvatarProps> = ({
       focusable={false}
       ariaLabel={`${name} (${cost}g)`}
     >
-      <div
-        className={cn(
-          'w-7 h-7 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0 flex items-center justify-center',
-          isCost7 ? 'border-2 cost-7-prismatic' : 'border-2'
-        )}
-        style={isCost7 ? undefined : { borderColor: getCostBorderColor(cost) }}
-      >
-        {!imgError && iconUrl ? (
-          <Image
-            src={iconUrl}
-            alt={name}
-            width={28}
-            height={28}
-            className="w-full h-full object-cover"
-            unoptimized
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <span className="text-[9px] font-bold text-[var(--text-secondary)] leading-none select-none">
-            {initials}
+      <div className="relative w-8 h-8 shrink-0">
+        <div
+          className={cn(
+            'w-full h-full rounded-sm overflow-hidden bg-surface-lowest flex items-center justify-center border-2',
+            isCost7 && 'cost-7-prismatic'
+          )}
+          style={isCost7 ? undefined : { borderColor: getCostBorderColor(cost) }}
+        >
+          {!imgError && iconUrl ? (
+            <Image
+              src={iconUrl}
+              alt={name}
+              width={32}
+              height={32}
+              className="w-full h-full object-cover"
+              unoptimized
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <span className="font-mono text-[10px] font-bold text-on-surface-muted leading-none select-none">
+              {initials}
+            </span>
+          )}
+        </div>
+
+        {isLocked && (
+          <span
+            className="absolute -top-1 -left-1 z-10 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong text-secondary flex items-center justify-center pointer-events-none"
+            aria-hidden="true"
+          >
+            <Lock className="w-2 h-2" strokeWidth={2.25} />
           </span>
         )}
       </div>
     </EntityTrigger>
   );
 };
+
+async function copyTextSafe(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to textarea fallback
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export const TierCompTile: React.FC<TierCompTileProps> = ({
   comp,
@@ -86,7 +125,10 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
   const isEn = language === 'en';
   const displayName = isEn ? comp.nameEn : comp.nameVi;
   const unlockChainTag = isEn ? comp.unlockChainTagEn : comp.unlockChainTagVi;
-  const { borderVar, glowVar } = getTierFrameClasses(comp.tier);
+  const isSpecialComp =
+    comp.isSpicy ||
+    comp.metaComp.tier_override === 'SPECIAL' ||
+    comp.metaComp.tier_override === 'Spicy';
 
   const { togglePinComp, isPinned } = usePinnedComps();
   const compSignature = comp.metaComp.comp_signature || comp.id;
@@ -115,7 +157,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
         (a, b) =>
           a.priority - b.priority || b.unit.cost - a.unit.cost || a.idx - b.idx
       )
-      .slice(0, 6)
+      .slice(0, 7)
       .map((entry) => entry.unit);
   }, [comp.coreUnits]);
 
@@ -136,42 +178,32 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
   const handleCopyCode = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     if (!comp.teamPlannerCode) return;
-    try {
-      await navigator.clipboard.writeText(comp.teamPlannerCode);
+    const ok = await copyTextSafe(comp.teamPlannerCode);
+    if (ok) {
       setCopied(true);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => {
         setCopied(false);
       }, 1500);
-    } catch {
-      // Clipboard API unavailable or permission denied
     }
   };
-
-  const showActionsPersistently = pinned || copied || limitReached;
 
   return (
     <article
       onClick={adminMode ? onAdminSelect : undefined}
-      style={
-        adminMode && isSelectedForAdmin
-          ? undefined
-          : ({
-              '--accent-border': borderVar,
-              '--accent-glow': glowVar,
-            } as React.CSSProperties)
-      }
       className={cn(
-        'w-full min-w-0 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-2.5 flex flex-col gap-2 group relative surface-interactive',
+        'w-full min-w-0 rounded-sm bg-surface-container border p-3 flex flex-col gap-2.5 group relative transition-colors duration-100',
         adminMode && 'cursor-pointer',
-        adminMode &&
-          isSelectedForAdmin &&
-          'ring-2 ring-[var(--accent-primary)] border-[var(--accent-primary)]',
+        adminMode && isSelectedForAdmin
+          ? 'border-primary bg-primary-container'
+          : comp.tier === 'S'
+          ? 'border-hairline-strong hover:border-primary'
+          : 'border-hairline hover:border-primary',
         className
       )}
     >
       {/* Top Row: Comp Name + Optional Spicy & Unlock Count Badges */}
-      <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex items-center justify-between gap-2 min-w-0">
         {adminMode ? (
           <button
             type="button"
@@ -180,7 +212,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
               onAdminSelect?.();
             }}
             aria-pressed={isSelectedForAdmin}
-            className="min-w-0 flex-1 text-left font-semibold text-xs text-[var(--text-primary)] truncate hover:text-[var(--accent-primary)] transition-colors focus-visible:outline-none"
+            className="min-w-0 flex-1 text-left font-headline text-[15px] font-semibold leading-snug text-on-surface truncate hover:text-primary-text transition-colors duration-100"
           >
             {displayName}
           </button>
@@ -188,25 +220,25 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
           <Link
             href={`/?search=${encodeURIComponent(displayName)}`}
             prefetch={true}
-            className="min-w-0 flex-1 font-semibold text-xs text-[var(--text-primary)] truncate hover:text-[var(--accent-primary)] transition-colors"
+            className="min-w-0 flex-1 font-headline text-[15px] font-semibold leading-snug text-on-surface truncate hover:text-primary-text transition-colors duration-100"
           >
             {displayName}
           </Link>
         )}
 
         <div className="flex items-center gap-1 shrink-0">
-          {comp.isSpicy && (
-            <span className="px-1.5 py-0.5 rounded-[6px] text-[9px] font-bold uppercase tracking-wide leading-none bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
+          {isSpecialComp && (
+            <span className="chamfer-sm px-1.5 py-0.5 bg-tier-special text-on-tier-special font-mono text-[10px] font-bold uppercase tracking-wide leading-none">
               {isEn ? 'SPICY' : 'DỊ'}
             </span>
           )}
           {comp.unlockCount > 0 && (
             <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[9px] font-semibold tabular-nums leading-none bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline-strong font-mono text-[10px] font-semibold text-secondary tabular-nums leading-none"
               title={unlockChainTag ?? undefined}
             >
               <Lock
-                className="w-2.5 h-2.5 shrink-0 text-[var(--tier-a)]"
+                className="w-2.5 h-2.5 shrink-0"
                 strokeWidth={2}
                 aria-hidden="true"
               />
@@ -216,8 +248,8 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
         </div>
       </div>
 
-      {/* Middle Row: Up to 6 Core Units */}
-      <div className="flex items-center gap-1.5 min-h-[28px]">
+      {/* Middle Row: Up to 7 Core Units */}
+      <div className="flex flex-wrap items-center gap-1.5 min-h-[32px]">
         {prioritizedUnits.map((unit, idx) => {
           const unitName = isEn ? unit.nameEn : unit.nameVi;
           return (
@@ -227,41 +259,40 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
               name={unitName}
               cost={unit.cost}
               iconUrl={unit.iconUrl}
+              isLocked={unit.isLocked}
             />
           );
         })}
       </div>
 
       {/* Bottom Row: Telemetry Left + Quick Actions Right */}
-      <div className="flex items-center justify-between gap-1.5 pt-0.5">
-        <div className="flex items-center gap-2 min-w-0 tabular-nums">
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-hairline">
+        <div className="flex items-center gap-3 min-w-0 font-mono tabular-nums">
           <div className="min-w-[48px]">
-            <span className="block text-[9px] font-semibold uppercase tracking-wide text-[var(--text-muted)] leading-none">
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-on-surface-subtle leading-none">
               {isEn ? 'Avg' : 'Hạng TB'}
             </span>
-            <span className="block text-xs font-bold text-[var(--text-primary)] leading-tight mt-0.5">
+            <span
+              className={cn(
+                'block text-xs font-bold leading-tight mt-0.5',
+                comp.avgPlacement <= 3.85 ? 'text-secondary' : 'text-on-surface'
+              )}
+            >
               #{comp.avgPlacement.toFixed(2)}
             </span>
           </div>
-          <div className="min-w-[42px]">
-            <span className="block text-[9px] font-semibold uppercase tracking-wide text-[var(--text-muted)] leading-none">
+          <div className="min-w-[44px]">
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-on-surface-subtle leading-none">
               Top 4
             </span>
-            <span className="block text-xs font-semibold text-[var(--text-secondary)] leading-tight mt-0.5">
+            <span className="block text-xs font-semibold text-on-surface-muted leading-tight mt-0.5">
               {comp.top4Rate.toFixed(1)}%
             </span>
           </div>
         </div>
 
-        {/* Hover Quick-Actions (Always visible when pinned or feedback active) */}
-        <div
-          className={cn(
-            'flex items-center gap-1 shrink-0 transition-opacity duration-150',
-            showActionsPersistently
-              ? 'opacity-100'
-              : 'sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'
-          )}
-        >
+        {/* W1 Pin & Team Planner Copy Quick-Actions */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleTogglePin}
@@ -280,15 +311,15 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
                 : 'Ghim bài'
             }
             className={cn(
-              'h-6 px-1.5 rounded-[6px] border text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-all duration-150 active:scale-[0.97]',
+              'h-7 px-2 rounded-sm border font-label text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-100',
               limitReached
-                ? 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/40'
+                ? 'bg-error-container text-on-error-container border-error'
                 : pinned
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
-                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'
+                ? 'bg-primary-container text-on-primary-container border-primary'
+                : 'bg-surface-lowest text-on-surface-muted border-hairline-strong hover:text-on-surface hover:border-primary'
             )}
           >
-            <Pin className="w-2.5 h-2.5 shrink-0" />
+            <Pin className="w-3 h-3 shrink-0" strokeWidth={1.75} />
             <span>
               {limitReached
                 ? isEn
@@ -314,16 +345,16 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
                 : 'Sao chép mã Team Planner'
             }
             className={cn(
-              'h-6 px-1.5 rounded-[6px] border text-[10px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-all duration-150 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed',
+              'chamfer-sm h-7 px-2.5 font-label text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
               copied
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
-                : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--accent-primary)] hover:border-[var(--border-strong)]'
+                ? 'bg-secondary text-on-secondary'
+                : 'bg-primary text-on-primary hover:opacity-90'
             )}
           >
             {copied ? (
-              <Check className="w-2.5 h-2.5 shrink-0" />
+              <Check className="w-3 h-3 shrink-0" strokeWidth={2} />
             ) : (
-              <Copy className="w-2.5 h-2.5 shrink-0" />
+              <Copy className="w-3 h-3 shrink-0" strokeWidth={1.75} />
             )}
             <span>
               {copied

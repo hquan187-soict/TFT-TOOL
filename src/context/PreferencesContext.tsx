@@ -16,7 +16,7 @@ import {
 
 export type Theme = 'dark' | 'light';
 export type FontScale = 'sm' | 'md' | 'lg';
-export type FontFamily = 'be-vietnam-pro' | 'plus-jakarta-sans' | 'jetbrains-mono';
+export type FontFamily = 'tactical-hud' | 'be-vietnam-pro' | 'plus-jakarta-sans' | 'jetbrains-mono';
 export type SurfaceClarity = 'solid' | 'frosted' | 'translucent';
 
 export interface PreferencesState {
@@ -54,12 +54,12 @@ const STORAGE_KEY = 'tft_user_preferences';
 const DEFAULT_PREFERENCES: PreferencesState = {
   theme: 'dark',
   fontScale: 'md',
-  fontFamily: 'be-vietnam-pro',
+  fontFamily: 'tactical-hud',
   language: 'vi',
-  leftWingOpen: true,
-  rightWingOpen: true,
-  starfieldEnabled: true,
-  surfaceClarity: 'frosted',
+  leftWingOpen: false,
+  rightWingOpen: false,
+  starfieldEnabled: false,
+  surfaceClarity: 'solid',
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -127,11 +127,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
               ? parsed.fontScale
               : 'md',
           fontFamily:
+            parsed.fontFamily === 'tactical-hud' ||
             parsed.fontFamily === 'be-vietnam-pro' ||
             parsed.fontFamily === 'plus-jakarta-sans' ||
             parsed.fontFamily === 'jetbrains-mono'
               ? parsed.fontFamily
-              : 'be-vietnam-pro',
+              : 'tactical-hud',
           language: parsed.language === 'en' ? 'en' : 'vi',
           leftWingOpen: typeof parsed.leftWingOpen === 'boolean' ? parsed.leftWingOpen : true,
           rightWingOpen: typeof parsed.rightWingOpen === 'boolean' ? parsed.rightWingOpen : true,
@@ -183,11 +184,12 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
               ? parsed.fontScale
               : 'md',
           fontFamily:
+            parsed.fontFamily === 'tactical-hud' ||
             parsed.fontFamily === 'be-vietnam-pro' ||
             parsed.fontFamily === 'plus-jakarta-sans' ||
             parsed.fontFamily === 'jetbrains-mono'
               ? parsed.fontFamily
-              : 'be-vietnam-pro',
+              : 'tactical-hud',
           language: parsed.language === 'en' ? 'en' : 'vi',
           leftWingOpen: typeof parsed.leftWingOpen === 'boolean' ? parsed.leftWingOpen : true,
           rightWingOpen: typeof parsed.rightWingOpen === 'boolean' ? parsed.rightWingOpen : true,

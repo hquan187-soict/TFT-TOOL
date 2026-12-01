@@ -81,7 +81,7 @@ function AugmentThumb({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <div
-        className={`w-9 h-9 rounded-[8px] bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
+        className={`w-9 h-9 rounded-[2px] bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
       >
         <Hexagon
           className="w-4 h-4 text-[var(--text-muted)]"
@@ -93,7 +93,7 @@ function AugmentThumb({
 
   return (
     <div
-      className={`w-9 h-9 rounded-[8px] bg-[var(--bg-slot)] border overflow-hidden flex items-center justify-center shrink-0 ${borderClass}`}
+      className={`w-9 h-9 rounded-[2px] bg-[var(--bg-slot)] border overflow-hidden flex items-center justify-center shrink-0 ${borderClass}`}
     >
       <Image
         src={src}
@@ -208,18 +208,18 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
       labelEn: 'Silver',
     },
     gold: {
-      topAccent: 'border-t-2 border-t-[var(--tier-b)]',
-      iconBorder: 'border-[var(--tier-b)]/60',
+      topAccent: 'border-t-2 border-t-[var(--accent-gold)]',
+      iconBorder: 'border-[var(--accent-gold)]',
       badgeClass:
-        'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/35',
+        'bg-[var(--secondary-container)] text-[var(--accent-gold)] border-[var(--border-strong)]',
       labelVi: 'Vàng',
       labelEn: 'Gold',
     },
     prismatic: {
-      topAccent: 'border-t-2 border-t-[var(--accent-primary)]',
-      iconBorder: 'border-[var(--accent-primary)]/60',
+      topAccent: 'border-t-2 border-t-[var(--cost-7)]',
+      iconBorder: 'border-[var(--cost-7)]',
       badgeClass:
-        'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
+        'bg-[var(--cost-7-bg)] text-[var(--cost-7)] border-[var(--cost-7)]',
       labelVi: 'Kim Cương',
       labelEn: 'Prismatic',
     },

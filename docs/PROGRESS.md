@@ -840,7 +840,25 @@
     - **Playwright MCP Visual QA & Fixes:** Inspected live renders on `1440×900` and `390×844`, resolving floating `9:00`/`3:00` missing `absolute` positioning, `12:00`/`6:00` label collisions with `Elise`/`Olaf`, Tailwind v3 CSS-variable opacity modifier (`bg-[var(--bg-surface)]/95` → solid `bg-[var(--bg-surface)]`) preventing center-card bleed-through, and squashed SVG target circle. Re-verified desktop default, desktop selected/hover (`Ziggs` + `UnitTooltipCard`), and mobile (`390×844`) views with zero overlap or clipping.
     - **Verification:** `npx tsc --noEmit` (`0` errors) and `npm run build` (clean production build).
 
+60. **Google Stitch UI Templates Organization & Design System Extraction (1 Dec 2026, prep complete):**
+    - Inventoried 10 Stitch screen HTML exports + `tft.vn_bespoke_anime_tactical_hud.md` from `stitch_tft.vn_anime_tactical_hud/` ("Bespoke Anime Tactical HUD": Sumi-Ink Charcoal `#161310`, Signal Vermilion `#C93224`, Afacad Flux / Instrument Sans / Source Code Pro) covering all 10 routes (`/`, `/tier-list`, `/units/[slug]`, `/builder`, `/items`, `/collab`, `/database`, `/player`, `/ai-meta`, `/admin`).
+    - Organized into standalone HTML templates `_stitch_templates/00-shell-and-tokens.html` through `_stitch_templates/10-admin.html` and extracted `_stitch_templates/DESIGN_TOKENS.md`.
+    - Confirmed `_stitch_templates/` in `.gitignore` and removed `stitch_tft.vn_anime_tactical_hud/`. Zero application source files (`src/`) were modified.
+
+61. **Stitch Design Overhaul — Phase 1: Design Tokens, Global Shell & Shared UI Primitives (1 Dec 2026, complete):**
+    - **Design Tokens & Typography (`globals.css`, `tailwind.config.ts`, `layout.tsx`, `PreferencesContext.tsx`, `utils.ts`):** Adopted Sumi-Ink Charcoal (`#161310` canvas, `#100E0B`/`#1E1B18`/`#221F1C`/`#2D2926` tonal layers), `1px` structural hairlines (`#383431`/`#4A4642`), Signal Vermilion (`#C93224`) + Warm Gold (`#D9A441`), sharp `0–2px` border radii, `.chamfer-sm`/`.chamfer-tier`/`.chamfer-md`/`.reticle-frame`/`.tactical-hatch`/`.hex-cell`, unified Tier S–D/SPECIAL + Champion Cost `1g–7g` + Delta (`#49DFA2`/`#FF7875`) palettes, and Google Fonts (`Afacad Flux`, `Instrument Sans`, `Source Code Pro`) alongside preserved `Be Vietnam Pro`/`Plus Jakarta Sans`/`JetBrains Mono` preferences and Light Mode Washi palette. Removed `StarfieldBackground.tsx`, neon glow shadows, and `backdrop-blur` overlays.
+    - **Global Shell (`AppShell.tsx`, `Navbar.tsx`, `UtilityDrawer.tsx`, `Footer.tsx`, `FloatingSettingsOrb.tsx`, `CommandPalette.tsx`):** Streamlined `56px` Navbar (`TFT.VN` geometric SVG emblem + `S19` stamp, 4 clean links + `Công Cụ` dropdown, `⌘K` search, unified `Tiện Ích` trigger, Settings popover) and consolidated all 5 match utilities (`PinnedCompsWidget`, `UnlockGuideWidget`, `HoverItemMatrixWidget`, `QuickAugmentTierWidget`, `QuickRollOddsWidget`) into a single 2-tab slide-over `UtilityDrawer` so main viewports stay uncluttered at `1440px` (`max-w-[1360px]`).
+    - **Shared Primitives & Overlays (`BrandLogo.tsx`, `TierCrest.tsx`, `DeltaBadge.tsx`, `ChampionIcon.tsx`, `CompUnitPortrait.tsx`, `ItemIcon.tsx`, `TraitBadge.tsx`, `TraitIcon.tsx`, `CustomSelect.tsx`, `EntityTooltipPortal.tsx`, `*TooltipCard.tsx`):** Unified 45° chamfered monospace `TierCrest` (`S/A/B/C/D/DỊ`), `0–2px` sharp cost-bordered portraits, `TraitBadge`/`TraitIcon`, `DeltaBadge` (exported via `ui/DeltaBadge.tsx`), and opaque sharp `EntityTooltipPortal` cards with zero `Sparkles` icons.
+    - **Verification:** `npx tsc --noEmit` (`0` errors) and `impeccable detect` across Phase 1 files (`0` anti-patterns; `overused-font=instrument sans` recorded in `.impeccable/config.json` per pinned Stitch typography). Next step: Phase 2 (`/`, `/tier-list`, `/builder`) after user confirmation.
+
+62. **Stitch Design Overhaul — Phase 2: Core Screens (1 Dec 2026, local QA complete):**
+    - Continued the existing working-tree changes on `main`. Fixed overlapping home telemetry on mobile and confined portrait scrolling to its own column. Moved tier stamps to the top of desktop swimlanes. Sized the home and builder boards for narrow viewports while preserving the staggered 4×7 layout.
+    - Verified the three routes at 1440×900 and 390×844 in Playwright on `http://127.0.0.1:3001`. Exercised the home accordion and three stage tabs on a comp with stage data, unit tooltip, utility drawer (two tabs and five widgets), command palette, light/dark switch, tier grid and all five telemetry tabs, guest admin prompt, and builder drag, star level, item equip, clear, and undo. Confirmed the four Stitch font families including the Vietnamese fallback loaded.
+    - `npm run typecheck`, `git diff --check`, and all six regression scripts passed. `impeccable detect --changed` completed with no static findings across 55 files. Browser QA used the local PBE view. Authenticated tier writes and clipboard payload contents were outside the verified checks.
+
 ## Blockers
+
+- **Phase 2 clipboard verification (1 Dec 2026):** Automatic approval review denied granting the local origin clipboard read/write access. Clipboard payload contents remain unverified.
 
 - **Chrome verification limit (24 Nov 2026):** Automatic approval review rejected a further Chrome DevTools call because the account reached its usage limit. Earlier Chrome checks confirmed the four Encounter selectors and English augment heading; final image and mobile checks remain pending.
 
@@ -853,5 +871,7 @@
 - **PBE source validation:** Direct CommunityDragon PBE request returned HTTP 000 in this environment. The catalog keeps task-specified details that are not present in the repo snapshot without inventing extra values. Older `set19-ground-truth.ts` strategy text says each Malzahar instrument costs 1g, while this task specifies five instruments priced 1–5g. Heartsteel emblem currently displays a CDragon `trait_icon_18_bountyseeker.png` fallback; confirm the correct Set 19 artwork when PBE is reachable. Sandboxed prerender logged Supabase DNS `ENOTFOUND`; the production build still completed, and a server-only privileged database update succeeded separately.
 
 ## Exact Next Step
+
+Review the Phase 2 routes locally on port 3001. Start Phase 3 after user approval.
 
 When Chrome access resumes, verify all four Encounter panels and English augment reward text at desktop and mobile widths. Obtain the labeled 12 Hard Commit emblem names and a sharper Booster Box table image, then reconcile those augment rows. Compare screenshot-derived tables against an authoritative Set 19 patch source when reachable; keep Collab deferred. No production deployment or live sync was performed.

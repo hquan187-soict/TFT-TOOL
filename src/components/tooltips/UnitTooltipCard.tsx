@@ -15,7 +15,7 @@ import { getSet19EmblemVisual, normalizeItemKey } from '@/lib/adapters/item-reso
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import { TraitIcon } from '@/components/ui/TraitIcon';
 import { getCostBorderColor } from '@/lib/utils';
-import { Coins, Shield, Sparkles, Swords } from 'lucide-react';
+import { Coins, Lock, Shield, Swords, Zap } from 'lucide-react';
 import {
   getAvgPlaceColorClass,
   sanitizeTooltipText,
@@ -157,7 +157,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
 
   if (!unit) {
     return (
-      <div className="w-[325px] rounded-2xl p-3.5 text-xs text-[var(--text-secondary)]">
+      <div className="w-[325px] rounded-[2px] p-3.5 text-xs text-[var(--text-secondary)]">
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
@@ -235,11 +235,11 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
   ];
 
   return (
-    <div className="w-[325px] rounded-2xl p-3.5 space-y-2.5 text-[var(--text-primary)]">
+    <div className="w-[325px] rounded-[2px] p-3.5 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: Avatar + Name + Cost Pill + Trait Pills */}
       <div className="flex items-start gap-2.5">
         <div
-          className={`relative w-12 h-12 rounded-xl border-2 overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
+          className={`relative w-12 h-12 rounded-[2px] border-2 overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
             isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
           }`}
           style={isCost7 ? undefined : { borderColor: costBorderColor }}
@@ -258,7 +258,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
               {unit.name}
             </h4>
             <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[11px] font-bold tabular-nums border shrink-0 ${
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] font-mono text-[11px] font-bold tabular-nums border shrink-0 ${
                 isCost7 ? '' : 'bg-[var(--bg-slot)] text-[var(--text-primary)]'
               }`}
               style={
@@ -287,7 +287,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
               {resolvedTraits.map((tr) => (
                 <span
                   key={tr.key}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)]"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)]"
                 >
                   {isUsableImageUrl(tr.iconUrl) && (
                     <TraitIcon
@@ -310,14 +310,14 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
       <div className="border-b border-[var(--border-subtle)]" />
 
       {/* Stat Strip (2-row layout preventing HP/AD/Mana truncation) */}
-      <div className="p-2 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-1.5">
+      <div className="p-2 rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] space-y-1.5">
         <div className="grid grid-cols-2 gap-2">
           {primaryStats.map((stat) => (
             <div key={stat.label} className="min-w-0">
               <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-medium whitespace-nowrap">
                 {stat.label}
               </div>
-              <div className="text-[11px] font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+              <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                 {stat.value}
               </div>
             </div>
@@ -330,7 +330,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
               <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-medium whitespace-nowrap">
                 {stat.label}
               </div>
-              <div className="text-[11px] font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+              <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                 {stat.value}
               </div>
             </div>
@@ -342,15 +342,16 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
       {unit.entity?.mechanics &&
         'isLocked' in unit.entity.mechanics &&
         unit.entity.mechanics.isLocked && (
-          <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-[11px] space-y-1">
+          <div className="p-2.5 rounded-[2px] bg-[var(--secondary-container)] border border-[var(--border-strong)] text-[11px] space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+              <span className="font-bold text-[var(--accent-gold)] flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                <Lock className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>
-                  {language === 'vi' ? '🔒 Điều Kiện Mở Khóa' : '🔒 Unlock Condition'}
+                  {language === 'vi' ? 'Điều Kiện Mở Khóa' : 'Unlock Condition'}
                 </span>
               </span>
               {unit.entity.mechanics.unlockCategory && (
-                <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-[2px] bg-[var(--bg-slot)] text-[var(--accent-gold)] border border-[var(--border-subtle)]">
                   {unit.entity.mechanics.unlockCategory}
                 </span>
               )}
@@ -361,8 +362,8 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
                 : unit.entity.mechanics.unlockCondition_en || unit.entity.mechanics.unlockCondition || 'In-game unlock requirement.'}
             </p>
             {unit.entity.mechanics.slotsRequired === 2 && (
-              <div className="text-[10px] font-bold text-teal-700 dark:text-teal-300">
-                {language === 'vi' ? '✦ Chiếm 2 ô bàn cờ (2-Slot Unit)' : '✦ Requires 2 Board Hex Slots'}
+              <div className="text-[10px] font-mono font-bold text-[var(--cost-7)]">
+                {language === 'vi' ? '[2Ô] Chiếm 2 ô bàn cờ' : '[2-SLOT] Requires 2 Board Hex Slots'}
               </div>
             )}
           </div>
@@ -384,7 +385,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
                   strokeWidth={1.75}
                 />
               ) : (
-                <Sparkles
+                <Zap
                   className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
                   strokeWidth={1.75}
                 />
@@ -406,14 +407,14 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
 
       {/* Shared Set 19 BiS Footer + Optional Challenger Avg Place */}
       {(bisItems.length > 0 || telemetry) && (
-        <div className="rounded-lg border border-[var(--accent-gold)]/45 bg-[var(--accent-subtle)] p-2.5 space-y-2">
+        <div className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-slot)] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
               {language === 'en' ? 'Recommended BiS' : 'Trang Bị Khuyên Dùng'}
             </span>
 
             {telemetry && (
-              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                 <span className="text-[10px] font-medium text-[var(--text-muted)]">
                   {language === 'en' ? 'Avg Place' : 'Hạng TB'}
                 </span>

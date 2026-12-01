@@ -128,10 +128,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tft.vn'),
-  title: 'TFT Tool — Phân Tích Meta & Telemetry ĐTCL',
+  title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
   description:
     'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
-  keywords: ['TFT', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT', 'TFT Tool'],
+  keywords: ['TFT', 'TFT.VN', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT'],
   icons: {
     icon: [
       { url: '/brand/logo-mark.png', type: 'image/png' },
@@ -141,7 +141,7 @@ export const metadata: Metadata = {
     apple: '/apple-icon.png',
   },
   openGraph: {
-    title: 'TFT Tool — Phân Tích Meta & Telemetry ĐTCL',
+    title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
     description:
       'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
     images: ['/brand/logo-mark.png'],
@@ -162,8 +162,7 @@ export default async function RootLayout({
       className="dark"
       data-theme="dark"
       data-font-scale="md"
-      data-font-family="be-vietnam-pro"
-      data-surface-clarity="frosted"
+      data-font-family="tactical-hud"
       suppressHydrationWarning
     >
       <head>
@@ -171,7 +170,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
         />
         <script
           dangerouslySetInnerHTML={{
@@ -194,17 +193,11 @@ export default async function RootLayout({
                       if (p.fontScale === 'sm' || p.fontScale === 'md' || p.fontScale === 'lg') {
                         document.documentElement.setAttribute('data-font-scale', p.fontScale);
                       }
-                      if (p.fontFamily === 'be-vietnam-pro' || p.fontFamily === 'plus-jakarta-sans' || p.fontFamily === 'jetbrains-mono') {
+                      if (p.fontFamily === 'tactical-hud' || p.fontFamily === 'be-vietnam-pro' || p.fontFamily === 'plus-jakarta-sans' || p.fontFamily === 'jetbrains-mono') {
                         document.documentElement.setAttribute('data-font-family', p.fontFamily);
                       }
                       if (p.language === 'vi' || p.language === 'en') {
                         document.documentElement.setAttribute('lang', p.language);
-                      }
-                      if (p.surfaceClarity === 'frosted' || p.surfaceClarity === 'translucent' || p.surfaceClarity === 'solid') {
-                        document.documentElement.setAttribute('data-surface-clarity', p.surfaceClarity);
-                      }
-                      if (typeof p.starfieldEnabled === 'boolean') {
-                        document.documentElement.setAttribute('data-starfield', p.starfieldEnabled ? 'on' : 'off');
                       }
                     }
                   }
@@ -215,7 +208,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--accent-primary)] transition-colors duration-150"
+        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-solid)] selection:text-white transition-colors duration-150"
       >
         <PreferencesProvider>
           <PinnedCompsProvider>

@@ -23,7 +23,7 @@ import { BuilderClient } from '@/components/builder/BuilderClient';
 import BuilderLoading from './loading';
 
 export const metadata: Metadata = {
-  title: 'Xếp Đội Hình TFT 28 Ô & Chia Sẻ Link | TFT Tool',
+  title: 'Xếp Đội Hình TFT 28 Ô & Chia Sẻ Link | TFT.VN',
   description:
     'Công cụ xếp đội hình TFT 28 ô, vật thể và ô đặc biệt Set 19, tự động tính mốc tộc/hệ, ghép trang bị và tạo link chia sẻ.',
 };
@@ -275,17 +275,14 @@ export default async function BuilderPage() {
     await getCachedBuilderPayload(ACTIVE_SET_ID);
 
   return (
-    <div className="space-y-4">
-      {/* Builder Workspace Client (reads ?board=, ?code=, ?comp= via useSearchParams inside Suspense) */}
-      <Suspense fallback={<BuilderLoading />}>
-        <BuilderClient
-          allChampions={champions}
-          allTraits={traits}
-          allItems={items}
-          metaComps={metaComps}
-          activeSetId={ACTIVE_SET_ID}
-        />
-      </Suspense>
-    </div>
+    <Suspense fallback={<BuilderLoading />}>
+      <BuilderClient
+        allChampions={champions}
+        allTraits={traits}
+        allItems={items}
+        metaComps={metaComps}
+        activeSetId={ACTIVE_SET_ID}
+      />
+    </Suspense>
   );
 }

@@ -9,6 +9,12 @@
         "value": "plus jakarta sans",
         "createdAt": "2026-11-24T15:15:58.210Z",
         "reason": "pre-existing optional font preference in SettingsModal; Be Vietnam Pro is active default"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-01T07:27:31.698Z",
+        "reason": "pinned in _stitch_templates/DESIGN_TOKENS.md and 00-shell-and-tokens.html as body typeface"
       }
     ]
   }

@@ -98,12 +98,11 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-[8px] overflow-hidden bg-[var(--bg-slot)] shadow-sm transition-transform duration-200 group-hover:scale-105 champion-cost-border ${
+        className={`relative rounded-[2px] overflow-hidden bg-[var(--bg-slot)] transition-transform duration-100 group-hover:scale-[1.03] champion-cost-border ${
           isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
         } ${sizeClasses[size]}`}
         style={{
           border: isCost7 ? '2px solid var(--cost-7)' : `2px solid ${borderColor}`,
-          boxShadow: isCost7 ? undefined : `0 0 8px ${borderColor}25`,
         }}
         title={`${name} (${cost} Vàng)${isActuallyLocked ? ' · [Mở Khóa]' : ''}${unitSlots === 2 ? ' · [2 Ô]' : ''}`}
       >

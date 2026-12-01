@@ -17,7 +17,7 @@ import {
 } from './MetaFilterToolbar';
 import { MetaChangelogStrip } from './MetaChangelogStrip';
 import { getMetaChangelog, MetaTierShift } from '@/data/meta-changelog';
-import { ChevronDown, ChevronUp, Layers, RotateCcw, SearchX } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
@@ -251,14 +251,17 @@ export function resolveChangelogShiftQuery(
     return bestComp.comp_signature;
   }
 
-  // Fallback: single most informative token that still matches at least one comp, or primary unit keyword
   for (const tok of uniqueTokens) {
-    if (comps.some((c) => haystackMap.get(c.comp_signature)?.folded.includes(tok))) {
+    if (
+      comps.some((c) => haystackMap.get(c.comp_signature)?.folded.includes(tok))
+    ) {
       return tok;
     }
   }
 
-  return (language === 'en' ? shift.nameEn : shift.nameVi).split('&')[0].trim();
+  return (language === 'en' ? shift.nameEn : shift.nameVi)
+    .split('&')[0]
+    .trim();
 }
 
 export function matchesCompSearch(
@@ -296,18 +299,22 @@ export function filterAndSortComps(params: {
       }
     }
 
-    if (filters.region !== 'all' && !comp.regions_seen?.includes(filters.region)) {
-      return false;
-    }
-
-    if (filters.mode === 'spicy' && deriveCompTier(comp) !== 'SPECIAL' && !computeIsSpicy(comp)) {
+    if (
+      filters.region !== 'all' &&
+      !comp.regions_seen?.includes(filters.region)
+    ) {
       return false;
     }
 
     if (
-      filters.mode === 'pinned' &&
-      !isPinnedFn(comp.comp_signature)
+      filters.mode === 'spicy' &&
+      deriveCompTier(comp) !== 'SPECIAL' &&
+      !computeIsSpicy(comp)
     ) {
+      return false;
+    }
+
+    if (filters.mode === 'pinned' && !isPinnedFn(comp.comp_signature)) {
       return false;
     }
 
@@ -359,7 +366,9 @@ export function filterAndSortComps(params: {
       const isFast8 =
         cat === 'fast_8' ||
         sig.includes('fast8') ||
-        (ps.includes('fast 8') && !ps.includes('fast 9') && !sig.includes('exodia'));
+        (ps.includes('fast 8') &&
+          !ps.includes('fast 9') &&
+          !sig.includes('exodia'));
       if (!isFast8) return false;
     }
 
@@ -388,17 +397,25 @@ export function filterAndSortComps(params: {
         comp.board_positioning?.some((p) => {
           if (p.cost === 7) return true;
           if (!resolverIndex) return false;
-          return resolveUnit(p.champion_id, { index: resolverIndex })?.cost === 7;
+          return (
+            resolveUnit(p.champion_id, { index: resolverIndex })?.cost === 7
+          );
         });
       if (!hasCost7) return false;
     }
 
     if (filters.mode === 'unlock') {
       const hasUnlock =
-        Boolean(comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0) ||
+        Boolean(
+          comp.guide_notes?.unlock_chains &&
+            comp.guide_notes.unlock_chains.length > 0
+        ) ||
         Boolean(
           comp.core_units?.some((u) => {
-            if (u.is_locked || (u.mechanic_badge && u.mechanic_badge.includes('Khóa'))) {
+            if (
+              u.is_locked ||
+              (u.mechanic_badge && u.mechanic_badge.includes('Khóa'))
+            ) {
               return true;
             }
             if (!resolverIndex) return false;
@@ -428,16 +445,23 @@ export function filterAndSortComps(params: {
   return [...filtered].sort((a, b) => {
     switch (filters.sort) {
       case 'pick_rate': {
-        const diff = (Number(b.games_count) || 0) - (Number(a.games_count) || 0);
-        return diff !== 0 ? diff : Number(a.avg_placement) - Number(b.avg_placement);
+        const diff =
+          (Number(b.games_count) || 0) - (Number(a.games_count) || 0);
+        return diff !== 0
+          ? diff
+          : Number(a.avg_placement) - Number(b.avg_placement);
       }
       case 'win_rate': {
         const diff = (Number(b.win_rate) || 0) - (Number(a.win_rate) || 0);
-        return diff !== 0 ? diff : Number(a.avg_placement) - Number(b.avg_placement);
+        return diff !== 0
+          ? diff
+          : Number(a.avg_placement) - Number(b.avg_placement);
       }
       case 'top4_rate': {
         const diff = (Number(b.top4_rate) || 0) - (Number(a.top4_rate) || 0);
-        return diff !== 0 ? diff : Number(a.avg_placement) - Number(b.avg_placement);
+        return diff !== 0
+          ? diff
+          : Number(a.avg_placement) - Number(b.avg_placement);
       }
       case 'avg_placement':
       default: {
@@ -480,7 +504,9 @@ function formatLastUpdated(
     return language === 'vi' ? 'Vừa xong' : 'Just now';
   }
   if (diffMinutes < 60) {
-    return language === 'vi' ? `${diffMinutes} phút trước` : `${diffMinutes}m ago`;
+    return language === 'vi'
+      ? `${diffMinutes} phút trước`
+      : `${diffMinutes}m ago`;
   }
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
@@ -529,7 +555,16 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     const sortParam = params.get('sort');
     const searchParam = params.get('search');
 
-    const validTiers: TierFilter[] = ['all', 'spicy', 'SPECIAL', 'S', 'A', 'B', 'C', 'D'];
+    const validTiers: TierFilter[] = [
+      'all',
+      'spicy',
+      'SPECIAL',
+      'S',
+      'A',
+      'B',
+      'C',
+      'D',
+    ];
     const validRegions: RegionFilter[] = ['all', 'vn2', 'kr', 'na1', 'euw1'];
     const validModes: ModeFilter[] = [
       'all',
@@ -552,13 +587,22 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         : ['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'];
 
     setFilters((prev) => ({
-      tier: tierParam && validTiers.includes(tierParam as TierFilter) ? (tierParam as TierFilter) : prev.tier,
+      tier:
+        tierParam && validTiers.includes(tierParam as TierFilter)
+          ? (tierParam as TierFilter)
+          : prev.tier,
       region:
         regionParam && validRegions.includes(regionParam as RegionFilter)
           ? (regionParam as RegionFilter)
           : prev.region,
-      mode: modeParam && validModes.includes(modeParam as ModeFilter) ? (modeParam as ModeFilter) : prev.mode,
-      sort: sortParam && validSorts.includes(sortParam as SortOption) ? (sortParam as SortOption) : prev.sort,
+      mode:
+        modeParam && validModes.includes(modeParam as ModeFilter)
+          ? (modeParam as ModeFilter)
+          : prev.mode,
+      sort:
+        sortParam && validSorts.includes(sortParam as SortOption)
+          ? (sortParam as SortOption)
+          : prev.sort,
       search: searchParam && searchParam.trim() ? searchParam : prev.search,
     }));
     hasHydratedQueryRef.current = true;
@@ -574,9 +618,12 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     if (filters.sort !== 'avg_placement') params.set('sort', filters.sort);
     if (filters.search.trim()) params.set('search', filters.search.trim());
     const qs = params.toString();
-    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
     window.history.replaceState(null, '', nextUrl);
   }, [filters]);
+
   // Sync homepage entities & telemetry into global Singleton Tooltip Engine when explicitly provided
   const syncStaticData = tooltipCtx?.syncStaticData;
   useEffect(() => {
@@ -603,7 +650,10 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const haystackMap = useMemo(() => {
     const map = new Map<string, CompSearchHaystack>();
     for (const comp of comps) {
-      map.set(comp.comp_signature, buildCompSearchHaystack(comp, resolverIndex));
+      map.set(
+        comp.comp_signature,
+        buildCompSearchHaystack(comp, resolverIndex)
+      );
     }
     return map;
   }, [comps, resolverIndex]);
@@ -635,13 +685,17 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     [comps, effectiveFilters, haystackMap, isPinned, resolverIndex]
   );
 
-  const activeChangelog = useMemo(() => getMetaChangelog(activeSetId), [activeSetId]);
+  const activeChangelog = useMemo(
+    () => getMetaChangelog(activeSetId),
+    [activeSetId]
+  );
   const activeShiftSignature = useMemo(() => {
     const current = effectiveFilters.search.trim();
     if (!current) return null;
     const match = activeChangelog.tierShifts.find(
       (shift) =>
-        resolveChangelogShiftQuery(shift, comps, haystackMap, language) === current
+        resolveChangelogShiftQuery(shift, comps, haystackMap, language) ===
+        current
     );
     return match?.compSignature ?? null;
   }, [activeChangelog, comps, effectiveFilters.search, haystackMap, language]);
@@ -654,7 +708,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const hasMore = visibleCount < filteredAndSorted.length;
   const isExpandedBeyondFirstPage = visibleCount > PAGE_SIZE;
 
-  const setNumber = activeSetId.replace(/^TFT/i, '') || '18';
+  const setNumber = activeSetId.replace(/^TFT/i, '') || '19';
   const patchParts = patchLabel?.split('.') ?? [];
   const patchMajor = patchParts[0] || setNumber;
   const cleanPatch =
@@ -667,7 +721,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
   const pbeSyncTooltip =
     language === 'vi'
-      ? 'Dữ liệu PBE từ CommunityDragon tự động đồng bộ mỗi 12 giờ. Trận đấu rank thật sẽ tự kích hoạt khi Mùa 19 ra mắt chính thức.'
+      ? `Dữ liệu PBE từ CommunityDragon tự động đồng bộ mỗi 12 giờ. Trận đấu rank thật sẽ tự kích hoạt khi Mùa ${setNumber} ra mắt chính thức.`
       : `PBE data from CommunityDragon auto-syncs every 12 hours. Live ranked matches will auto-activate when Set ${setNumber} launches officially.`;
 
   const resetFilters = () => {
@@ -681,118 +735,135 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   };
 
   return (
-    <div className="space-y-2.5">
-      {/* ── Single-Line Telemetry Title Bar (Zero Duplicate Set/Count Badges) ── */}
-      <div className="surface-card px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-        <h1 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap truncate leading-tight">
-          {language === 'vi' ? 'Đội Hình Meta' : 'Meta Compositions'}
-        </h1>
+    <div className="flex flex-col gap-5">
+      {/* ── Compact Editorial Header + Slim Changelog Strip (NO Eyebrow Above h1) ── */}
+      <section
+        aria-label={language === 'vi' ? 'Tổng quan meta' : 'Meta overview'}
+        className="tactical-hatch border-b border-hairline pb-4 flex flex-col gap-3"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
+          <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
+            <h1 className="font-headline text-[28px] leading-[32px] lg:text-[34px] lg:leading-[38px] font-bold tracking-[-0.02em] text-on-surface">
+              {language === 'vi'
+                ? `Đội Hình Meta Mùa ${setNumber}`
+                : `Set ${setNumber} Meta Comps`}
+            </h1>
+            <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 bg-surface-container border border-hairline-strong text-secondary rounded-sm tabular-nums whitespace-nowrap">
+              {`PATCH ${cleanPatch.toUpperCase()}`}
+            </span>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
-          {isLiveCrawler ? (
-            <>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="text-[var(--text-muted)]">
-                  {language === 'vi' ? 'Cập nhật:' : 'Updated:'}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-on-surface-muted tabular-nums">
+            {isLiveCrawler ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 text-on-surface whitespace-nowrap">
+                  <span
+                    role="status"
+                    aria-label="Live telemetry active"
+                    className="inline-block w-1.5 h-1.5 bg-delta-good rounded-none shrink-0"
+                  />
+                  <span>
+                    {formattedGames}{' '}
+                    {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
+                  </span>
                 </span>
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {formattedUpdated}
+                <span className="text-hairline-strong" aria-hidden="true">
+                  /
                 </span>
-              </span>
-              <span className="text-[var(--text-muted)]" aria-hidden="true">
-                ·
-              </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {formattedGames}
+                <span className="whitespace-nowrap">
+                  VN2 · KR · NA1 · EUW1
                 </span>
-                <span className="text-[var(--text-muted)]">
-                  {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
+                <span className="text-hairline-strong" aria-hidden="true">
+                  /
                 </span>
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
-                {language === 'vi' ? 'Giáo án PBE' : 'PBE Curated'}
-              </span>
-              <span className="text-[var(--text-muted)]" aria-hidden="true">
-                ·
-              </span>
-              <span
-                tabIndex={0}
-                title={pbeSyncTooltip}
-                aria-describedby="pbe-sync-tooltip"
-                className="relative inline-flex items-center gap-1 whitespace-nowrap group cursor-help focus-visible:outline-none rounded-sm"
-              >
-                <span className="text-[var(--text-muted)]">
-                  {language === 'vi' ? 'Đồng bộ:' : 'Sync:'}
+                <span className="text-on-surface-subtle whitespace-nowrap">
+                  {language === 'vi'
+                    ? `Cập nhật ${formattedUpdated}`
+                    : `Updated ${formattedUpdated}`}
                 </span>
-                <span className="font-semibold text-[var(--text-primary)] underline decoration-dotted decoration-[var(--border-strong)] underline-offset-4">
-                  {formattedUpdated}
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-container border border-hairline-strong text-on-surface font-semibold whitespace-nowrap">
+                  {language === 'vi' ? 'Giáo án PBE' : 'PBE Curated'}
+                </span>
+                <span className="text-hairline-strong" aria-hidden="true">
+                  /
                 </span>
                 <span
-                  id="pbe-sync-tooltip"
-                  role="tooltip"
-                  className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-150 absolute right-0 top-full mt-2 z-50 w-64 sm:w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)] shadow-lg"
+                  tabIndex={0}
+                  title={pbeSyncTooltip}
+                  aria-describedby="pbe-sync-tooltip"
+                  className="relative inline-flex items-center gap-1 whitespace-nowrap group cursor-help rounded-sm"
                 >
-                  {pbeSyncTooltip}
+                  <span className="text-on-surface-subtle">
+                    {language === 'vi' ? 'Đồng bộ:' : 'Sync:'}
+                  </span>
+                  <span className="font-semibold text-on-surface underline decoration-dotted decoration-hairline-strong underline-offset-4">
+                    {formattedUpdated}
+                  </span>
+                  <span
+                    id="pbe-sync-tooltip"
+                    role="tooltip"
+                    className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-100 absolute right-0 top-full mt-2 z-50 w-64 sm:w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-sm bg-surface-high border border-hairline-strong px-3 py-2 font-body text-xs leading-relaxed text-on-surface-muted"
+                  >
+                    {pbeSyncTooltip}
+                  </span>
                 </span>
-              </span>
-              <span className="text-[var(--text-muted)]" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
-                {language === 'vi' ? '*Ước tính PBE' : '*PBE est.'}
-              </span>
-            </>
-          )}
+                <span className="text-hairline-strong" aria-hidden="true">
+                  /
+                </span>
+                <span className="text-on-surface-subtle whitespace-nowrap">
+                  {language === 'vi' ? '*Ước tính PBE' : '*PBE est.'}
+                </span>
+              </>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* ── Compact Editorial Meta Changelog Strip ── */}
-      <MetaChangelogStrip
-        changelog={activeChangelog}
-        resolverIndex={resolverIndex}
-        language={language}
-        activeShiftSignature={activeShiftSignature}
-        onSelectCompName={(compName) =>
-          setFilters((prev) => ({
-            ...prev,
-            tier: 'all',
-            region: 'all',
-            mode: 'all',
-            search: prev.search.trim() === compName.trim() ? '' : compName,
-          }))
-        }
-        onSelectShift={(shift) => {
-          if (shift.compSignature === activeShiftSignature) {
+        <MetaChangelogStrip
+          changelog={activeChangelog}
+          resolverIndex={resolverIndex}
+          language={language}
+          activeShiftSignature={activeShiftSignature}
+          onSelectCompName={(compName) =>
             setFilters((prev) => ({
               ...prev,
               tier: 'all',
               region: 'all',
               mode: 'all',
-              search: '',
-            }));
-            return;
+              search: prev.search.trim() === compName.trim() ? '' : compName,
+            }))
           }
-          const query = resolveChangelogShiftQuery(
-            shift,
-            comps,
-            haystackMap,
-            language
-          );
-          setFilters((prev) => ({
-            ...prev,
-            tier: 'all',
-            region: 'all',
-            mode: 'all',
-            search: query,
-          }));
-        }}
-      />
+          onSelectShift={(shift) => {
+            if (shift.compSignature === activeShiftSignature) {
+              setFilters((prev) => ({
+                ...prev,
+                tier: 'all',
+                region: 'all',
+                mode: 'all',
+                search: '',
+              }));
+              return;
+            }
+            const query = resolveChangelogShiftQuery(
+              shift,
+              comps,
+              haystackMap,
+              language
+            );
+            setFilters((prev) => ({
+              ...prev,
+              tier: 'all',
+              region: 'all',
+              mode: 'all',
+              search: query,
+            }));
+          }}
+        />
+      </section>
 
-      {/* ── Single-Bar Filter & Sort Toolbar ── */}
+      {/* ── Streamlined Horizontal Filter & Sort Toolbar ── */}
       <div ref={toolbarRef}>
         <MetaFilterToolbar
           filters={effectiveFilters}
@@ -803,86 +874,67 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         />
       </div>
 
-      {/* ── Comp Cards Stream (Semantic h2 landmark above h3 cards) ── */}
+      {/* ── High-Clarity Composition Feed (Hairline-Separated Rows) ── */}
       <section aria-labelledby="meta-comps-heading">
         <h2 id="meta-comps-heading" className="sr-only">
-          {language === 'vi' ? 'Danh sách đội hình Meta' : 'Meta Compositions List'}
+          {language === 'vi'
+            ? 'Danh sách đội hình Meta'
+            : 'Meta Compositions List'}
         </h2>
         {filteredAndSorted.length === 0 ? (
-        <div className="surface-card flex flex-col items-center justify-center py-14 text-center p-6">
-          <div className="w-10 h-10 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] mb-3">
-            <SearchX className="w-5 h-5" />
+          <div className="bg-surface-low border border-hairline rounded-sm flex flex-col items-center justify-center py-12 px-6 text-center">
+            <div className="w-9 h-9 rounded-sm bg-surface-container border border-hairline-strong flex items-center justify-center text-on-surface-muted mb-3">
+              <SearchX className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="text-sm font-bold text-on-surface">
+              {filters.search.trim()
+                ? language === 'vi'
+                  ? `Không tìm thấy đội hình khớp "${filters.search.trim()}"`
+                  : `No compositions matching "${filters.search.trim()}"`
+                : t('no_results')}
+            </div>
+            <p className="text-xs mt-1 text-on-surface-muted max-w-md">
+              {language === 'vi'
+                ? 'Hãy nới rộng bộ lọc hạng, lối chơi hoặc xóa từ khóa tìm kiếm để xem lại toàn bộ meta.'
+                : 'Relax your tier or playstyle filters, or clear the search query to view all meta compositions.'}
+            </p>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-4 h-8 px-3 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong hover:border-primary inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface transition-colors duration-100 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {language === 'vi' ? 'Đặt lại bộ lọc' : 'Reset filters'}
+              </span>
+            </button>
           </div>
-          <div className="text-sm font-bold text-[var(--text-primary)]">
-            {filters.search.trim()
-              ? language === 'vi'
-                ? `Không tìm thấy đội hình khớp "${filters.search.trim()}"`
-                : `No compositions matching "${filters.search.trim()}"`
-              : t('no_results')}
+        ) : (
+          <div className="flex flex-col border-t border-hairline">
+            {displayedComps.map((comp, idx) => (
+              <CompCard
+                key={comp.comp_signature}
+                comp={comp}
+                defaultExpanded={false}
+                isSpicy={computeIsSpicy(comp)}
+                isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
+                suppressEditorialBadge={idx >= 2}
+                totalGamesAnalyzed={isLiveCrawler ? totalGamesAnalyzed : 0}
+                dataSource={resolvedDataSource}
+              />
+            ))}
           </div>
-          <div className="text-xs mt-1 text-[var(--text-muted)]">
-            {language === 'vi'
-              ? 'Thử điều chỉnh bộ lọc hoặc xóa từ khóa tìm kiếm'
-              : 'Try adjusting filters or clear your search query'}
-          </div>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="mt-4 h-9 px-3.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--accent-border)] inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{language === 'vi' ? 'Đặt lại bộ lọc' : 'Reset filters'}</span>
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {displayedComps.map((comp, idx) => (
-            <CompCard
-              key={comp.comp_signature}
-              comp={comp}
-              defaultExpanded={false}
-              isSpicy={computeIsSpicy(comp)}
-              isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
-              suppressEditorialBadge={idx >= 2}
-              totalGamesAnalyzed={isLiveCrawler ? totalGamesAnalyzed : 0}
-              dataSource={resolvedDataSource}
-            />
-          ))}
-        </div>
-      )}
+        )}
       </section>
 
-      {/* ── Pagination & Load More Row ── */}
+      {/* ── Pagination Bar ── */}
       {filteredAndSorted.length > PAGE_SIZE && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 pb-6 border-t border-[var(--border-subtle)] tabular-nums">
-          <div className="text-xs text-[var(--text-muted)] font-medium flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-            {language === 'vi' ? (
-              <span>
-                Đang hiển thị{' '}
-                <strong className="text-[var(--text-primary)] font-bold">
-                  {Math.min(visibleCount, filteredAndSorted.length)}
-                </strong>{' '}
-                /{' '}
-                <strong className="text-[var(--text-primary)] font-bold">
-                  {filteredAndSorted.length}
-                </strong>{' '}
-                đội hình
-              </span>
-            ) : (
-              <span>
-                Showing{' '}
-                <strong className="text-[var(--text-primary)] font-bold">
-                  {Math.min(visibleCount, filteredAndSorted.length)}
-                </strong>{' '}
-                of{' '}
-                <strong className="text-[var(--text-primary)] font-bold">
-                  {filteredAndSorted.length}
-                </strong>{' '}
-                comps
-              </span>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-4 tabular-nums">
+          <span className="font-mono text-xs text-on-surface-subtle">
+            {language === 'vi'
+              ? `Đang hiển thị ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} đội hình chuẩn Patch ${cleanPatch}`
+              : `Showing ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} comps on Patch ${cleanPatch}`}
+          </span>
 
           <div className="flex items-center gap-2 flex-wrap">
             {hasMore && (
@@ -893,9 +945,12 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                     Math.min(prev + PAGE_SIZE, filteredAndSorted.length)
                   )
                 }
-                className="flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)]/45 text-xs font-bold text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
+                className="h-8 px-3 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong hover:border-primary inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface transition-colors duration-100 cursor-pointer"
               >
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <ChevronDown
+                  className="w-3.5 h-3.5 text-primary-text"
+                  aria-hidden="true"
+                />
                 <span>
                   {t('pagination_show_more', {
                     current: Math.min(visibleCount, filteredAndSorted.length),
@@ -905,35 +960,40 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               </button>
             )}
 
+            {isExpandedBeyondFirstPage && (
+              <button
+                type="button"
+                onClick={() => {
+                  setVisibleCount(PAGE_SIZE);
+                  toolbarRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  });
+                }}
+                className="h-8 px-3 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline hover:border-hairline-strong inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 cursor-pointer"
+              >
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t('pagination_collapse', { count: PAGE_SIZE })}</span>
+              </button>
+            )}
+
             {hasMore && (
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredAndSorted.length)}
-                className="px-3 py-2 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
+                className="h-8 px-3 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline hover:border-hairline-strong text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 cursor-pointer"
                 title={
-                  language === 'vi' ? 'Hiển thị toàn bộ đội hình' : 'Show all comps'
+                  language === 'vi'
+                    ? 'Hiển thị toàn bộ đội hình'
+                    : 'Show all comps'
                 }
               >
                 {t('pagination_show_all', { total: filteredAndSorted.length })}
               </button>
             )}
 
-            {isExpandedBeyondFirstPage && (
-              <button
-                type="button"
-                onClick={() => {
-                  setVisibleCount(PAGE_SIZE);
-                  toolbarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all duration-150 active:scale-[0.985]"
-              >
-                <ChevronUp className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                <span>{t('pagination_collapse', { count: PAGE_SIZE })}</span>
-              </button>
-            )}
-
             {!hasMore && (
-              <span className="text-[11px] text-[var(--text-muted)] italic px-2 py-1">
+              <span className="font-mono text-[11px] text-on-surface-subtle px-2 py-1">
                 {t('pagination_all_shown', { total: filteredAndSorted.length })}
               </span>
             )}
