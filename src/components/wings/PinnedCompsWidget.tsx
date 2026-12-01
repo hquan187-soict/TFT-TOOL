@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Check, Copy, Disc3, Music, Pin, ScrollText, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Disc3, Music, Pin, ScrollText, X, Zap } from 'lucide-react';
 import {
   PinnedCompSnapshot,
   PinnedCoreUnitSnapshot,
@@ -50,7 +50,7 @@ function renderSpecialItemBadge(spec: Set19Special, label: string): React.ReactN
     ) : id === 'record-contract' ? (
       <Disc3 className="w-3 h-3 text-purple-600 dark:text-purple-400" aria-hidden="true" />
     ) : (
-      <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" aria-hidden="true" />
+      <Zap className="w-3 h-3 text-[var(--accent-primary)]" aria-hidden="true" />
     );
 
   return (
@@ -75,45 +75,46 @@ function getTierBadgeStyle(tier: TierRating, language: 'vi' | 'en'): TierBadgeSt
     case 'S':
       return {
         label: 'S',
-        color: 'var(--tier-s)',
-        backgroundColor: 'var(--tier-s-bg)',
-        borderColor: 'rgba(217, 92, 92, 0.28)',
+        color: 'var(--tier-s-text)',
+        backgroundColor: 'var(--tier-s)',
+        borderColor: 'var(--tier-s)',
       };
     case 'A':
       return {
         label: 'A',
-        color: 'var(--tier-a)',
-        backgroundColor: 'var(--tier-a-bg)',
-        borderColor: 'rgba(217, 138, 70, 0.28)',
+        color: 'var(--tier-a-text)',
+        backgroundColor: 'var(--tier-a)',
+        borderColor: 'var(--tier-a)',
       };
     case 'B':
       return {
         label: 'B',
-        color: 'var(--tier-b)',
-        backgroundColor: 'var(--tier-b-bg)',
-        borderColor: 'rgba(201, 172, 71, 0.28)',
+        color: 'var(--tier-b-text)',
+        backgroundColor: 'var(--tier-b)',
+        borderColor: 'var(--tier-b)',
       };
     case 'C':
       return {
         label: 'C',
-        color: 'var(--tier-c)',
-        backgroundColor: 'var(--tier-c-bg)',
-        borderColor: 'rgba(79, 168, 134, 0.28)',
+        color: 'var(--tier-c-text)',
+        backgroundColor: 'var(--tier-c)',
+        borderColor: 'var(--tier-c)',
       };
     case 'D':
       return {
         label: 'D',
-        color: 'var(--tier-d)',
-        backgroundColor: 'var(--tier-d-bg)',
-        borderColor: 'rgba(120, 128, 140, 0.28)',
+        color: 'var(--tier-d-text)',
+        backgroundColor: 'var(--tier-d)',
+        borderColor: 'var(--tier-d)',
       };
+    case 'SPECIAL':
     case 'Spicy':
     default:
       return {
         label: language === 'vi' ? 'Bài Dị' : 'Spicy',
-        color: 'var(--accent-primary)',
-        backgroundColor: 'var(--accent-subtle)',
-        borderColor: 'var(--border-strong)',
+        color: 'var(--tier-special-text)',
+        backgroundColor: 'var(--tier-special)',
+        borderColor: 'var(--tier-special)',
       };
   }
 }

@@ -3,17 +3,16 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Info,
   LayoutGrid,
-  Lock,
+  LockOpen,
   Search,
+  SquarePen,
   Table2,
   Unlock,
   X,
@@ -37,6 +36,7 @@ import {
   TierUnitRow,
   TraitCategoryKey,
 } from '@/lib/tier-list/tier-data';
+import { cn } from '@/lib/utils';
 import { TierRowBoard } from './TierRowBoard';
 import { TierEntityTile } from './TierEntityTile';
 import { TierCompTile } from './TierCompTile';
@@ -61,14 +61,10 @@ const VALID_TABS = new Set<TierListTabKey>([
   'augments',
 ]);
 
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-const ACTIVE_VIEW_PILL_CLASS = 'btn-gold-solid border-transparent';
-const ACTIVE_SUBFILTER_CLASS =
-  'rounded-full bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] font-bold';
-const INACTIVE_PILL_CLASS =
-  'rounded-full border-transparent font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-subtle)]';
+const ACTIVE_CHIP_CLASS =
+  'bg-primary-container border-primary text-on-primary-container';
+const INACTIVE_CHIP_CLASS =
+  'bg-surface-low border-hairline-strong text-on-surface-muted hover:text-on-surface hover:bg-surface-container';
 
 const UNIT_COST_PILLS: readonly UnitCostFilter[] = ['all', 1, 2, 3, 4, 5, 7];
 const AUGMENT_STAGE_PILLS: readonly ('all' | AugmentStageTag)[] = [
@@ -100,7 +96,10 @@ function foldForSearch(input: string): string {
     .trim();
 }
 
-function matchesSearch(haystackParts: Array<string | null | undefined>, foldedQuery: string): boolean {
+function matchesSearch(
+  haystackParts: Array<string | null | undefined>,
+  foldedQuery: string
+): boolean {
   if (!foldedQuery) return true;
   const joined = haystackParts.filter(Boolean).join(' ');
   return foldForSearch(joined).includes(foldedQuery);
@@ -126,6 +125,14 @@ function groupByTier<T extends { tier: TierRank }>(
   return groups;
 }
 
+function isSpecialCompRow(comp: TierCompRow): boolean {
+  return (
+    comp.isSpicy ||
+    comp.metaComp.tier_override === 'SPECIAL' ||
+    comp.metaComp.tier_override === 'Spicy'
+  );
+}
+
 function formatHubLastUpdated(
   iso: string | null,
   language: 'vi' | 'en',
@@ -142,11 +149,15 @@ function formatHubLastUpdated(
   }
   const diffMinutes = Math.max(0, Math.floor((Date.now() - parsed) / 60000));
   if (diffMinutes < 60) {
-    return language === 'vi' ? `${Math.max(1, diffMinutes)} phút trước` : `${Math.max(1, diffMinutes)}m ago`;
+    return language === 'vi'
+      ? `${Math.max(1, diffMinutes)} phút trước`
+      : `${Math.max(1, diffMinutes)}m ago`;
   }
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return language === 'vi' ? `${diffHours} giờ trước` : `${diffHours}h ago`;
+    return language === 'vi'
+      ? `${diffHours} giờ trước`
+      : `${diffHours}h ago`;
   }
   const day = String(d.getDate()).padStart(2, '0');
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -156,7 +167,7 @@ function formatHubLastUpdated(
 export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   initialData,
 }) => {
-  const { language, fontScale, fontFamily, isMounted } = usePreferences();
+  const { language, isMounted } = usePreferences();
   const tooltipCtx = useOptionalEntityTooltip();
   const router = useRouter();
   const pathname = usePathname();
@@ -219,101 +230,6 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   const [tierOverrides, setTierOverrides] = useState<Record<string, TierRank>>(
     {}
   );
-
-  // Gliding 2D golden tab indicator (handles desktop single-row + mobile 2-col wrapping)
-  const tabListRef = useRef<HTMLDivElement | null>(null);
-  const tabButtonRefs = useRef<
-    Partial<Record<TierListTabKey, HTMLButtonElement | null>>
-  >({});
-  const [tabIndicator, setTabIndicator] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-    visible: boolean;
-  }>({ left: 0, top: 0, width: 0, height: 0, visible: false });
-  const [canAnimateTabIndicator, setCanAnimateTabIndicator] = useState(false);
-
-  const measureTabIndicator = useCallback(() => {
-    const activeEl = tabButtonRefs.current[activeTab];
-    if (!activeEl) {
-      setTabIndicator((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-      return;
-    }
-
-    const rawWidth = activeEl.offsetWidth;
-    const rawHeight = activeEl.offsetHeight;
-    const inset = Math.min(10, Math.floor(rawWidth * 0.12));
-    const nextLeft = activeEl.offsetLeft + inset;
-    const nextWidth = Math.max(0, rawWidth - inset * 2);
-    const nextTop = activeEl.offsetTop + rawHeight - 2.5;
-    const nextVisible = nextWidth > 0 && rawHeight > 0;
-
-    setTabIndicator((prev) => {
-      if (
-        prev.left === nextLeft &&
-        prev.top === nextTop &&
-        prev.width === nextWidth &&
-        prev.height === rawHeight &&
-        prev.visible === nextVisible
-      ) {
-        return prev;
-      }
-      return {
-        left: nextLeft,
-        top: nextTop,
-        width: nextWidth,
-        height: rawHeight,
-        visible: nextVisible,
-      };
-    });
-  }, [activeTab]);
-
-  useIsomorphicLayoutEffect(() => {
-    measureTabIndicator();
-  }, [measureTabIndicator, language, fontScale, fontFamily]);
-
-  useEffect(() => {
-    if (!tabIndicator.visible || canAnimateTabIndicator) return;
-    const rafId = requestAnimationFrame(() => {
-      setCanAnimateTabIndicator(true);
-    });
-    return () => cancelAnimationFrame(rafId);
-  }, [tabIndicator.visible, canAnimateTabIndicator]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const observer =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => {
-            if (!cancelled) measureTabIndicator();
-          })
-        : null;
-
-    if (observer) {
-      if (tabListRef.current) observer.observe(tabListRef.current);
-      VALID_TABS.forEach((tabKey) => {
-        const btn = tabButtonRefs.current[tabKey];
-        if (btn) observer.observe(btn);
-      });
-    }
-
-    const handleResize = () => measureTabIndicator();
-    window.addEventListener('resize', handleResize);
-
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) measureTabIndicator();
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [measureTabIndicator]);
 
   const handleTabChange = useCallback(
     (nextTab: TierListTabKey) => {
@@ -413,7 +329,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   // Filtered datasets
   const filteredComps = useMemo<TierCompRow[]>(() => {
     return effectiveComps.filter((c) => {
-      if (compModeFilter === 'spicy' && !c.isSpicy) return false;
+      if (compModeFilter === 'spicy' && !isSpecialCompRow(c)) return false;
       if (
         compModeFilter === 'unlock' &&
         c.unlockCount <= 0 &&
@@ -557,8 +473,27 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     foldedQuery,
   ]);
 
-  // Grouped swimlanes for Grid mode
-  const groupedComps = useMemo(() => groupByTier(filteredComps), [filteredComps]);
+  // Split SPECIAL / Spicy un-curated comps into dedicated SPECIAL swimlane while keeping S-D comps in S-D
+  const { groupedComps, specialSwimlaneComps } = useMemo(() => {
+    const standardComps: TierCompRow[] = [];
+    const specialList: TierCompRow[] = [];
+    for (const comp of filteredComps) {
+      if (
+        !comp.isCurated &&
+        (comp.metaComp.tier_override === 'SPECIAL' ||
+          comp.metaComp.tier_override === 'Spicy')
+      ) {
+        specialList.push(comp);
+      } else {
+        standardComps.push(comp);
+      }
+    }
+    return {
+      groupedComps: groupByTier(standardComps),
+      specialSwimlaneComps: specialList,
+    };
+  }, [filteredComps]);
+
   const groupedUnits = useMemo(() => groupByTier(filteredUnits), [filteredUnits]);
   const groupedItems = useMemo(() => groupByTier(filteredItems), [filteredItems]);
   const groupedTraits = useMemo(
@@ -603,7 +538,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
         return {
           filteredCount: filteredAugments.length,
           totalCount: effectiveAugments.length,
-          isActiveTabLive: false, // Riot Match-v1 omits public augment stats
+          isActiveTabLive: false,
         };
     }
   }, [
@@ -648,7 +583,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
       },
       {
         key: 'traits',
-        labelVi: 'Tộc Hệ',
+        labelVi: 'Tộc / Hệ',
         labelEn: 'Traits',
         count: effectiveTraits.length,
       },
@@ -679,66 +614,84 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     isMounted
   );
 
+  const hasActiveSearchOrSubfilter =
+    Boolean(foldedQuery) ||
+    (activeTab === 'comps' && compModeFilter !== 'all') ||
+    (activeTab === 'units' &&
+      (unitCostFilter !== 'all' || unitUnlockOnly || unitTraitFilter !== 'all')) ||
+    (activeTab === 'traits' && traitTypeFilter !== 'all') ||
+    (activeTab === 'augments' &&
+      (augmentStageFilter !== 'all' || augmentCategoryFilter !== 'all'));
+
   return (
-    <div className="space-y-3">
-      {/* 1. Compact Single-Row Header */}
-      <header className="surface-card px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <h1 className="text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
+    <div className="flex flex-col gap-5">
+      {/* 1. Compact Editorial Header (h1 FIRST — zero eyebrow kicker above h1) */}
+      <header className="tactical-hatch border-b border-hairline pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <h1 className="font-headline text-[26px] sm:text-[32px] lg:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-on-surface">
             {language === 'vi'
-              ? `Bảng Xếp Hạng Mùa ${initialData.setNumber}`
-              : `Set ${initialData.setNumber} Tier List`}
+              ? `Trung Tâm Xếp Hạng Mùa ${initialData.setNumber}`
+              : `Set ${initialData.setNumber} Tier List Hub`}
           </h1>
 
-          <span className="px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
-            {initialData.patchLabel}
-          </span>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-on-surface-muted tabular-nums">
+            <span className="text-secondary font-bold">
+              SET.{initialData.setNumber}
+            </span>
+            <span className="text-hairline-strong" aria-hidden="true">
+              /
+            </span>
+            <span className="px-1.5 py-0.5 rounded-sm bg-surface-container border border-hairline text-on-surface font-semibold">
+              PATCH {initialData.patchLabel}
+            </span>
+            <span className="text-hairline-strong" aria-hidden="true">
+              /
+            </span>
+            <span
+              className={cn(
+                'px-1.5 py-0.5 rounded-sm border font-semibold',
+                isLiveCrawlerActive
+                  ? 'bg-primary-container border-primary text-on-primary-container'
+                  : 'bg-surface-lowest border-hairline text-on-surface-muted'
+              )}
+            >
+              {isLiveCrawlerActive ? 'LIVE CRAWLER' : 'PBE CURATED'}
+            </span>
 
-          <span
-            className="inline-flex items-center justify-center min-w-[92px] px-2 py-0.5 rounded-[6px] border text-[11px] font-semibold whitespace-nowrap"
-            style={
-              isLiveCrawlerActive
-                ? {
-                    color: 'var(--accent-primary)',
-                    backgroundColor: 'var(--accent-subtle)',
-                    borderColor:
-                      'color-mix(in srgb, var(--accent-primary) 35%, transparent)',
-                  }
-                : {
-                    color: 'var(--text-secondary)',
-                    backgroundColor: 'var(--bg-slot)',
-                    borderColor: 'var(--border-subtle)',
-                  }
-            }
-          >
-            {isLiveCrawlerActive ? 'Live' : 'PBE Curated'}
-          </span>
-
-          <div className="hidden md:flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
             {isLiveCrawlerActive ? (
-              <span className="whitespace-nowrap">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {initialData.processedMatchesCount.toLocaleString('en-US')}
-                </span>{' '}
-                {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
-              </span>
+              <>
+                <span className="text-hairline-strong" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  <span className="text-on-surface font-semibold">
+                    {initialData.processedMatchesCount.toLocaleString('en-US')}
+                  </span>{' '}
+                  {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
+                </span>
+              </>
             ) : activeTab === 'comps' ? (
-              <span className="whitespace-nowrap">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {effectiveComps.length}
-                </span>{' '}
-                {language === 'vi' ? 'giáo án tuyển chọn' : 'editorial comps'}
-              </span>
+              <>
+                <span className="text-hairline-strong" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  <span className="text-on-surface font-semibold">
+                    {effectiveComps.length}
+                  </span>{' '}
+                  {language === 'vi' ? 'giáo án tuyển chọn' : 'curated comps'}
+                </span>
+              </>
             ) : null}
 
             {formattedUpdated && (
               <>
-                {(isLiveCrawlerActive || activeTab === 'comps') && (
-                  <span aria-hidden="true">·</span>
-                )}
-                <span className="whitespace-nowrap">
+                <span className="text-hairline-strong" aria-hidden="true">
+                  ·
+                </span>
+                <span>
                   {language === 'vi' ? 'Cập nhật' : 'Updated'}{' '}
-                  <span className="font-semibold text-[var(--text-secondary)]">
+                  <span className="text-on-surface font-semibold">
                     {formattedUpdated}
                   </span>
                 </span>
@@ -747,54 +700,75 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
-          <span
-            className="text-xs font-mono font-semibold text-[var(--text-secondary)] tabular-nums min-w-[64px] text-right"
-            aria-live="polite"
-          >
-            {filteredCount}/{totalCount}
-          </span>
-
+        {/* Right Controls: Subtle Admin Toggle + Sharp 2-Segment View Switcher */}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleToggleAdminMode}
             aria-pressed={adminMode}
             title={
               language === 'vi'
-                ? 'Bật/tắt chế độ Admin xếp hạng'
-                : 'Toggle Admin tier curation'
+                ? 'Bật/tắt chế độ Admin sửa bậc S–D'
+                : 'Toggle Admin S–D tier curation'
             }
-            aria-label={
-              language === 'vi'
-                ? 'Bật/tắt chế độ Admin xếp hạng'
-                : 'Toggle Admin tier curation'
-            }
-            className="inline-flex items-center justify-center w-7 h-7 rounded-[8px] border transition-all duration-150 active:scale-[0.97]"
-            style={
+            className={cn(
+              'h-9 px-3 inline-flex items-center gap-1.5 rounded-sm border font-label text-xs font-semibold transition-colors duration-100 whitespace-nowrap',
               adminMode
-                ? {
-                    color: 'var(--accent-primary)',
-                    backgroundColor: 'var(--accent-subtle)',
-                    borderColor:
-                      'color-mix(in srgb, var(--accent-primary) 45%, transparent)',
-                  }
-                : {
-                    color: 'var(--text-muted)',
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderColor: 'var(--border-subtle)',
-                  }
-            }
+                ? 'bg-primary-container border-primary text-on-primary-container'
+                : 'bg-surface-low border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong'
+            )}
           >
             {adminMode ? (
-              <Unlock className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <Unlock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             ) : (
-              <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <SquarePen className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             )}
+            <span>
+              {language === 'vi' ? 'Sửa Tier Nhanh' : 'Quick Tier Edit'}
+            </span>
           </button>
+
+          <div
+            role="group"
+            aria-label={
+              language === 'vi' ? 'Chế độ hiển thị' : 'Display mode'
+            }
+            className="inline-flex border border-hairline-strong bg-surface-lowest rounded-sm p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={viewMode === 'grid'}
+              onClick={() => handleViewChange('grid')}
+              className={cn(
+                'h-8 px-3 inline-flex items-center gap-1.5 rounded-sm font-label text-[13px] font-semibold transition-colors duration-100 whitespace-nowrap',
+                viewMode === 'grid'
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-transparent text-on-surface-muted hover:text-on-surface'
+              )}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>{language === 'vi' ? 'Lưới S–D' : 'S–D Grid'}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={viewMode === 'table'}
+              onClick={() => handleViewChange('table')}
+              className={cn(
+                'h-8 px-3 inline-flex items-center gap-1.5 rounded-sm font-label text-[13px] font-semibold transition-colors duration-100 whitespace-nowrap',
+                viewMode === 'table'
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-transparent text-on-surface-muted hover:text-on-surface'
+              )}
+            >
+              <Table2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>{language === 'vi' ? 'Bảng Số Liệu' : 'Data Table'}</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Discreet Admin Curation Bar */}
+      {/* Discreet Admin Quick Curation Bar */}
       {adminMode && (
         <AdminQuickTierBar
           setId={initialData.activeSetId}
@@ -809,105 +783,111 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
         />
       )}
 
-      {/* 2. Strict 2-Row Control Bar: Row 1 (5 Full-Width Tabs) + Row 2 (Sub-Filters, View Switcher & Instant Search) */}
+      {/* 2. 5 Clean Underline Tabs + Streamlined Contextual Filter Strip */}
       <section
-        className="surface-card-flat p-3 space-y-2.5"
         aria-label={
           language === 'vi'
-            ? 'Điều hướng và bộ lọc bảng xếp hạng'
-            : 'Tier list controls and filters'
+            ? 'Danh mục và bộ lọc xếp hạng'
+            : 'Tier list categories and filters'
         }
+        className="flex flex-col gap-3"
       >
-        {/* Row 1: Locked Full-Width 5-Tab Navigation (Zero horizontal scroll, zero clipping) */}
+        {/* 5 Clean Underline Tabs */}
         <div
-          ref={tabListRef}
           role="tablist"
           aria-label={
-            language === 'vi' ? 'Danh mục xếp hạng' : 'Tier list categories'
+            language === 'vi' ? '5 hạng mục xếp hạng' : '5 tier categories'
           }
-          className="relative grid grid-cols-2 sm:flex sm:flex-wrap md:flex-nowrap items-stretch gap-1 w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[10px] p-1"
+          className="flex items-center border-b border-hairline gap-5 sm:gap-7 overflow-x-auto scrollbar-none"
         >
-          {/* Gliding Warm Gold Active Tab Indicator */}
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute top-0 left-0 z-10 h-[2px] rounded-full bg-[var(--accent-primary)] motion-reduce:transition-none ${
-              canAnimateTabIndicator
-                ? 'transition-[transform,width,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                : 'transition-none'
-            }`}
-            style={{
-              transform: `translate3d(${tabIndicator.left}px, ${tabIndicator.top}px, 0)`,
-              width: `${tabIndicator.width}px`,
-              opacity: tabIndicator.visible ? 1 : 0,
-              boxShadow: 'var(--accent-indicator-glow)',
-            }}
-          />
-
-          {tabItems.map((tab, idx) => {
+          {tabItems.map((tab) => {
             const isActive = activeTab === tab.key;
             const label = language === 'vi' ? tab.labelVi : tab.labelEn;
 
             return (
               <button
                 key={tab.key}
-                ref={(el) => {
-                  tabButtonRefs.current[tab.key] = el;
-                }}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleTabChange(tab.key)}
-                className={`relative inline-flex items-center justify-center gap-2 sm:flex-auto min-w-0 px-3 sm:px-4 py-2 rounded-[8px] text-xs font-semibold border transition-colors duration-150 active:scale-[0.985] ${
-                  idx === tabItems.length - 1 ? 'col-span-2 sm:col-span-1' : ''
-                } ${
+                className={cn(
+                  'pb-2.5 border-b-2 font-label text-[13px] sm:text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-100',
                   isActive
-                    ? 'bg-[var(--bg-elevated)] text-[var(--accent-primary)] border-[var(--border-subtle)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-subtle)]'
-                }`}
+                    ? 'border-primary text-on-surface'
+                    : 'border-transparent text-on-surface-muted hover:text-on-surface'
+                )}
               >
-                <span className="truncate">{label}</span>
+                <span>{label}</span>
                 <span
-                  className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono tabular-nums shrink-0 leading-none border"
-                  style={
-                    isActive
-                      ? {
-                          color: 'var(--accent-primary)',
-                          backgroundColor: 'var(--accent-subtle)',
-                          borderColor:
-                            'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
-                        }
-                      : {
-                          color: 'var(--text-muted)',
-                          backgroundColor: 'var(--bg-surface)',
-                          borderColor: 'transparent',
-                        }
-                  }
+                  className={cn(
+                    'font-mono text-[11px] tabular-nums',
+                    isActive ? 'text-secondary font-bold' : 'text-on-surface-subtle'
+                  )}
                 >
-                  {tab.count}
+                  ({tab.count})
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Row 2: Contextual Sub-Filters (Left) + View Switcher & Instant Search (Right) */}
-        <div className="pt-2.5 border-t border-[var(--divider-hairline)] flex flex-col gap-2">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-            {/* Left: Contextual Sub-Filters per Tab */}
-            <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+        {/* Streamlined Contextual Filter Strip */}
+        <div className="flex flex-col gap-2 pb-3 border-b border-hairline">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+              {/* Bilingual Instant Search */}
+              <div className="relative flex items-center w-full sm:w-60 h-9 bg-surface-lowest border border-hairline-strong rounded-sm px-2.5 focus-within:border-primary transition-colors duration-100">
+                <Search
+                  className="w-3.5 h-3.5 text-on-surface-muted mr-2 shrink-0 pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    language === 'vi'
+                      ? 'Tìm tên VI / EN, tộc hệ...'
+                      : 'Search VI / EN name, trait...'
+                  }
+                  aria-label={
+                    language === 'vi'
+                      ? 'Tìm kiếm trong xếp hạng'
+                      : 'Search in tier list'
+                  }
+                  className="w-full bg-transparent border-0 p-0 text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none pr-6"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={
+                      language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'
+                    }
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-sm flex items-center justify-center text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors duration-100"
+                  >
+                    <X className="w-3 h-3" strokeWidth={1.75} />
+                  </button>
+                )}
+              </div>
+
+              {/* Contextual Filters: ĐỘI HÌNH */}
               {activeTab === 'comps' && (
                 <div
-                  className="inline-flex flex-wrap items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-2xl sm:rounded-full p-0.5"
+                  className="flex flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
-                    language === 'vi' ? 'Lọc chế độ đội hình' : 'Comp mode filters'
+                    language === 'vi'
+                      ? 'Lọc chế độ đội hình'
+                      : 'Comp mode filters'
                   }
                 >
                   {(
                     [
                       {
                         key: 'all',
-                        labelVi: 'Tất Cả',
+                        labelVi: 'Tất cả',
                         labelEn: 'All',
                         hasLock: false,
                       },
@@ -919,8 +899,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                       },
                       {
                         key: 'unlock',
-                        labelVi: 'Có Tướng Mở Khóa',
-                        labelEn: 'Unlockable Chains',
+                        labelVi: 'Mở Khóa',
+                        labelEn: 'Unlockables',
                         hasLock: true,
                       },
                     ] as const
@@ -932,22 +912,19 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setCompModeFilter(pill.key)}
-                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
-                          active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
-                        }`}
+                        className={cn(
+                          'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-100 whitespace-nowrap',
+                          active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
+                        )}
                       >
                         {pill.hasLock && (
-                          <Lock
-                            className={`w-3 h-3 shrink-0 ${
-                              active
-                                ? 'text-[var(--accent-primary)]'
-                                : 'text-[var(--tier-a)]'
-                            }`}
-                            strokeWidth={2}
+                          <LockOpen
+                            className="w-3.5 h-3.5 shrink-0"
+                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
                         )}
-                        <span className="truncate">
+                        <span>
                           {language === 'vi' ? pill.labelVi : pill.labelEn}
                         </span>
                       </button>
@@ -956,67 +933,70 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                 </div>
               )}
 
+              {/* Contextual Filters: TƯỚNG */}
               {activeTab === 'units' && (
-                <>
-                  {/* Cost Pills: All, 1g..5g, 7g */}
-                  <div
-                    className="inline-flex flex-wrap items-center gap-0.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-2xl sm:rounded-full p-0.5"
-                    role="group"
-                    aria-label={
-                      language === 'vi' ? 'Lọc giá tướng' : 'Filter by unit cost'
-                    }
-                  >
-                    {UNIT_COST_PILLS.map((cost) => {
-                      const active = unitCostFilter === cost;
-                      return (
-                        <button
-                          key={String(cost)}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setUnitCostFilter(cost)}
-                          className={`inline-flex items-center justify-center rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap tabular-nums py-1 ${
-                            cost === 'all'
-                              ? 'min-w-[54px] px-2.5'
-                              : 'min-w-[34px] px-2'
-                          } ${active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS}`}
-                        >
-                          {cost === 'all' ? allLabel : `${cost}g`}
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label={
+                    language === 'vi' ? 'Lọc tướng' : 'Filter champions'
+                  }
+                >
+                  {UNIT_COST_PILLS.map((cost) => {
+                    const active = unitCostFilter === cost;
+                    const isCost7 = cost === 7;
+                    return (
+                      <button
+                        key={String(cost)}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setUnitCostFilter(cost)}
+                        className={cn(
+                          'h-9 rounded-sm border font-mono text-xs font-semibold tabular-nums inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
+                          cost === 'all' ? 'px-3' : 'px-2.5 min-w-[38px]',
+                          active
+                            ? ACTIVE_CHIP_CLASS
+                            : isCost7
+                            ? 'bg-surface-low border-cost-7 text-cost-7 hover:bg-surface-container'
+                            : INACTIVE_CHIP_CLASS
+                        )}
+                      >
+                        {cost === 'all'
+                          ? allLabel
+                          : language === 'vi'
+                          ? `${cost}V`
+                          : `${cost}g`}
+                      </button>
+                    );
+                  })}
 
-                  {/* Unlockables Only Toggle */}
                   <button
                     type="button"
                     aria-pressed={unitUnlockOnly}
                     onClick={() => setUnitUnlockOnly((prev) => !prev)}
-                    className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
-                      unitUnlockOnly
-                        ? ACTIVE_SUBFILTER_CLASS
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--accent-subtle)]'
-                    }`}
+                    className={cn(
+                      'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-100 whitespace-nowrap',
+                      unitUnlockOnly ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
+                    )}
                   >
-                    <Lock
-                      className={`w-3 h-3 shrink-0 ${
-                        unitUnlockOnly
-                          ? 'text-[var(--accent-primary)]'
-                          : 'text-[var(--tier-a)]'
-                      }`}
-                      strokeWidth={2}
+                    <LockOpen
+                      className="w-3.5 h-3.5 shrink-0"
+                      strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span className="truncate">
-                      {language === 'vi' ? 'Chỉ Tướng Mở Khóa' : 'Unlockables Only'}
+                    <span>
+                      {language === 'vi' ? 'Mở Khóa' : 'Unlockables'}
                     </span>
                   </button>
 
-                  {/* Trait Filter Dropdown (Unified CustomSelect) */}
                   <CustomSelect
                     options={[
                       {
                         value: 'all',
-                        label: language === 'vi' ? 'Tất cả Tộc/Hệ' : 'All Traits',
+                        label:
+                          language === 'vi'
+                            ? 'Tộc / Hệ: Tất cả'
+                            : 'Trait: All',
                       },
                       ...initialData.availableTraits.map((tr) => ({
                         value: tr.id,
@@ -1028,19 +1008,22 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     ariaLabel={
                       language === 'vi' ? 'Lọc theo tộc hệ' : 'Filter by trait'
                     }
-                    fixedWidthClass="w-40 sm:w-44"
-                    triggerClassName="rounded-full"
-                    size="sm"
+                    fixedWidthClass="w-44 sm:w-48"
+                    triggerClassName="rounded-sm border-hairline-strong bg-surface-low"
+                    size="md"
                   />
-                </>
+                </div>
               )}
 
+              {/* Contextual Filters: TRANG BỊ */}
               {activeTab === 'items' && (
                 <div
-                  className="inline-flex flex-wrap items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-2xl sm:rounded-full p-0.5"
+                  className="flex flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
-                    language === 'vi' ? 'Lọc loại trang bị' : 'Filter item categories'
+                    language === 'vi'
+                      ? 'Lọc loại trang bị'
+                      : 'Filter item categories'
                   }
                 >
                   {(
@@ -1057,7 +1040,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                       },
                       {
                         key: 'emblem',
-                        labelVi: `Ấn Tộc Hệ Mùa ${initialData.setNumber}`,
+                        labelVi: `Ấn Mùa ${initialData.setNumber}`,
                         labelEn: `Set ${initialData.setNumber} Emblems`,
                       },
                       {
@@ -1079,11 +1062,12 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setItemCategoryFilter(pill.key)}
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
-                          active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
-                        }`}
+                        className={cn(
+                          'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
+                          active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
+                        )}
                       >
-                        <span className="truncate">
+                        <span>
                           {language === 'vi' ? pill.labelVi : pill.labelEn}
                         </span>
                       </button>
@@ -1092,12 +1076,15 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                 </div>
               )}
 
+              {/* Contextual Filters: TỘC / HỆ */}
               {activeTab === 'traits' && (
                 <div
-                  className="inline-flex flex-wrap items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-2xl sm:rounded-full p-0.5"
+                  className="flex flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
-                    language === 'vi' ? 'Lọc nhóm tộc hệ' : 'Filter trait groups'
+                    language === 'vi'
+                      ? 'Lọc nhóm tộc hệ'
+                      : 'Filter trait groups'
                   }
                 >
                   {(
@@ -1131,11 +1118,12 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setTraitTypeFilter(pill.key)}
-                        className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
-                          active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
-                        }`}
+                        className={cn(
+                          'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
+                          active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
+                        )}
                       >
-                        <span className="truncate">
+                        <span>
                           {language === 'vi' ? pill.labelVi : pill.labelEn}
                         </span>
                       </button>
@@ -1144,11 +1132,11 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                 </div>
               )}
 
+              {/* Contextual Filters: LÕI NÂNG CẤP */}
               {activeTab === 'augments' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Stage Pills */}
+                <div className="flex flex-wrap items-center gap-1.5">
                   <div
-                    className="inline-flex items-center gap-0.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-full p-0.5"
+                    className="inline-flex items-center gap-1"
                     role="group"
                     aria-label={
                       language === 'vi'
@@ -1164,11 +1152,10 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setAugmentStageFilter(stage)}
-                          className={`inline-flex items-center justify-center rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap tabular-nums py-1 ${
-                            stage === 'all'
-                              ? 'min-w-[54px] px-2.5'
-                              : 'min-w-[42px] px-2.5'
-                          } ${active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS}`}
+                          className={cn(
+                            'h-9 px-2.5 rounded-sm border font-mono text-xs font-semibold tabular-nums inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
+                            active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
+                          )}
                         >
                           {stage === 'all' ? allLabel : stage}
                         </button>
@@ -1176,9 +1163,15 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     })}
                   </div>
 
-                  {/* Augment Type Pills */}
+                  <span
+                    className="text-hairline-strong font-mono text-xs px-0.5 select-none"
+                    aria-hidden="true"
+                  >
+                    /
+                  </span>
+
                   <div
-                    className="inline-flex flex-wrap items-center gap-0.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-2xl sm:rounded-full p-0.5"
+                    className="flex flex-wrap items-center gap-1"
                     role="group"
                     aria-label={
                       language === 'vi'
@@ -1210,13 +1203,13 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         },
                         {
                           key: 'prismatic_quest',
-                          labelVi: 'Nhiệm Vụ Kim Cương',
+                          labelVi: 'Nhiệm Vụ KC',
                           labelEn: 'Prismatic Quest',
                         },
                         {
                           key: 'hero_augment',
-                          labelVi: 'Lõi Anh Hùng',
-                          labelEn: 'Hero Augment',
+                          labelVi: 'Anh Hùng',
+                          labelEn: 'Hero',
                         },
                       ] as const
                     ).map((pill) => {
@@ -1227,11 +1220,12 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setAugmentCategoryFilter(pill.key)}
-                          className={`inline-flex items-center justify-center px-2.5 py-1 rounded-full text-[11px] border transition-colors duration-150 whitespace-nowrap ${
-                            active ? ACTIVE_SUBFILTER_CLASS : INACTIVE_PILL_CLASS
-                          }`}
+                          className={cn(
+                            'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
+                            active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
+                          )}
                         >
-                          <span className="truncate">
+                          <span>
                             {language === 'vi' ? pill.labelVi : pill.labelEn}
                           </span>
                         </button>
@@ -1242,105 +1236,45 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               )}
             </div>
 
-            {/* Right: View Switcher (Lưới S-D | Bảng Số Liệu) + Instant Search */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto justify-between sm:justify-end">
-              {/* View Switcher (Primary Active View Toggle -> .btn-gold-solid) */}
-              <div
-                role="group"
-                aria-label={
-                  language === 'vi' ? 'Chế độ hiển thị' : 'Display mode'
-                }
-                className="inline-flex items-center gap-0.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-full p-0.5 shrink-0"
-              >
-                <button
-                  type="button"
-                  aria-pressed={viewMode === 'grid'}
-                  onClick={() => handleViewChange('grid')}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-[94px] px-3 py-1.5 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                    viewMode === 'grid' ? ACTIVE_VIEW_PILL_CLASS : INACTIVE_PILL_CLASS
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">
-                    {language === 'vi' ? 'Lưới S-D' : 'S-D Grid'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={viewMode === 'table'}
-                  onClick={() => handleViewChange('table')}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-[110px] px-3 py-1.5 rounded-full text-[11px] border transition-all duration-150 whitespace-nowrap ${
-                    viewMode === 'table' ? ACTIVE_VIEW_PILL_CLASS : INACTIVE_PILL_CLASS
-                  }`}
-                >
-                  <Table2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">
-                    {language === 'vi' ? 'Bảng Số Liệu' : 'Data Table'}
-                  </span>
-                </button>
-              </div>
-
-              {/* Instant Accent-Folded Search */}
-              <div className="relative flex-1 min-w-[180px] sm:w-56 xl:w-60 sm:flex-initial">
-                <Search
-                  className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={1.75}
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={
-                    language === 'vi'
-                      ? 'Tìm tên, tộc hệ, hiệu ứng...'
-                      : 'Search name, trait, effect...'
-                  }
-                  aria-label={
-                    language === 'vi' ? 'Tìm kiếm nhanh' : 'Instant search'
-                  }
-                  className="w-full h-8 pl-8 pr-7 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-[6px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
-                  >
-                    <X className="w-3 h-3" strokeWidth={1.75} />
-                  </button>
-                )}
-              </div>
-            </div>
+            {/* Live Filtered Counter */}
+            <span
+              className="font-mono text-xs font-semibold text-on-surface-muted tabular-nums shrink-0 ml-auto"
+              aria-live="polite"
+            >
+              {filteredCount} / {totalCount}{' '}
+              {language === 'vi' ? 'mục' : 'items'}
+            </span>
           </div>
 
           {/* Honest 1-line curated note (ZERO fake winrates) */}
           {activeTab === 'augments' && (
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] leading-snug">
+            <p className="flex items-center gap-1.5 text-xs text-on-surface-muted leading-snug max-w-[75ch]">
               <Info
-                className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
+                className="w-3.5 h-3.5 text-primary-text shrink-0"
                 strokeWidth={1.75}
               />
-              <span className="truncate">
+              <span>
                 {language === 'vi'
-                  ? 'Riot Match-v1 không công khai tỉ lệ thắng Lõi Nâng Cấp; bậc S–D được tuyển chọn & đồng bộ trực tiếp với công cụ W3.'
-                  : 'Riot Match-v1 omits public augment stats; S–D tiers are curated & synced directly with W3.'}
+                  ? 'Riot Match-v1 không công khai tỉ lệ thắng Lõi Nâng Cấp; bậc S–D được tuyển chọn & đồng bộ trực tiếp với Tiện Ích Nhanh.'
+                  : 'Riot Match-v1 omits public augment stats; S–D tiers are curated & synced directly with Quick Utilities.'}
               </span>
             </p>
           )}
         </div>
       </section>
 
-      {/* 3. Main Content: S-D Swimlane Grid OR Data Table */}
+      {/* 3. Primary Workspace: S–D (& SPECIAL) Swimlanes OR Sortable Telemetry Table */}
       {viewMode === 'grid' ? (
         <>
           {activeTab === 'comps' && (
             <TierRowBoard
               groupedItems={groupedComps}
+              specialItems={specialSwimlaneComps}
+              hideEmptyTiers={hasActiveSearchOrSubfilter}
               language={language}
-              emptyMessageVi="Không có đội hình nào ở bậc này."
-              emptyMessageEn="No compositions in this tier."
-              trackClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 content-start"
+              emptyMessageVi="Không có đội hình nào phù hợp với bộ lọc hiện tại."
+              emptyMessageEn="No compositions match the active filters."
+              trackClassName="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 content-start"
               renderItem={(comp) => {
                 const displayName =
                   language === 'en' ? comp.nameEn : comp.nameVi;
@@ -1366,9 +1300,10 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'units' && (
             <TierRowBoard
               groupedItems={groupedUnits}
+              hideEmptyTiers={hasActiveSearchOrSubfilter}
               language={language}
-              emptyMessageVi="Không có tướng nào ở bậc này."
-              emptyMessageEn="No units in this tier."
+              emptyMessageVi="Không có tướng nào phù hợp với bộ lọc hiện tại."
+              emptyMessageEn="No units match the active filters."
               renderItem={(unit) => {
                 const displayName =
                   language === 'en' ? unit.nameEn : unit.nameVi;
@@ -1395,9 +1330,10 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'items' && (
             <TierRowBoard
               groupedItems={groupedItems}
+              hideEmptyTiers={Boolean(foldedQuery)}
               language={language}
-              emptyMessageVi="Không có trang bị nào ở bậc này."
-              emptyMessageEn="No items in this tier."
+              emptyMessageVi="Không có trang bị nào phù hợp với bộ lọc hiện tại."
+              emptyMessageEn="No items match the active filters."
               renderItem={(item) => {
                 const displayName =
                   language === 'en' ? item.nameEn : item.nameVi;
@@ -1425,9 +1361,10 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'traits' && (
             <TierRowBoard
               groupedItems={groupedTraits}
+              hideEmptyTiers={hasActiveSearchOrSubfilter}
               language={language}
-              emptyMessageVi="Không có tộc hệ nào ở bậc này."
-              emptyMessageEn="No traits in this tier."
+              emptyMessageVi="Không có tộc hệ nào phù hợp với bộ lọc hiện tại."
+              emptyMessageEn="No traits match the active filters."
               renderItem={(trait) => {
                 const displayName =
                   language === 'en' ? trait.nameEn : trait.nameVi;
@@ -1459,9 +1396,10 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'augments' && (
             <TierRowBoard
               groupedItems={groupedAugments}
+              hideEmptyTiers={hasActiveSearchOrSubfilter}
               language={language}
-              emptyMessageVi="Không có lõi nào ở bậc này."
-              emptyMessageEn="No augments in this tier."
+              emptyMessageVi="Không có lõi nâng cấp nào phù hợp với bộ lọc hiện tại."
+              emptyMessageEn="No augments match the active filters."
               renderItem={(aug) => {
                 const displayName = language === 'en' ? aug.nameEn : aug.nameVi;
                 return (

@@ -3,15 +3,12 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowSquareOut,
   CaretDown,
   CaretUp,
   Check,
-  ClipboardText,
-  Lightning,
+  CopySimple,
   PushPin,
-  Sparkle,
-  TrendUp,
-  Wrench,
 } from '@phosphor-icons/react';
 import {
   CompUnit,
@@ -79,7 +76,6 @@ export function deriveCompTier(comp: MetaComp): DerivedTier {
     return raw as DerivedTier;
   }
 
-  // Tự động phân loại SPECIAL nếu comp được gán cờ is_spicy hoặc có từ khóa bài dị
   const sig = (comp.comp_signature || '').toLowerCase();
   const name = (comp.custom_name || '').toLowerCase();
   if (
@@ -125,25 +121,25 @@ export function resolveEarnedStatusPill(params: {
       kind: 'pinned',
       label: isEn ? 'Pinned' : 'Đã Ghim',
       className:
-        'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
+        'bg-primary-container border-[var(--accent-border)] text-on-primary-container',
     };
   }
 
   if (isSpicy) {
     return {
       kind: 'spicy',
-      label: isEn ? 'Spicy' : 'Bài Dị',
+      label: isEn ? 'Off-Meta' : 'Bài Dị',
       className:
-        'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
+        'bg-surface-container border-tier-special text-tier-special',
     };
   }
 
   if (isHotMeta && avgPlacement <= 3.85) {
     return {
       kind: 'trending',
-      label: isEn ? 'Trending' : 'Thịnh Hành',
+      label: isEn ? 'Hot' : 'Thịnh Hành',
       className:
-        'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/35',
+        'bg-primary-container border-[var(--accent-border)] text-primary-text',
     };
   }
 
@@ -152,7 +148,7 @@ export function resolveEarnedStatusPill(params: {
       kind: 'featured',
       label: isEn ? 'Featured' : 'Đề Xuất',
       className:
-        'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+        'bg-secondary-container border-hairline-strong text-on-secondary-container',
     };
   }
 
@@ -200,22 +196,22 @@ export function localizePlaystyle(
   const psLower = ps.toLowerCase();
 
   if (psLower.includes('hero augment') || psLower.includes('lõi anh hùng')) {
-    return isEn ? 'Hero Slow Roll' : 'Lõi Anh Hùng';
+    return isEn ? 'Hero Augment' : 'Lõi Anh Hùng';
   }
   if (psLower === 'slow roll 5' || psLower === 'slow roll lvl 5' || psLower.includes('roll 5')) {
-    return isEn ? 'Reroll 1-Cost (Lv 5)' : 'Reroll 1V (Cấp 5)';
+    return isEn ? 'Reroll 1g' : 'Reroll 1V';
   }
   if (psLower === 'slow roll 6' || psLower === 'slow roll lvl 6' || psLower.includes('roll 6')) {
-    return isEn ? 'Reroll 2-Cost (Lv 6)' : 'Reroll 2V (Cấp 6)';
+    return isEn ? 'Reroll 2g' : 'Reroll 2V';
   }
   if (psLower === 'slow roll 7' || psLower === 'slow roll lvl 7' || psLower.includes('roll 7')) {
-    return isEn ? 'Reroll 3-Cost (Lv 7)' : 'Reroll 3V (Cấp 7)';
+    return isEn ? 'Reroll 3g' : 'Reroll 3V';
   }
   if (psLower === 'fast 8' || psLower === 'standard 4 tiền') {
     return 'Fast 8';
   }
   if (psLower.includes('fast 9') || psLower.includes('exodia') || psLower.includes('fast 10')) {
-    return isEn ? 'Fast 9 / Exodia' : 'Fast 9 / Exodia';
+    return 'Fast 9';
   }
   if (psLower === 'hyper roll') {
     return 'Hyper Roll';
@@ -254,7 +250,6 @@ export function buildBuilderBoardUnits(
   const placedUnitIds = new Set<string>();
   const result: BuilderHexUnit[] = [];
 
-  // 1. Place positioned units from board_positioning merged with core_units
   for (const pos of comp.board_positioning ?? []) {
     const resolved = resolveUnit(pos.champion_id, { index });
     const canonicalId = resolved?.id ?? pos.champion_id;
@@ -288,7 +283,6 @@ export function buildBuilderBoardUnits(
     });
   }
 
-  // 2. Place any remaining core_units not already in board_positioning
   const findFreeHex = (preferFront: boolean): { row: number; col: number } | null => {
     const rowOrder = preferFront ? [0, 1, 2, 3] : [3, 2, 1, 0];
     const colOrder = [3, 2, 4, 1, 5, 0, 6];
@@ -343,12 +337,10 @@ export function buildBuilderHref(
   return code ? `/builder?code=${code}` : '/builder';
 }
 
-// ─── Sub-components ──────────────────────────────────────────────────────────
-
 function getAvgPlacementColorClass(avg: number): string {
-  if (avg <= 3.80) return 'text-emerald-700 dark:text-emerald-400';
-  if (avg <= 4.30) return 'text-[var(--text-primary)]';
-  return 'text-[var(--tier-a)]';
+  if (avg <= 3.85) return 'text-secondary';
+  if (avg <= 4.25) return 'text-on-surface';
+  return 'text-delta-bad';
 }
 
 // ─── Main CompCard ───────────────────────────────────────────────────────────
@@ -435,7 +427,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   const statusPill = resolveEarnedStatusPill({
     isUserPinned,
     isEditorialFeatured,
-    isSpicy: effectiveSpicy,
+    isSpicy: effectiveSpicy && crestTier !== 'SPECIAL',
     isHotMeta,
     avgPlacement: Number(comp.avg_placement),
     language,
@@ -443,19 +435,13 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   const playstyleLabel = localizePlaystyle(comp.guide_notes?.playstyle, language);
 
-  const isHeroAugment = Boolean(
-    comp.guide_notes?.category === 'hero_augment' ||
-      comp.comp_signature.toLowerCase().includes('hero') ||
-      comp.custom_name?.toLowerCase().includes('lõi anh hùng')
-  );
-
   const regions = (comp.regions_seen ?? []) as RegionCode[];
   const regionLabel =
     regions.length === 0
       ? 'GLOBAL'
       : regions.length === 1
-      ? regions[0].toUpperCase()
-      : `${regions[0].toUpperCase()} +${regions.length - 1}`;
+        ? regions[0].toUpperCase()
+        : `${regions[0].toUpperCase()}+${regions.length - 1}`;
 
   // Active traits — with fallback computation from core_units when core_traits is empty
   const visibleTraits = useMemo(() => {
@@ -465,14 +451,12 @@ export const CompCard: React.FC<CompCardProps> = ({
     });
     if (enriched.length > 0) return enriched;
 
-    // Fallback: compute trait counts from core_units via resolveUnit
     const traitCountMap = new Map<string, { viName: string; count: number }>();
     for (const unit of comp.core_units || []) {
       const resolved =
         resolveUnit(unit.champion_id, { index: resolverIndex }) ??
         (unit.name ? resolveUnit(unit.name, { index: resolverIndex }) : null);
       if (!resolved) continue;
-      // Use Vietnamese trait names as keys for deduplication
       for (const traitVi of resolved.traitsVi) {
         const existing = traitCountMap.get(traitVi);
         traitCountMap.set(traitVi, {
@@ -486,7 +470,7 @@ export const CompCard: React.FC<CompCardProps> = ({
     for (const [traitVi, { count }] of traitCountMap.entries()) {
       const traitResolved = resolveTrait(traitVi, { index: resolverIndex });
       const isUnique = traitResolved?.isUnique || false;
-      if (count < 2 && !isUnique) continue; // skip unactivated traits unless solo unique
+      if (count < 2 && !isUnique) continue;
       rawTraits.push({
         trait_id: traitResolved?.id || traitVi,
         name: traitVi,
@@ -497,11 +481,12 @@ export const CompCard: React.FC<CompCardProps> = ({
 
     return enrichResolvedTraits(rawTraits, { index: resolverIndex, lang: language });
   }, [comp.core_traits, comp.core_units, resolverIndex, language]);
+
   const topTraits = useMemo(() => {
     const activeOnly = visibleTraits.filter(
       (tr) => tr.count >= 2 || tr.style === 'gold' || tr.style === 'prismatic'
     );
-    return (activeOnly.length > 0 ? activeOnly : visibleTraits).slice(0, 4);
+    return (activeOnly.length > 0 ? activeOnly : visibleTraits).slice(0, 3);
   }, [visibleTraits]);
 
   // Team Planner code & /builder URL
@@ -580,26 +565,27 @@ export const CompCard: React.FC<CompCardProps> = ({
   const pickRateStr = hasTotalGames
     ? `${((comp.games_count / totalGamesAnalyzed) * 100).toFixed(1)}%`
     : comp.games_count > 999
-    ? `${(comp.games_count / 1000).toFixed(1)}k`
-    : String(comp.games_count);
+      ? `${(comp.games_count / 1000).toFixed(1)}k`
+      : String(comp.games_count);
 
   return (
     <article
       className={cn(
-        'w-full surface-card transition-[background-color,border-color] duration-150',
-        expanded
-          ? 'border-[var(--border-strong)]'
-          : 'hover:bg-[var(--bg-elevated)] hover:border-[var(--accent-border)]'
+        'w-full border-b border-hairline transition-colors duration-100',
+        expanded ? 'bg-surface-low' : 'bg-transparent'
       )}
     >
       {/* Inline Copy Confirmation Banner */}
       {copiedCodeToast && (
-        <div className="bg-[var(--accent-subtle)] border-b border-[var(--divider-hairline)] rounded-t-[11px] px-4 py-1.5 flex items-center justify-between text-xs text-[var(--accent-primary)]">
-          <div className="flex items-center gap-2 font-medium">
-            <Check className="w-3.5 h-3.5 shrink-0" weight="bold" />
+        <div
+          role="status"
+          className="bg-primary-container border-b border-hairline px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs text-on-primary-container"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <Check className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
             <span>{t('copied_team_planner')}</span>
           </div>
-          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] tabular-nums">
+          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-sm bg-surface-lowest border border-hairline text-on-surface tabular-nums truncate max-w-[220px]">
             {teamPlannerCode}
           </span>
         </div>
@@ -608,18 +594,18 @@ export const CompCard: React.FC<CompCardProps> = ({
       {/* Inline Pin Limit Feedback Banner */}
       {pinLimitToast && (
         <div
-          className="bg-[var(--tier-a-bg)] border-b border-[var(--divider-hairline)] rounded-t-[11px] px-4 py-1.5 flex items-center justify-between text-xs"
-          style={{ color: 'var(--tier-a)' }}
+          role="status"
+          className="bg-secondary-container border-b border-hairline px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs text-on-secondary-container"
         >
-          <div className="flex items-center gap-2 font-medium">
-            <PushPin className="w-3.5 h-3.5 shrink-0" weight="duotone" />
+          <div className="flex items-center gap-2 font-semibold">
+            <PushPin className="w-3.5 h-3.5 shrink-0" weight="fill" aria-hidden="true" />
             <span>
               {isEn
-                ? `Maximum ${maxPinnedComps} pinned comps reached. Unpin one in the left wing first.`
-                : `Chỉ ghim tối đa ${maxPinnedComps} đội hình. Hãy bỏ ghim 1 bài ở cánh trái trước.`}
+                ? `Maximum ${maxPinnedComps} pinned comps reached. Open Quick Utilities to unpin one first.`
+                : `Chỉ ghim tối đa ${maxPinnedComps} đội hình. Mở ngăn Tiện Ích để bỏ ghim 1 bài trước.`}
             </span>
           </div>
-          <span className="font-mono text-[10px] font-bold tabular-nums">
+          <span className="font-mono text-[11px] font-bold tabular-nums shrink-0">
             {t('wing_pinned_count', {
               count: maxPinnedComps,
               max: maxPinnedComps,
@@ -629,7 +615,7 @@ export const CompCard: React.FC<CompCardProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* COLLAPSED GRID: lg:grid-cols-[212px_minmax(0,1fr)_288px]           */}
+      {/* COLLAPSED TELEMETRY ROW (~80–86px on desktop)                     */}
       {/* ================================================================= */}
       <div
         onClick={(e) => {
@@ -638,279 +624,115 @@ export const CompCard: React.FC<CompCardProps> = ({
           setExpanded((prev) => !prev);
         }}
         className={cn(
-          'px-3 py-1.5 cursor-pointer grid grid-cols-1 lg:grid-cols-[212px_minmax(0,1fr)_288px] items-center gap-2.5',
-          expanded ? 'rounded-t-[11px]' : 'rounded-[11px]'
+          'py-2.5 px-3 cursor-pointer flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors duration-100',
+          expanded ? 'hover:bg-surface-container' : 'hover:bg-surface-low'
         )}
       >
-        {/* ── COL 1: Identity (212px) ──────────────────────────────────── */}
-        <div className="flex items-start gap-2.5 min-w-0">
-          {/* Bespoke Tier Crest (40x40px) */}
-          <TierCrest
-            tier={crestTier}
-            size="md"
-            className="mt-0.5 shrink-0"
-          />
+        {/* ── COL 1: Tier Stamp + Comp Title + Playstyle + Active Traits ── */}
+        <div className="flex items-start gap-3 min-w-0 xl:w-[296px] shrink-0">
+          <TierCrest tier={crestTier} size="md" className="mt-0.5 shrink-0" />
 
-          <div className="flex-1 min-w-0">
-            {/* Clean Semantic Comp Title (max 2 lines, balanced; card row + chevron handle expand) */}
-            <h3 className="text-[14px] font-bold text-[var(--text-primary)] leading-snug line-clamp-2 text-balance">
-              {displayTitle}
-            </h3>
-
-            {/* Playstyle + Earned Status + (Region when live) */}
-            <div className="flex items-center gap-1 mt-1 flex-wrap">
-              {isHeroAugment && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold leading-none whitespace-nowrap bg-amber-500/[0.14] text-amber-700 dark:text-amber-300">
-                  <Sparkle className="w-2.5 h-2.5 shrink-0" weight="fill" />
-                  {isEn ? 'Hero Augment' : 'Lõi Anh Hùng'}
-                </span>
-              )}
-
+          <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h3 title={displayTitle} className="font-headline text-[17px] font-semibold text-on-surface leading-tight truncate max-w-full">
+                {displayTitle}
+              </h3>
+              <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 bg-surface-container border border-hairline-strong text-on-surface-muted rounded-sm leading-none whitespace-nowrap">
+                {playstyleLabel}
+              </span>
               {statusPill && (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold border leading-none whitespace-nowrap',
+                    'font-mono text-[11px] font-semibold px-1.5 py-0.5 border rounded-sm leading-none whitespace-nowrap',
                     statusPill.className
                   )}
                 >
-                  {statusPill.kind === 'pinned' && <PushPin className="w-2.5 h-2.5 shrink-0" weight="fill" />}
-                  {statusPill.kind === 'featured' && <Sparkle className="w-2.5 h-2.5 shrink-0" weight="fill" />}
-                  {statusPill.kind === 'spicy' && <Lightning className="w-2.5 h-2.5 shrink-0" weight="fill" />}
-                  {statusPill.kind === 'trending' && <TrendUp className="w-2.5 h-2.5 shrink-0" weight="bold" />}
                   {statusPill.label}
                 </span>
               )}
-
-              {!(
-                isHeroAugment &&
-                (playstyleLabel === 'Lõi Anh Hùng' || playstyleLabel === 'Hero Slow Roll')
-              ) && (
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded-[5px] text-[11px] font-medium bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none whitespace-nowrap">
-                  {playstyleLabel}
-                </span>
-              )}
-
               {!isPbeCurated && (
                 <span
-                  className="inline-flex items-center px-1.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[var(--bg-slot)] text-[var(--text-muted)] leading-none uppercase tracking-wider whitespace-nowrap"
+                  className="font-mono text-[10px] font-semibold px-1 py-0.5 bg-surface-lowest border border-hairline text-on-surface-subtle rounded-sm leading-none whitespace-nowrap"
                   title={regions.map((r) => r.toUpperCase()).join(', ')}
                 >
                   {regionLabel}
                 </span>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* ── COL 2: Traits + Units (minmax(0,1fr)) ────────────────────── */}
-        <div className="flex flex-col gap-1 min-w-0">
-          {/* Top Strip: Single-Row TraitBadgeHex Pills + Interactive Unit Overflow Scroll Button */}
-          {(topTraits.length > 0 || hasUnitOverflow) && (
-            <div className="flex items-center justify-between gap-1.5 min-w-0">
-              <div className="relative flex-1 min-w-0">
-                <div className="flex items-center gap-1 flex-nowrap overflow-x-auto sm:overflow-hidden scrollbar-none pr-4 sm:pr-0">
-                  {topTraits.map((trait) => (
-                    <TraitBadgeHex
-                      key={trait.trait_id || trait.name}
-                      trait={trait}
-                      activeCount={trait.count}
-                      compact
-                    />
-                  ))}
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="sm:hidden pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-[var(--bg-surface)] to-transparent"
-                />
-              </div>
-              {hasUnitOverflow && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    unitRailRef.current?.scrollBy({
-                      left: isRailScrolledEnd ? -260 : 260,
-                      behavior: 'smooth',
-                    });
-                  }}
-                  aria-label={
-                    isRailScrolledEnd
-                      ? isEn
-                        ? 'Scroll to start of units'
-                        : 'Cuộn về đầu hàng tướng'
-                      : isEn
-                      ? 'Scroll to view more units'
-                      : 'Xem thêm tướng cuối hàng'
-                  }
-                  className="shrink-0 inline-flex items-center justify-center min-h-[40px] lg:min-h-[24px] min-w-[40px] lg:min-w-0 px-2.5 lg:px-2 py-1 lg:py-0.5 rounded-full bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  {isRailScrolledEnd ? '←' : `+${Math.max(1, (comp.core_units?.length ?? 7) - 6)} →`}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Bottom Strip: Single-Row 8-9 Champions (scrolls smoothly on <xl without covering portraits) */}
-          <div className="relative w-full">
-            <div
-              ref={unitRailRef}
-              onScroll={(e) => {
-                const el = e.currentTarget;
-                setIsRailScrolledEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 6);
-              }}
-              className="w-full overflow-x-auto xl:overflow-visible py-0.5 xl:py-0 scrollbar-none pr-5 xl:pr-0"
-            >
-              <div className="flex flex-nowrap items-start justify-start gap-1 px-0.5 xl:px-0">
-                {(comp.core_units ?? []).map((unit, idx) => (
-                  <CompUnitPortrait
-                    key={`${unit.champion_id}-${idx}`}
-                    unit={unit}
-                    index={resolverIndex}
-                    language={language}
-                    resolveByIconUrl={resolveByIconUrl}
+            {topTraits.length > 0 && (
+              <div className="flex items-center gap-1 flex-wrap">
+                {topTraits.map((trait) => (
+                  <TraitBadgeHex
+                    key={trait.trait_id || trait.name}
+                    trait={trait}
+                    activeCount={trait.count}
+                    compact
                   />
                 ))}
               </div>
-            </div>
-            {hasUnitOverflow && (
-              <div
-                aria-hidden="true"
-                className="xl:hidden pointer-events-none absolute inset-y-0 right-0 z-20 w-5 bg-gradient-to-l from-[var(--bg-surface)] to-transparent"
-              />
             )}
           </div>
         </div>
 
-        {/* ── COL 3: Micro-Actions + 4 Fixed-Width Stats (288px) ──────── */}
-        <div className="flex flex-col gap-1.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--divider-hairline)] shrink-0">
-          {/* Top-Right Micro-Action Bar */}
+        {/* ── COL 2: Square Cost-Framed Champion Lineup ────────────────── */}
+        <div className="relative flex items-center gap-1.5 min-w-0 flex-1">
           <div
-            className={cn(
-              'flex flex-wrap items-center gap-1',
-              isPbeCurated ? 'justify-end' : 'justify-between lg:justify-end'
-            )}
+            ref={unitRailRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              setIsRailScrolledEnd(
+                el.scrollLeft + el.clientWidth >= el.scrollWidth - 6
+              );
+            }}
+            className="w-full overflow-x-auto scrollbar-none"
           >
-            {!isPbeCurated && (
-              <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums lg:hidden whitespace-nowrap">
-                {`${comp.games_count.toLocaleString('en-US')} ${t('matches')}`}
-              </span>
-            )}
-
-            <div className="flex items-center justify-between lg:justify-end gap-1 w-full lg:w-auto">
-              {/* Pin Toggle */}
-              <button
-                type="button"
-                onClick={handleTogglePin}
-                className={cn(
-                  'h-10 lg:h-7 px-2.5 lg:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
-                  isUserPinned
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
-                )}
-                title={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
-                aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
-                aria-pressed={isUserPinned}
-              >
-                <PushPin
-                  className="w-3 h-3 shrink-0"
-                  weight={isUserPinned ? 'fill' : 'duotone'}
-                  aria-hidden="true"
+            <div className="flex flex-nowrap items-start justify-start gap-1">
+              {(comp.core_units ?? []).map((unit, idx) => (
+                <CompUnitPortrait
+                  key={`${unit.champion_id}-${idx}`}
+                  unit={unit}
+                  index={resolverIndex}
+                  language={language}
+                  resolveByIconUrl={resolveByIconUrl}
                 />
-                <span>
-                  {isUserPinned
-                    ? isEn
-                      ? 'Pinned'
-                      : 'Đã Ghim'
-                    : isEn
-                    ? 'Pin'
-                    : 'Ghim'}
-                </span>
-              </button>
-
-              {/* 1-Click Copy In-Game Team Planner Code */}
-              <button
-                type="button"
-                onClick={handleCopyTeamPlanner}
-                className={cn(
-                  'h-10 lg:h-7 px-2.5 lg:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
-                  copiedCodeToast
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
-                )}
-                title={t('copy_team_planner')}
-                aria-label={t('copy_team_planner')}
-              >
-                {copiedCodeToast ? (
-                  <Check className="w-3 h-3 shrink-0" weight="bold" aria-hidden="true" />
-                ) : (
-                  <ClipboardText className="w-3 h-3 shrink-0" weight="duotone" aria-hidden="true" />
-                )}
-                <span>
-                  {copiedCodeToast
-                    ? isEn
-                      ? 'Copied'
-                      : 'Đã Chép'
-                    : isEn
-                    ? 'Copy'
-                    : 'Copy Mã'}
-                </span>
-              </button>
-
-              {/* Open in /builder */}
-              <Link
-                href={builderHref}
-                onClick={(e) => e.stopPropagation()}
-                className="h-10 lg:h-7 px-2.5 lg:px-2 inline-flex items-center justify-center gap-1 rounded-[8px] border bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)] transition-colors duration-150 active:scale-[0.985] text-[11px] font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
-                title={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
-                aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Xếp Cờ'}
-              >
-                <Wrench className="w-3 h-3 shrink-0" weight="duotone" aria-hidden="true" />
-                <span>{isEn ? 'Builder' : 'Xếp Cờ'}</span>
-              </Link>
-
-              {/* Expand Chevron Button */}
-              <button
-                type="button"
-                onClick={handleToggleExpand}
-                aria-expanded={expanded}
-                aria-controls={panelId}
-                title={
-                  expanded
-                    ? isEn
-                      ? 'Collapse comp details'
-                      : 'Thu gọn chi tiết'
-                    : isEn
-                    ? 'Expand comp details'
-                    : 'Xem chi tiết đội hình'
-                }
-                aria-label={
-                  expanded
-                    ? isEn
-                      ? 'Collapse comp details'
-                      : 'Thu gọn chi tiết'
-                    : isEn
-                    ? 'Expand comp details'
-                    : 'Xem chi tiết đội hình'
-                }
-                className={cn(
-                  'h-10 w-10 lg:h-7 lg:w-7 inline-flex items-center justify-center rounded-[8px] border transition-colors duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45',
-                  expanded
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                    : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-subtle)]'
-                )}
-              >
-                {expanded ? (
-                  <CaretUp className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
-                ) : (
-                  <CaretDown className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
-                )}
-              </button>
+              ))}
             </div>
           </div>
 
-          {/* 4 Fixed-Width Tabular-Nums Stat Columns */}
+          {hasUnitOverflow && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                unitRailRef.current?.scrollBy({
+                  left: isRailScrolledEnd ? -240 : 240,
+                  behavior: 'smooth',
+                });
+              }}
+              aria-label={
+                isRailScrolledEnd
+                  ? isEn
+                    ? 'Scroll to start of units'
+                    : 'Cuộn về đầu hàng tướng'
+                  : isEn
+                    ? 'Scroll to view more units'
+                    : 'Xem thêm tướng cuối hàng'
+              }
+              className="shrink-0 h-8 px-2 inline-flex items-center justify-center rounded-sm bg-surface-container border border-hairline-strong text-xs font-mono font-bold text-primary-text tabular-nums cursor-pointer"
+            >
+              {isRailScrolledEnd
+                ? '‹'
+                : '›'}
+            </button>
+          )}
+        </div>
+
+        {/* ── COL 3: 4 Tabular Telemetry Columns + Minimal HUD Actions ─── */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-2 sm:gap-4 xl:gap-5 pt-2 xl:pt-0 border-t xl:border-t-0 border-hairline shrink-0">
+          {/* 4 Tabular Telemetry Columns: Hạng TB | Top 4% | Thắng% | Chọn%/PBE* */}
           <div
-            className="grid grid-cols-4 gap-1.5 text-center"
+            className="grid grid-cols-4 gap-1 sm:gap-4 text-left xl:text-right tabular-nums"
             title={
               isPbeCurated
                 ? isEn
@@ -920,64 +742,163 @@ export const CompCard: React.FC<CompCardProps> = ({
             }
           >
             {/* Avg Place */}
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
+            <div className="flex flex-col">
+              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
                 {t('avg_place')}
-              </div>
-              <div
+              </span>
+              <span
                 className={cn(
-                  'text-[13px] font-black tabular-nums leading-tight mt-0.5',
+                  'font-mono text-[15px] font-bold tabular-nums leading-tight mt-0.5',
                   getAvgPlacementColorClass(avgNum)
                 )}
               >
-                #{avgNum.toFixed(2)}
-              </div>
+                {avgNum.toFixed(2)}
+              </span>
             </div>
 
-            {/* Pick Rate / Games (or Honest PBE Editorial Source) */}
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
+            {/* Top 4 Rate */}
+            <div className="flex flex-col">
+              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
+                {t('top4_rate')}
+              </span>
+              <span className="font-mono text-[13px] font-semibold text-on-surface tabular-nums leading-tight mt-0.5">
+                {top4Num.toFixed(1)}%
+              </span>
+            </div>
+
+            {/* Win Rate */}
+            <div className="flex flex-col">
+              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
+                {t('win_rate')}
+              </span>
+              <span className="font-mono text-[13px] font-semibold text-delta-good tabular-nums leading-tight mt-0.5">
+                {winRateNum.toFixed(1)}%
+              </span>
+            </div>
+
+            {/* Pick Rate / PBE Source */}
+            <div className="flex flex-col">
+              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
                 {isPbeCurated
                   ? isEn
                     ? 'Source'
                     : 'Nguồn'
                   : hasTotalGames
-                  ? t('pick_rate')
-                  : t('games_count')}
-              </div>
-              <div className="text-[13px] font-bold text-[var(--text-secondary)] tabular-nums leading-tight mt-0.5">
+                    ? t('pick_rate')
+                    : t('games_count')}
+              </span>
+              <span className="font-mono text-[13px] font-semibold text-on-surface-muted tabular-nums leading-tight mt-0.5">
                 {isPbeCurated ? 'PBE*' : pickRateStr}
-              </div>
+              </span>
             </div>
+          </div>
 
-            {/* Win Rate */}
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
-                {t('win_rate')}
-              </div>
-              <div
-                className="text-[13px] font-black tabular-nums leading-tight mt-0.5"
-                style={{ color: 'var(--tier-b)' }}
-              >
-                {winRateNum.toFixed(1)}%
-              </div>
-            </div>
+          {/* Crisp HUD Action Strip */}
+          <div className="flex items-center justify-end gap-1 shrink-0">
+            {/* Pin Toggle */}
+            <button
+              type="button"
+              onClick={handleTogglePin}
+              className={cn(
+                'w-8 h-8 inline-flex items-center justify-center rounded-sm border transition-colors duration-100 cursor-pointer',
+                isUserPinned
+                  ? 'bg-primary-container text-on-primary-container border-[var(--accent-solid)] hover:bg-primary hover:text-on-primary'
+                  : 'bg-surface-low text-on-surface-muted border-hairline hover:text-on-surface hover:border-hairline-strong'
+              )}
+              title={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
+              aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
+              aria-pressed={isUserPinned}
+            >
+              <PushPin
+                className="w-3.5 h-3.5"
+                weight={isUserPinned ? 'fill' : 'regular'}
+                aria-hidden="true"
+              />
+            </button>
 
-            {/* Top 4 Rate */}
-            <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
-                {t('top4_rate')}
-              </div>
-              <div className="text-[13px] font-black text-[var(--accent-primary)] tabular-nums leading-tight mt-0.5">
-                {top4Num.toFixed(1)}%
-              </div>
-            </div>
+            {/* Primary Chamfered Copy Team Planner Code CTA */}
+            <button
+              type="button"
+              onClick={handleCopyTeamPlanner}
+              className={cn(
+                'chamfer-sm h-8 px-3 inline-flex items-center justify-center gap-1.5 font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
+                copiedCodeToast
+                  ? 'bg-surface-high text-delta-good border border-hairline-strong'
+                  : 'bg-primary text-on-primary hover:opacity-90'
+              )}
+              title={t('copy_team_planner')}
+              aria-label={t('copy_team_planner')}
+            >
+              {copiedCodeToast ? (
+                <Check className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+              ) : (
+                <CopySimple className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+              )}
+              <span>
+                {copiedCodeToast
+                  ? isEn
+                    ? 'Copied'
+                    : 'Đã Chép'
+                  : isEn
+                    ? 'Copy Code'
+                    : 'Copy Mã'}
+              </span>
+            </button>
+
+            {/* Open in /builder */}
+            <Link
+              href={builderHref}
+              onClick={(e) => e.stopPropagation()}
+              className="w-8 h-8 inline-flex items-center justify-center rounded-sm bg-surface-low text-on-surface-muted border border-hairline hover:text-on-surface hover:border-hairline-strong transition-colors duration-100"
+              title={isEn ? 'Open in Team Builder' : 'Mở trong Team Builder'}
+              aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Team Builder'}
+            >
+              <ArrowSquareOut className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+            </Link>
+
+            {/* Expand / Collapse Chevron */}
+            <button
+              type="button"
+              onClick={handleToggleExpand}
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              title={
+                expanded
+                  ? isEn
+                    ? 'Collapse comp details'
+                    : 'Thu gọn chi tiết'
+                  : isEn
+                    ? 'Expand comp details'
+                    : 'Xem chi tiết đội hình'
+              }
+              aria-label={
+                expanded
+                  ? isEn
+                    ? 'Collapse comp details'
+                    : 'Thu gọn chi tiết'
+                  : isEn
+                    ? 'Expand comp details'
+                    : 'Xem chi tiết đội hình'
+              }
+              className={cn(
+                'w-8 h-8 inline-flex items-center justify-center rounded-sm border transition-colors duration-100 cursor-pointer',
+                expanded
+                  ? 'bg-surface-container text-on-surface border-hairline-strong hover:border-primary'
+                  : 'bg-surface-low text-on-surface-muted border-hairline hover:text-on-surface hover:border-hairline-strong'
+              )}
+            >
+              {expanded ? (
+                <CaretUp className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+              ) : (
+                <CaretDown className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
       </div>
 
       {/* ================================================================= */}
-      {/* EXPANDED PANEL                                                    */}
+      {/* EXPANDED TACTICAL PANEL                                           */}
       {/* ================================================================= */}
       {expanded && (
         <div id={panelId}>

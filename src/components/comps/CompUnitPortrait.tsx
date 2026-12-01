@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Disc3, Music, ScrollText, Sparkles } from 'lucide-react';
+import { Disc3, Hexagon, Music, ScrollText } from 'lucide-react';
 import { ChampionCost, CompUnit, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import {
@@ -189,7 +189,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         >
           <div
             className={cn(
-              'relative w-[42px] h-[42px] xl:w-[44px] xl:h-[44px] rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 hover:scale-105',
+              'relative w-[42px] h-[42px] xl:w-[44px] xl:h-[44px] rounded-[2px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-100 hover:scale-[1.03]',
               isCost7 && 'cost-7-prismatic'
             )}
             style={{
@@ -289,7 +289,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
               >
                 <span
                   title={it.name}
-                  className="w-4 h-4 rounded-[3px] overflow-hidden bg-[var(--bg-slot)] border border-[#111318] ring-1 ring-[#111318]/80 flex items-center justify-center shadow-xs"
+                  className="w-4 h-4 rounded-[2px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center"
                 >
                   {it.iconUrl ? (
                     <Image
@@ -303,11 +303,11 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
                   ) : it.fallbackKind === 'scroll' ? (
                     <ScrollText className="w-2.5 h-2.5 text-amber-400" aria-hidden="true" />
                   ) : it.fallbackKind === 'horn' ? (
-                    <Music className="w-2.5 h-2.5 text-[#F5C518]" aria-hidden="true" />
+                    <Music className="w-2.5 h-2.5 text-[#D9A441]" aria-hidden="true" />
                   ) : it.fallbackKind === 'contract' ? (
                     <Disc3 className="w-2.5 h-2.5 text-purple-400" aria-hidden="true" />
                   ) : (
-                    <Sparkles className="w-2.5 h-2.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                    <Hexagon className="w-2.5 h-2.5 text-[var(--accent-primary)]" aria-hidden="true" />
                   )}
                 </span>
               </EntityTrigger>

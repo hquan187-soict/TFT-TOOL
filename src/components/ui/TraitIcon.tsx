@@ -7,7 +7,7 @@ import { CompTraitInfo } from '@/types/tft';
 import { cn } from '@/lib/utils';
 
 export type TraitIconVariant = 'bare' | 'tile' | 'hex';
-export type TraitIconTone = 'adaptive' | 'light';
+export type TraitIconTone = 'adaptive' | 'light' | 'dark';
 export type TraitVisualStyle = CompTraitInfo['style'] | 'unique' | 'neutral';
 
 export interface TraitIconProps {
@@ -38,15 +38,15 @@ function isUsableTraitUrl(url?: string): url is string {
 function getHexSurfaceClasses(style?: TraitVisualStyle | null): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-sky-500/20 text-sky-900 dark:text-sky-100';
+      return 'bg-[#4FD1C5] text-[#161310]';
     case 'gold':
-      return 'bg-amber-500/20 text-amber-950 dark:text-amber-100';
+      return 'bg-[#D9A441] text-[#161310]';
     case 'silver':
-      return 'bg-[var(--bg-elevated)] text-[var(--text-primary)]';
+      return 'bg-[#8E969D] text-[#161310]';
     case 'bronze':
-      return 'bg-orange-500/20 text-orange-950 dark:text-orange-100';
+      return 'bg-[#9E6B47] text-white';
     case 'unique':
-      return 'bg-purple-500/20 text-purple-950 dark:text-purple-100';
+      return 'bg-[#38290C] text-[#FFDEAA]';
     case 'neutral':
     default:
       return 'bg-[var(--bg-slot)] text-[var(--text-primary)]';
@@ -56,15 +56,15 @@ function getHexSurfaceClasses(style?: TraitVisualStyle | null): string {
 function getFallbackDotColor(style?: TraitVisualStyle | null): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-sky-400';
+      return 'bg-[#4FD1C5]';
     case 'gold':
-      return 'bg-amber-400';
+      return 'bg-[#D9A441]';
     case 'silver':
-      return 'bg-zinc-400';
+      return 'bg-[#8E969D]';
     case 'bronze':
-      return 'bg-amber-700';
+      return 'bg-[#9E6B47]';
     case 'unique':
-      return 'bg-purple-400';
+      return 'bg-[#FFDEAA]';
     case 'neutral':
     default:
       return 'bg-[var(--text-muted)]';
@@ -96,7 +96,8 @@ export const TraitIcon: React.FC<TraitIconProps> = ({
   }, [cleanUrl]);
 
   const usable = isUsableTraitUrl(cleanUrl) && !imgErr;
-  const toneClass = tone === 'adaptive' ? 'invert dark:invert-0' : '';
+  const toneClass =
+    tone === 'dark' ? 'invert' : tone === 'adaptive' ? 'invert dark:invert-0' : '';
 
   const fallback =
     variant === 'tile' || variant === 'hex' ? (
@@ -141,7 +142,7 @@ export const TraitIcon: React.FC<TraitIconProps> = ({
     return (
       <span
         className={cn(
-          'inline-flex items-center justify-center shrink-0 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-[1px] overflow-hidden select-none',
+          'inline-flex items-center justify-center shrink-0 rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-[1px] overflow-hidden select-none',
           className
         )}
         style={{ width: size, height: size }}

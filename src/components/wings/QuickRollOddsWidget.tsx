@@ -7,7 +7,7 @@ import {
 } from '@/lib/data/set-tables';
 import { getCostBorderColor } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
-import { AlertTriangle, Percent, Sparkles } from 'lucide-react';
+import { AlertTriangle, Percent, Zap } from 'lucide-react';
 
 function getCostLabelClass(cost: number): string {
   switch (cost) {
@@ -209,7 +209,7 @@ export const QuickRollOddsWidget: React.FC = () => {
 
         {inspectedLevel >= 8 && (
           <div className="flex items-start gap-1.5 text-[var(--accent-primary)]">
-            <Sparkles className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
+            <Zap className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {language === 'vi'
                 ? 'Tướng 7g (Baron 2 ô, Rakan, Smeech, Sona) mở khóa từ Cấp 8+.'

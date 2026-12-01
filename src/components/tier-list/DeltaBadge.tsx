@@ -19,7 +19,7 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
     return {
       label: '—',
       style: {
-        color: 'var(--text-secondary)',
+        color: 'var(--text-muted)',
         backgroundColor: 'var(--bg-slot)',
         borderColor: 'var(--border-subtle)',
       },
@@ -34,24 +34,13 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
       ? '0.00'
       : normalized.toFixed(2);
 
-  if (delta <= -0.1) {
+  if (delta <= -0.02) {
     return {
       label,
       style: {
-        color: 'var(--accent-primary)',
-        backgroundColor: 'var(--accent-subtle)',
-        borderColor: 'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
-      },
-    };
-  }
-
-  if (delta < -0.02) {
-    return {
-      label,
-      style: {
-        color: 'var(--accent-primary)',
-        backgroundColor: 'var(--bg-slot)',
-        borderColor: 'var(--border-subtle)',
+        color: 'var(--delta-good)',
+        backgroundColor: 'color-mix(in srgb, var(--delta-good) 12%, transparent)',
+        borderColor: 'color-mix(in srgb, var(--delta-good) 32%, transparent)',
       },
     };
   }
@@ -60,9 +49,9 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
     return {
       label,
       style: {
-        color: 'var(--tier-s)',
-        backgroundColor: 'var(--tier-s-bg)',
-        borderColor: 'color-mix(in srgb, var(--tier-s) 30%, transparent)',
+        color: 'var(--delta-bad)',
+        backgroundColor: 'color-mix(in srgb, var(--delta-bad) 12%, transparent)',
+        borderColor: 'color-mix(in srgb, var(--delta-bad) 32%, transparent)',
       },
     };
   }
@@ -78,7 +67,7 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
 }
 
 /**
- * Compact monospace placement-delta badge (negative = stronger than lobby mean).
+ * Compact monospace placement-delta badge (negative = better than lobby mean).
  */
 export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
   delta,
@@ -90,7 +79,7 @@ export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center min-w-[56px] rounded border font-mono font-semibold tabular-nums leading-none tracking-tight select-none whitespace-nowrap',
+        'inline-flex items-center justify-center min-w-[56px] rounded-[2px] border font-mono font-semibold tabular-nums leading-none tracking-tight select-none whitespace-nowrap',
         size === 'md' ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-[11px]',
         className
       )}

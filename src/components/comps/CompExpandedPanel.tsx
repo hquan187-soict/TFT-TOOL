@@ -61,7 +61,6 @@ function resolveBaseComponentIds(
     }
   }
 
-  // Fallback to static item recipe dictionary when DB item lacks composition
   const legacy = resolveLegacyItem(rawItem);
   if (legacy.recipe && legacy.recipe.length === 2) {
     const mapped: string[] = [];
@@ -100,7 +99,6 @@ export function deriveCarouselComponents(
     }
   };
 
-  // 1. Primary source: guide_notes.item_priority
   const priorityList = comp.guide_notes?.item_priority ?? [];
   if (priorityList.length > 0) {
     priorityList.forEach((rawEntry, idx) => {
@@ -117,7 +115,6 @@ export function deriveCarouselComponents(
     });
   }
 
-  // 2. Fallback/supplement: core_units[].bis_items compositions
   if (scores.size === 0) {
     for (const unit of comp.core_units ?? []) {
       const unitWeight = unit.is_carry ? 3 : unit.is_main_tank ? 2 : 1;
@@ -342,7 +339,7 @@ const MiniThumb: React.FC<MiniThumbProps> = ({
   }
 
   return (
-    <span className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[9px] font-bold text-[var(--text-secondary)]">
+    <span className="w-full h-full flex items-center justify-center bg-surface-lowest font-mono text-[10px] font-bold text-on-surface-muted">
       {fallbackText}
     </span>
   );
@@ -480,12 +477,12 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
   }, [comp.guide_notes?.recommended_augments, resolverIndex, language]);
 
   return (
-    <div className="bg-[var(--bg-surface)] border-t border-[var(--divider-hairline)] rounded-b-[11px] p-4 sm:p-5 space-y-4 animate-in fade-in duration-150">
-      {/* Full Active Traits Row */}
+    <div className="border-t border-hairline bg-surface-lowest px-3.5 py-4 sm:px-5 sm:py-5 flex flex-col gap-4">
+      {/* Full Active Synergies Row */}
       {visibleTraits.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[var(--divider-hairline)]">
-          <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider mr-1">
-            {isEn ? 'Active Synergies:' : 'Tộc / Hệ Kích Hoạt:'}
+        <div className="flex flex-wrap items-center gap-1.5 pb-3.5 border-b border-hairline">
+          <span className="font-mono text-[11px] font-semibold text-on-surface-subtle mr-1">
+            {isEn ? 'Synergies:' : 'Tộc / Hệ:'}
           </span>
           {visibleTraits.map((trait) => (
             <TraitBadgeHex
@@ -497,11 +494,10 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
         </div>
       )}
 
-      {/* Two-Zone Tactical Grid (1-Layer Layout w/ Hairline Dividers) */}
+      {/* Two-Column Split Tactical Grid with Hairline Divider */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-0">
-        {/* ── LEFT ZONE: Multi-Stage Switcher + 28-Hex Board + Carousel Priority ──────── */}
-        <div className="lg:col-span-7 lg:pr-5 flex flex-col gap-3.5">
-          {/* Multi-Stage Board Switcher (Đầu trận | Giữa trận | Cuối trận) */}
+        {/* ── LEFT COLUMN: Phase Switcher + 28-Hex Board + Carousel Priority ── */}
+        <div className="lg:col-span-6 lg:pr-5 flex flex-col gap-3.5">
           {stageBoards.length > 0 && activeStage && (
             <StageBoardSwitcher
               stages={stageBoards}
@@ -511,7 +507,6 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
             />
           )}
 
-          {/* 28-Hex Positioning Board (Vertical Frontline / Backline + Bespoke SVG Hexes) */}
           <CompHexBoard
             boardPositioning={activeStage?.positions ?? comp.board_positioning ?? []}
             coreUnits={activeStage?.units ?? comp.core_units ?? []}
@@ -521,34 +516,29 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
             headerTitle={
               activeStage
                 ? isEn
-                  ? `28-Hex Board (${activeStage.labelEn} · ${activeStage.levelRangeEn})`
-                  : `Trận Địa 28 Ô (${activeStage.labelVi} · ${activeStage.levelRangeVi})`
+                  ? `${activeStage.labelEn} · ${activeStage.levelRangeEn}`
+                  : `${activeStage.labelVi} · ${activeStage.levelRangeVi}`
                 : undefined
             }
             headerSubtitle={
               activeStage?.id === 'late'
                 ? isEn
                   ? 'Challenger Positioning'
-                  : 'Đội Hình Chuẩn Thách Đấu'
+                  : 'Đội hình chuẩn Thách Đấu'
                 : isEn
-                ? 'Transition Guide'
-                : 'Khung Xoay Bài'
+                  ? 'Transition Board'
+                  : 'Khung xoay bài'
             }
           />
 
-          {/* Carousel Component Priority (Comp 1 > Comp 2 > Comp 3) */}
+          {/* Carousel Component Priority */}
           {carouselComponents.length > 0 && (
-            <div className="pt-3 border-t border-[var(--divider-hairline)]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">
-                  {isEn
-                    ? 'Carousel Component Priority'
-                    : 'Ưu Tiên Mảnh Đồ Vòng Đi Chợ'}
-                </span>
-                <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
-                  {isEn ? 'Priority Order' : 'Thứ Tự Ưu Tiên'}
-                </span>
-              </div>
+            <div className="pt-3 border-t border-hairline flex flex-col gap-2">
+              <span className="font-label text-xs font-semibold text-on-surface-muted">
+                {isEn
+                  ? 'Carousel component priority'
+                  : 'Ưu tiên mảnh đồ Vòng Đi Chợ'}
+              </span>
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {carouselComponents.map((compItem, idx) => (
@@ -558,26 +548,26 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                       id={compItem.id}
                       ariaLabel={compItem.name}
                     >
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
-                        <span className="text-[10px] font-bold text-[var(--accent-primary)] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline-strong transition-colors duration-100">
+                        <span className="font-mono text-[11px] font-bold text-secondary tabular-nums">
                           {idx + 1}.
                         </span>
-                        <span className="w-5 h-5 rounded overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shrink-0">
+                        <span className="w-4 h-4 rounded-none overflow-hidden bg-surface-lowest border border-hairline shrink-0">
                           <MiniThumb
                             src={compItem.iconUrl}
                             alt={compItem.name}
-                            size={20}
-                            fallbackText={compItem.name.slice(0, 1)}
+                            size={16}
+                            fallbackText={compItem.name.slice(0, 1).toUpperCase()}
                           />
                         </span>
-                        <span className="text-[11px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                        <span className="text-xs font-semibold text-on-surface whitespace-nowrap">
                           {compItem.name}
                         </span>
-                      </div>
+                      </span>
                     </EntityTrigger>
                     {idx < carouselComponents.length - 1 && (
                       <ChevronRight
-                        className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
+                        className="w-3.5 h-3.5 text-on-surface-subtle shrink-0"
                         aria-hidden="true"
                       />
                     )}
@@ -588,62 +578,83 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
           )}
         </div>
 
-        {/* ── RIGHT ZONE: Roll Tempo, Flex/Emblems/Augments & Guide Notes ── */}
-        <div className="lg:col-span-5 lg:pl-5 lg:border-l lg:border-[var(--divider-hairline)] flex flex-col hairline-divide-y">
-          {/* Leveling & Roll Timing (Recessed 3-Step Strip + Roll Note) */}
-          <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+        {/* ── RIGHT COLUMN: Roll Timeline, Flex/Emblems/Augments & Guide Notes ── */}
+        <div className="lg:col-span-6 lg:pl-5 lg:border-l lg:border-hairline flex flex-col divide-y divide-hairline">
+          {/* 1. Stage-by-Stage Leveling & Roll Timeline */}
+          <div className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-xs font-semibold text-on-surface-muted">
                 {t('roll_timing')}
               </span>
               {comp.guide_notes?.playstyle && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] text-[var(--text-secondary)]">
+                <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-sm bg-surface-low border border-hairline text-secondary">
                   {comp.guide_notes.playstyle}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-3 rounded-[8px] bg-[var(--bg-slot)] hairline-divide-x overflow-hidden">
-              {rollSteps.map((step) => (
-                <div
-                  key={step.stage}
-                  className="p-2.5 flex flex-col gap-0.5"
-                >
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)] tabular-nums">
-                    {step.stage}
-                  </span>
-                  <span className="text-[11px] font-bold text-[var(--text-primary)] tabular-nums leading-tight">
-                    {step.levelLabel}
-                  </span>
-                  <span className="text-[10px] text-[var(--text-secondary)] leading-snug">
-                    {step.note}
-                  </span>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {rollSteps.map((step, idx) => {
+                const isPowerSpike = idx === rollSteps.length - 1;
+                return (
+                  <div
+                    key={step.stage}
+                    className={cn(
+                      'p-2.5 rounded-sm border flex flex-col gap-0.5',
+                      isPowerSpike
+                        ? 'bg-primary-container border-[var(--accent-solid)]'
+                        : 'bg-surface-low border-hairline'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'font-mono text-[11px] font-bold tabular-nums',
+                        isPowerSpike
+                          ? 'text-on-primary-container'
+                          : 'text-secondary'
+                      )}
+                    >
+                      {step.stage}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-on-surface tabular-nums leading-tight">
+                      {step.levelLabel}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-xs leading-snug',
+                        isPowerSpike
+                          ? 'text-on-primary-container'
+                          : 'text-on-surface-muted'
+                      )}
+                    >
+                      {step.note}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
             {comp.guide_notes?.roll_timing && (
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed bg-[var(--bg-slot)] rounded-[8px] px-3 py-2">
+              <p className="text-xs text-on-surface-muted leading-relaxed">
                 {comp.guide_notes.roll_timing}
               </p>
             )}
           </div>
 
-          {/* Emblem / Flex Unit Options & Recommended Augments */}
+          {/* 2. Flex / Early Bridge Units, Emblems & Recommended Augments */}
           {(flexUnits.length > 0 ||
             emblemOptions.length > 0 ||
             resolvedAugments.length > 0) && (
-            <div className="py-3.5 first:pt-0 last:pb-0 space-y-3">
-              {/* Flex / Early Bridge Units & Emblems */}
+            <div className="py-3.5 first:pt-0 last:pb-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {(flexUnits.length > 0 || emblemOptions.length > 0) && (
-                <div>
-                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-2">
+                <div className="flex flex-col gap-2">
+                  <span className="font-label text-xs font-semibold text-on-surface-muted">
                     {isEn
-                      ? 'Emblem & Early / Flex Options'
-                      : 'Ấn Tộc/Hệ & Tướng Giữ Máu / Xoay Bài'}
+                      ? 'Early holders & emblems'
+                      : 'Tướng giữ máu & Ấn tộc/hệ'}
                   </span>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {flexUnits.map((unit, idx) => {
                       const isCost7 = unit.cost === 7;
                       return (
@@ -653,10 +664,10 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           id={unit.id}
                           ariaLabel={unit.name}
                         >
-                          <div className="flex items-center gap-1.5 pr-2 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
+                          <span className="inline-flex items-center gap-1.5 pr-2 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline transition-colors duration-100">
                             <span
                               className={cn(
-                                'w-7 h-7 rounded-l-[6px] overflow-hidden shrink-0 champion-cost-border',
+                                'w-6 h-6 rounded-none overflow-hidden shrink-0',
                                 isCost7 && 'cost-7-prismatic'
                               )}
                               style={{
@@ -668,14 +679,14 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                               <MiniThumb
                                 src={unit.iconUrl}
                                 alt={unit.name}
-                                size={28}
-                                fallbackText={unit.name.slice(0, 2)}
+                                size={24}
+                                fallbackText={unit.name.slice(0, 2).toUpperCase()}
                               />
                             </span>
-                            <span className="text-[11px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                            <span className="text-xs font-semibold text-on-surface whitespace-nowrap">
                               {unit.name}
                             </span>
-                          </div>
+                          </span>
                         </EntityTrigger>
                       );
                     })}
@@ -687,18 +698,18 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         id={emblem.id}
                         ariaLabel={emblem.name}
                       >
-                        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-[var(--accent-subtle)] text-[11px] font-semibold text-[var(--accent-primary)]">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-secondary-container border border-hairline-strong text-xs font-semibold text-on-secondary-container">
                           {resolveEmblemCrestVisual(emblem.id, emblem.name) ? (
                             <EmblemCompositeIcon
                               emblemIdOrName={emblem.id}
                               fallbackName={emblem.name}
                               iconUrl={emblem.iconUrl}
-                              size={18}
-                              roundedClassName="rounded"
+                              size={16}
+                              roundedClassName="rounded-sm"
                               showCraftPip={false}
                             />
                           ) : (
-                            <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-[var(--bg-slot)]">
+                            <span className="w-4 h-4 rounded-none overflow-hidden shrink-0 bg-surface-lowest">
                               <MiniThumb
                                 src={emblem.iconUrl}
                                 alt={emblem.name}
@@ -708,26 +719,19 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                             </span>
                           )}
                           <span className="whitespace-nowrap">{emblem.name}</span>
-                        </div>
+                        </span>
                       </EntityTrigger>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Recommended Augments */}
               {resolvedAugments.length > 0 && (
-                <div
-                  className={
-                    flexUnits.length > 0 || emblemOptions.length > 0
-                      ? 'pt-3 border-t border-[var(--divider-hairline)]'
-                      : ''
-                  }
-                >
-                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1.5">
+                <div className="flex flex-col gap-2">
+                  <span className="font-label text-xs font-semibold text-on-surface-muted">
                     {t('recommended_augments')}
                   </span>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-col gap-1.5">
                     {resolvedAugments.map((aug, idx) =>
                       aug.isEntity ? (
                         <EntityTrigger
@@ -736,37 +740,37 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           id={aug.id}
                           ariaLabel={aug.name}
                         >
-                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[11px] font-semibold text-[var(--text-secondary)] transition-colors">
+                          <span className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline text-xs font-medium text-on-surface transition-colors duration-100">
                             {aug.iconUrl ? (
-                              <span className="w-3.5 h-3.5 rounded-sm overflow-hidden shrink-0">
+                              <span className="w-4 h-4 rounded-none overflow-hidden shrink-0">
                                 <MiniThumb
                                   src={aug.iconUrl}
                                   alt={aug.name}
-                                  size={14}
+                                  size={16}
                                   fallbackText="A"
                                 />
                               </span>
                             ) : (
                               <Hexagon
-                                className="w-3.5 h-3.5 text-[var(--accent-primary)]/75 shrink-0"
+                                className="w-3.5 h-3.5 text-primary-text shrink-0"
                                 strokeWidth={1.75}
                                 aria-hidden="true"
                               />
                             )}
-                            <span>{aug.name}</span>
+                            <span className="truncate">{aug.name}</span>
                           </span>
                         </EntityTrigger>
                       ) : (
                         <span
                           key={`${aug.raw}-${idx}`}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)] bg-[var(--bg-slot)] px-2 py-1 rounded-[6px]"
+                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-surface-low border border-hairline text-xs font-medium text-on-surface-muted"
                         >
                           <Hexagon
-                            className="w-3.5 h-3.5 text-[var(--accent-primary)]/75 shrink-0"
+                            className="w-3.5 h-3.5 text-primary-text shrink-0"
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />
-                          <span>{aug.name}</span>
+                          <span className="truncate">{aug.name}</span>
                         </span>
                       )
                     )}
@@ -776,86 +780,92 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
             </div>
           )}
 
-          {/* Localized Guide Notes (Early Game + Unlock Chain + Tactical Pro Tips) */}
+          {/* 3. Set 19 Unlock Chain & Tactical Pro Tips */}
           {(comp.guide_notes?.early_game ||
-            (comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0) ||
+            (comp.guide_notes?.unlock_chains &&
+              comp.guide_notes.unlock_chains.length > 0) ||
             (comp.guide_notes?.vietnamese_tips &&
               comp.guide_notes.vietnamese_tips.length > 0)) && (
-            <div className="py-3.5 first:pt-0 last:pb-0 space-y-2.5 flex-1">
-              <span
-                className="text-[10px] font-bold uppercase tracking-wider block"
-                style={{ color: 'var(--tier-a)' }}
-              >
-                {t('pro_tips')}
-              </span>
-
-              {comp.guide_notes?.early_game && (
-                <div className="bg-[var(--bg-slot)] px-3 py-2.5 rounded-[8px]">
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-wide block mb-0.5"
-                    style={{ color: 'var(--tier-c)' }}
-                  >
-                    {t('early_game')}
-                  </span>
-                  <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                    {comp.guide_notes.early_game}
-                  </p>
-                </div>
-              )}
-
-              {/* Set 19 Step-by-Step Champion Unlock Progression Chain */}
-              {comp.guide_notes?.unlock_chains && comp.guide_notes.unlock_chains.length > 0 && (
-                <div className="bg-[var(--bg-slot)] px-3 py-2.5 rounded-[8px] border border-[var(--border-subtle)]">
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <Lock
-                      className="w-3.5 h-3.5 text-[var(--tier-a)] shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--tier-a)]">
-                      {language === 'vi'
-                        ? 'Lộ Trình Mở Khóa Tướng (Set 19 Unlock Chain)'
-                        : 'Set 19 Champion Unlock Chain'}
-                    </span>
+            <div className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-3 flex-1">
+              {comp.guide_notes?.unlock_chains &&
+                comp.guide_notes.unlock_chains.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <Lock
+                        className="w-3.5 h-3.5 text-secondary shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="font-label text-xs font-semibold text-secondary">
+                        {language === 'vi'
+                          ? 'Chuỗi mở khóa tướng Mùa 19'
+                          : 'Set 19 unlock progression'}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {comp.guide_notes.unlock_chains.map((step, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-start gap-2 px-2.5 py-1.5 bg-surface-low border border-hairline rounded-sm text-xs leading-relaxed"
+                        >
+                          <span className="font-mono text-[11px] font-bold text-secondary shrink-0 tabular-nums">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-on-surface-muted">
+                            {typeof step === 'string' ? (
+                              step
+                            ) : (
+                              <>
+                                <strong className="font-semibold text-on-surface">
+                                  {step.champion_name}:
+                                </strong>{' '}
+                                {language === 'vi'
+                                  ? step.condition_vi
+                                  : step.condition_en || step.condition_vi}
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    {comp.guide_notes.unlock_chains.map((step, idx) => (
-                      <div key={idx} className="flex items-start gap-2 text-[11px] leading-relaxed">
-                        <span className="w-4 h-4 rounded-full bg-[var(--tier-a-bg)] text-[var(--tier-a)] text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5 leading-none tabular-nums">
-                          {idx + 1}
-                        </span>
-                        <span className="text-[var(--text-secondary)]">
-                          {typeof step === 'string' ? (
-                            step
-                          ) : (
-                            <>
-                              <span className="font-semibold text-[var(--text-primary)]">
-                                {step.champion_name}:
-                              </span>{' '}
-                              {language === 'vi'
-                                ? step.condition_vi
-                                : step.condition_en || step.condition_vi}
-                            </>
-                          )}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {comp.guide_notes?.vietnamese_tips &&
-                comp.guide_notes.vietnamese_tips.length > 0 && (
-                  <ul className="space-y-1.5 text-[11px] text-[var(--text-secondary)]">
-                    {comp.guide_notes.vietnamese_tips.map((tip, idx) => (
-                      <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                        <span className="text-[var(--accent-primary)] font-bold shrink-0">
-                          •
-                        </span>
-                        <span>{tip}</span>
-                      </li>
-                    ))}
-                  </ul>
                 )}
+
+              {(comp.guide_notes?.early_game ||
+                (comp.guide_notes?.vietnamese_tips &&
+                  comp.guide_notes.vietnamese_tips.length > 0)) && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-label text-xs font-semibold text-on-surface-muted">
+                    {t('pro_tips')}
+                  </span>
+
+                  {comp.guide_notes?.early_game && (
+                    <p className="text-xs text-on-surface-muted leading-relaxed">
+                      <strong className="font-semibold text-on-surface">
+                        {t('early_game')}:
+                      </strong>{' '}
+                      {comp.guide_notes.early_game}
+                    </p>
+                  )}
+
+                  {comp.guide_notes?.vietnamese_tips &&
+                    comp.guide_notes.vietnamese_tips.length > 0 && (
+                      <ul className="flex flex-col gap-1.5 text-xs text-on-surface-muted">
+                        {comp.guide_notes.vietnamese_tips.map((tip, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2 leading-relaxed"
+                          >
+                            <span
+                              className="w-1 h-1 bg-primary rounded-none shrink-0 mt-2"
+                              aria-hidden="true"
+                            />
+                            <span>{tip}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -18,6 +18,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import { TraitIcon } from '@/components/ui/TraitIcon';
+import { normalizeEntitySlug } from '@/lib/adapters/entity-resolver';
 import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
@@ -80,43 +81,44 @@ interface ColumnDef {
 
 const TAB_COLUMNS: Record<TierListTabKey, readonly ColumnDef[]> = {
   comps: [
-    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-[68px]', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Đội Hình', labelEn: 'Comp Name', widthClass: 'min-w-[230px] max-w-[300px]', align: 'left', defaultDir: 'asc' },
-    { key: 'coreUnits', labelVi: 'Tướng Chủ Lực', labelEn: 'Core Units', widthClass: 'min-w-[236px]', align: 'left', defaultDir: 'desc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
-    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[88px]', align: 'right', defaultDir: 'desc' },
-    { key: 'winRate', labelVi: 'Thắng%', labelEn: 'Win%', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
-    { key: 'actions', labelVi: 'Thao Tác', labelEn: 'Actions', widthClass: 'w-[164px]', align: 'right', defaultDir: 'desc' },
+    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Đội Hình', labelEn: 'Comp Name', widthClass: 'min-w-[180px]', align: 'left', defaultDir: 'asc' },
+    { key: 'coreUnits', labelVi: 'Đội Ngũ Chủ Lực', labelEn: 'Core Units', widthClass: 'w-[228px]', align: 'left', defaultDir: 'desc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
+    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
+    { key: 'winRate', labelVi: 'Thắng%', labelEn: 'Win%', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
+    { key: 'actions', labelVi: 'Thao Tác', labelEn: 'Actions', widthClass: 'w-[152px]', align: 'right', defaultDir: 'desc' },
   ],
   units: [
-    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-[68px]', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Tướng', labelEn: 'Unit', widthClass: 'min-w-[260px] max-w-[360px]', align: 'left', defaultDir: 'asc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
-    { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
-    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[88px]', align: 'right', defaultDir: 'desc' },
-    { key: 'topBisItems', labelVi: 'Top 3 BiS', labelEn: 'Top 3 BiS', widthClass: 'w-[124px]', align: 'left', defaultDir: 'desc' },
+    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Tướng', labelEn: 'Unit', widthClass: 'min-w-[200px]', align: 'left', defaultDir: 'asc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
+    { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[84px]', align: 'right', defaultDir: 'asc' },
+    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
+    { key: 'winRate', labelVi: 'Thắng%', labelEn: 'Win%', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
+    { key: 'topBisItems', labelVi: 'Top 3 BiS', labelEn: 'Top 3 BiS', widthClass: 'w-[116px]', align: 'left', defaultDir: 'desc' },
   ],
   items: [
-    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-[68px]', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Trang Bị', labelEn: 'Item', widthClass: 'min-w-[230px] max-w-[320px]', align: 'left', defaultDir: 'asc' },
-    { key: 'category', labelVi: 'Phân Loại', labelEn: 'Category', widthClass: 'w-[148px]', align: 'left', defaultDir: 'asc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
-    { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
-    { key: 'topHolders', labelVi: 'Tướng Phù Hợp', labelEn: 'Popular Holders', widthClass: 'w-[164px]', align: 'left', defaultDir: 'desc' },
+    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Trang Bị', labelEn: 'Item', widthClass: 'min-w-[200px]', align: 'left', defaultDir: 'asc' },
+    { key: 'category', labelVi: 'Phân Loại', labelEn: 'Category', widthClass: 'w-[136px]', align: 'left', defaultDir: 'asc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
+    { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[84px]', align: 'right', defaultDir: 'asc' },
+    { key: 'topHolders', labelVi: 'Tướng Phù Hợp', labelEn: 'Top Holders', widthClass: 'w-[156px]', align: 'left', defaultDir: 'desc' },
   ],
   traits: [
-    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-[68px]', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Tộc / Hệ', labelEn: 'Trait', widthClass: 'min-w-[270px]', align: 'left', defaultDir: 'asc' },
+    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Tộc / Hệ', labelEn: 'Trait', widthClass: 'min-w-[220px]', align: 'left', defaultDir: 'asc' },
     { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
-    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[88px]', align: 'right', defaultDir: 'desc' },
+    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[92px]', align: 'right', defaultDir: 'desc' },
   ],
   augments: [
-    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-[68px]', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Lõi Nâng Cấp', labelEn: 'Augment', widthClass: 'min-w-[240px] max-w-[310px]', align: 'left', defaultDir: 'asc' },
-    { key: 'category', labelVi: 'Loại Lõi', labelEn: 'Type', widthClass: 'w-[144px]', align: 'left', defaultDir: 'asc' },
-    { key: 'stage', labelVi: 'Vòng', labelEn: 'Stage', widthClass: 'w-[124px]', align: 'left', defaultDir: 'asc' },
-    { key: 'effect', labelVi: 'Hiệu Ứng', labelEn: 'Short Effect', widthClass: 'min-w-[260px]', align: 'left', defaultDir: 'asc' },
+    { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Lõi Nâng Cấp', labelEn: 'Augment', widthClass: 'w-[240px]', align: 'left', defaultDir: 'asc' },
+    { key: 'category', labelVi: 'Loại Lõi', labelEn: 'Type', widthClass: 'w-[136px]', align: 'left', defaultDir: 'asc' },
+    { key: 'stage', labelVi: 'Vòng', labelEn: 'Stage', widthClass: 'w-[116px]', align: 'left', defaultDir: 'asc' },
+    { key: 'effect', labelVi: 'Hiệu Ứng', labelEn: 'Short Effect', widthClass: 'min-w-[220px]', align: 'left', defaultDir: 'asc' },
   ],
 };
 
@@ -197,11 +199,11 @@ function isRenderableSrc(src?: string | null): src is string {
 
 function getPlacementToneClass(avgPlacement: number): string {
   if (!Number.isFinite(avgPlacement) || avgPlacement <= 0) {
-    return 'text-[var(--text-secondary)]';
+    return 'text-on-surface-muted';
   }
-  if (avgPlacement <= 4.0) return 'text-[var(--accent-primary)]';
-  if (avgPlacement <= 4.5) return 'text-[var(--text-primary)]';
-  return 'text-[var(--tier-s)]';
+  if (avgPlacement <= 3.85) return 'text-secondary';
+  if (avgPlacement <= 4.5) return 'text-on-surface';
+  return 'text-delta-bad';
 }
 
 function getCostTagStyle(cost: number): React.CSSProperties {
@@ -209,58 +211,42 @@ function getCostTagStyle(cost: number): React.CSSProperties {
     return {
       color: 'var(--cost-7)',
       backgroundColor: 'var(--cost-7-bg)',
-      borderColor: 'color-mix(in srgb, var(--cost-7) 45%, transparent)',
+      borderColor: 'var(--cost-7)',
     };
   }
   const color = getCostBorderColor(cost);
   return {
     color,
-    backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-    borderColor: `color-mix(in srgb, ${color} 35%, transparent)`,
+    backgroundColor: 'var(--bg-slot)',
+    borderColor: color,
   };
 }
 
 function getItemCategoryMeta(
   category: TierItemRow['filterCategory'],
   language: SupportedLanguage
-): { label: string; style: React.CSSProperties } {
+): { label: string; className: string } {
   switch (category) {
     case 'emblem':
       return {
         label: language === 'en' ? 'Emblem' : 'Ấn Tộc Hệ',
-        style: {
-          color: 'var(--accent-primary)',
-          backgroundColor: 'var(--accent-subtle)',
-          borderColor: 'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
-        },
+        className: 'bg-primary-container text-on-primary-container border-primary',
       };
     case 'artifact':
       return {
         label: language === 'en' ? 'Artifact' : 'Tạo Tác',
-        style: {
-          color: 'var(--tier-a)',
-          backgroundColor: 'var(--tier-a-bg)',
-          borderColor: 'color-mix(in srgb, var(--tier-a) 30%, transparent)',
-        },
+        className: 'bg-secondary-container text-on-secondary-container border-tier-a',
       };
     case 'radiant_special':
       return {
         label: language === 'en' ? 'Radiant & Special' : 'Ánh Sáng & ĐB',
-        style: {
-          color: 'var(--tier-b)',
-          backgroundColor: 'var(--tier-b-bg)',
-          borderColor: 'color-mix(in srgb, var(--tier-b) 30%, transparent)',
-        },
+        className: 'bg-secondary-container text-secondary border-secondary',
       };
     case 'craftable':
     default:
       return {
         label: language === 'en' ? 'Craftable' : 'Trang Bị Ghép',
-        style: {
-          color: 'var(--text-secondary)',
-          backgroundColor: 'var(--bg-slot)',
-          borderColor: 'var(--border-subtle)',
-        },
+        className: 'bg-surface-lowest text-on-surface-muted border-hairline',
       };
   }
 }
@@ -268,35 +254,23 @@ function getItemCategoryMeta(
 function getTraitTypeMeta(
   traitType: TierTraitRow['traitType'],
   language: SupportedLanguage
-): { label: string; style: React.CSSProperties } {
+): { label: string; className: string } {
   switch (traitType) {
     case 'band':
       return {
         label: language === 'en' ? 'Band' : 'Ban Nhạc',
-        style: {
-          color: 'var(--accent-primary)',
-          backgroundColor: 'var(--accent-subtle)',
-          borderColor: 'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
-        },
+        className: 'bg-primary-container text-on-primary-container border-primary',
       };
     case 'solo':
       return {
         label: language === 'en' ? 'Solo' : 'Nghệ Sĩ Solo',
-        style: {
-          color: 'var(--tier-b)',
-          backgroundColor: 'var(--tier-b-bg)',
-          borderColor: 'color-mix(in srgb, var(--tier-b) 30%, transparent)',
-        },
+        className: 'bg-secondary-container text-secondary border-secondary',
       };
     case 'class':
     default:
       return {
         label: language === 'en' ? 'Class' : 'Hệ Bổ Trợ',
-        style: {
-          color: 'var(--text-secondary)',
-          backgroundColor: 'var(--bg-slot)',
-          borderColor: 'var(--border-subtle)',
-        },
+        className: 'bg-surface-lowest text-on-surface-muted border-hairline',
       };
   }
 }
@@ -306,7 +280,7 @@ function getAugmentCategoryMeta(
   language: SupportedLanguage
 ): {
   label: string;
-  badgeStyle: React.CSSProperties;
+  badgeClass: string;
   iconBorderClass: string;
   sortOrder: number;
 } {
@@ -314,59 +288,65 @@ function getAugmentCategoryMeta(
     case 'prismatic_quest':
       return {
         label: language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ KC',
-        badgeStyle: {
-          color: 'var(--accent-primary)',
-          backgroundColor: 'var(--accent-subtle)',
-          borderColor: 'color-mix(in srgb, var(--accent-primary) 35%, transparent)',
-        },
-        iconBorderClass: 'border-2 border-[var(--accent-primary)]',
+        badgeClass: 'bg-primary-container text-on-primary-container border-primary',
+        iconBorderClass: 'border-2 border-primary',
         sortOrder: 0,
       };
     case 'hero_augment':
       return {
         label: language === 'en' ? 'Hero Augment' : 'Lõi Anh Hùng',
-        badgeStyle: {
-          color: 'var(--tier-a)',
-          backgroundColor: 'var(--tier-a-bg)',
-          borderColor: 'color-mix(in srgb, var(--tier-a) 35%, transparent)',
-        },
-        iconBorderClass: 'border-2 border-[var(--tier-a)]',
+        badgeClass: 'bg-secondary-container text-on-secondary-container border-tier-a',
+        iconBorderClass: 'border-2 border-tier-a',
         sortOrder: 1,
       };
     case 'prismatic':
       return {
         label: language === 'en' ? 'Prismatic' : 'Kim Cương',
-        badgeStyle: {
-          color: 'var(--text-primary)',
-          backgroundColor: 'rgba(192, 132, 252, 0.14)',
-          borderColor: 'rgba(192, 132, 252, 0.40)',
-        },
-        iconBorderClass: 'border-2 border-purple-400/70',
+        badgeClass: 'bg-surface-lowest text-cost-7 border-cost-7',
+        iconBorderClass: 'border-2 border-trait-prismatic',
         sortOrder: 2,
       };
     case 'gold':
       return {
         label: language === 'en' ? 'Gold' : 'Vàng',
-        badgeStyle: {
-          color: 'var(--tier-b)',
-          backgroundColor: 'var(--tier-b-bg)',
-          borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
-        },
-        iconBorderClass: 'border-2 border-[color-mix(in_srgb,var(--tier-b)_75%,transparent)]',
+        badgeClass: 'bg-secondary-container text-secondary border-secondary',
+        iconBorderClass: 'border-2 border-secondary',
         sortOrder: 3,
       };
     case 'silver':
     default:
       return {
         label: language === 'en' ? 'Silver' : 'Bạc',
-        badgeStyle: {
-          color: 'var(--text-secondary)',
-          backgroundColor: 'var(--bg-slot)',
-          borderColor: 'var(--border-strong)',
-        },
-        iconBorderClass: 'border border-[var(--border-strong)]',
+        badgeClass: 'bg-surface-lowest text-on-surface-muted border-hairline-strong',
+        iconBorderClass: 'border-2 border-trait-silver',
         sortOrder: 4,
       };
+  }
+}
+
+async function copyTextSafe(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to textarea fallback
+    }
+  }
+  if (typeof document === 'undefined') return false;
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
   }
 }
 
@@ -398,7 +378,7 @@ const FallbackThumb: React.FC<FallbackThumbProps> = ({
     return (
       <span
         className={cn(
-          'w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-bold text-[var(--text-secondary)] select-none leading-none',
+          'w-full h-full flex items-center justify-center bg-surface-lowest font-headline text-[10px] font-bold text-on-surface-muted select-none leading-none',
           className
         )}
         aria-hidden="true"
@@ -422,7 +402,7 @@ const FallbackThumb: React.FC<FallbackThumbProps> = ({
 };
 
 const PlacementCell: React.FC<{ avgPlacement: number }> = ({ avgPlacement }) => (
-  <td className="px-3 py-2.5 align-middle text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+  <td className="px-2.5 py-2.5 align-middle text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap">
     <span className={getPlacementToneClass(avgPlacement)}>
       #{avgPlacement.toFixed(2)}
     </span>
@@ -430,7 +410,7 @@ const PlacementCell: React.FC<{ avgPlacement: number }> = ({ avgPlacement }) => 
 );
 
 const DeltaCell: React.FC<{ delta: number }> = ({ delta }) => (
-  <td className="px-3 py-2.5 align-middle text-right whitespace-nowrap">
+  <td className="px-2.5 py-2.5 align-middle text-right whitespace-nowrap">
     <div className="flex justify-end">
       <DeltaBadge delta={delta} size="sm" />
     </div>
@@ -440,10 +420,10 @@ const DeltaCell: React.FC<{ delta: number }> = ({ delta }) => (
 const RateCell: React.FC<{ value: number; muted?: boolean }> = ({ value, muted }) => (
   <td
     className={cn(
-      'px-3 py-2.5 align-middle text-right font-mono text-xs tabular-nums whitespace-nowrap',
+      'px-2.5 py-2.5 align-middle text-right font-mono text-[13px] tabular-nums whitespace-nowrap',
       muted
-        ? 'font-medium text-[var(--text-secondary)]'
-        : 'font-semibold text-[var(--text-primary)]'
+        ? 'font-semibold text-on-surface-muted'
+        : 'font-semibold text-on-surface'
     )}
   >
     {value.toFixed(1)}%
@@ -476,25 +456,24 @@ const ChampionCostAvatar: React.FC<ChampionCostAvatarProps> = ({
     <div className={cn('relative shrink-0', sizeClass)}>
       <div
         className={cn(
-          'w-full h-full rounded-[6px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border',
-          isCost7 &&
-            'border-2 border-[var(--cost-7)] cost-7-prismatic'
+          'w-full h-full rounded-sm overflow-hidden bg-surface-lowest border-2',
+          isCost7 && 'cost-7-prismatic'
         )}
-        style={isCost7 ? undefined : { border: `2px solid ${borderColor}` }}
+        style={isCost7 ? undefined : { borderColor }}
       >
         <FallbackThumb src={src} alt={name} size={pixelSize} monogramText={name} />
       </div>
       {isLocked && (
         <span
-          className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--text-primary)] flex items-center justify-center pointer-events-none"
+          className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong text-secondary flex items-center justify-center pointer-events-none"
           aria-hidden="true"
         >
-          <Lock className="w-2 h-2" />
+          <Lock className="w-2 h-2" strokeWidth={2.25} />
         </span>
       )}
       {isCarry && !isLocked && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[var(--accent-primary)] ring-1 ring-[var(--bg-surface)] pointer-events-none"
+          className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-none bg-primary border border-surface-lowest pointer-events-none"
           aria-hidden="true"
         />
       )}
@@ -527,7 +506,9 @@ const SortableTh: React.FC<SortableThProps> = ({
         isActive ? (activeSortDir === 'asc' ? 'ascending' : 'descending') : 'none'
       }
       className={cn(
-        'bg-[var(--bg-elevated)] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] select-none whitespace-nowrap',
+        'bg-surface-low px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted select-none whitespace-nowrap',
+        column.align === 'right' && 'text-right',
+        column.align === 'center' && 'text-center',
         column.widthClass
       )}
     >
@@ -535,21 +516,21 @@ const SortableTh: React.FC<SortableThProps> = ({
         type="button"
         onClick={() => onSort(column.key, column.defaultDir)}
         className={cn(
-          'inline-flex items-center gap-1 rounded px-1 -mx-1 py-0.5 transition-colors hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]',
+          'inline-flex items-center gap-1 rounded-sm py-0.5 transition-colors duration-100 hover:text-on-surface',
           column.align === 'right' && 'ml-auto flex-row-reverse',
           column.align === 'center' && 'mx-auto',
-          isActive && 'text-[var(--text-primary)]'
+          isActive && 'text-on-surface'
         )}
       >
-        <span className="truncate">{label}</span>
+        <span>{label}</span>
         {isActive ? (
           activeSortDir === 'asc' ? (
-            <ArrowUp className="w-3 h-3 shrink-0 text-[var(--accent-primary)]" />
+            <ArrowUp className="w-3 h-3 shrink-0 text-primary-text" />
           ) : (
-            <ArrowDown className="w-3 h-3 shrink-0 text-[var(--accent-primary)]" />
+            <ArrowDown className="w-3 h-3 shrink-0 text-primary-text" />
           )
         ) : (
-          <ArrowUpDown className="w-3 h-3 shrink-0 opacity-45" />
+          <ArrowUpDown className="w-3 h-3 shrink-0 text-on-surface-subtle opacity-60" />
         )}
       </button>
     </th>
@@ -617,21 +598,19 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
     });
   };
 
-  const handleCopyCode = (
+  const handleCopyCode = async (
     e: React.MouseEvent<HTMLButtonElement>,
     compId: string,
     code: string
   ) => {
     e.stopPropagation();
     if (!code) return;
-    try {
-      void navigator.clipboard?.writeText(code);
-    } catch {
-      // Clipboard write may fail in non-secure contexts
+    const ok = await copyTextSafe(code);
+    if (ok) {
+      setCopiedCompId(compId);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedCompId(null), 1500);
     }
-    setCopiedCompId(compId);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => setCopiedCompId(null), 1500);
   };
 
   const handleTogglePin = (
@@ -690,6 +669,8 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
           return a.delta - b.delta;
         case 'top4Rate':
           return a.top4Rate - b.top4Rate;
+        case 'winRate':
+          return a.winRate - b.winRate;
         case 'topBisItems':
           return compareMiniIconLists(a.topBisItems, b.topBisItems, language);
         default:
@@ -792,12 +773,9 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       tabIndex: adminMode ? 0 : undefined,
       'aria-selected': adminMode ? isSelected : undefined,
       className: cn(
-        'border-b border-[var(--divider-hairline)] last:border-b-0 transition-colors duration-150 motion-reduce:transition-none',
-        adminMode &&
-          'cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]',
-        isSelected
-          ? 'bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]'
-          : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
+        'transition-colors duration-100 motion-reduce:transition-none',
+        adminMode && 'cursor-pointer',
+        isSelected ? 'bg-primary-container' : 'hover:bg-surface-low'
       ),
     };
   };
@@ -808,7 +786,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
     <tr>
       <td
         colSpan={activeColumns.length}
-        className="px-4 py-12 text-center text-xs font-medium text-[var(--text-muted)]"
+        className="px-4 py-12 text-center text-xs font-medium text-on-surface-muted"
       >
         {language === 'en'
           ? 'No entries match the active filters.'
@@ -818,661 +796,678 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
   );
 
   return (
-    <div className="surface-card-flat overflow-hidden">
-      <div className="overflow-x-auto overflow-y-auto max-h-[75vh]">
-        <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 bg-[var(--bg-elevated)] border-b border-[var(--divider-hairline)]">
-            <tr>
-              {activeColumns.map((col) => (
-                <SortableTh
-                  key={col.key}
-                  column={col}
-                  language={language}
-                  activeSortKey={activeSort.key}
-                  activeSortDir={activeSort.dir}
-                  onSort={handleSort}
-                />
-              ))}
-            </tr>
-          </thead>
+    <section
+      aria-label={
+        language === 'en' ? 'Ranked Telemetry Table' : 'Bảng số liệu xếp hạng'
+      }
+      className="border border-hairline rounded-sm bg-hud-surface overflow-x-auto lg:overflow-visible"
+    >
+      <table className="w-full border-collapse text-left">
+        <thead className="lg:sticky lg:top-14 z-20 bg-surface-low border-b border-hairline">
+          <tr>
+            {activeColumns.map((col) => (
+              <SortableTh
+                key={col.key}
+                column={col}
+                language={language}
+                activeSortKey={activeSort.key}
+                activeSortDir={activeSort.dir}
+                onSort={handleSort}
+              />
+            ))}
+          </tr>
+        </thead>
 
-          <tbody>
-            {activeTab === 'comps' &&
-              (sortedComps.length === 0
-                ? renderEmptyRow()
-                : sortedComps.map((row) => {
-                    const compName = getLocalizedName(row, language);
-                    const chainTag =
-                      language === 'en'
-                        ? row.unlockChainTagEn || row.unlockChainTagVi
-                        : row.unlockChainTagVi || row.unlockChainTagEn;
-                    const pinned =
-                      isPinned(row.metaComp.comp_signature) || isPinned(row.id);
-                    const isCopied = copiedCompId === row.id;
-                    const isPinLimit = pinLimitCompId === row.id;
+        <tbody className="divide-y divide-hairline">
+          {activeTab === 'comps' &&
+            (sortedComps.length === 0
+              ? renderEmptyRow()
+              : sortedComps.map((row) => {
+                  const compName = getLocalizedName(row, language);
+                  const chainTag =
+                    language === 'en'
+                      ? row.unlockChainTagEn || row.unlockChainTagVi
+                      : row.unlockChainTagVi || row.unlockChainTagEn;
+                  const pinned =
+                    isPinned(row.metaComp.comp_signature) || isPinned(row.id);
+                  const isCopied = copiedCompId === row.id;
+                  const isPinLimit = pinLimitCompId === row.id;
+                  const isSpecialComp =
+                    row.isSpicy ||
+                    row.metaComp.tier_override === 'SPECIAL' ||
+                    row.metaComp.tier_override === 'Spicy';
 
-                    return (
-                      <tr
-                        key={row.id}
-                        {...getRowInteractiveProps('comp', row.id, compName, row.tier)}
-                      >
-                        <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest
-                            tier={
-                              row.metaComp.tier_override === 'Spicy'
-                                ? 'SPECIAL'
-                                : row.tier
-                            }
-                            size="sm"
-                            isCurated={row.isCurated}
-                          />
-                        </td>
+                  return (
+                    <tr
+                      key={row.id}
+                      {...getRowInteractiveProps('comp', row.id, compName, row.tier)}
+                    >
+                      <td className="px-2.5 py-2.5 text-center align-middle">
+                        <TierCrest
+                          tier={
+                            !row.isCurated &&
+                            (row.metaComp.tier_override === 'SPECIAL' ||
+                              row.metaComp.tier_override === 'Spicy')
+                              ? 'SPECIAL'
+                              : row.tier
+                          }
+                          size="sm"
+                          isCurated={row.isCurated}
+                        />
+                      </td>
 
-                        <td className="px-3 py-2.5 align-middle min-w-[230px] max-w-[300px]">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            {adminMode ? (
-                              <span
-                                className="text-[13px] font-semibold text-[var(--text-primary)] truncate"
-                                title={compName}
-                              >
-                                {compName}
-                              </span>
-                            ) : (
-                              <Link
-                                href={`/?search=${encodeURIComponent(compName)}`}
-                                prefetch={true}
-                                className="text-[13px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors truncate"
-                                title={compName}
-                              >
-                                {compName}
-                              </Link>
-                            )}
-                            {row.isSpicy && (
-                              <span
-                                className="px-1.5 py-0.5 rounded text-[10px] font-bold leading-none border shrink-0 whitespace-nowrap"
-                                style={{
-                                  color: 'var(--accent-primary)',
-                                  backgroundColor: 'var(--accent-subtle)',
-                                  borderColor:
-                                    'color-mix(in srgb, var(--accent-primary) 30%, transparent)',
-                                }}
-                              >
-                                {language === 'en' ? 'Spicy' : 'Bài Dị'}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                            <span className="text-[11px] text-[var(--text-muted)] truncate">
-                              {row.playstyle}
+                      <td className="px-2.5 py-2.5 align-middle max-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {adminMode ? (
+                            <span
+                              className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                              title={compName}
+                            >
+                              {compName}
                             </span>
-                            {(chainTag || row.unlockCount > 0) && (
-                              <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)] truncate max-w-[175px]"
-                                title={chainTag || undefined}
-                              >
-                                <Lock className="w-2.5 h-2.5 shrink-0 text-[var(--tier-a)]" />
-                                <span className="truncate">
-                                  {chainTag ||
-                                    (language === 'en'
-                                      ? `${row.unlockCount} unlocks`
-                                      : `${row.unlockCount} mở khóa`)}
-                                </span>
+                          ) : (
+                            <Link
+                              href={`/?search=${encodeURIComponent(compName)}`}
+                              prefetch={true}
+                              className="font-headline text-[15px] font-semibold text-on-surface hover:text-primary-text transition-colors duration-100 truncate"
+                              title={compName}
+                            >
+                              {compName}
+                            </Link>
+                          )}
+                          {isSpecialComp && (
+                            <span className="chamfer-sm px-1.5 py-0.5 bg-tier-special text-on-tier-special font-mono text-[10px] font-bold uppercase leading-none shrink-0 whitespace-nowrap">
+                              {language === 'en' ? 'SPICY' : 'DỊ'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 mt-1 min-w-0">
+                          <span className="font-mono text-[11px] text-on-surface-muted truncate">
+                            {row.playstyle}
+                          </span>
+                          {(chainTag || row.unlockCount > 0) && (
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[10px] font-semibold text-secondary truncate max-w-[190px] leading-none"
+                              title={chainTag || undefined}
+                            >
+                              <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2} />
+                              <span className="truncate">
+                                {chainTag ||
+                                  (language === 'en'
+                                    ? `${row.unlockCount} unlocks`
+                                    : `${row.unlockCount} mở khóa`)}
                               </span>
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle">
+                        <div className="flex items-center gap-1">
+                          {row.coreUnits.slice(0, 7).map((unit, idx) => {
+                            const unitName = getLocalizedName(unit, language);
+                            return (
+                              <EntityTrigger
+                                key={`${unit.championId}-${idx}`}
+                                type="unit"
+                                id={unit.championId}
+                                focusable={!adminMode}
+                              >
+                                <ChampionCostAvatar
+                                  src={unit.iconUrl}
+                                  name={unitName}
+                                  cost={unit.cost}
+                                  pixelSize={28}
+                                  sizeClass="w-7 h-7"
+                                  isLocked={unit.isLocked}
+                                  isCarry={unit.isCarry}
+                                />
+                              </EntityTrigger>
+                            );
+                          })}
+                        </div>
+                      </td>
+
+                      <PlacementCell avgPlacement={row.avgPlacement} />
+                      <RateCell value={row.top4Rate} />
+                      <RateCell value={row.winRate} muted />
+
+                      <td className="px-2.5 py-2.5 align-middle text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => handleTogglePin(e, row)}
+                            aria-pressed={pinned}
+                            title={
+                              isPinLimit
+                                ? language === 'en'
+                                  ? 'Max 3 pinned comps'
+                                  : 'Tối đa 3 bài ghim'
+                                : pinned
+                                ? language === 'en'
+                                  ? 'Unpin from W1'
+                                  : 'Bỏ ghim khỏi W1'
+                                : language === 'en'
+                                ? 'Pin to W1'
+                                : 'Ghim vào W1'
+                            }
+                            className={cn(
+                              'inline-flex items-center justify-center gap-1 h-7 px-2 rounded-sm border font-label text-[11px] font-semibold transition-colors duration-100 whitespace-nowrap',
+                              pinned
+                                ? 'bg-primary-container text-on-primary-container border-primary'
+                                : isPinLimit
+                                ? 'bg-error-container text-on-error-container border-error'
+                                : 'bg-surface-lowest text-on-surface-muted border-hairline-strong hover:border-primary hover:text-on-surface'
+                            )}
+                          >
+                            <Pin className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                            <span>
+                              {isPinLimit
+                                ? language === 'en'
+                                  ? 'Max 3'
+                                  : 'Tối đa 3'
+                                : pinned
+                                ? language === 'en'
+                                  ? 'Pinned'
+                                  : 'Đã ghim'
+                                : language === 'en'
+                                ? 'Pin'
+                                : 'Ghim'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={!row.teamPlannerCode}
+                            onClick={(e) =>
+                              handleCopyCode(e, row.id, row.teamPlannerCode)
+                            }
+                            title={
+                              language === 'en'
+                                ? 'Copy Team Planner Code'
+                                : 'Sao chép mã Đội Hình'
+                            }
+                            className={cn(
+                              'chamfer-sm inline-flex items-center justify-center gap-1 h-7 px-2.5 font-label text-[11px] font-semibold transition-colors duration-100 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed',
+                              isCopied
+                                ? 'bg-secondary text-on-secondary'
+                                : 'bg-primary text-on-primary hover:opacity-90'
+                            )}
+                          >
+                            {isCopied ? (
+                              <Check className="w-3 h-3 shrink-0" strokeWidth={2} />
+                            ) : (
+                              <Copy className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                            )}
+                            <span>
+                              {isCopied
+                                ? language === 'en'
+                                  ? 'Copied'
+                                  : 'Đã chép'
+                                : language === 'en'
+                                ? 'Code'
+                                : 'Mã'}
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }))}
+
+          {activeTab === 'units' &&
+            (sortedUnits.length === 0
+              ? renderEmptyRow()
+              : sortedUnits.map((row) => {
+                  const unitName = getLocalizedName(row, language);
+                  const unlockCond =
+                    language === 'en'
+                      ? row.unlockConditionEn || row.unlockConditionVi
+                      : row.unlockConditionVi || row.unlockConditionEn;
+                  const traitList =
+                    language === 'en' ? row.traitsEn : row.traitsVi;
+                  const unitSlug =
+                    normalizeEntitySlug(row.id, 'unit') ||
+                    encodeURIComponent(row.id);
+
+                  return (
+                    <tr
+                      key={row.id}
+                      {...getRowInteractiveProps('unit', row.id, unitName, row.tier)}
+                    >
+                      <td className="px-2.5 py-2.5 text-center align-middle">
+                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle max-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityTrigger
+                            type="unit"
+                            id={row.id}
+                            focusable={!adminMode}
+                          >
+                            <ChampionCostAvatar
+                              src={row.iconUrl}
+                              name={unitName}
+                              cost={row.cost}
+                              pixelSize={36}
+                              sizeClass="w-9 h-9"
+                              isLocked={row.isLocked}
+                            />
+                          </EntityTrigger>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {adminMode ? (
+                                <span
+                                  className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                                  title={unitName}
+                                >
+                                  {unitName}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/units/${unitSlug}`}
+                                  prefetch={true}
+                                  className="font-headline text-[15px] font-semibold text-on-surface hover:text-primary-text transition-colors duration-100 truncate"
+                                  title={unitName}
+                                >
+                                  {unitName}
+                                </Link>
+                              )}
+                              <span
+                                className="px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-bold tabular-nums leading-none shrink-0"
+                                style={getCostTagStyle(row.cost)}
+                              >
+                                {language === 'en' ? `${row.cost}g` : `${row.cost}V`}
+                              </span>
+                              {row.isLocked && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest font-mono text-[10px] font-semibold text-secondary leading-none shrink-0"
+                                  title={
+                                    unlockCond ||
+                                    (language === 'en'
+                                      ? 'Unlockable unit'
+                                      : 'Tướng mở khóa')
+                                  }
+                                >
+                                  <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2} />
+                                  <span>
+                                    {language === 'en' ? 'Unlock' : 'Mở khóa'}
+                                  </span>
+                                </span>
+                              )}
+                              {row.slotsRequired > 1 && (
+                                <span className="px-1.5 py-0.5 rounded-sm border border-cost-7 bg-surface-lowest font-mono text-[10px] font-bold text-cost-7 leading-none shrink-0 tabular-nums">
+                                  {language === 'en'
+                                    ? `${row.slotsRequired}x`
+                                    : `${row.slotsRequired}Ô`}
+                                </span>
+                              )}
+                            </div>
+
+                            {traitList.length > 0 && (
+                              <div className="font-mono text-[11px] text-on-surface-muted truncate mt-0.5">
+                                {traitList.join(' / ')}
+                              </div>
                             )}
                           </div>
-                        </td>
+                        </div>
+                      </td>
 
-                        <td className="px-3 py-2.5 align-middle min-w-[236px]">
+                      <PlacementCell avgPlacement={row.avgPlacement} />
+                      <DeltaCell delta={row.delta} />
+                      <RateCell value={row.top4Rate} />
+                      <RateCell value={row.winRate} muted />
+
+                      <td className="px-2.5 py-2.5 align-middle">
+                        {row.topBisItems.length === 0 ? (
+                          <span className="text-xs text-on-surface-subtle font-mono">
+                            —
+                          </span>
+                        ) : (
                           <div className="flex items-center gap-1.5">
-                            {row.coreUnits.slice(0, 7).map((unit, idx) => {
-                              const unitName = getLocalizedName(unit, language);
+                            {row.topBisItems.slice(0, 3).map((bis, idx) => {
+                              const bisName = getLocalizedName(bis, language);
                               return (
                                 <EntityTrigger
-                                  key={`${unit.championId}-${idx}`}
+                                  key={`${bis.id}-${idx}`}
+                                  type="item"
+                                  id={bis.id}
+                                  focusable={!adminMode}
+                                >
+                                  <div
+                                    className="w-6 h-6 rounded-sm overflow-hidden bg-surface-lowest border border-hairline-strong shrink-0"
+                                    title={bisName}
+                                  >
+                                    <FallbackThumb
+                                      src={bis.iconUrl}
+                                      alt={bisName}
+                                      size={24}
+                                      monogramText={bisName}
+                                    />
+                                  </div>
+                                </EntityTrigger>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                }))}
+
+          {activeTab === 'items' &&
+            (sortedItems.length === 0
+              ? renderEmptyRow()
+              : sortedItems.map((row) => {
+                  const itemName = getLocalizedName(row, language);
+                  const catMeta = getItemCategoryMeta(row.filterCategory, language);
+
+                  return (
+                    <tr
+                      key={row.id}
+                      {...getRowInteractiveProps('item', row.id, itemName, row.tier)}
+                    >
+                      <td className="px-2.5 py-2.5 text-center align-middle">
+                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle max-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityTrigger
+                            type="item"
+                            id={row.id}
+                            focusable={!adminMode}
+                          >
+                            {getSet19EmblemVisual(row.id, itemName) ? (
+                              <EmblemCompositeIcon
+                                emblemIdOrName={row.id}
+                                fallbackName={itemName}
+                                iconUrl={row.iconUrl}
+                                size={32}
+                                roundedClassName="rounded-sm"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-sm overflow-hidden bg-surface-lowest border border-hairline-strong shrink-0">
+                                <FallbackThumb
+                                  src={row.iconUrl}
+                                  alt={itemName}
+                                  size={32}
+                                  monogramText={itemName}
+                                />
+                              </div>
+                            )}
+                          </EntityTrigger>
+
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                              title={itemName}
+                            >
+                              {itemName}
+                            </div>
+
+                            {row.recipeIcons.length > 0 && (
+                              <div className="flex items-center gap-1 mt-0.5">
+                                {row.recipeIcons.slice(0, 2).map((comp, idx) => {
+                                  const compName = getLocalizedName(comp, language);
+                                  return (
+                                    <React.Fragment key={`${comp.id}-${idx}`}>
+                                      {idx > 0 && (
+                                        <span className="font-mono text-[10px] text-on-surface-subtle leading-none">
+                                          +
+                                        </span>
+                                      )}
+                                      <EntityTrigger
+                                        type="item"
+                                        id={comp.id}
+                                        focusable={!adminMode}
+                                      >
+                                        <div
+                                          className="w-4 h-4 rounded-sm overflow-hidden bg-surface-lowest border border-hairline shrink-0"
+                                          title={compName}
+                                        >
+                                          <FallbackThumb
+                                            src={comp.iconUrl}
+                                            alt={compName}
+                                            size={16}
+                                            monogramText={compName}
+                                          />
+                                        </div>
+                                      </EntityTrigger>
+                                    </React.Fragment>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'inline-flex items-center px-2 py-0.5 rounded-sm border font-mono text-[11px] font-semibold leading-none whitespace-nowrap',
+                            catMeta.className
+                          )}
+                        >
+                          {catMeta.label}
+                        </span>
+                      </td>
+
+                      <PlacementCell avgPlacement={row.avgPlacement} />
+                      <DeltaCell delta={row.delta} />
+
+                      <td className="px-2.5 py-2.5 align-middle">
+                        {row.topHolders.length === 0 ? (
+                          <span className="text-xs text-on-surface-subtle font-mono">
+                            —
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            {row.topHolders.slice(0, 5).map((holder, idx) => {
+                              const holderName = getLocalizedName(holder, language);
+                              return (
+                                <EntityTrigger
+                                  key={`${holder.id}-${idx}`}
                                   type="unit"
-                                  id={unit.championId}
+                                  id={holder.id}
                                   focusable={!adminMode}
                                 >
                                   <ChampionCostAvatar
-                                    src={unit.iconUrl}
-                                    name={unitName}
-                                    cost={unit.cost}
-                                    pixelSize={28}
-                                    sizeClass="w-7 h-7"
-                                    isLocked={unit.isLocked}
-                                    isCarry={unit.isCarry}
+                                    src={holder.iconUrl}
+                                    name={holderName}
+                                    cost={holder.cost ?? 4}
+                                    pixelSize={24}
+                                    sizeClass="w-6 h-6"
                                   />
                                 </EntityTrigger>
                               );
                             })}
                           </div>
-                        </td>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                }))}
 
-                        <PlacementCell avgPlacement={row.avgPlacement} />
-                        <RateCell value={row.top4Rate} />
-                        <RateCell value={row.winRate} muted />
+          {activeTab === 'traits' &&
+            (sortedTraits.length === 0
+              ? renderEmptyRow()
+              : sortedTraits.map((row) => {
+                  const traitName = getLocalizedName(row, language);
+                  const typeMeta = getTraitTypeMeta(row.traitType, language);
 
-                        <td className="px-3 py-2.5 align-middle text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={(e) => handleTogglePin(e, row)}
-                              title={
-                                isPinLimit
-                                  ? language === 'en'
-                                    ? 'Max 3 pinned comps'
-                                    : 'Tối đa 3 bài ghim'
-                                  : pinned
-                                  ? language === 'en'
-                                    ? 'Unpin from W1'
-                                    : 'Bỏ ghim khỏi W1'
-                                  : language === 'en'
-                                  ? 'Pin to W1'
-                                  : 'Ghim vào W1'
-                              }
-                              className={cn(
-                                'inline-flex items-center justify-center gap-1 h-7 min-w-[66px] px-2 rounded border text-[11px] font-semibold transition-colors whitespace-nowrap',
-                                pinned
-                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[color-mix(in_srgb,var(--accent-primary)_40%,transparent)]'
-                                  : isPinLimit
-                                  ? 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border-[color-mix(in_srgb,var(--tier-a)_40%,transparent)]'
-                                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                              )}
-                            >
-                              <Pin className="w-3 h-3 shrink-0" />
-                              <span>
-                                {isPinLimit
-                                  ? language === 'en'
-                                    ? 'Max 3'
-                                    : 'Tối đa 3'
-                                  : pinned
-                                  ? language === 'en'
-                                    ? 'Pinned'
-                                    : 'Đã ghim'
-                                  : language === 'en'
-                                  ? 'Pin'
-                                  : 'Ghim'}
-                              </span>
-                            </button>
+                  return (
+                    <tr
+                      key={row.id}
+                      {...getRowInteractiveProps('trait', row.id, traitName, row.tier)}
+                    >
+                      <td className="px-2.5 py-2.5 text-center align-middle">
+                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                      </td>
 
-                            <button
-                              type="button"
-                              disabled={!row.teamPlannerCode}
-                              onClick={(e) =>
-                                handleCopyCode(e, row.id, row.teamPlannerCode)
-                              }
-                              title={
-                                language === 'en'
-                                  ? 'Copy Team Planner Code'
-                                  : 'Sao chép mã Đội Hình'
-                              }
-                              className={cn(
-                                'inline-flex items-center justify-center gap-1 h-7 min-w-[74px] px-2 rounded border text-[11px] font-semibold transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed',
-                                isCopied
-                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[color-mix(in_srgb,var(--accent-primary)_40%,transparent)]'
-                                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                              )}
-                            >
-                              {isCopied ? (
-                                <Check className="w-3 h-3 shrink-0" />
-                              ) : (
-                                <Copy className="w-3 h-3 shrink-0" />
-                              )}
-                              <span>
-                                {isCopied
-                                  ? language === 'en'
-                                    ? 'Copied'
-                                    : 'Đã chép'
-                                  : language === 'en'
-                                  ? 'Code'
-                                  : 'Mã'}
-                              </span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  }))}
-
-            {activeTab === 'units' &&
-              (sortedUnits.length === 0
-                ? renderEmptyRow()
-                : sortedUnits.map((row) => {
-                    const unitName = getLocalizedName(row, language);
-                    const unlockCond =
-                      language === 'en'
-                        ? row.unlockConditionEn || row.unlockConditionVi
-                        : row.unlockConditionVi || row.unlockConditionEn;
-                    const traitList =
-                      language === 'en' ? row.traitsEn : row.traitsVi;
-
-                    return (
-                      <tr
-                        key={row.id}
-                        {...getRowInteractiveProps('unit', row.id, unitName, row.tier)}
-                      >
-                        <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
-                        </td>
-
-                        <td className="px-3 py-2.5 align-middle min-w-[260px] max-w-[360px]">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <EntityTrigger
-                              type="unit"
-                              id={row.id}
-                              focusable={!adminMode}
-                            >
-                              <ChampionCostAvatar
-                                src={row.iconUrl}
-                                name={unitName}
-                                cost={row.cost}
-                                pixelSize={32}
-                                sizeClass="w-8 h-8"
-                                isLocked={row.isLocked}
-                              />
-                            </EntityTrigger>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span
-                                  className="text-[13px] font-semibold text-[var(--text-primary)] truncate"
-                                  title={unitName}
-                                >
-                                  {unitName}
-                                </span>
-                                <span
-                                  className="px-1.5 py-0.5 rounded border text-[10px] font-mono font-bold tabular-nums leading-none shrink-0"
-                                  style={getCostTagStyle(row.cost)}
-                                >
-                                  {row.cost}g
-                                </span>
-                                {row.isLocked && (
-                                  <span
-                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--bg-slot)] text-[10px] font-semibold text-[var(--text-secondary)] leading-none shrink-0"
-                                    title={
-                                      unlockCond ||
-                                      (language === 'en'
-                                        ? 'Unlockable unit'
-                                        : 'Tướng mở khóa')
-                                    }
-                                  >
-                                    <Lock className="w-2.5 h-2.5 text-[var(--tier-a)]" />
-                                    <span>
-                                      {language === 'en' ? 'Unlock' : 'Mở khóa'}
-                                    </span>
-                                  </span>
-                                )}
-                                {row.slotsRequired > 1 && (
-                                  <span className="px-1 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] text-[10px] font-mono font-semibold text-[var(--text-muted)] leading-none shrink-0 tabular-nums">
-                                    {row.slotsRequired}
-                                    {language === 'en' ? 's' : 'ô'}
-                                  </span>
-                                )}
-                              </div>
-
-                              {traitList.length > 0 && (
-                                <div className="flex items-center gap-1 mt-1 overflow-hidden">
-                                  {traitList.slice(0, 3).map((tr, idx) => (
-                                    <span
-                                      key={`${tr}-${idx}`}
-                                      className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-secondary)] truncate max-w-[100px] leading-none"
-                                    >
-                                      {tr}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        <PlacementCell avgPlacement={row.avgPlacement} />
-                        <DeltaCell delta={row.delta} />
-                        <RateCell value={row.top4Rate} />
-
-                        <td className="px-3 py-2.5 align-middle">
-                          {row.topBisItems.length === 0 ? (
-                            <span className="text-xs text-[var(--text-muted)] font-mono">
-                              —
-                            </span>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              {row.topBisItems.slice(0, 3).map((bis, idx) => {
-                                const bisName = getLocalizedName(bis, language);
-                                return (
-                                  <EntityTrigger
-                                    key={`${bis.id}-${idx}`}
-                                    type="item"
-                                    id={bis.id}
-                                    focusable={!adminMode}
-                                  >
-                                    <div
-                                      className="w-6 h-6 rounded-[4px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0"
-                                      title={bisName}
-                                    >
-                                      <FallbackThumb
-                                        src={bis.iconUrl}
-                                        alt={bisName}
-                                        size={24}
-                                        monogramText={bisName}
-                                      />
-                                    </div>
-                                  </EntityTrigger>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  }))}
-
-            {activeTab === 'items' &&
-              (sortedItems.length === 0
-                ? renderEmptyRow()
-                : sortedItems.map((row) => {
-                    const itemName = getLocalizedName(row, language);
-                    const catMeta = getItemCategoryMeta(row.filterCategory, language);
-
-                    return (
-                      <tr
-                        key={row.id}
-                        {...getRowInteractiveProps('item', row.id, itemName, row.tier)}
-                      >
-                        <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
-                        </td>
-
-                        <td className="px-3 py-2.5 align-middle min-w-[230px] max-w-[320px]">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <EntityTrigger
-                              type="item"
-                              id={row.id}
-                              focusable={!adminMode}
-                            >
-                              {getSet19EmblemVisual(row.id, itemName) ? (
-                                <EmblemCompositeIcon
-                                  emblemIdOrName={row.id}
-                                  fallbackName={itemName}
-                                  iconUrl={row.iconUrl}
-                                  size={32}
-                                  roundedClassName="rounded-[5px]"
-                                />
-                              ) : (
-                                <div className="w-8 h-8 rounded-[5px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0">
-                                  <FallbackThumb
-                                    src={row.iconUrl}
-                                    alt={itemName}
-                                    size={32}
-                                    monogramText={itemName}
-                                  />
-                                </div>
-                              )}
-                            </EntityTrigger>
-
-                            <div className="min-w-0 flex-1">
-                              <div
-                                className="text-[13px] font-semibold text-[var(--text-primary)] truncate"
-                                title={itemName}
-                              >
-                                {itemName}
-                              </div>
-
-                              {row.recipeIcons.length > 0 && (
-                                <div className="flex items-center gap-1 mt-1">
-                                  {row.recipeIcons.slice(0, 2).map((comp, idx) => {
-                                    const compName = getLocalizedName(comp, language);
-                                    return (
-                                      <React.Fragment key={`${comp.id}-${idx}`}>
-                                        {idx > 0 && (
-                                          <span className="text-[10px] text-[var(--text-muted)] leading-none">
-                                            +
-                                          </span>
-                                        )}
-                                        <EntityTrigger
-                                          type="item"
-                                          id={comp.id}
-                                          focusable={!adminMode}
-                                        >
-                                          <div
-                                            className="w-4 h-4 rounded-[2px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-subtle)] shrink-0"
-                                            title={compName}
-                                          >
-                                            <FallbackThumb
-                                              src={comp.iconUrl}
-                                              alt={compName}
-                                              size={16}
-                                              monogramText={compName}
-                                            />
-                                          </div>
-                                        </EntityTrigger>
-                                      </React.Fragment>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        <td className="px-3 py-2.5 align-middle whitespace-nowrap">
-                          <span
-                            className="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold leading-none whitespace-nowrap"
-                            style={catMeta.style}
+                      <td className="px-2.5 py-2.5 align-middle max-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityTrigger
+                            type="trait"
+                            id={row.id}
+                            focusable={!adminMode}
                           >
-                            {catMeta.label}
-                          </span>
-                        </td>
+                            <TraitIcon
+                              iconUrl={row.iconUrl}
+                              name={traitName}
+                              size={28}
+                              variant="tile"
+                              tone="adaptive"
+                            />
+                          </EntityTrigger>
 
-                        <PlacementCell avgPlacement={row.avgPlacement} />
-                        <DeltaCell delta={row.delta} />
-
-                        <td className="px-3 py-2.5 align-middle">
-                          {row.topHolders.length === 0 ? (
-                            <span className="text-xs text-[var(--text-muted)] font-mono">
-                              —
-                            </span>
-                          ) : (
-                            <div className="flex items-center gap-1">
-                              {row.topHolders.slice(0, 5).map((holder, idx) => {
-                                const holderName = getLocalizedName(holder, language);
-                                return (
-                                  <EntityTrigger
-                                    key={`${holder.id}-${idx}`}
-                                    type="unit"
-                                    id={holder.id}
-                                    focusable={!adminMode}
-                                  >
-                                    <ChampionCostAvatar
-                                      src={holder.iconUrl}
-                                      name={holderName}
-                                      cost={holder.cost ?? 4}
-                                      pixelSize={24}
-                                      sizeClass="w-6 h-6"
-                                    />
-                                  </EntityTrigger>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  }))}
-
-            {activeTab === 'traits' &&
-              (sortedTraits.length === 0
-                ? renderEmptyRow()
-                : sortedTraits.map((row) => {
-                    const traitName = getLocalizedName(row, language);
-                    const typeMeta = getTraitTypeMeta(row.traitType, language);
-
-                    return (
-                      <tr
-                        key={row.id}
-                        {...getRowInteractiveProps('trait', row.id, traitName, row.tier)}
-                      >
-                        <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
-                        </td>
-
-                        <td className="px-3 py-2.5 align-middle min-w-[270px]">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <EntityTrigger
-                              type="trait"
-                              id={row.id}
-                              focusable={!adminMode}
-                            >
-                              <TraitIcon
-                                iconUrl={row.iconUrl}
-                                name={traitName}
-                                size={28}
-                                variant="tile"
-                                tone="adaptive"
-                              />
-                            </EntityTrigger>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span
-                                  className="text-[13px] font-semibold text-[var(--text-primary)] truncate"
-                                  title={traitName}
-                                >
-                                  {traitName}
-                                </span>
-                                <span
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-semibold leading-none shrink-0 whitespace-nowrap"
-                                  style={typeMeta.style}
-                                >
-                                  {typeMeta.label}
-                                </span>
-                                {row.breakpoints.length > 0 && (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] font-mono text-[10px] font-semibold text-[var(--text-secondary)] tabular-nums leading-none shrink-0">
-                                    {row.breakpoints.join(' / ')}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-
-                        <PlacementCell avgPlacement={row.avgPlacement} />
-                        <DeltaCell delta={row.delta} />
-                        <RateCell value={row.top4Rate} />
-                      </tr>
-                    );
-                  }))}
-
-            {activeTab === 'augments' &&
-              (sortedAugments.length === 0
-                ? renderEmptyRow()
-                : sortedAugments.map((row) => {
-                    const augName = getLocalizedName(row, language);
-                    const secondaryName = getSecondaryName(row, language);
-                    const catMeta = getAugmentCategoryMeta(row.category, language);
-                    const effectText =
-                      language === 'en'
-                        ? row.shortEffectEn || row.shortEffectVi
-                        : row.shortEffectVi || row.shortEffectEn;
-                    const noteText =
-                      language === 'en'
-                        ? row.notesEn || row.notesVi
-                        : row.notesVi || row.notesEn;
-
-                    return (
-                      <tr
-                        key={row.id}
-                        {...getRowInteractiveProps('augment', row.id, augName, row.tier)}
-                      >
-                        <td className="px-3 py-2.5 text-center align-middle">
-                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
-                        </td>
-
-                        <td className="px-3 py-2.5 align-middle min-w-[240px] max-w-[310px]">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <EntityTrigger
-                              type="augment"
-                              id={row.id}
-                              focusable={!adminMode}
-                            >
-                              <div
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                              <span
+                                className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                                title={traitName}
+                              >
+                                {traitName}
+                              </span>
+                              <span
                                 className={cn(
-                                  'w-[30px] h-[30px] rounded-[5px] overflow-hidden bg-[var(--bg-slot)] shrink-0',
-                                  catMeta.iconBorderClass
+                                  'inline-flex items-center px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-semibold leading-none shrink-0 whitespace-nowrap',
+                                  typeMeta.className
                                 )}
                               >
-                                <FallbackThumb
-                                  src={row.iconUrl}
-                                  alt={augName}
-                                  size={30}
-                                  monogramText={augName}
-                                />
-                              </div>
-                            </EntityTrigger>
-
-                            <div className="min-w-0 flex-1">
-                              <div
-                                className="text-[13px] font-semibold text-[var(--text-primary)] truncate"
-                                title={augName}
-                              >
-                                {augName}
-                              </div>
-                              {secondaryName && (
-                                <div
-                                  className="text-[11px] text-[var(--text-muted)] truncate"
-                                  title={secondaryName}
-                                >
-                                  {secondaryName}
-                                </div>
+                                {typeMeta.label}
+                              </span>
+                              {row.breakpoints.length > 0 && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[10px] font-semibold text-on-surface-muted tabular-nums leading-none shrink-0">
+                                  {row.breakpoints.join(' / ')}
+                                </span>
                               )}
                             </div>
                           </div>
-                        </td>
+                        </div>
+                      </td>
 
-                        <td className="px-3 py-2.5 align-middle whitespace-nowrap">
-                          <span
-                            className="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold leading-none whitespace-nowrap"
-                            style={catMeta.badgeStyle}
+                      <PlacementCell avgPlacement={row.avgPlacement} />
+                      <DeltaCell delta={row.delta} />
+                      <RateCell value={row.top4Rate} />
+                    </tr>
+                  );
+                }))}
+
+          {activeTab === 'augments' &&
+            (sortedAugments.length === 0
+              ? renderEmptyRow()
+              : sortedAugments.map((row) => {
+                  const augName = getLocalizedName(row, language);
+                  const secondaryName = getSecondaryName(row, language);
+                  const catMeta = getAugmentCategoryMeta(row.category, language);
+                  const effectText =
+                    language === 'en'
+                      ? row.shortEffectEn || row.shortEffectVi
+                      : row.shortEffectVi || row.shortEffectEn;
+                  const noteText =
+                    language === 'en'
+                      ? row.notesEn || row.notesVi
+                      : row.notesVi || row.notesEn;
+
+                  return (
+                    <tr
+                      key={row.id}
+                      {...getRowInteractiveProps('augment', row.id, augName, row.tier)}
+                    >
+                      <td className="px-2.5 py-2.5 text-center align-middle">
+                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle max-w-[260px]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <EntityTrigger
+                            type="augment"
+                            id={row.id}
+                            focusable={!adminMode}
                           >
-                            {catMeta.label}
-                          </span>
-                        </td>
-
-                        <td className="px-3 py-2.5 align-middle whitespace-nowrap">
-                          {row.stages.length === 0 ? (
-                            <span className="text-xs text-[var(--text-muted)] font-mono">
-                              —
-                            </span>
-                          ) : (
-                            <div className="flex items-center gap-1">
-                              {row.stages.map((st) => (
-                                <span
-                                  key={st}
-                                  className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] font-mono text-[11px] font-semibold text-[var(--text-secondary)] tabular-nums leading-none"
-                                >
-                                  {st}
-                                </span>
-                              ))}
+                            <div
+                              className={cn(
+                                'w-8 h-8 rounded-sm overflow-hidden bg-surface-lowest shrink-0',
+                                catMeta.iconBorderClass
+                              )}
+                            >
+                              <FallbackThumb
+                                src={row.iconUrl}
+                                alt={augName}
+                                size={32}
+                                monogramText={augName}
+                              />
                             </div>
-                          )}
-                        </td>
+                          </EntityTrigger>
 
-                        <td className="px-3 py-2.5 align-middle min-w-[260px] max-w-[440px]">
-                          <p
-                            className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2"
-                            title={noteText ? `${effectText} — ${noteText}` : effectText}
-                          >
-                            {effectText || '—'}
-                          </p>
-                        </td>
-                      </tr>
-                    );
-                  }))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                              title={augName}
+                            >
+                              {augName}
+                            </div>
+                            {secondaryName && (
+                              <div
+                                className="font-mono text-[11px] text-on-surface-muted truncate"
+                                title={secondaryName}
+                              >
+                                {secondaryName}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'inline-flex items-center px-2 py-0.5 rounded-sm border font-mono text-[11px] font-semibold leading-none whitespace-nowrap',
+                            catMeta.badgeClass
+                          )}
+                        >
+                          {catMeta.label}
+                        </span>
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
+                        {row.stages.length === 0 ? (
+                          <span className="text-xs text-on-surface-subtle font-mono">
+                            —
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            {row.stages.map((st) => (
+                              <span
+                                key={st}
+                                className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[11px] font-semibold text-on-surface-muted tabular-nums leading-none"
+                              >
+                                {st}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-2.5 py-2.5 align-middle max-w-0">
+                        <p
+                          className="text-xs text-on-surface-muted leading-relaxed line-clamp-2 max-w-[65ch]"
+                          title={noteText ? `${effectText} — ${noteText}` : effectText}
+                        >
+                          {effectText || '—'}
+                        </p>
+                      </td>
+                    </tr>
+                  );
+                }))}
+        </tbody>
+      </table>
+    </section>
   );
 };
 

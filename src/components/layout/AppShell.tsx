@@ -2,15 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Pin, SlidersHorizontal, X } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
-import { usePreferences } from '@/context/PreferencesContext';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { CommandPalette } from './CommandPalette';
-import { StarfieldBackground } from './StarfieldBackground';
-import { LeftWing } from '@/components/wings/LeftWing';
-import { RightWing } from '@/components/wings/RightWing';
+import { UtilityDrawer } from './UtilityDrawer';
 import { EntityTooltipProvider } from '@/contexts/EntityTooltipContext';
 import { EntityTooltipPortal } from '@/components/tooltips/EntityTooltipPortal';
 
@@ -32,76 +28,29 @@ export const AppShell: React.FC<AppShellProps> = ({
     : '18.1',
 }) => {
   const pathname = usePathname();
-  const {
-    leftWingOpen,
-    rightWingOpen,
-    toggleLeftWing,
-    toggleRightWing,
-    t,
-  } = usePreferences();
-
   const [searchOpen, setSearchOpen] = useState(false);
-  const [activeDrawer, setActiveDrawer] = useState<'left' | 'right' | null>(null);
+  const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
 
-  const isFullWidthRoute = Boolean(
-    pathname?.startsWith('/builder') || pathname?.startsWith('/admin')
-  );
-
-  // Close open wing drawers when navigating between routes
+  // Close drawer on route navigation
   useEffect(() => {
-    setActiveDrawer(null);
+    setUtilityDrawerOpen(false);
   }, [pathname]);
 
-  // Close wing drawer on Escape
+  // Close drawer on Escape
   useEffect(() => {
-    if (!activeDrawer) return;
+    if (!utilityDrawerOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActiveDrawer(null);
+        setUtilityDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeDrawer]);
+  }, [utilityDrawerOpen]);
 
-  // Close edge drawer if viewport crosses into >= 1680px ultra-wide mode
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const mq = window.matchMedia('(min-width: 1680px)');
-    const handleChange = () => {
-      if (mq.matches && !isFullWidthRoute) {
-        setActiveDrawer(null);
-      }
-    };
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
-  }, [isFullWidthRoute]);
-
-  const handleToggleLeftWing = useCallback(() => {
-    const isUltraWide =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(min-width: 1680px)').matches;
-    if (isUltraWide && !isFullWidthRoute) {
-      toggleLeftWing();
-    } else {
-      setActiveDrawer((prev) => (prev === 'left' ? null : 'left'));
-    }
-  }, [isFullWidthRoute, toggleLeftWing]);
-
-  const handleToggleRightWing = useCallback(() => {
-    const isUltraWide =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(min-width: 1680px)').matches;
-    if (isUltraWide && !isFullWidthRoute) {
-      toggleRightWing();
-    } else {
-      setActiveDrawer((prev) => (prev === 'right' ? null : 'right'));
-    }
-  }, [isFullWidthRoute, toggleRightWing]);
+  const handleToggleUtilityDrawer = useCallback(() => {
+    setUtilityDrawerOpen((prev) => !prev);
+  }, []);
 
   const handleToggleSearch = useCallback(() => {
     setSearchOpen((prev) => !prev);
@@ -115,7 +64,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   const envSetDigits = activeSetId.replace(/\D/g, '') || '19';
   const patchParts = patchLabel?.split('.') ?? [];
   const patchMajor = patchParts[0] || envSetDigits;
-  // Strictly enforce Set number and Patch major version ALWAYS match cleanly
   const setNumber = envSetDigits;
   const cleanPatch =
     patchMajor === setNumber
@@ -130,153 +78,42 @@ export const AppShell: React.FC<AppShellProps> = ({
       activeSetId={activeSetId}
     >
       <div className="relative min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
-      {/* 60fps Ambient Twinkling Starfield Layer (z-0, pointer-events-none) */}
-      <StarfieldBackground />
+        {/* 56px Opaque Global Header */}
+        <Navbar
+          patchLabel={cleanPatch}
+          staticEntities={staticEntities}
+          metaComps={metaComps}
+          onOpenSearch={handleToggleSearch}
+          isUtilityDrawerOpen={utilityDrawerOpen}
+          onToggleUtilityDrawer={handleToggleUtilityDrawer}
+        />
 
-      {/* Unclipped 56px Sticky Global Header (z-40) */}
-      <Navbar
-        patchLabel={cleanPatch}
-        staticEntities={staticEntities}
-        metaComps={metaComps}
-        onOpenSearch={handleToggleSearch}
-        activeDrawer={activeDrawer}
-        onToggleLeftWing={handleToggleLeftWing}
-        onToggleRightWing={handleToggleRightWing}
-        isLeftWingInlineOpen={leftWingOpen}
-        isRightWingInlineOpen={rightWingOpen}
-        isFullWidthRoute={isFullWidthRoute}
-      />
+        {/* Shared Ctrl+K / Cmd+K Command Palette */}
+        <CommandPalette
+          isOpen={searchOpen}
+          onClose={handleCloseSearch}
+          staticEntities={staticEntities}
+          metaComps={metaComps}
+        />
 
-      {/* Shared Ctrl+K / Cmd+K Command Palette */}
-      <CommandPalette
-        isOpen={searchOpen}
-        onClose={handleCloseSearch}
-        staticEntities={staticEntities}
-        metaComps={metaComps}
-      />
-
-      {/* Adaptive 3-Column Shell (inline wings auto-visible ONLY on >= 1680px ultra-wide) */}
-      <div className="relative z-10 flex-1 w-full max-w-[1720px] mx-auto px-3 sm:px-5 py-4 flex items-start justify-center gap-4">
-        {/* Inline Left Wing (>= 1680px, non-full-width routes) */}
-        {!isFullWidthRoute && leftWingOpen && (
-          <div className="hidden min-[1680px]:block w-[248px] shrink-0 sticky top-[72px] self-start">
-            <LeftWing onCollapse={toggleLeftWing} showCollapseButton />
-          </div>
-        )}
-
-        {/* Primary Content Column */}
-        <main
-          className={
-            isFullWidthRoute
-              ? 'flex-1 min-w-0 w-full max-w-[1440px] mx-auto'
-              : 'flex-1 min-w-0 max-w-[1120px] w-full'
-          }
-        >
+        {/* Main Tactical Viewport (max-w-[1360px] with generous breathing room) */}
+        <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-6 pb-16 min-w-0">
           {children}
         </main>
 
-        {/* Inline Right Wing (>= 1680px, non-full-width routes; NO overflow-hidden so W2 left popovers never clip) */}
-        {!isFullWidthRoute && rightWingOpen && (
-          <div className="hidden min-[1680px]:block w-[268px] shrink-0 sticky top-[72px] self-start z-20">
-            <RightWing
-              staticEntities={staticEntities}
-              entityTelemetry={entityTelemetry}
-              onCollapse={toggleRightWing}
-              showCollapseButton
-            />
-          </div>
-        )}
+        {/* Unified Slide-Over Quick Utilities Drawer */}
+        <UtilityDrawer
+          isOpen={utilityDrawerOpen}
+          onClose={() => setUtilityDrawerOpen(false)}
+          staticEntities={staticEntities}
+          entityTelemetry={entityTelemetry}
+        />
+
+        {/* Compact Footer */}
+        <Footer setNumber={setNumber} cleanPatch={cleanPatch} />
       </div>
 
-      {/* Slide-Over Wing Drawers (triggered from Navbar utility cluster; Backdrop click + Escape close) */}
-      {activeDrawer && (
-        <div
-          className="fixed inset-0 z-50 flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label={
-            activeDrawer === 'left' ? t('wing_left_title') : t('wing_right_title')
-          }
-        >
-          {/* Backdrop */}
-          <div
-            onClick={() => setActiveDrawer(null)}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
-            aria-hidden="true"
-          />
-
-          {activeDrawer === 'left' && (
-            <div
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-page) 96%, transparent)',
-              }}
-              className="relative z-10 h-full w-[300px] max-w-[88vw] bg-[var(--bg-page)] backdrop-blur-md border-r border-[var(--border-strong)] shadow-2xl p-3 safe-area-drawer overflow-y-auto flex flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Pin
-                    className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                    {t('wing_left_title')}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveDrawer(null)}
-                  aria-label={t('btn_close')}
-                  className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <LeftWing showCollapseButton={false} />
-            </div>
-          )}
-
-          {activeDrawer === 'right' && (
-            <div
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-page) 96%, transparent)',
-              }}
-              className="relative z-10 ml-auto h-full w-[320px] max-w-[90vw] bg-[var(--bg-page)] backdrop-blur-md border-l border-[var(--border-strong)] shadow-2xl p-3 safe-area-drawer overflow-y-auto flex flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--divider-hairline)]">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <SlidersHorizontal
-                    className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                    {t('wing_right_title')}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveDrawer(null)}
-                  aria-label={t('btn_close')}
-                  className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <RightWing
-                inDrawer
-                staticEntities={staticEntities}
-                entityTelemetry={entityTelemetry}
-                showCollapseButton={false}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Compact Footer with Riot Legal Notice */}
-      <Footer setNumber={setNumber} cleanPatch={cleanPatch} />
-      </div>
-
-      {/* Singleton 60fps Global Rich Tooltip Portal */}
+      {/* Singleton Global Rich Tooltip Portal */}
       <EntityTooltipPortal />
     </EntityTooltipProvider>
   );

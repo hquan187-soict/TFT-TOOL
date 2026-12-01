@@ -9,13 +9,14 @@ import {
   UserSearch,
   ArrowUpRight,
   CornerDownLeft,
-  Sparkles,
+  Hexagon,
   Swords,
   Package,
   Users,
   Wrench,
 } from 'lucide-react';
 import { TraitIcon } from '@/components/ui/TraitIcon';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -631,7 +632,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     tools: <Wrench className="w-3.5 h-3.5" strokeWidth={1.75} />,
     champions: <Users className="w-3.5 h-3.5" strokeWidth={1.75} />,
     items: <Package className="w-3.5 h-3.5" strokeWidth={1.75} />,
-    traits: <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    traits: <Hexagon className="w-3.5 h-3.5" strokeWidth={1.75} />,
     comps: <Swords className="w-3.5 h-3.5" strokeWidth={1.75} />,
   };
 
@@ -640,14 +641,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <div
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-3 sm:px-4 bg-black/55 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-3 sm:px-4 bg-black/60"
       role="dialog"
       aria-modal="true"
       aria-label={t('search_trigger')}
     >
       <div
         ref={modalRef}
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[75vh]"
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[2px] overflow-hidden flex flex-col max-h-[75vh]"
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
@@ -724,7 +725,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         type="button"
                         onMouseEnter={() => setActiveIndex(flatIndex)}
                         onClick={() => navigateToResult(item)}
-                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left transition-colors border ${
+                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-[2px] text-left transition-colors duration-100 border ${
                           isSelected
                             ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
                             : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)]'
@@ -733,20 +734,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           {/* Icon / Avatar / Badge */}
                           {item.group === 'player' && (
-                            <div className="w-7 h-7 rounded-md bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                            <div className="w-7 h-7 rounded-[2px] bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
                               <UserSearch className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'tools' && (
-                            <div className="w-7 h-7 rounded-md bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                            <div className="w-7 h-7 rounded-[2px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
                               <Wrench className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'champions' && (
                             <div
-                              className={`w-7 h-7 rounded-md overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
+                              className={`w-7 h-7 rounded-[2px] overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
                                 (item.cost ?? 1) >= 7 ? 'cost-7-prismatic' : ''
                               }`}
                               style={{
@@ -792,12 +793,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           )}
 
                           {item.group === 'comps' && item.tier && (
-                            <span
-                              className="w-7 h-7 rounded-md border flex items-center justify-center text-[11px] font-black shrink-0"
-                              style={getTierStyles(item.tier)}
-                            >
-                              {item.tier === 'Spicy' || item.tier === 'SPECIAL' ? '★' : item.tier}
-                            </span>
+                            <TierCrest tier={item.tier} size={28} />
                           )}
 
                           {/* Text */}
