@@ -648,7 +648,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     >
       <div
         ref={modalRef}
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-[2px] overflow-hidden flex flex-col max-h-[75vh]"
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-sm overflow-hidden flex flex-col max-h-[75vh]"
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
@@ -725,7 +725,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         type="button"
                         onMouseEnter={() => setActiveIndex(flatIndex)}
                         onClick={() => navigateToResult(item)}
-                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-[2px] text-left transition-colors duration-100 border ${
+                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-sm text-left transition-colors duration-100 border ${
                           isSelected
                             ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
                             : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)]'
@@ -734,20 +734,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           {/* Icon / Avatar / Badge */}
                           {item.group === 'player' && (
-                            <div className="w-7 h-7 rounded-[2px] bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                            <div className="w-7 h-7 rounded-sm bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
                               <UserSearch className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'tools' && (
-                            <div className="w-7 h-7 rounded-[2px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                            <div className="w-7 h-7 rounded-sm bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
                               <Wrench className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'champions' && (
                             <div
-                              className={`w-7 h-7 rounded-[2px] overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
+                              className={`w-7 h-7 rounded-sm overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
                                 (item.cost ?? 1) >= 7 ? 'cost-7-prismatic' : ''
                               }`}
                               style={{

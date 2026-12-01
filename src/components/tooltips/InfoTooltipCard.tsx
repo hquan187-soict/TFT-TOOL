@@ -14,7 +14,7 @@ export const InfoTooltipCard: React.FC<InfoTooltipCardProps> = ({ infoData }) =>
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
             <Coins
               className="w-3.5 h-3.5 text-[var(--accent-primary)]"
               strokeWidth={1.9}
@@ -42,7 +42,7 @@ export const InfoTooltipCard: React.FC<InfoTooltipCardProps> = ({ infoData }) =>
 
       {/* Key-Value Telemetry Rows */}
       {infoData.rows.length > 0 && (
-        <div className="rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+        <div className="rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
           {infoData.rows.map((row) => (
             <div
               key={`${infoData.id}-${row.label}`}

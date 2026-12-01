@@ -195,9 +195,9 @@ const RankedStatusRow: React.FC<{
           <span className="font-bold" style={{ color: 'var(--tier-c)' }}>
             {ranked.winRateSeason.toFixed(1)}%
           </span>
-          <div className="hidden md:block w-14 h-1.5 rounded-full bg-[var(--bg-slot)] overflow-hidden">
+          <div className="hidden md:block w-14 h-1.5 rounded-sm bg-[var(--bg-slot)] overflow-hidden">
             <div
-              className={cn('h-full rounded-full', accent.barCls)}
+              className={cn('h-full rounded-sm', accent.barCls)}
               style={{ width: `${Math.min(100, Math.max(0, ranked.winRateSeason))}%` }}
             />
           </div>
@@ -318,7 +318,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
       className="surface-card-flat overflow-hidden"
     >
       {/* Top Row: Identity + Actions */}
-      <div className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="tactical-hatch p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Left: Summoner Icon + Level + Riot ID + Region */}
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="relative shrink-0">
@@ -340,7 +340,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
               )}
             </div>
             <span
-              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[10px] font-mono font-bold text-[var(--text-primary)] tabular-nums leading-none shadow-sm"
+              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[10px] font-mono font-bold text-[var(--text-primary)] tabular-nums leading-none"
               title={isEn ? 'Summoner Level' : 'Cấp độ tài khoản'}
             >
               {profile.summonerLevel}
@@ -349,9 +349,9 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-extrabold text-[var(--text-primary)] tracking-tight truncate max-w-[260px] sm:max-w-[360px]">
+              <h2 className="min-w-0 break-words font-headline text-2xl font-bold leading-none text-on-surface sm:text-3xl">
                 {profile.gameName}
-              </h1>
+              </h2>
               <span className="text-sm font-mono font-semibold text-[var(--text-muted)] shrink-0">
                 #{profile.tagLine}
               </span>
@@ -379,7 +379,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
         </div>
 
         {/* Right: Save to VN2 Watchlist + Refresh */}
-        <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center md:items-end lg:items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
           <div className="flex items-center gap-2">
             <button
               type="button"

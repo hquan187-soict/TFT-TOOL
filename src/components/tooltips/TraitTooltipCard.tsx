@@ -89,7 +89,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
   if (!resolved) {
     return (
-      <div className="w-[300px] rounded-[2px] p-3.5 text-xs text-[var(--text-secondary)]">
+      <div className="w-[300px] rounded-sm p-3.5 text-xs text-[var(--text-secondary)]">
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
@@ -179,7 +179,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
     resolvedSlug.includes('gufeng');
 
   return (
-    <div className="w-[300px] rounded-[2px] p-3.5 space-y-2.5 text-[var(--text-primary)]">
+    <div className="w-[300px] rounded-sm p-3.5 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: Icon + Name + Active Count + Optional Avg Place */}
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
         <div className="flex items-center gap-2 min-w-0">
@@ -291,7 +291,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
             return (
               <div
                 key={tier.minUnits}
-                className={`flex items-start gap-2 px-2 py-1 rounded-[2px] text-[11px] leading-snug transition-colors ${
+                className={`flex items-start gap-2 px-2 py-1 rounded-sm text-[11px] leading-snug transition-colors ${
                   isTierActive
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] font-semibold'
                     : hasActiveContext
@@ -300,7 +300,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-[2px] font-mono text-[10px] font-bold tabular-nums shrink-0 ${
+                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-sm font-mono text-[10px] font-bold tabular-nums shrink-0 ${
                     isTierActive
                       ? 'bg-[var(--bg-container)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { StaticEntity, TelemetryTier } from '@/types/tft';
 import { useEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -39,15 +40,6 @@ function extractAugmentTier(entity?: StaticEntity | null): TelemetryTier | null 
   return VALID_TIERS.has(upper) ? (upper as TelemetryTier) : null;
 }
 
-function getTierBadgeStyle(tier: TelemetryTier): React.CSSProperties {
-  const lower = tier.toLowerCase();
-  return {
-    color: `var(--tier-${lower})`,
-    backgroundColor: `var(--tier-${lower}-bg)`,
-    borderColor: `var(--tier-${lower})`,
-  };
-}
-
 function detectRarity(
   stageTags: string[],
   id: string,
@@ -81,7 +73,7 @@ function AugmentThumb({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <div
-        className={`w-9 h-9 rounded-[2px] bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
+        className={`w-9 h-9 rounded-sm bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderClass}`}
       >
         <Hexagon
           className="w-4 h-4 text-[var(--text-muted)]"
@@ -93,7 +85,7 @@ function AugmentThumb({
 
   return (
     <div
-      className={`w-9 h-9 rounded-[2px] bg-[var(--bg-slot)] border overflow-hidden flex items-center justify-center shrink-0 ${borderClass}`}
+      className={`w-9 h-9 rounded-sm bg-[var(--bg-slot)] border overflow-hidden flex items-center justify-center shrink-0 ${borderClass}`}
     >
       <Image
         src={src}
@@ -244,14 +236,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
             <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] leading-snug">
               {displayName}
             </h4>
-            {tier && (
-              <span
-                className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border shrink-0 tabular-nums"
-                style={getTierBadgeStyle(tier)}
-              >
-                {tier}
-              </span>
-            )}
+            {tier && <TierCrest tier={tier} size={20} />}
           </div>
 
           <div className="flex flex-wrap items-center gap-1 mt-1">

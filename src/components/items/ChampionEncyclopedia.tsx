@@ -110,14 +110,13 @@ function ChampionCard({
           className="shrink-0"
         >
           <div
-            className={`relative rounded-[8px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+            className={`relative rounded-sm overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
               isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
             }`}
             style={{
               width: 42,
               height: 42,
               border: isCost7 ? '2px solid var(--cost-7)' : `2px solid ${borderColor}`,
-              boxShadow: isCost7 ? undefined : `0 0 6px ${borderColor}20`,
             }}
           >
             {!imgErr && champion.icon_url ? (
@@ -274,7 +273,7 @@ function ChampionCard({
           {/* Unlockable condition callout */}
           {isUnlockable && unlockCondition && (
             <div
-              className="rounded-[8px] p-2.5 space-y-1"
+              className="rounded-sm p-2.5 space-y-1"
               style={{
                 backgroundColor: 'var(--tier-a-bg)',
               }}
@@ -352,7 +351,7 @@ function ChampionCard({
                       focusable={false}
                       ariaLabel={trait}
                     >
-                      <span className="text-[11px] font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1 rounded-[6px]">
+                      <span className="text-[11px] font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1 rounded-sm">
                         {trait}
                       </span>
                     </EntityTrigger>
@@ -377,7 +376,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={item.name}
                   >
-                    <div className="flex items-center gap-1.5 pr-1.5 rounded-[6px] bg-[var(--bg-surface)]">
+                    <div className="flex items-center gap-1.5 pr-1.5 rounded-sm bg-[var(--bg-surface)]">
                       <ItemIcon
                         item={item.id}
                         name={item.name}
@@ -421,7 +420,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={topArtifact.name}
                   >
-                    <div className="p-0.5 rounded-[6px] bg-[var(--bg-surface)]">
+                    <div className="p-0.5 rounded-sm bg-[var(--bg-surface)]">
                       <ItemIcon
                         item={topArtifact.id}
                         name={topArtifact.name}
@@ -438,7 +437,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={topEmblem.name}
                   >
-                    <div className="p-0.5 rounded-[6px] bg-[var(--tier-a-bg)]">
+                    <div className="p-0.5 rounded-sm bg-[var(--tier-a-bg)]">
                       <ItemIcon
                         item={topEmblem.id}
                         name={topEmblem.name}
@@ -478,7 +477,7 @@ function StatCell({
       : value;
 
   return (
-    <div className="bg-[var(--bg-surface)] rounded-[6px] p-1.5 text-center">
+    <div className="bg-[var(--bg-surface)] rounded-sm p-1.5 text-center">
       <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--text-primary)]">
         {displayValue}
       </div>
@@ -719,7 +718,7 @@ export function ChampionEncyclopedia({
   return (
     <div className="space-y-4">
       {/* ── Filter Bar ── */}
-      <div className="surface-card-flat p-3 space-y-3">
+      <div className="border-b border-hairline bg-surface-low px-3 py-3 space-y-3">
         {/* Search + Trait + Unlock Toggle + Count */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="relative flex-1 min-w-[200px]">
@@ -736,7 +735,7 @@ export function ChampionEncyclopedia({
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] pl-7 pr-8 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)] transition-colors"
+              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm pl-7 pr-8 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)] transition-colors"
             />
             {search && (
               <button
@@ -830,7 +829,7 @@ export function ChampionEncyclopedia({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {filtered.map((champ) => {
             const builds =
               buildsByChampId.get(champ.id) ??

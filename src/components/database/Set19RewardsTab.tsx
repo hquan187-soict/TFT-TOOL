@@ -89,7 +89,7 @@ function RewardIcon({ src, cost, size = 22 }: { src?: string; cost?: number; siz
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return <Image src={src} alt="" width={size} height={size} unoptimized onError={() => setFailed(true)}
-      className="shrink-0 rounded-[4px] border object-cover"
+      className="shrink-0 rounded-sm border object-cover"
       style={{ width: size, height: size, borderColor: cost ? getCostBorderColor(cost) : 'var(--border-subtle)' }} />;
   }
   return <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />;
@@ -108,7 +108,7 @@ function PoolReward({ label, pool, champions }: { label: string; pool: Set19Rewa
       <span className="min-w-0 break-words">{label}</span>
       <span className="rounded bg-[var(--bg-elevated)] px-1 font-semibold tabular-nums text-[var(--text-primary)]">{pool.total}</span>
     </summary>
-    <div className="absolute right-0 top-full z-50 mt-1 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-[var(--border-strong)] bg-[var(--bg-page)] p-3 shadow-xl">
+    <div className="absolute right-0 top-full z-50 mt-1 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-[var(--border-strong)] bg-[var(--bg-page)] p-3">
       <p className="mb-2 font-semibold text-[var(--text-primary)]">{label}</p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">{pool.members.map((member) => {
         const icon = memberIcon(member.name);

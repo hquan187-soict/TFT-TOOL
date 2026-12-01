@@ -552,7 +552,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         <span className="font-mono text-[11px] font-bold text-secondary tabular-nums">
                           {idx + 1}.
                         </span>
-                        <span className="w-4 h-4 rounded-none overflow-hidden bg-surface-lowest border border-hairline shrink-0">
+                        <span className="w-4 h-4 rounded-sm overflow-hidden bg-surface-lowest border border-hairline shrink-0">
                           <MiniThumb
                             src={compItem.iconUrl}
                             alt={compItem.name}
@@ -667,7 +667,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           <span className="inline-flex items-center gap-1.5 pr-2 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline transition-colors duration-100">
                             <span
                               className={cn(
-                                'w-6 h-6 rounded-none overflow-hidden shrink-0',
+                                'w-6 h-6 rounded-sm overflow-hidden shrink-0',
                                 isCost7 && 'cost-7-prismatic'
                               )}
                               style={{
@@ -709,7 +709,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                               showCraftPip={false}
                             />
                           ) : (
-                            <span className="w-4 h-4 rounded-none overflow-hidden shrink-0 bg-surface-lowest">
+                            <span className="w-4 h-4 rounded-sm overflow-hidden shrink-0 bg-surface-lowest">
                               <MiniThumb
                                 src={emblem.iconUrl}
                                 alt={emblem.name}
@@ -742,7 +742,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         >
                           <span className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline text-xs font-medium text-on-surface transition-colors duration-100">
                             {aug.iconUrl ? (
-                              <span className="w-4 h-4 rounded-none overflow-hidden shrink-0">
+                              <span className="w-4 h-4 rounded-sm overflow-hidden shrink-0">
                                 <MiniThumb
                                   src={aug.iconUrl}
                                   alt={aug.name}

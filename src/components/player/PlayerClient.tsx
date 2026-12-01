@@ -389,12 +389,13 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             </div>
             <input
               type="text"
+              aria-label="Riot ID"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={getPlayerText(language, 'search_placeholder', {
                 tag: defaultTagHint,
               })}
-              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-[8px] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)]"
+              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)]"
             />
           </div>
 
@@ -403,7 +404,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             <button
               type="submit"
               disabled={isLoading || !query.trim()}
-              className="btn-gold-solid h-10 px-5 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs whitespace-nowrap cursor-pointer"
+              className="chamfer-sm bg-primary text-on-primary font-bold hover:bg-accent-hover h-10 px-5 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs whitespace-nowrap cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -423,7 +424,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               onClick={() => setShowLeaderboard((prev) => !prev)}
               aria-expanded={showLeaderboard}
               className={cn(
-                'h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-[8px] border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer',
+                'h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-sm border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer',
                 showLeaderboard
                   ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                   : 'bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
@@ -606,22 +607,15 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             cooldownSeconds={refreshCooldown}
           />
 
-          {/* Tactics.tools 5-Axis Radar + Placement Histogram */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-            <div className="lg:col-span-5">
-              <PlaystyleRadarCard playstyle={profile.playstyle} />
-            </div>
-            <div className="lg:col-span-7">
-              <PlacementHistogramCard playstyle={profile.playstyle} />
-            </div>
+          <div className="grid min-w-0 gap-3 lg:grid-cols-3 lg:items-start">
+            <PlaystyleRadarCard playstyle={profile.playstyle} />
+            <PlacementHistogramCard playstyle={profile.playstyle} />
+            <PlayerFavoritesCard
+              topUnits={profile.playstyle.topUnits}
+              topTraits={profile.playstyle.topTraits}
+              onSelectChampionFilter={handleChampionFilterFromFavorites}
+            />
           </div>
-
-          {/* Signature Champions & Traits (Clicking a Champion filters MatchHistoryList) */}
-          <PlayerFavoritesCard
-            topUnits={profile.playstyle.topUnits}
-            topTraits={profile.playstyle.topTraits}
-            onSelectChampionFilter={handleChampionFilterFromFavorites}
-          />
 
           {/* Filterable 20-Match History List */}
           <MatchHistoryList
@@ -634,17 +628,14 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
 
       {/* Empty Intro State when no profile & leaderboard collapsed */}
       {!isLoading && !profile && !errorInfo && !showLeaderboard && (
-        <div className="w-full p-8 surface-card-flat text-center space-y-3">
-          <div className="w-10 h-10 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center mx-auto text-[var(--accent-primary)]">
-            <Search className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
+        <div className="w-full px-4 py-5 surface-card-flat space-y-2">
+          <h2 className="font-headline text-xl font-bold text-on-surface">
             {getPlayerText(language, 'empty_intro_title')}
-          </h3>
-          <p className="text-xs text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)] max-w-xl leading-relaxed">
             {getPlayerText(language, 'empty_intro_desc')}
           </p>
-          <div className="pt-1 flex items-center justify-center gap-2">
+          <div className="pt-1 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setShowLeaderboard(true)}

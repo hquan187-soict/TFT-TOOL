@@ -120,7 +120,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
   return (
     <section
       aria-label={isEn ? '5-Axis Playstyle Radar' : 'Biểu Đồ Lối Chơi 5 Trục'}
-      className="surface-card-flat p-4 flex flex-col gap-3.5 h-full"
+      className="surface-card-flat min-w-0 p-3 flex flex-col gap-2.5 sm:p-4"
     >
       {/* Header: Title + Archetype + Overall Grade */}
       <div className="flex items-start justify-between gap-3">
@@ -132,7 +132,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
               · {playstyle.sampleSize} {isEn ? 'games' : 'trận'}
             </span>
           </div>
-          <h2 className="text-base font-extrabold text-[var(--text-primary)] tracking-tight mt-1 truncate">
+          <h2 className="font-headline text-xl font-bold leading-tight text-on-surface mt-1">
             {hasData
               ? isEn
                 ? playstyle.archetypeEn
@@ -168,7 +168,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             />
           ) : (
             <span
-              className="w-9 h-9 rounded-[8px] flex items-center justify-center text-sm font-black font-mono bg-[var(--bg-slot)] text-[var(--text-muted)] shrink-0"
+              className="w-9 h-9 rounded-sm flex items-center justify-center text-sm font-black font-mono bg-[var(--bg-slot)] text-[var(--text-muted)] shrink-0"
               aria-label={isEn ? 'Overall Grade -' : 'Xếp hạng tổng -'}
             >
               -
@@ -178,10 +178,10 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
       </div>
 
       {/* Zero-dependency 5-Axis SVG Pentagon Radar (flat recessed surface, zero nested border) */}
-      <div className="w-full rounded-[8px] bg-[var(--bg-slot)]/55 p-2">
+      <div className="w-full rounded-sm bg-[var(--bg-slot)]/55 p-2">
         <svg
-          viewBox="0 0 420 310"
-          className="w-full h-auto max-h-[290px] select-none overflow-visible"
+          viewBox="0 0 420 285"
+          className="w-full h-auto max-h-[250px] select-none"
           role="img"
           aria-label={
             isEn
@@ -238,10 +238,11 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
               <polygon
                 points={dataPolygon}
                 fill="var(--accent-primary)"
-                fillOpacity={0.22}
+                fillOpacity={0.18}
                 stroke="var(--accent-primary)"
                 strokeWidth={2}
-                strokeLinejoin="round"
+                strokeLinejoin="miter"
+                vectorEffect="non-scaling-stroke"
               />
               {dataRatios.map((ratio, index) => {
                 const pt = getVertexCoords(index, ratio);
@@ -316,7 +317,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   x={labelX}
                   y={labelY}
                   textAnchor={anchor}
-                  fontSize={11}
+                  fontSize={14}
                   fontWeight={700}
                   fill="var(--text-primary)"
                 >
@@ -329,7 +330,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   y={badgeY}
                   width={20}
                   height={18}
-                  rx={4}
+                  rx={1}
                   fill={tokens.bgVar}
                   stroke={tokens.colorVar}
                   strokeWidth={1}
@@ -351,7 +352,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   x={badgeX + 26}
                   y={badgeY + 12.5}
                   textAnchor="start"
-                  fontSize={11}
+                  fontSize={14}
                   fontWeight={700}
                   fill="var(--text-secondary)"
                   className="font-mono"
@@ -367,7 +368,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
 
       {/* Empty State Banner or 5-Axis Breakdown Rows (1px hairline dividers, zero nested boxes) */}
       {!hasData ? (
-        <div className="p-3 rounded-[8px] bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
+        <div className="p-3 rounded-sm bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
           {isEn
             ? 'Play at least 1 PvP TFT match to generate your 5-axis playstyle breakdown.'
             : 'Cần ít nhất 1 trận PvP gần đây để phân tích biểu đồ lối chơi 5 trục.'}
@@ -383,12 +384,12 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             return (
               <div
                 key={axis.key}
-                className="px-1.5 py-2.5 surface-row-hover"
+                className="px-1.5 py-1.5 surface-row-hover"
                 title={desc}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <TierCrest tier={axis.grade} size="sm" />
+                    <TierCrest tier={axis.grade} size={22} />
                     <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
                       {title}
                     </span>
@@ -402,9 +403,9 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   </span>
                 </div>
 
-                <div className="mt-1.5 w-full h-1.5 rounded-full bg-[var(--bg-slot)] overflow-hidden">
+                <div className="mt-1.5 w-full h-1.5 rounded-sm bg-[var(--bg-slot)] overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-300"
+                    className="h-full rounded-sm transition-[width] duration-150 motion-reduce:transition-none"
                     style={{
                       width: `${Math.min(100, Math.max(0, axis.score))}%`,
                       backgroundColor: 'var(--accent-primary)',

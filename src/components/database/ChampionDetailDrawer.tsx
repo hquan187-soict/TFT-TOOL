@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import { StaticEntity, MetaComp } from '@/types/tft';
@@ -20,6 +21,7 @@ import {
 } from '@/lib/adapters/champion-builds';
 import { normalizeEntitySlug, resolveTrait } from '@/lib/adapters/entity-resolver';
 import { usePreferences } from '@/context/PreferencesContext';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -42,7 +44,7 @@ import {
   Sword,
   Wrench,
   Shield,
-  Sparkles,
+  Target,
   Layers,
 } from 'lucide-react';
 
@@ -104,7 +106,7 @@ function DamageTypeBadge({
 
 function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
   return (
-    <div className="p-3 rounded-[8px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive space-y-2">
+    <div className="p-3 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] surface-interactive space-y-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)] shrink-0">
@@ -188,13 +190,58 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
     setAbilityImgErr(false);
   }, [champion?.id]);
 
-  // Keyboard navigation (Escape, Left/Right arrows)
+  const drawerRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const isOpen = Boolean(champion);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, [isOpen]);
+
+  // Keep the modal in the tab sequence and preserve roster navigation.
   useEffect(() => {
     if (!champion) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft' && onPrev) onPrev();
-      if (e.key === 'ArrowRight' && onNext) onNext();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const controls = Array.from(drawerRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex="0"]'
+        ) ?? []).filter((element) => element.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+        return;
+      }
+
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'ArrowLeft' && onPrev) {
+        e.preventDefault();
+        onPrev();
+      }
+      if (e.key === 'ArrowRight' && onNext) {
+        e.preventDefault();
+        onNext();
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -210,7 +257,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
     return computeChampionConditionalBuilds(champion, metaComps, staticItems, language);
   }, [champion, metaComps, staticItems, language]);
 
-  if (!champion || !telemetry || !builds) return null;
+  if (!champion || !telemetry || !builds || typeof document === "undefined") return null;
 
   const borderColor = getCostBorderColor(champion.cost);
   const isCost7 = champion.cost === 7;
@@ -278,7 +325,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
     {
       id: 'special',
       label: t('db_drawer_build_tab_special'),
-      icon: <Sparkles className="w-3 h-3 text-purple-700 dark:text-purple-400" />,
+      icon: <Target className="w-3 h-3 text-purple-700 dark:text-purple-400" />,
     },
     {
       id: 'all',
@@ -287,23 +334,26 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
     },
   ];
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex justify-end backdrop-blur-xs animate-in fade-in duration-150"
-      style={{ backgroundColor: 'rgba(16, 18, 22, 0.62)' }}
+      className="fixed inset-0 z-[70] flex justify-end bg-black/60"
       onClick={onClose}
     >
       <aside
-        className="relative w-full max-w-2xl h-full bg-[var(--bg-surface)] border-l border-[var(--border-strong)] shadow-2xl overflow-y-auto flex flex-col"
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="champion-drawer-title"
+        className="relative w-full max-w-2xl h-full bg-[var(--bg-surface)] border-l border-[var(--border-strong)] overflow-y-auto overscroll-contain flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Sticky Inspector Header ── */}
-        <div className="sticky top-0 z-20 px-4 sm:px-5 py-3.5 bg-[var(--header-bg)] backdrop-blur-md border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+        <div className="sticky top-0 z-20 grid gap-2 border-b border-hairline bg-surface-low p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:px-5">
           <div className="flex items-center gap-3 min-w-0">
             {/* Avatar with Mandatory 2px Cost Border & EntityTrigger */}
             <EntityTrigger type="unit" id={champion.id}>
               <div
-                className={`w-14 h-14 rounded-[8px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
+                className={`w-14 h-14 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
                   isCost7 ? 'cost-7-prismatic' : ''
                 }`}
                 style={
@@ -311,7 +361,6 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     ? { border: `2px solid ${borderColor}` }
                     : {
                         border: `2px solid ${borderColor}`,
-                        boxShadow: `0 0 10px ${borderColor}30`,
                       }
                 }
               >
@@ -338,9 +387,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-black text-[var(--text-primary)] tracking-tight inline-flex items-center gap-1.5 min-w-0 truncate">
+                <h2 id="champion-drawer-title" className="font-headline text-2xl font-bold leading-none text-on-surface inline-flex items-center gap-1.5 min-w-0">
                   {unlockable && <UnlockCrestIcon size={14} />}
-                  <span className="truncate">{displayName}</span>
+                  <span className="break-words min-w-0">{displayName}</span>
                 </h2>
                 {!isEn && nameEn && nameEn !== champion.name && (
                   <span className="text-xs font-mono text-[var(--text-muted)]">
@@ -404,7 +453,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                           ? `View ${tLabel} trait breakpoints`
                           : `Xem chi tiết mốc kích hoạt ${tLabel}`
                       }
-                      className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] hover:bg-[var(--accent-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/35 transition-colors"
                     >
                       <EntityTrigger type="trait" id={rawTrait} focusable={false}>
                         <span className="inline-flex items-center gap-1.5">
@@ -428,12 +477,12 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
           </div>
 
           {/* Prev / Next / Close Controls */}
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex justify-end items-center gap-1 shrink-0">
             {onPrev && (
               <button
                 type="button"
                 onClick={onPrev}
-                className="p-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
+                className="grid h-9 w-9 place-items-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
                 title={isEn ? 'Previous champion (←)' : 'Tướng trước (←)'}
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -443,7 +492,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               <button
                 type="button"
                 onClick={onNext}
-                className="p-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
+                className="grid h-9 w-9 place-items-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
                 title={isEn ? 'Next champion (→)' : 'Tướng tiếp theo (→)'}
               >
                 <ChevronRight className="w-4 h-4" />
@@ -451,8 +500,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
             )}
             <button
               type="button"
+              ref={closeRef}
               onClick={onClose}
-              className="p-1.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-rose-700 dark:hover:text-rose-400 hover:border-rose-500/35 transition-colors ml-1"
+              className="grid h-9 w-9 place-items-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-rose-700 dark:hover:text-rose-400 hover:border-rose-500/35 transition-colors ml-1"
               title={isEn ? 'Close (Esc)' : 'Đóng (Esc)'}
             >
               <X className="w-4 h-4" />
@@ -464,7 +514,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
         <div className="p-4 sm:p-5 space-y-5 flex-1">
           {/* Unlockable Callout (Set 19 Unlock Units) */}
           {unlockable && mechanic && (
-            <div className="border-l-2 border-[var(--accent-primary)] bg-[var(--bg-slot)]/70 px-3 py-2 text-xs space-y-1">
+            <div className="border border-hairline bg-secondary-container px-3 py-2 text-xs space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <div
                   className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider"
@@ -563,9 +613,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                   {telemetry.manaStart} / {telemetry.manaMax}
                 </div>
-                <div className="w-full h-1 rounded-full bg-[var(--bg-slot)] mt-1 overflow-hidden">
+                <div className="w-full h-1 rounded-sm bg-[var(--bg-slot)] mt-1 overflow-hidden">
                   <div
-                    className="h-full bg-[var(--accent-primary)] rounded-full"
+                    className="h-full bg-[var(--accent-primary)] rounded-sm"
                     style={{ width: `${manaPct}%` }}
                   />
                 </div>
@@ -614,7 +664,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     {[1, 2, 3, 4].map((cell) => (
                       <span
                         key={cell}
-                        className={`w-1.5 h-2 rounded-[1px] ${
+                        className={`w-1.5 h-2 rounded-sm ${
                           cell <= telemetry.range
                             ? 'bg-[var(--accent-primary)]'
                             : 'bg-[var(--border-strong)]'
@@ -809,33 +859,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     className="p-2.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-between gap-2"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-6 h-6 rounded flex items-center justify-center text-[11px] font-black border shrink-0"
-                        style={
-                          fc.tier === 'S'
-                            ? {
-                                color: 'var(--tier-s)',
-                                backgroundColor: 'var(--tier-s-bg)',
-                                borderColor:
-                                  'color-mix(in srgb, var(--tier-s) 32%, transparent)',
-                              }
-                            : fc.tier === 'Spicy'
-                            ? {
-                                color: 'var(--accent-primary)',
-                                backgroundColor: 'var(--accent-subtle)',
-                                borderColor:
-                                  'color-mix(in srgb, var(--accent-primary) 32%, transparent)',
-                              }
-                            : {
-                                color: 'var(--tier-a)',
-                                backgroundColor: 'var(--tier-a-bg)',
-                                borderColor:
-                                  'color-mix(in srgb, var(--tier-a) 32%, transparent)',
-                              }
-                        }
-                      >
-                        {fc.tier === 'Spicy' ? (isEn ? 'SP' : 'DỊ') : fc.tier}
-                      </span>
+                      <TierCrest tier={fc.tier} size="xs" />
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-[var(--text-primary)] truncate">
                           {fc.name}
@@ -861,6 +885,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
           )}
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 };

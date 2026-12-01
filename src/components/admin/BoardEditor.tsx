@@ -13,7 +13,7 @@ import {
   isUnlockableChampion,
 } from '@/lib/adapters/set-mechanic';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { Search, Trash2, X, Plus, Check, RefreshCw } from 'lucide-react';
+import { Search, Trash2, X, Plus, Check, RefreshCw, LockKeyhole } from 'lucide-react';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -269,12 +269,12 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-4 space-y-4">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-sm p-2.5 space-y-3 sm:p-4">
       {/* ── Board Grid ─────────────────────────────────────────────────── */}
-      <div className="flex flex-col items-center gap-1.5 p-3 bg-[var(--bg-elevated)] rounded-lg border border-[var(--border-subtle)]">
-        <div className="w-full flex justify-between items-center text-[11px] text-[var(--text-muted)] font-medium px-1 mb-1">
+      <div className="mx-auto w-full max-w-[450px] border border-hairline bg-surface-lowest p-2" aria-label="Bàn cờ 28 ô">
+        <div className="mb-2 flex flex-wrap justify-between gap-x-2 text-[11px] font-semibold text-on-surface-muted">
           <span>Tiền Tuyến (Hàng 1)</span>
-          <span className="text-[var(--accent-primary)] font-semibold text-center hidden sm:inline">
+          <span className="order-last w-full text-on-surface-subtle">
             Click ô trống để đặt tướng · Click tướng để gán tối đa 3 trang bị
           </span>
           <span>Hậu Phương (Hàng 4)</span>
@@ -285,7 +285,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
           return (
             <div
               key={row}
-              className={`flex items-center gap-1.5 ${isOffset ? 'pl-4' : 'pr-4'}`}
+              className={`mb-0.5 grid w-[93.33%] grid-cols-7 gap-0.5 sm:gap-1 ${isOffset ? 'ml-[6.67%]' : ''}`}
             >
               {COLS.map((col) => {
                 const placedUnit = positionMap.get(`${row}-${col}`);
@@ -332,22 +332,23 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     key={`${row}-${col}`}
                     type="button"
                     onClick={() => handleHexClick(row, col)}
-                    className={`relative w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center transition-all ${
+                    className={`relative aspect-square min-w-0 rounded-sm flex items-center justify-center transition-colors ${
                       placedUnit
                         ? isPlacedSelected
-                          ? `bg-[var(--bg-slot)] shadow-md ring-2 ring-[var(--accent-primary)] brightness-105 ${
+                          ? `bg-surface-container border-2 outline outline-2 outline-primary -outline-offset-1 ${
                               isCost7 ? 'champion-cost-7' : ''
                             }`
-                          : `bg-[var(--bg-slot)] shadow-sm ring-1 hover:ring-2 ${
+                          : `bg-surface-container border-2 hover:outline hover:outline-1 hover:outline-primary ${
                               isCost7 ? 'champion-cost-7' : ''
                             }`
                         : isEmptySelected
                           ? 'bg-[var(--accent-subtle)] border-2 border-[var(--accent-primary)]'
-                          : 'bg-[var(--bg-slot)] border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-primary)] cursor-pointer'
+                          : 'bg-surface-low border border-hairline hover:border-primary cursor-pointer'
                     }`}
                     style={{
                       borderColor: placedUnit ? borderColor : undefined,
                     }}
+                    aria-pressed={isEmptySelected || isPlacedSelected}
                     title={
                       placedUnit
                         ? `${placedChamp?.name || placedUnit.champion_id} (${unitCost}g)${isLockedUnit ? ' · [Mở Khóa]' : ''} — Click để sửa đồ / xóa`
@@ -379,10 +380,10 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
                           {isLockedUnit && (
                             <span
-                              className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[8px] leading-none z-10 shadow-sm"
+                              className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[8px] leading-none z-10"
                               aria-label="Mở Khóa"
                             >
-                              🔒
+                              <LockKeyhole size={9} aria-hidden="true" />
                             </span>
                           )}
 
@@ -397,12 +398,12 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
                           {/* Equipped Items Bar on Hex */}
                           {placedUnit.items && placedUnit.items.length > 0 && (
-                            <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-0.5 py-0.5 z-10 bg-[var(--bg-slot)]/90 border-t border-[var(--border-subtle)]">
+                            <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-px py-px z-10 bg-[var(--bg-slot)]/90 border-t border-[var(--border-subtle)]">
                               {placedUnit.items.slice(0, 3).map((itemUrl, idx) => (
                                 <ItemIcon
                                   key={idx}
                                   item={itemUrl}
-                                  size={12}
+                                  size={10}
                                   showTooltip={false}
                                 />
                               ))}
@@ -412,7 +413,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                       </EntityTrigger>
                     ) : (
                       <span
-                        className={`text-[9px] select-none ${
+                        className={`hex-cell grid h-[75%] w-[75%] select-none place-items-center bg-surface-container text-[11px] ${
                           isEmptySelected ? 'text-[var(--accent-primary)] font-bold' : 'text-[var(--text-muted)]'
                         }`}
                       >
@@ -478,7 +479,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                   </EntityTrigger>
                 )}
                 <span>{label}</span>
-                {isLocked && <span className="text-[10px]" aria-label="Mở Khóa">🔒</span>}
+                {isLocked && <span className="text-[10px]" aria-label="Mở Khóa"><LockKeyhole size={9} aria-hidden="true" /></span>}
                 {pos.items && pos.items.length > 0 && (
                   <span className="text-[10px] bg-[var(--bg-surface)] px-1 rounded text-[var(--accent-primary)] tabular-nums">
                     {pos.items.length} đồ
@@ -503,7 +504,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
 
       {/* ── Champion Picker (when empty hex is selected) ─────────────── */}
       {selectedEmptyHex && (
-        <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-lg p-4 space-y-3 animate-fadeIn">
+        <div className="bg-surface-container border border-hairline p-2.5 space-y-3 sm:p-4">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-bold text-[var(--accent-primary)] tabular-nums">
               Đặt Tướng vào Ô (Hàng {selectedEmptyHex.row + 1}, Cột {selectedEmptyHex.col + 1})
@@ -545,7 +546,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     }`}
                   >
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-2 h-2 rounded-sm shrink-0"
                       style={{ backgroundColor: dotColor }}
                     />
                     <span>{cost}g</span>
@@ -564,7 +565,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                       : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <span aria-hidden="true">🔒</span>
+                  <span aria-hidden="true"><LockKeyhole size={9} aria-hidden="true" /></span>
                   <span>Mở Khóa ({lockedCount})</span>
                 </button>
               )}
@@ -587,7 +588,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[260px] overflow-y-auto scrollbar-thin">
+          <div className="grid grid-cols-5 sm:grid-cols-7 xl:grid-cols-10 gap-1.5 max-h-[260px] overflow-y-auto">
             {filteredChampions.map((champ) => {
               const isCost7 = champ.cost === 7;
               const borderColor = isCost7
@@ -612,7 +613,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                   type="button"
                   onClick={() => handlePlaceChampion(champ)}
                   className="flex flex-col items-center gap-0.5 p-1 rounded-md hover:bg-[var(--bg-slot)] transition-colors group"
-                  title={`${champ.name} (${champ.cost} Vàng)${unlockCond ? ` · 🔒 ${unlockCond}` : ''}`}
+                  title={`${champ.name} (${champ.cost} Vàng)${unlockCond ? ` · Mở khóa: ${unlockCond}` : ''}`}
                 >
                   <EntityTrigger
                     type="unit"
@@ -628,25 +629,31 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                           border: `2px solid ${borderColor}`,
                         }}
                       >
-                        <Image
-                          src={champ.icon_url}
-                          alt={champ.name}
-                          width={40}
-                          height={40}
-                          className="w-full h-full object-cover"
-                          unoptimized
-                        />
+                        {champ.icon_url ? (
+                          <Image
+                            src={champ.icon_url}
+                            alt={champ.name}
+                            width={40}
+                            height={40}
+                            className="w-full h-full object-cover"
+                            unoptimized
+                          />
+                        ) : (
+                          <span className="grid h-full place-items-center text-xs font-semibold text-on-surface-muted">
+                            {champ.name.slice(0, 2)}
+                          </span>
+                        )}
                       </div>
                       {isLocked && (
                         <span
-                          className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[8px] leading-none shadow-sm"
+                          className="absolute -top-1 -left-1 z-10 w-4 h-4 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[8px] leading-none"
                           aria-label="Mở Khóa"
                         >
-                          🔒
+                          <LockKeyhole size={9} aria-hidden="true" />
                         </span>
                       )}
                       {twoSlots && (
-                        <span className="absolute -bottom-1 -right-1 z-10 px-1 py-[1px] rounded bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-[7px] font-black leading-none text-[var(--cost-7)] shadow-sm tabular-nums">
+                        <span className="absolute -bottom-1 -right-1 z-10 px-1 py-[1px] rounded bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-[7px] font-black leading-none text-[var(--cost-7)] tabular-nums">
                           2Ô
                         </span>
                       )}
@@ -702,7 +709,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
           : null;
 
         return (
-          <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-lg p-4 space-y-4 animate-fadeIn">
+          <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-sm p-2.5 space-y-3 sm:p-4">
             {/* Header of Active Unit */}
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-3">
@@ -752,7 +759,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     </span>
                     {isLocked && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/35">
-                        🔒 Mở Khóa{unlockCategoryBadge ? ` · ${unlockCategoryBadge.label}` : ''}
+                        <LockKeyhole size={9} aria-hidden="true" /> Mở Khóa{unlockCategoryBadge ? ` · ${unlockCategoryBadge.label}` : ''}
                       </span>
                     )}
                     <span className="text-[11px] bg-[var(--bg-slot)] text-[var(--text-secondary)] px-2 py-0.5 rounded border border-[var(--border-subtle)] tabular-nums">
@@ -823,7 +830,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                     type="button"
                     className={`relative w-10 h-10 rounded-lg flex items-center justify-center border transition-all ${
                       itemUrl
-                        ? 'border-[var(--accent-primary)] bg-[var(--bg-surface)] shadow-xs group cursor-pointer'
+                        ? 'border-[var(--accent-primary)] bg-[var(--bg-surface)] group cursor-pointer'
                         : 'border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/50 cursor-default'
                     }`}
                     onClick={() => {
@@ -874,7 +881,7 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-1.5 max-h-[180px] overflow-y-auto scrollbar-thin p-1.5 bg-[var(--bg-slot)] rounded-lg border border-[var(--border-subtle)]">
+            <div className="grid grid-cols-5 sm:grid-cols-7 xl:grid-cols-10 gap-1.5 max-h-[180px] overflow-y-auto p-1.5 bg-[var(--bg-slot)] rounded-lg border border-[var(--border-subtle)]">
               {filteredItems.map((item) => {
                 const isEquipped = activeUnit.items?.includes(item.icon_url);
                 const isFull = (activeUnit.items?.length ?? 0) >= 3;
@@ -900,13 +907,11 @@ export const BoardEditor: React.FC<BoardEditorProps> = ({
                       focusable={false}
                     >
                       <div className="relative w-8 h-8 rounded border border-[var(--border-strong)] bg-[var(--bg-surface)] overflow-hidden group-hover:scale-105 transition-transform">
-                        <Image
-                          src={item.icon_url}
-                          alt={item.name}
-                          width={32}
-                          height={32}
-                          className="w-full h-full object-cover"
-                          unoptimized
+                        <ItemIcon
+                          item={item.icon_url || item.id}
+                          name={item.name}
+                          size={30}
+                          showTooltip={false}
                         />
                         {isEquipped && (
                           <div className="absolute top-0 right-0 bg-[var(--accent-primary)] rounded-bl p-0.5">

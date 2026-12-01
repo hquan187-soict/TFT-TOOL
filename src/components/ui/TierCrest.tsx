@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 export type TierCrestTier = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -13,7 +14,7 @@ export interface TierCrestProps {
   /** Preset size ('xs'=24px, 'sm'=30px, 'md'=40px, 'lg'=48px) or explicit px number */
   size?: TierCrestSize | number;
   className?: string;
-  /** Optional inline text label rendered beside the stamp */
+  /** Optional inline text label rendered beside the crest */
   showLabel?: boolean;
   /** Custom label override when showLabel is true */
   label?: string;
@@ -28,52 +29,6 @@ const SIZE_PX: Record<TierCrestSize, number> = {
   sm: 30,
   md: 40,
   lg: 48,
-};
-
-interface TierStampStyle {
-  glyph: string;
-  bg: string;
-  fg: string;
-  labelColor: string;
-}
-
-const TIER_STYLES: Record<NormalizedTierCrestTier, TierStampStyle> = {
-  S: {
-    glyph: 'S',
-    bg: 'var(--tier-s)',
-    fg: 'var(--tier-s-text)',
-    labelColor: 'var(--tier-s)',
-  },
-  A: {
-    glyph: 'A',
-    bg: 'var(--tier-a)',
-    fg: 'var(--tier-a-text)',
-    labelColor: 'var(--tier-a)',
-  },
-  B: {
-    glyph: 'B',
-    bg: 'var(--tier-b)',
-    fg: 'var(--tier-b-text)',
-    labelColor: 'var(--tier-b)',
-  },
-  C: {
-    glyph: 'C',
-    bg: 'var(--tier-c)',
-    fg: 'var(--tier-c-text)',
-    labelColor: 'var(--tier-c)',
-  },
-  D: {
-    glyph: 'D',
-    bg: 'var(--tier-d)',
-    fg: 'var(--tier-d-text)',
-    labelColor: 'var(--tier-d)',
-  },
-  SPECIAL: {
-    glyph: 'DỊ',
-    bg: 'var(--tier-special)',
-    fg: 'var(--tier-special-text)',
-    labelColor: 'var(--tier-special)',
-  },
 };
 
 export function normalizeTierCrestTier(raw?: string | null): NormalizedTierCrestTier {
@@ -106,10 +61,6 @@ function resolvePixelSize(size: TierCrestSize | number | undefined): number {
   return SIZE_PX.md;
 }
 
-/**
- * Unified Stitch 45-degree chamfered monospace Tier Stamp (S / A / B / C / D / DỊ).
- * Guarantees identical Tier colors across all 10 routes with zero bitmap bloat.
- */
 export const TierCrest: React.FC<TierCrestProps> = ({
   tier,
   size = 'md',
@@ -121,21 +72,14 @@ export const TierCrest: React.FC<TierCrestProps> = ({
   title,
 }) => {
   const normalized = normalizeTierCrestTier(tier);
-  const spec = TIER_STYLES[normalized];
+  const assetKey = normalized.toLowerCase();
   const px = resolvePixelSize(size);
 
   const defaultLabel =
-    normalized === 'SPECIAL' ? 'Bài Dị (SPECIAL)' : `Tier ${spec.glyph}`;
+    normalized === 'SPECIAL' ? 'Bài Dị (SPECIAL)' : `Tier ${normalized}`;
   const resolvedAriaLabel =
     ariaLabel ?? (isCurated ? `${defaultLabel} (Curated)` : defaultLabel);
   const resolvedTitle = title ?? resolvedAriaLabel;
-
-  const fontSize =
-    normalized === 'SPECIAL'
-      ? Math.max(10, Math.round(px * 0.34))
-      : Math.max(11, Math.round(px * 0.42));
-
-  const chamferClass = px >= 40 ? 'chamfer-tier' : 'chamfer-sm';
 
   return (
     <span
@@ -148,26 +92,18 @@ export const TierCrest: React.FC<TierCrestProps> = ({
       title={resolvedTitle}
       data-tier-crest={normalized}
     >
-      <span
-        className={cn(
-          chamferClass,
-          'inline-flex items-center justify-center shrink-0 font-mono font-bold tabular-nums leading-none tracking-tight'
-        )}
-        style={{
-          width: px,
-          height: px,
-          backgroundColor: spec.bg,
-          color: spec.fg,
-          fontSize,
-        }}
-        aria-hidden="true"
-      >
-        {spec.glyph}
-      </span>
+      <Image
+        src={`/brand/tier-${assetKey}.png`}
+        alt=""
+        width={px}
+        height={px}
+        className="shrink-0 object-contain"
+        style={{ width: px, height: px }}
+      />
 
       {isCurated && (
         <span
-          className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-[var(--accent-gold)] border border-[var(--bg-page)] pointer-events-none"
+          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-sm bg-[var(--accent-gold)] border border-[var(--bg-page)] pointer-events-none"
           aria-hidden="true"
         />
       )}
@@ -175,7 +111,7 @@ export const TierCrest: React.FC<TierCrestProps> = ({
       {showLabel && (
         <span
           className="font-mono text-xs font-bold tracking-tight leading-none whitespace-nowrap"
-          style={{ color: spec.labelColor }}
+          style={{ color: `var(--tier-${assetKey})` }}
         >
           {label ?? defaultLabel}
         </span>

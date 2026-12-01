@@ -34,7 +34,7 @@ export const CollabCheatSheet: React.FC = () => {
             strokeWidth={2}
             aria-hidden="true"
           />
-          <span className="text-xs sm:text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
+          <span className="text-xs sm:font-headline text-lg font-bold text-on-surface">
             {t('collab_cheatsheet_toggle')}
           </span>
         </div>
@@ -58,12 +58,12 @@ export const CollabCheatSheet: React.FC = () => {
               <h3 className="text-xs font-bold tracking-tight text-[var(--text-primary)]">
                 {t('collab_cheatsheet_cashout_title')}
               </h3>
-              <span className="text-[10px] font-semibold text-[var(--accent-primary)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] px-1.5 py-0.5 rounded-[6px] tabular-nums">
+              <span className="text-[10px] font-semibold text-[var(--accent-primary)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] px-1.5 py-0.5 rounded-sm tabular-nums">
                 7 / 14 / 21+
               </span>
             </div>
 
-            <div className="rounded-[8px] border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--divider-hairline)] bg-[var(--bg-slot)]/40">
+            <div className="rounded-sm border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--divider-hairline)] bg-[var(--bg-slot)]/40">
               {COLLAB_CASHOUT_TABLE.map((row) => (
                 <div
                   key={row.stage.en}
@@ -103,7 +103,7 @@ export const CollabCheatSheet: React.FC = () => {
                 return (
                   <div
                     key={entry.id}
-                    className="flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
+                    className="flex items-center gap-2 rounded-sm px-2.5 py-1.5 bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
                   >
                     <EntityTrigger
                       type="item"
@@ -132,7 +132,7 @@ export const CollabCheatSheet: React.FC = () => {
             {/* Explicit Anti-Shojin Warning */}
             <div
               role="note"
-              className="flex items-start gap-2.5 rounded-[8px] px-3 py-2 bg-[var(--tier-s-bg)] border border-[var(--tier-s)]/40"
+              className="flex items-start gap-2.5 rounded-sm px-3 py-2 bg-[var(--tier-s-bg)] border border-[var(--tier-s)]/40"
             >
               <EntityTrigger
                 type="item"

@@ -210,7 +210,7 @@ function TraitUnitAvatar({
   return (
     <div className="relative w-9 h-9 shrink-0">
       <div
-        className={`relative w-full h-full rounded-[7px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 group-hover:scale-105 ${
+        className={`relative w-full h-full rounded-sm overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-150 group-hover:scale-105 ${
           isCost7 ? 'cost-7-prismatic' : ''
         }`}
         style={{ border: `2px solid ${borderColor}` }}
@@ -237,7 +237,7 @@ function TraitUnitAvatar({
 
       {isLocked && (
         <span
-          className="absolute -top-1 -right-1 z-10 w-3.5 h-3.5 rounded-full bg-[#111318]/90 border border-[#F5C451]/45 flex items-center justify-center pointer-events-none"
+          className="absolute -top-1 -right-1 z-10 w-3.5 h-3.5 rounded-sm bg-[#111318]/90 border border-[#F5C451]/45 flex items-center justify-center pointer-events-none"
           title={lockedLabel}
         >
           <UnlockCrestIcon size={9} />
@@ -267,7 +267,7 @@ function StarterUnitPill({
     <button
       type="button"
       onClick={() => onInspectChampion(unit.id)}
-      className="inline-flex rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+      className="inline-flex rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
     >
       <EntityTrigger
         type="unit"
@@ -362,7 +362,7 @@ function TraitCard({
                   </span>
                 )}
                 <span
-                  className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-[6px] ${categoryBadge.cls}`}
+                  className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${categoryBadge.cls}`}
                 >
                   {categoryBadge.label}
                 </span>
@@ -381,7 +381,7 @@ function TraitCard({
 
           {/* Optional Emblem Recipe Equation (Inline, Zero Nested Carditis) */}
           {trait.emblem && (
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[8px] bg-[var(--bg-slot)]/80 shrink-0 self-start">
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-[var(--bg-slot)]/80 shrink-0 self-start">
               <EntityTrigger
                 type="item"
                 id={getComponentEntityId(trait.emblem.recipeVi[0])}
@@ -428,7 +428,7 @@ function TraitCard({
             </div>
           )}
           {trait.uncraftableEmblemIcon && (
-            <div className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--bg-slot)]/80 px-2 py-1 text-[11px] text-[var(--text-secondary)] shrink-0 self-start">
+            <div className="inline-flex items-center gap-1.5 rounded-sm bg-[var(--bg-slot)]/80 px-2 py-1 text-[11px] text-[var(--text-secondary)] shrink-0 self-start">
               <ItemIcon item={trait.uncraftableEmblemIcon} name={isEn ? `${trait.nameEn} Emblem` : `Ấn ${trait.name}`} size={20} showTooltip={false} />
               <span>{isEn ? 'Emblem · Uncraftable' : 'Ấn · Không ghép được'}</span>
             </div>
@@ -930,7 +930,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             </div>
           </div>
 
-          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-[6px] bg-[var(--bg-slot)] text-[var(--text-secondary)] tabular-nums self-start sm:self-auto">
+          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-slot)] text-[var(--text-secondary)] tabular-nums self-start sm:self-auto">
             {t('db_traits_bands_badge')}
           </span>
         </div>

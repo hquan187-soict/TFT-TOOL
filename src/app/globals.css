@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  :where(button, input, select, textarea) {
+    border-radius: var(--radius-sm);
+  }
+
   a:focus,
   button:focus,
   input:focus,
@@ -73,6 +77,10 @@
 }
 
 :root {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
   /* Font Family Variables (served via Google Fonts stylesheet in layout.tsx) */
   --font-display: 'Afacad Flux';
   --font-body: 'Instrument Sans';
@@ -354,50 +362,17 @@ body {
   background: var(--text-muted);
 }
 
-/* Light mode overrides for any remaining hardcoded dark utility classes */
-[data-theme="light"] .bg-\[\#090B10\],
-.light .bg-\[\#090B10\] {
-  background-color: var(--bg-page) !important;
-}
-[data-theme="light"] .bg-\[\#090B10\]\/95,
-.light .bg-\[\#090B10\]\/95 {
-  background-color: var(--header-bg) !important;
-}
-[data-theme="light"] .bg-\[\#11141D\],
-.light .bg-\[\#11141D\] {
-  background-color: var(--bg-surface) !important;
-}
-[data-theme="light"] .bg-\[\#11141D\]\/60,
-.light .bg-\[\#11141D\]\/60 {
-  background-color: var(--bg-surface) !important;
-}
-[data-theme="light"] .bg-\[\#161B26\],
-.light .bg-\[\#161B26\] {
-  background-color: var(--bg-elevated) !important;
-}
-[data-theme="light"] .bg-\[\#0D1017\],
-.light .bg-\[\#0D1017\],
-[data-theme="light"] .bg-\[\#090C14\],
-.light .bg-\[\#090C14\],
-[data-theme="light"] .bg-\[\#0B0E16\],
-.light .bg-\[\#0B0E16\] {
-  background-color: var(--bg-slot) !important;
-}
-
 /* ==========================================================================
-   Stitch Signature Geometry & Tactical Surface Utilities (0-2px Sharpness)
+   Tactical Surface Utilities
    ========================================================================== */
 
 .chamfer-sm {
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  border-radius: var(--radius-md);
 }
 
-.chamfer-tier {
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-}
-
+.chamfer-tier,
 .chamfer-md {
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  border-radius: var(--radius-lg);
 }
 
 .hex-cell {
@@ -453,14 +428,14 @@ body {
 }
 
 .surface-card {
-  border-radius: 2px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   transition: border-color 100ms ease-out, background-color 100ms ease-out;
 }
 
 .surface-card-flat {
-  border-radius: 2px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
 }
@@ -503,15 +478,15 @@ body {
   border-color: var(--border-strong);
 }
 
-/* Tooltip Portal elevated surface (opaque, sharp 2px, 1px hairline-strong) */
+/* Opaque elevated surface for the tooltip portal */
 .tooltip-portal-surface {
-  border-radius: 2px;
+  border-radius: var(--radius-lg);
   background-color: var(--bg-elevated);
 }
 
-/* Primary Chamfered CTA */
+/* Primary CTA */
 .btn-gold-solid {
-  border-radius: 2px;
+  border-radius: var(--radius-md);
   background-color: var(--accent-solid);
   color: #FFFFFF;
   font-weight: 600;

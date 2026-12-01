@@ -236,7 +236,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
       <div className="surface-card-flat px-3.5 py-2.5 flex flex-col gap-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="text-xs sm:text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider tabular-nums">
+            <h2 className="font-headline text-xl font-bold tabular-nums text-on-surface">
               {getPlayerText(language, 'mh_title', {
                 filtered: filteredMatches.length,
                 total: matches.length,
@@ -264,7 +264,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
             <div
               role="group"
               aria-label={getPlayerText(language, 'mh_placement_filter_aria')}
-              className="inline-flex items-center p-0.5 rounded-[8px] bg-[var(--bg-slot)]"
+              className="inline-flex items-center p-0.5 rounded-sm bg-[var(--bg-slot)]"
             >
               {(
                 [
@@ -280,9 +280,9 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                     type="button"
                     onClick={() => setPlacementFilter(pill.id)}
                     className={cn(
-                      'px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors tabular-nums whitespace-nowrap',
+                      'px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors tabular-nums whitespace-nowrap',
                       active
-                        ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
+                        ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     )}
                   >
@@ -340,7 +340,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
 
         {/* Quick Champion Chips Row (Top 8 most played in sample) */}
         {playedChampions.length > 0 && (
-          <div className="hairline-divider pt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <div className="hairline-divider pt-2 flex items-center gap-1.5 flex-wrap pb-0.5">
             <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider shrink-0 mr-0.5">
               {getPlayerText(language, 'mh_frequent')}
             </span>
@@ -356,7 +356,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                     setChampionFilter(isSelected ? null : champ.key)
                   }
                   className={cn(
-                    'inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-[6px] text-[11px] transition-colors shrink-0',
+                    'inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-sm text-[11px] transition-colors shrink-0',
                     isSelected
                       ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-semibold ring-1 ring-[var(--accent-border)]'
                       : 'bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -368,7 +368,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                     focusable={false}
                   >
                     <span
-                      className="w-4 h-4 rounded-[3px] overflow-hidden bg-[var(--bg-page)] inline-flex items-center justify-center shrink-0"
+                      className="w-4 h-4 rounded-sm overflow-hidden bg-[var(--bg-page)] inline-flex items-center justify-center shrink-0"
                       style={{ border: `1.5px solid ${borderColor}` }}
                     >
                       {champ.iconUrl && !champ.iconUrl.includes('placeholder') ? (

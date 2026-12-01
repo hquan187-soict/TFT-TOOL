@@ -1,5 +1,6 @@
 'use client';
 
+import { TierCrest } from '@/components/ui/TierCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Check, Copy, Disc3, Music, Pin, ScrollText, X, Zap } from 'lucide-react';
@@ -16,7 +17,6 @@ import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
-import { TierRating } from '@/types/tft';
 
 const SET19_SPECIAL_LOOKUP: Map<string, Set19Special> = (() => {
   const map = new Map<string, Set19Special>();
@@ -61,62 +61,6 @@ function renderSpecialItemBadge(spec: Set19Special, label: string): React.ReactN
       {Icon}
     </span>
   );
-}
-
-interface TierBadgeStyle {
-  label: string;
-  color: string;
-  backgroundColor: string;
-  borderColor: string;
-}
-
-function getTierBadgeStyle(tier: TierRating, language: 'vi' | 'en'): TierBadgeStyle {
-  switch (tier) {
-    case 'S':
-      return {
-        label: 'S',
-        color: 'var(--tier-s-text)',
-        backgroundColor: 'var(--tier-s)',
-        borderColor: 'var(--tier-s)',
-      };
-    case 'A':
-      return {
-        label: 'A',
-        color: 'var(--tier-a-text)',
-        backgroundColor: 'var(--tier-a)',
-        borderColor: 'var(--tier-a)',
-      };
-    case 'B':
-      return {
-        label: 'B',
-        color: 'var(--tier-b-text)',
-        backgroundColor: 'var(--tier-b)',
-        borderColor: 'var(--tier-b)',
-      };
-    case 'C':
-      return {
-        label: 'C',
-        color: 'var(--tier-c-text)',
-        backgroundColor: 'var(--tier-c)',
-        borderColor: 'var(--tier-c)',
-      };
-    case 'D':
-      return {
-        label: 'D',
-        color: 'var(--tier-d-text)',
-        backgroundColor: 'var(--tier-d)',
-        borderColor: 'var(--tier-d)',
-      };
-    case 'SPECIAL':
-    case 'Spicy':
-    default:
-      return {
-        label: language === 'vi' ? 'Bài Dị' : 'Spicy',
-        color: 'var(--tier-special-text)',
-        backgroundColor: 'var(--tier-special)',
-        borderColor: 'var(--tier-special)',
-      };
-  }
 }
 
 interface PinnedUnitTileProps {
@@ -340,7 +284,6 @@ export const PinnedCompsWidget: React.FC = () => {
 
           {/* Active Comp Header */}
           {(() => {
-            const tierStyle = getTierBadgeStyle(activeComp.tier, language);
             const compTitle =
               activeComp.custom_name ||
               (language === 'en'
@@ -353,16 +296,7 @@ export const PinnedCompsWidget: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="min-w-[24px] h-6 px-1.5 rounded-md border text-[11px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums whitespace-nowrap"
-                      style={{
-                        color: tierStyle.color,
-                        backgroundColor: tierStyle.backgroundColor,
-                        borderColor: tierStyle.borderColor,
-                      }}
-                    >
-                      {tierStyle.label}
-                    </span>
+                    <TierCrest tier={activeComp.tier} size="xs" />
                     <div className="min-w-0">
                       <div
                         className="text-xs font-bold text-[var(--text-primary)] truncate leading-snug"

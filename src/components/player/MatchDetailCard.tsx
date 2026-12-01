@@ -226,7 +226,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
           <div className="flex items-start sm:items-center gap-3 shrink-0 lg:w-[252px]">
             <div
               className={cn(
-                'w-12 h-12 rounded-[8px] flex flex-col items-center justify-center font-mono tabular-nums shrink-0',
+                'w-12 h-12 rounded-sm flex flex-col items-center justify-center font-mono tabular-nums shrink-0',
                 placementTheme.badgeClass
               )}
               style={placementTheme.badgeStyle}
@@ -353,7 +353,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
             {builderHref && (
               <Link
                 href={builderHref}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0"
                 title={getPlayerText(language, 'md_builder_title')}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -401,10 +401,10 @@ const MatchUnitAvatar: React.FC<{
         type="unit"
         id={unitLookupId}
         ariaLabel={unitDisplayName}
-        className="rounded-[4px]"
+        className="rounded-sm"
       >
         <div
-          className="relative w-10 h-10 rounded-[4px] overflow-hidden bg-[var(--bg-slot)] transition-transform hover:scale-105 champion-cost-border"
+          className="relative w-10 h-10 rounded-sm overflow-hidden bg-[var(--bg-slot)] transition-transform hover:scale-105 champion-cost-border"
           style={{ border: `2px solid ${borderColor}` }}
         >
           {!imgError && unit.iconUrl && !unit.iconUrl.includes('placeholder') ? (
@@ -452,7 +452,7 @@ const MatchUnitAvatar: React.FC<{
                   key={`${unitLookupId}-s18-emblem-${idx}-${itemMeta.id}`}
                   title={emblemName}
                   aria-label={emblemName}
-                  className="w-3.5 h-3.5 rounded-[3px] inline-flex items-center justify-center bg-[var(--bg-slot)] border border-[var(--accent-border)] shrink-0"
+                  className="w-3.5 h-3.5 rounded-sm inline-flex items-center justify-center bg-[var(--bg-slot)] border border-[var(--accent-border)] shrink-0"
                 >
                   {itemMeta.iconUrl ? (
                     <Image
@@ -491,7 +491,7 @@ const MatchUnitAvatar: React.FC<{
                   showTooltip={false}
                   className={
                     itemMeta.isRadiant
-                      ? 'ring-1 ring-amber-400/80 rounded-[3px]'
+                      ? 'ring-1 ring-amber-400/80 rounded-sm'
                       : undefined
                   }
                 />

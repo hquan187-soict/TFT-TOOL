@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { Layers, Sparkles } from 'lucide-react';
+import { Layers, Star } from 'lucide-react';
 import {
   FavoriteTraitStat,
   FavoriteUnitStat,
@@ -70,13 +70,13 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
       aria-label={
         isEn ? 'Signature Champions & Traits' : 'Tướng Tủ & Tộc Hệ Chủ Đạo'
       }
-      className="surface-card-flat p-4 grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-0"
+      className="surface-card-flat min-w-0 p-3 space-y-3 sm:p-4"
     >
       {/* Left Column: Top 5 Signature Champions */}
-      <div className="space-y-2 min-w-0 lg:pr-5">
+      <div className="space-y-2 min-w-0">
         <div className="flex items-center justify-between gap-2 pb-1">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <Star className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
               {isEn ? 'Signature Champions' : 'Tướng Tủ (Top 5)'}
             </span>
@@ -89,7 +89,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
         </div>
 
         {units.length === 0 ? (
-          <div className="p-4 rounded-[8px] bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
+          <div className="p-4 rounded-sm bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
             {isEn
               ? 'No signature champion data yet.'
               : 'Chưa có dữ liệu tướng tủ.'}
@@ -120,7 +120,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
 
                     <div className="min-w-0 text-left">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                        <span className="text-xs font-bold text-on-surface leading-tight break-words">
                           {displayName}
                         </span>
                         <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
@@ -135,7 +135,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
 
                   <div className="flex items-center gap-3 font-mono tabular-nums text-right shrink-0">
                     <div className="min-w-[44px]">
-                      <div className="text-[9px] font-sans uppercase text-[var(--text-muted)]">
+                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
                         {isEn ? 'Avg' : 'Hạng'}
                       </div>
                       <div className={cn('text-xs font-extrabold', avgColor)}>
@@ -144,7 +144,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </div>
 
                     <div className="min-w-[40px]">
-                      <div className="text-[9px] font-sans uppercase text-[var(--text-muted)]">
+                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
                         Top 4
                       </div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">
@@ -153,7 +153,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </div>
 
                     <div className="min-w-[36px]">
-                      <div className="text-[9px] font-sans uppercase text-[var(--text-muted)]">
+                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
                         Win
                       </div>
                       <div
@@ -206,7 +206,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
       </div>
 
       {/* Right Column: Top 4 Signature Traits */}
-      <div className="space-y-2 min-w-0 pt-4 lg:pt-0 lg:pl-5 border-t lg:border-t-0 lg:border-l border-[var(--divider-hairline)]">
+      <div className="space-y-2 min-w-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-t border-hairline pt-3 border-[var(--divider-hairline)]">
         <div className="flex items-center justify-between gap-2 pb-1">
           <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
             <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
@@ -220,7 +220,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
         </div>
 
         {traits.length === 0 ? (
-          <div className="p-4 rounded-[8px] bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
+          <div className="p-4 rounded-sm bg-[var(--bg-slot)] text-xs text-[var(--text-muted)] text-center">
             {isEn
               ? 'No signature trait data yet.'
               : 'Chưa có dữ liệu tộc/hệ chủ đạo.'}
@@ -259,7 +259,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </EntityTrigger>
 
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                      <div className="text-xs font-bold text-on-surface leading-tight break-words">
                         {displayName}
                       </div>
                       <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
@@ -272,7 +272,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
 
                   <div className="flex items-center gap-3 font-mono tabular-nums text-right shrink-0">
                     <div className="min-w-[44px]">
-                      <div className="text-[9px] font-sans uppercase text-[var(--text-muted)]">
+                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
                         {isEn ? 'Avg' : 'Hạng'}
                       </div>
                       <div className={cn('text-xs font-extrabold', avgColor)}>
@@ -281,7 +281,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </div>
 
                     <div className="min-w-[40px]">
-                      <div className="text-[9px] font-sans uppercase text-[var(--text-muted)]">
+                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
                         Top 4
                       </div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">

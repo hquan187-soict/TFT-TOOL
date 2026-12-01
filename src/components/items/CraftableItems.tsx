@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Layers, Sparkles, X } from 'lucide-react';
+import { Layers, Target, X } from 'lucide-react';
 import { COMPONENT_NAME_TO_ID, ItemMeta, TFT_BASE_COMPONENTS, resolveItem } from '@/lib/items';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
@@ -127,14 +127,14 @@ export function CraftableItems({
   );
 
   return (
-    <div className="surface-card-flat p-4 space-y-3 flex flex-col">
+    <div className="surface-card-flat p-3 space-y-3 flex flex-col sm:p-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Layers size={14} className="text-[var(--accent-primary)]" />
-          <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-widest">
+          <h2 className="font-headline text-lg font-bold text-on-surface">
             {isEn ? 'Craftable Items' : 'Đồ Có Thể Ghép'}
-          </span>
+          </h2>
           {rankedItems.length > 0 && (
             <span className="text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)]">
               {isEn ? `${rankedItems.length} items` : `${rankedItems.length} món`}
@@ -144,11 +144,11 @@ export function CraftableItems({
 
         {/* Category Filter Pills */}
         {rankedItems.length > 0 && (
-          <div className="flex items-center gap-1 bg-[var(--bg-slot)] rounded-[8px] p-0.5 text-[10px] tabular-nums">
+          <div className="flex items-center gap-1 bg-[var(--bg-slot)] rounded-sm p-0.5 text-[10px] tabular-nums">
             <button
               type="button"
               onClick={() => setFilter('all')}
-              className={`px-2 py-1 rounded-[6px] transition-colors cursor-pointer ${
+              className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
                 filter === 'all'
                   ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -160,7 +160,7 @@ export function CraftableItems({
               <button
                 type="button"
                 onClick={() => setFilter('standard')}
-                className={`px-2 py-1 rounded-[6px] transition-colors cursor-pointer ${
+                className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
                   filter === 'standard'
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] font-bold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -173,7 +173,7 @@ export function CraftableItems({
               <button
                 type="button"
                 onClick={() => setFilter('emblem')}
-                className={`px-2 py-1 rounded-[6px] transition-colors cursor-pointer ${
+                className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
                   filter === 'emblem'
                     ? 'bg-[var(--bg-surface)] font-bold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -246,8 +246,8 @@ export function CraftableItems({
                     <div
                       className={
                         isEmblem
-                          ? 'p-0.5 rounded-[6px] bg-[var(--bg-slot)] transition-transform duration-150 group-hover:scale-105'
-                          : 'rounded-[6px] overflow-hidden bg-[var(--bg-slot)] p-0.5 transition-transform duration-150 group-hover:scale-105'
+                          ? 'p-0.5 rounded-sm bg-[var(--bg-slot)] transition-transform duration-150 group-hover:scale-105'
+                          : 'rounded-sm overflow-hidden bg-[var(--bg-slot)] p-0.5 transition-transform duration-150 group-hover:scale-105'
                       }
                     >
                       <ItemIcon
@@ -321,9 +321,9 @@ export function CraftableItems({
           ) : (
             craftableReworked.length > 0 && (
               <div className="hairline-divider pt-3">
-                <div className="rounded-[8px] bg-[var(--bg-slot)] p-2.5 space-y-1.5">
+                <div className="rounded-sm bg-[var(--bg-slot)] p-2.5 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                    <Sparkles size={11} />
+                    <Target size={11} />
                     <span>
                       {isEn
                         ? 'Set 19 Reworked Core Items Available'
@@ -375,7 +375,7 @@ function ItemDetailPanel({
 
   return (
     <div className="hairline-divider pt-3">
-      <div className="rounded-[8px] bg-[var(--bg-slot)] p-3 space-y-2">
+      <div className="rounded-sm bg-[var(--bg-slot)] p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <EntityTrigger type="item" id={item.id} ariaLabel={item.name}>
@@ -383,7 +383,7 @@ function ItemDetailPanel({
                 className={
                   isEmblem
                     ? 'shrink-0'
-                    : 'rounded-[6px] overflow-hidden bg-[var(--bg-surface)]'
+                    : 'rounded-sm overflow-hidden bg-[var(--bg-surface)]'
                 }
               >
                 <ItemIcon item={iconInput} name={item.name} size={32} showTooltip={false} />

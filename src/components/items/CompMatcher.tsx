@@ -88,10 +88,11 @@ function ScoreBadge({ score, isEn }: { score: number; isEn: boolean }) {
 
   return (
     <span
-      className="inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold font-mono tabular-nums shrink-0"
+      className="inline-flex flex-col items-end gap-0.5 border px-2 py-1 leading-none shrink-0"
       style={style}
     >
-      {score}% {isEn ? 'Match' : 'Khớp Đồ'}
+      <span className="font-mono text-base font-bold tabular-nums">{score}%</span>
+      <span className="text-[11px] font-semibold">{isEn ? 'Match' : 'Khớp Đồ'}</span>
     </span>
   );
 }
@@ -201,16 +202,16 @@ export function CompMatcher({
   };
 
   return (
-    <div className="surface-card-flat p-4 space-y-3 flex flex-col">
+    <section className="surface-card-flat min-w-0 p-3 space-y-3 sm:p-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Crosshair size={14} style={{ color: 'var(--tier-a)' }} />
-          <span className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-widest tabular-nums">
+          <h2 className="font-headline text-lg font-bold text-on-surface tabular-nums">
             {isEn
               ? `Top Matched Comps (${topComps.length})`
               : `Đội Hình Phù Hợp (${topComps.length})`}
-          </span>
+          </h2>
         </div>
         {topComps.length > 0 && (
           <span className="text-[10px] text-[var(--text-muted)] font-medium">
@@ -245,7 +246,7 @@ export function CompMatcher({
           </p>
         </div>
       ) : (
-        <div className="hairline-divider hairline-divide-y max-h-[580px] overflow-y-auto pr-0.5">
+        <div className="hairline-divider hairline-divide-y">
           {topComps.map(
             (
               {
@@ -421,18 +422,16 @@ export function CompMatcher({
                   {/* Row 3: Actionable Insights (Slam Ngay & Ưu Tiên Đi Chợ) */}
                   <div className="space-y-2 pt-2 text-[11px]">
                     {/* Slam Ngay (displays ALL matched craftable BiS / Emblem / Flex items) */}
-                    <div className="flex items-start gap-1.5 min-w-0 flex-wrap">
+                    <div className="flex items-start gap-1.5 min-w-0 flex-wrap border border-hairline bg-secondary-container px-2 py-1.5">
                       <span className="inline-flex items-center gap-1 pt-0.5 shrink-0">
                         <Zap
                           size={12}
-                          style={{ color: 'var(--tier-a)' }}
-                          className="shrink-0"
+                          className="text-on-secondary-container shrink-0"
                         />
                         <span
-                          className="font-semibold"
-                          style={{ color: 'var(--tier-a)' }}
+                          className="font-bold text-on-secondary-container"
                         >
-                          {isEn ? 'Slam now:' : 'Slam ngay:'}
+                          {isEn ? 'Slam Now' : 'Slam Ngay'}
                         </span>
                       </span>
 
@@ -457,7 +456,7 @@ export function CompMatcher({
                                 id={entityId}
                                 ariaLabel={slamName}
                               >
-                                <div className="inline-flex items-center gap-1 min-w-0 px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
+                                <div className="inline-flex items-center gap-1 min-w-0 px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] transition-colors">
                                   <ItemIcon
                                     item={entityId}
                                     name={slamName}
@@ -484,13 +483,13 @@ export function CompMatcher({
                     </div>
 
                     {/* Carousel Priority (ONLY exact single missing component for uncrafted BiS) */}
-                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap border border-hairline bg-primary-container px-2 py-1.5">
                       <Compass
                         size={12}
                         className="text-[var(--accent-primary)] shrink-0"
                       />
                       <span className="text-[var(--accent-primary)] font-semibold shrink-0">
-                        {isEn ? 'Carousel:' : 'Ưu tiên Đi Chợ:'}
+                        {isEn ? 'Carousel Priority' : 'Ưu Tiên Đi Chợ'}
                       </span>
                       {carouselPriority ? (
                         (() => {
@@ -509,7 +508,7 @@ export function CompMatcher({
                                 id={compEntityId}
                                 ariaLabel={carouselPriority.componentName}
                               >
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)]">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)]">
                                   <ItemIcon
                                     item={compEntityId}
                                     name={carouselPriority.componentName}
@@ -589,7 +588,7 @@ export function CompMatcher({
                               id={entityId}
                               ariaLabel={label}
                             >
-                              <div className="inline-flex items-center gap-1 bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-[6px]">
+                              <div className="inline-flex items-center gap-1 bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-sm">
                                 <ItemIcon
                                   item={entityId}
                                   name={label}
@@ -622,7 +621,7 @@ export function CompMatcher({
                         type="button"
                         onClick={() => handleTogglePin(comp)}
                         aria-pressed={pinned}
-                        className="h-7 px-2.5 rounded-[6px] border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 rounded-sm border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isLimitToast
                             ? getTierBadgeStyle('S')
@@ -659,7 +658,7 @@ export function CompMatcher({
                       <button
                         type="button"
                         onClick={() => void handleCopyPlannerCode(comp)}
-                        className="h-7 px-2.5 rounded-[6px] border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 rounded-sm border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isCopied
                             ? {
@@ -692,7 +691,7 @@ export function CompMatcher({
                       href={`/builder?comp=${encodeURIComponent(
                         comp.comp_signature
                       )}`}
-                      className="h-7 px-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)] text-[11px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
+                      className="h-7 px-2.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)] text-[11px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
                     >
                       <span>{isEn ? 'Open Builder' : 'Mở Builder'}</span>
                       <ExternalLink size={11} />
@@ -704,6 +703,6 @@ export function CompMatcher({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

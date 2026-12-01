@@ -37,11 +37,33 @@ export function Set19Encounters() {
     const asset = /Completed Item Anvil/.test(part) ? 'completed-item-anvil' : /Component Anvil/.test(part) ? 'component-anvil' : /Radiant Thief/.test(part) ? '' : /Thief's Gloves/.test(part) ? '' : /Radiant Item/.test(part) ? 'random-radiant-item' : /five-cost champions/.test(part) ? '5-cost' : /four-cost champions/.test(part) ? '4-cost' : /Frying Pan/.test(part) ? '' : /Spatula/.test(part) ? '' : /Gold/.test(part) ? 'gold' : '';
     return asset ? <Image src={`/rewards/${asset}.png`} alt="" width={36} height={36} unoptimized className="h-9 w-9 shrink-0 rounded border border-[var(--border-subtle)] object-cover"/> : null;
   };
-  const table = (rows: readonly (readonly [string, string, string])[]) => <div className="overflow-x-auto"><table className="w-full min-w-[24rem] text-left text-xs"><tbody className="divide-y divide-[var(--border-subtle)]">{rows.map(([chance, english, vietnamese]) => <tr key={`${chance}-${english}`}><th scope="row" className="w-20 px-3 py-2 font-semibold tabular-nums text-[var(--accent-primary)]">{chance}</th><td className="px-3 py-2 text-[var(--text-primary)]"><span className="flex flex-wrap items-center gap-2">{english.split(' + ').map((part,index) => <span key={index} className="inline-flex items-center gap-1">{icon(part)}{en ? part : vietnamese.split(' + ')[index]}</span>)}</span></td></tr>)}</tbody></table></div>;
+  const table = (rows: readonly (readonly [string, string, string])[]) => (
+    <table className="w-full table-fixed text-left text-xs">
+      <tbody className="divide-y divide-hairline">
+        {rows.map(([chance, english, vietnamese]) => (
+          <tr key={`${chance}-${english}`}>
+            <th scope="row" className="w-14 px-2 py-2 font-semibold tabular-nums text-primary-text sm:w-20 sm:px-3">
+              {chance}
+            </th>
+            <td className="px-2 py-2 text-on-surface sm:px-3">
+              <span className="flex flex-wrap items-center gap-2">
+                {english.split(' + ').map((part, index) => (
+                  <span key={index} className="inline-flex max-w-full items-center gap-1">
+                    {icon(part)}
+                    <span className="min-w-0 break-words">{en ? part : vietnamese.split(' + ')[index]}</span>
+                  </span>
+                ))}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   return <div className="space-y-3">
     <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4" role="group" aria-label={en ? 'Choose encounter' : 'Chọn sự kiện'}>{encounters.map((entry) => <button key={entry.id} type="button" aria-pressed={selected === entry.id} onClick={() => setSelected(entry.id)} className={`min-h-14 rounded-md border px-3 py-2 text-left text-sm font-semibold ${selected === entry.id ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{en ? entry.en : entry.vi}</button>)}</div>
-    <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"><div className="border-b border-[var(--border-subtle)] p-3"><h2 className="text-base font-semibold text-[var(--text-primary)]">{en ? current.en : current.vi}</h2><p className="mt-1 text-xs text-[var(--text-secondary)]">{en ? current.descriptionEn : current.descriptionVi}</p></div>
-      {selected === 'gold' && <div className="overflow-x-auto"><table className="w-full min-w-[30rem] text-left text-xs"><thead className="bg-[var(--bg-elevated)] text-[var(--text-primary)]"><tr>{[en ? 'Chance' : 'Tỉ lệ', ...[2, 4, 6].map(stage => `${en ? 'Stage' : 'Giai đoạn'} ${stage}`)].map(label => <th key={label} className="px-3 py-2">{label}</th>)}</tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{[[15,1,2,3],[35,2,4,6],[25,4,8,12],[23,6,12,18],[2,16,32,48]].map(([chance,a,b,c]) => <tr key={chance}><th className="px-3 py-2 tabular-nums text-[var(--accent-primary)]">{chance}%</th>{[a,b,c].map((gold,i) => <td key={i} className="px-3 py-2 tabular-nums text-[var(--text-primary)]">{gold}{en ? ' Gold' : ' vàng'}</td>)}</tr>)}</tbody></table></div>}
+    <section className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"><div className="border-b border-[var(--border-subtle)] p-3"><h2 className="text-base font-semibold text-[var(--text-primary)]">{en ? current.en : current.vi}</h2><p className="mt-1 text-xs text-[var(--text-secondary)]">{en ? current.descriptionEn : current.descriptionVi}</p></div>
+      {selected === 'gold' && <div><table className="w-full table-fixed text-left text-xs"><thead className="bg-[var(--bg-elevated)] text-[var(--text-primary)]"><tr>{[en ? 'Chance' : 'Tỉ lệ', ...[2, 4, 6].map(stage => `${en ? 'Stage' : 'Giai đoạn'} ${stage}`)].map(label => <th key={label} scope="col" className="px-2 py-2 sm:px-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">{[[15,1,2,3],[35,2,4,6],[25,4,8,12],[23,6,12,18],[2,16,32,48]].map(([chance,a,b,c]) => <tr key={chance}><th scope="row" className="px-2 py-2 sm:px-3 tabular-nums text-[var(--accent-primary)]">{chance}%</th>{[a,b,c].map((gold,i) => <td key={i} className="px-2 py-2 sm:px-3 tabular-nums text-[var(--text-primary)]">{gold}{en ? ' Gold' : ' vàng'}</td>)}</tr>)}</tbody></table></div>}
       {selected === 'reroll' && <div className="grid grid-cols-3 gap-px bg-[var(--border-subtle)] sm:grid-cols-6">{[2,3,4,5,6,7].map(stage => <div key={stage} className="bg-[var(--bg-surface)] p-3 text-center"><div className="text-xs text-[var(--text-muted)]">{en ? 'Stage' : 'Giai đoạn'} {stage}</div><div className="mt-1 text-lg font-semibold tabular-nums text-[var(--text-primary)]">{stage+2}</div></div>)}</div>}
       {selected === 'beat' && <div className="grid gap-px bg-[var(--border-subtle)] lg:grid-cols-2">{([[en ? 'High Quality · 18%' : 'Chất lượng cao · 18%', beatHigh],[en ? 'Standard · 82%' : 'Thông thường · 82%', beatStandard]] as const).map(([title,rows]) => <div key={title} className="bg-[var(--bg-surface)]"><h3 className="bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">{title}</h3>{table(rows)}</div>)}</div>}
       {selected === 'scuttle' && <div className="grid gap-px bg-[var(--border-subtle)] lg:grid-cols-2">{[scuttle.slice(0,5),scuttle.slice(5)].map((rows,index) => <div key={index} className="bg-[var(--bg-surface)]"><div className="bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">{en ? 'Round · Extra loot' : 'Vòng · Quà thêm'}</div>{table(rows)}</div>)}</div>}
