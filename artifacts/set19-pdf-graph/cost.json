@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-01",
+      "files": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "source": "Agent did not report token totals"
+    }
+  ]
+}

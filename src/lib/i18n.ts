@@ -34,7 +34,7 @@ export const translations = {
     nav_badge_set19: 'Mùa 19',
     nav_dd_set_odds: 'Tỉ Lệ Roll & Bể Tướng',
     nav_dd_set_matrix: 'Ma Trận Ghép Đồ 10×10',
-    nav_dd_set_unlocks: '36 Tướng Mở Khóa',
+    nav_dd_set_unlocks: '32 Tướng Mở Khóa',
     nav_dd_set_traits: '47 Tộc Hệ & Nhiệm Vụ KC',
 
     // Command Palette (Ctrl+K)
@@ -216,7 +216,7 @@ export const translations = {
     // Database & Telemetry Hub
     db_title: 'Thông Số & Bách Khoa Toàn Thư',
     db_subtitle: 'Tỉ lệ roll cửa hàng, thông số kỹ năng tướng, mốc kích hoạt tộc/hệ và kho trang bị.',
-    db_subtitle_set19: 'Tỉ lệ roll Cấp 1–11, bể tướng 94 đơn vị (1g–7g), ma trận ghép đồ 10×10, 36 tướng mở khóa & 47 tộc/hệ Mùa {set}.',
+    db_subtitle_set19: 'Tỉ lệ roll Cấp 1–11, bể tướng 94 đơn vị (1g–7g), ma trận ghép đồ 10×10, 32 tướng mở khóa & 49 tộc/hệ Mùa {set}.',
     db_set_badge: 'Mùa {set} · Nhạc Hội Muôn Màu',
     db_source_live: 'CDragon & Supabase · Mùa {set}',
     db_source_truth: 'CDragon Ground Truth · Mùa {set}',
@@ -326,7 +326,7 @@ export const translations = {
 
     // Database — Champion Inspector & Detail Drawer
     db_champ_subview_grid: 'Bách Khoa 94 Tướng',
-    db_champ_subview_unlocks: 'Cẩm Nang 36 Tướng Mở Khóa',
+    db_champ_subview_unlocks: 'Cẩm Nang 32 Tướng Mở Khóa',
     db_champ_count: '{filtered}/{total} tướng',
     db_champ_unlock_count: '{filtered}/{total} tướng mở khóa',
     db_champ_search_grid: 'Tìm tên tướng, tộc/hệ hoặc hiệu ứng kỹ năng...',
@@ -334,7 +334,7 @@ export const translations = {
     db_champ_all_traits: 'Tất Cả Tộc / Hệ',
     db_champ_filter_unlockable: 'Mở Khóa ({count})',
     db_champ_filter_standard: 'Tướng Thường ({count})',
-    db_champ_tier_all: 'Tất Cả (36)',
+    db_champ_tier_all: 'Tất Cả (32)',
     db_champ_tier_flexible: 'Tùy Chọn Linh Hoạt (10)',
     db_champ_tier_capstone: 'Đỉnh Cao 5g & Chủ Lực (22)',
     db_champ_tier_chase: 'Săn Đuổi 7g (4)',
@@ -344,7 +344,7 @@ export const translations = {
     db_champ_empty_grid: 'Không tìm thấy tướng phù hợp với bộ lọc hiện tại.',
     db_champ_show_all_grid: 'Hiển thị lại toàn bộ 94 tướng',
     db_champ_empty_unlocks: 'Không tìm thấy tướng mở khóa nào khớp với bộ lọc hiện tại.',
-    db_champ_show_all_unlocks: 'Hiển thị tất cả 36 tướng mở khóa',
+    db_champ_show_all_unlocks: 'Hiển thị tất cả 32 tướng mở khóa',
     db_champ_akali_title: 'Cảnh Báo Khóa Chéo Độc Quyền: Akali K/DA ↔ Akali True Damage',
     db_champ_condition_label: 'Điều kiện:',
     db_champ_units_count: '{count} tướng',
@@ -560,7 +560,7 @@ export const translations = {
     nav_badge_set19: 'Set 19',
     nav_dd_set_odds: 'Roll Odds & Pools',
     nav_dd_set_matrix: '10×10 Item Matrix',
-    nav_dd_set_unlocks: '36 Unlockables',
+    nav_dd_set_unlocks: '32 Unlockables',
     nav_dd_set_traits: '47 Traits & Quests',
 
     // Command Palette (Ctrl+K)
@@ -742,7 +742,7 @@ export const translations = {
     // Database & Telemetry Hub
     db_title: 'Telemetry & Set Encyclopedia',
     db_subtitle: 'Shop rolling odds, deep champion abilities, trait breakpoints, and complete item codex.',
-    db_subtitle_set19: 'Lv1–Lv11 roll odds, Set {set} pool counts, 10×10 craft matrix, 36 unlockables, 47 traits & 5 prismatic quests.',
+    db_subtitle_set19: 'Lv1–Lv11 roll odds, Set {set} pool counts, 10×10 craft matrix, 32 unlockables, 49 traits & 5 prismatic quests.',
     db_set_badge: 'Set {set} · Prismatic Tour',
     db_source_live: 'CDragon & Supabase · Set {set}',
     db_source_truth: 'CDragon Ground Truth · Set {set}',
@@ -852,7 +852,7 @@ export const translations = {
 
     // Database — Champion Inspector & Detail Drawer
     db_champ_subview_grid: '94-Champion Codex',
-    db_champ_subview_unlocks: '36 Unlockables Guide',
+    db_champ_subview_unlocks: '32 Unlockables Guide',
     db_champ_count: '{filtered}/{total} champions',
     db_champ_unlock_count: '{filtered}/{total} unlockables',
     db_champ_search_grid: 'Search champion name, trait, or ability effect...',
@@ -860,7 +860,7 @@ export const translations = {
     db_champ_all_traits: 'All Traits',
     db_champ_filter_unlockable: 'Unlockable ({count})',
     db_champ_filter_standard: 'Standard ({count})',
-    db_champ_tier_all: 'All (36)',
+    db_champ_tier_all: 'All (32)',
     db_champ_tier_flexible: 'Flexible (10)',
     db_champ_tier_capstone: '5g Capstone & Carries (22)',
     db_champ_tier_chase: '7g Chase (4)',
@@ -870,7 +870,7 @@ export const translations = {
     db_champ_empty_grid: 'No champions match the current filter.',
     db_champ_show_all_grid: 'Show all 94 champions',
     db_champ_empty_unlocks: 'No unlockable champions match the current filter.',
-    db_champ_show_all_unlocks: 'Show all 36 unlockables',
+    db_champ_show_all_unlocks: 'Show all 32 unlockables',
     db_champ_akali_title: 'Exclusive Mutual-Lock Warning: Akali K/DA ↔ Akali True Damage',
     db_champ_condition_label: 'Condition:',
     db_champ_units_count: '{count} units',

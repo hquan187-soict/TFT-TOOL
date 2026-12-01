@@ -1,0 +1,32 @@
+{
+  "colorGroups": [
+    {
+      "query": "tag:#community/Augments_and_Prismatic_Quests",
+      "color": {
+        "a": 1,
+        "rgb": 5142951
+      }
+    },
+    {
+      "query": "tag:#community/Traits_and_Music",
+      "color": {
+        "a": 1,
+        "rgb": 15896107
+      }
+    },
+    {
+      "query": "tag:#community/Champion_Stats_and_Portraits",
+      "color": {
+        "a": 1,
+        "rgb": 14767961
+      }
+    },
+    {
+      "query": "tag:#community/Champion_Unlocks_and_Chase_Units",
+      "color": {
+        "a": 1,
+        "rgb": 7780274
+      }
+    }
+  ]
+}

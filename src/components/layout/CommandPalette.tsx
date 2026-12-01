@@ -23,6 +23,7 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { getCostBorderColor } from '@/lib/utils';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
+import { previousEquipmentName } from '@/lib/data/catalog/equipment';
 import {
   createEntityResolverIndex,
   generateBilingualCompTitle,
@@ -32,7 +33,6 @@ import {
   resolveUnit,
   ResolvedUnit,
   ResolvedTrait,
-  ResolvedItem,
 } from '@/lib/adapters/entity-resolver';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 
@@ -280,7 +280,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     );
   }, [resolverIndex]);
 
-  // Deduplicated bilingual item catalog (DB items + TFT_BASE_COMPONENTS + TFT_ALL_ITEMS)
+  // The active catalog already contains the bilingual item entries and their aliases.
   const allItems = useMemo<
     Array<{
       id: string;
@@ -290,12 +290,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       category: string;
     }>
   >(() => {
+    const indexItems = Array.from(new Set(resolverIndex.items.values()));
+    if (activeSetId.toUpperCase() === 'TFT19') return indexItems;
+
     const seen = new Map<
       string,
       { id: string; nameVi: string; nameEn: string; iconUrl: string; category: string }
     >();
 
-    const indexItems: ResolvedItem[] = Array.from(new Set(resolverIndex.items.values()));
     for (const item of indexItems) {
       const slug = normalizeEntitySlug(item.id, 'item') || item.id.toLowerCase();
       if (!seen.has(slug)) {
@@ -338,7 +340,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
 
     return Array.from(seen.values());
-  }, [resolverIndex]);
+  }, [activeSetId, resolverIndex]);
 
   // Compute filtered & grouped search results
   const results = useMemo<SearchResultItem[]>(() => {
@@ -501,14 +503,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (folded) {
       for (const item of allItems) {
         const displayName = language === 'en' ? item.nameEn : item.nameVi;
-        const haystack = foldForSearch(`${item.nameVi} ${item.nameEn} ${item.id}`);
+        const haystack = foldForSearch(`${item.nameVi} ${item.nameEn} ${item.id} ${previousEquipmentName(item.id) ?? ''}`);
         if (haystack.includes(folded)) {
           matchedItems.push({
             id: `item:${item.id}`,
             group: 'items',
             href: `/database?tab=items&q=${encodeURIComponent(displayName)}`,
             label: displayName,
-            sublabel: item.nameVi !== item.nameEn ? (language === 'en' ? item.nameVi : item.nameEn) : undefined,
             iconUrl: item.iconUrl,
             itemSlug: item.id,
           });
@@ -529,7 +530,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             group: 'traits',
             href: `/database?tab=traits&q=${encodeURIComponent(displayName)}`,
             label: displayName,
-            sublabel: tr.nameVi !== tr.nameEn ? (language === 'en' ? tr.nameVi : tr.nameEn) : undefined,
             iconUrl: tr.iconUrl,
           });
         }

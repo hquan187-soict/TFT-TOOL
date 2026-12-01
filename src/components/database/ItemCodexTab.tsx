@@ -895,7 +895,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
           };
         }
 
-        if (canon) return canon;
+        if (canon && activeSetId.toUpperCase() !== 'TFT19') return canon;
 
         return {
           id: `${slugR}_${slugC}`,

@@ -1,13 +1,12 @@
-import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+import { reconcileSet19ChampionMechanics } from '@/lib/adapters/set-mechanic';
 import React, { Suspense } from 'react';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
+import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   SET19_CHAMPIONS,
-  SET19_EMBLEMS,
-  SET19_REWORKED_ITEMS,
   SET19_TRAITS,
 } from '@/lib/adapters/set19-ground-truth';
 import {
@@ -18,12 +17,6 @@ import {
 import { isNonPlayableUnit } from '@/lib/adapters/entity-resolver';
 import { ITEM_ALIASES, normalizeItemKey } from '@/lib/adapters/item-resolver';
 import {
-  COMPONENT_NAME_TO_ID,
-  TFT_ARTIFACT_ITEMS,
-  TFT_BASE_COMPONENTS,
-  TFT_EMBLEM_ITEMS,
-  TFT_SPECIAL_ITEMS,
-  TFT_STANDARD_ITEMS,
   resolveItem,
 } from '@/lib/items';
 import ItemsLoading from './loading';
@@ -101,15 +94,6 @@ const CURATED_PBE_ITEM_TIERS: Record<string, TelemetryTierRank> = {
   deathblade: 'C',
 };
 
-const TACTICIAN_SLUGS = new Set<string>([
-  'forceofnature',
-  'tacticianscrown',
-  'tacticiansring',
-  'tacticianscape',
-  'tacticiansscepter',
-  'tacticiansshield',
-]);
-
 function isExcludedLegacyEntity(id: string, iconUrl?: string, isSet19 = true): boolean {
   if (!id) return true;
   const lowerId = id.toLowerCase();
@@ -139,8 +123,9 @@ function round2(n: number): number {
 }
 
 function canonicalItemSlug(rawId: string): string {
-  const norm = normalizeItemKey(rawId);
-  return ITEM_ALIASES[norm] || norm;
+  const item = findSetEquipment(ACTIVE_SET_ID, rawId);
+  const key = normalizeItemKey(item?.id ?? rawId);
+  return item ? key : ITEM_ALIASES[key] || key;
 }
 
 function buildFallbackTraits(activeSetId: string): StaticEntity[] {
@@ -202,36 +187,10 @@ function mergeSet19Champions(live: StaticEntity[], activeSetId: string): StaticE
         ...champ.stats,
         range: champ.stats?.range && champ.stats.range > 1 ? champ.stats.range : gt.range ?? champ.stats?.range ?? 1,
       },
-      mechanics: gt.isLocked
-        ? {
-            ...champ.mechanics,
-            type: 'unlockable',
-            name_en: champ.mechanics?.name_en || gt.nameEn,
-            traits_en: gt.traitsEn,
-            isLocked: true,
-            unlockCategory:
-              (champ.mechanics && 'unlockCategory' in champ.mechanics
-                ? champ.mechanics.unlockCategory
-                : undefined) || gt.unlockCategory,
-            unlockCondition_vi:
-              (champ.mechanics && 'unlockCondition_vi' in champ.mechanics
-                ? champ.mechanics.unlockCondition_vi
-                : undefined) || gt.unlockCondition_vi,
-            unlockCondition_en:
-              (champ.mechanics && 'unlockCondition_en' in champ.mechanics
-                ? champ.mechanics.unlockCondition_en
-                : undefined) || gt.unlockCondition_en,
-            slotsRequired:
-              (champ.mechanics && 'slotsRequired' in champ.mechanics
-                ? champ.mechanics.slotsRequired
-                : undefined) ?? gt.slotsRequired,
-          }
-        : {
-            ...champ.mechanics,
-            type: champ.mechanics?.type || 'standard',
-            name_en: champ.mechanics?.name_en || gt.nameEn,
-            traits_en: gt.traitsEn,
-          },
+      mechanics: reconcileSet19ChampionMechanics(gt, {
+        ...champ.mechanics,
+        traits_en: gt.traitsEn,
+      }),
     });
   }
 
@@ -274,151 +233,6 @@ function mergeSet19Traits(live: StaticEntity[], activeSetId: string): StaticEnti
   return Array.from(byId.values()).sort((a, b) =>
     a.name.localeCompare(b.name, 'vi')
   );
-}
-
-function mergeSet19Items(live: StaticEntity[], activeSetId: string): StaticEntity[] {
-  const isSet19 = activeSetId.toUpperCase().includes('19');
-  const filtered = live.filter(
-    (it) => it && it.id && !isExcludedLegacyEntity(it.id, it.icon_url, isSet19)
-  );
-
-  if (!isSet19) return filtered;
-
-  const byId = new Map<string, StaticEntity>();
-  const seenCanon = new Set<string>();
-
-  for (const it of filtered) {
-    const reworked = SET19_REWORKED_ITEMS[it.id];
-    const enriched: StaticEntity = reworked
-      ? {
-          ...it,
-          name: reworked.nameVi,
-          name_en: reworked.nameEn,
-          icon_url: reworked.iconUrl,
-          mechanics: {
-            ...it.mechanics,
-            name_en: reworked.nameEn,
-            desc_vi: reworked.descriptionVi,
-            desc_en: reworked.descriptionEn,
-            category: it.mechanics?.category || 'craftable',
-            composition:
-              it.mechanics?.composition && it.mechanics.composition.length === 2
-                ? it.mechanics.composition
-                : reworked.recipeVi.map((n) => `TFT_Item_${COMPONENT_NAME_TO_ID[n]}`),
-          },
-        }
-      : it;
-    byId.set(it.id.toLowerCase(), enriched);
-    seenCanon.add(canonicalItemSlug(it.id));
-  }
-
-  for (const base of TFT_BASE_COMPONENTS) {
-    const id = `TFT_Item_${base.id}`;
-    if (!byId.has(id.toLowerCase())) {
-      byId.set(id.toLowerCase(), {
-        id,
-        set_id: activeSetId,
-        entity_type: 'item',
-        name: base.name,
-        icon_url: base.iconUrl,
-        cost: 0,
-        traits: [],
-        stats: { descriptionVi: base.description },
-        mechanics: {
-          type: 'standard',
-          category: 'component',
-          desc_vi: base.description,
-        },
-      });
-    }
-  }
-
-  for (const std of Object.values(TFT_STANDARD_ITEMS)) {
-    const idLower = std.id.toLowerCase();
-    const canon = canonicalItemSlug(std.id);
-    if (byId.has(idLower) || seenCanon.has(canon)) continue;
-    const reworked = SET19_REWORKED_ITEMS[std.id];
-    const composition = std.recipe
-      ? std.recipe.map((n) => `TFT_Item_${COMPONENT_NAME_TO_ID[n] ?? n}`)
-      : [];
-    byId.set(idLower, {
-      id: std.id,
-      set_id: activeSetId,
-      entity_type: 'item',
-      name: reworked?.nameVi || std.name,
-      name_en: reworked?.nameEn,
-      icon_url: reworked?.iconUrl || std.icon_url,
-      cost: 0,
-      traits: [],
-      stats: {
-        descriptionVi: reworked?.descriptionVi || std.description,
-        descriptionEn: reworked?.descriptionEn,
-      },
-      mechanics: {
-        type: 'standard',
-        name_en: reworked?.nameEn,
-        desc_vi: reworked?.descriptionVi || std.description,
-        desc_en: reworked?.descriptionEn,
-        category: 'craftable',
-        composition,
-      },
-    });
-    seenCanon.add(canon);
-  }
-
-  for (const emb of SET19_EMBLEMS) {
-    const idLower = emb.id.toLowerCase();
-    if (byId.has(idLower)) continue;
-    byId.set(idLower, {
-      id: emb.id,
-      set_id: activeSetId,
-      entity_type: 'item',
-      name: emb.name,
-      name_en: emb.nameEn,
-      icon_url: emb.iconUrl,
-      cost: 0,
-      traits: [emb.traitVi],
-      stats: {
-        descriptionVi: emb.descriptionVi,
-        descriptionEn: emb.descriptionEn,
-      },
-      mechanics: {
-        type: 'standard',
-        name_en: emb.nameEn,
-        desc_vi: emb.descriptionVi,
-        desc_en: emb.descriptionEn,
-        category: 'emblem',
-        composition: emb.composition,
-        associated_traits: [emb.traitId],
-      },
-    });
-  }
-
-  for (const meta of Object.values(TFT_EMBLEM_ITEMS)) {
-    const canon = canonicalItemSlug(meta.id);
-    if (!TACTICIAN_SLUGS.has(canon) || byId.has(meta.id.toLowerCase())) continue;
-    const composition = meta.recipe
-      ? meta.recipe.map((n) => `TFT_Item_${COMPONENT_NAME_TO_ID[n] ?? n}`)
-      : [];
-    byId.set(meta.id.toLowerCase(), {
-      id: meta.id,
-      set_id: activeSetId,
-      entity_type: 'item',
-      name: meta.name,
-      icon_url: meta.icon_url,
-      cost: 0,
-      traits: [],
-      stats: { descriptionVi: meta.description },
-      mechanics: {
-        type: 'standard',
-        desc_vi: meta.description,
-        category: 'emblem',
-        composition,
-      },
-    });
-  }
-
-  return Array.from(byId.values());
 }
 
 function buildItemTelemetryMap(
@@ -505,48 +319,6 @@ function buildItemTelemetryMap(
       rawCategory: cat || 'craftable',
       mechTier,
     });
-  }
-
-  for (const std of Object.values(TFT_STANDARD_ITEMS)) {
-    if (!candidates.has(std.id.toLowerCase())) {
-      candidates.set(std.id.toLowerCase(), {
-        id: std.id,
-        rawCategory: 'craftable',
-        mechTier: null,
-      });
-    }
-  }
-
-  for (const emb of SET19_EMBLEMS) {
-    if (!candidates.has(emb.id.toLowerCase())) {
-      candidates.set(emb.id.toLowerCase(), {
-        id: emb.id,
-        rawCategory: 'emblem',
-        mechTier: null,
-      });
-    }
-  }
-
-  for (const meta of [
-    ...Object.values(TFT_EMBLEM_ITEMS),
-    ...Object.values(TFT_ARTIFACT_ITEMS),
-    ...Object.values(TFT_SPECIAL_ITEMS),
-  ]) {
-    if (!candidates.has(meta.id.toLowerCase())) {
-      const cat: ItemCategory =
-        meta.category === 'emblem'
-          ? 'emblem'
-          : meta.category === 'artifact'
-          ? 'artifact'
-          : meta.id.toLowerCase().includes('radiant')
-          ? 'radiant'
-          : 'support';
-      candidates.set(meta.id.toLowerCase(), {
-        id: meta.id,
-        rawCategory: cat,
-        mechTier: null,
-      });
-    }
   }
 
   const result: Record<string, ItemTelemetryEntry> = {};
@@ -716,9 +488,7 @@ async function fetchItemsHubPayload(): Promise<{
 
   const champions = mergeSet19Champions(rawChampions, ACTIVE_SET_ID);
   const traits = mergeSet19Traits(rawTraits, ACTIVE_SET_ID);
-  const items = ACTIVE_SET_ID === 'TFT19'
-    ? equipmentForSet(ACTIVE_SET_ID, rawItems)
-    : mergeSet19Items(rawItems, ACTIVE_SET_ID);
+  const items = equipmentForSet(ACTIVE_SET_ID, rawItems);
 
   const traitMap = buildTraitEntityMap(traits, ACTIVE_SET_ID);
   const metaComps = rawComps.map((comp) => enrichSet19CompSpecialItems({

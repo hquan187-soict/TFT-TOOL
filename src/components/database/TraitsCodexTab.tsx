@@ -33,6 +33,7 @@ import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { UnlockCrestIcon } from '@/components/ui/StatIcons';
 import { Search, X, Crown, Music } from 'lucide-react';
+import { matchesCatalogSearch } from './catalog-search';
 
 interface TraitsCodexTabProps {
   traits: StaticEntity[];
@@ -326,7 +327,7 @@ function TraitCard({
     !isEn && trait.nameEn && trait.nameEn !== trait.name ? trait.nameEn : null;
   const primaryDesc = isEn
     ? trait.descriptionEn || trait.descriptionVi
-    : trait.descriptionVi;
+    : trait.descriptionVi || trait.descriptionEn;
 
   const categoryBadge =
     trait.category === 'band'
@@ -345,7 +346,7 @@ function TraitCard({
         };
 
   return (
-    <article className="surface-card p-4 flex flex-col justify-between gap-3">
+    <article className="flex flex-col justify-between gap-3 rounded-md border border-hairline bg-surface-low p-3">
       <div className="space-y-3">
         {/* Header: Trait Icon + Name + Category + Highlighted Breakpoints + Emblem Recipe */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
@@ -459,7 +460,7 @@ function TraitCard({
                 <span className="text-[11px] text-[var(--text-primary)] leading-snug">
                   {isEn
                     ? eff.descriptionEn || eff.descriptionVi
-                    : eff.descriptionVi}
+                    : eff.descriptionVi || eff.descriptionEn}
                 </span>
               </div>
             ))}
@@ -591,7 +592,6 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
     return [...base9, ROCK_MECHANIC_CARD];
   }, []);
 
-  // Section C: Full 47-Trait Directory (14 Bands, 19 Solo Artists, 14 Classes)
   const resolvedTraits = useMemo((): ResolvedTraitEntry[] => {
     const champsByTrait = new Map<string, StaticEntity[]>();
     const champsByCanonicalKey = new Map<string, StaticEntity[]>();
@@ -634,8 +634,25 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
     const resolvedTraitMap = buildTraitEntityMap(traits, activeSetId);
 
-    return SET19_TRAITS.map((st) => {
+    const seedById = new Map(SET19_TRAITS.map((trait) => [trait.id, trait]));
+    const directory = traits.map((trait) => {
+      const seed = seedById.get(trait.id);
+      return {
+        id: trait.id,
+        name: trait.name,
+        nameEn: trait.name_en || trait.name,
+        type: trait.mechanics.trait_category ?? seed?.type ?? 'band',
+        countingMode: seed?.countingMode,
+        iconUrl: trait.icon_url,
+        breakpoints: trait.stats.breakpoints ?? [],
+        descriptionVi: trait.stats.descriptionVi || trait.stats.descriptionEn || trait.mechanics.desc_vi || '',
+        descriptionEn: trait.stats.descriptionEn || trait.stats.descriptionVi || trait.mechanics.desc_en || '',
+      };
+    });
+
+    return directory.map((st) => {
       const dbMatch =
+        traits.find((trait) => trait.id === st.id) ||
         dbByName.get(st.name.toLowerCase()) ||
         resolveTraitEntity(st.name, resolvedTraitMap) ||
         resolveTraitEntity(st.nameEn, resolvedTraitMap) ||
@@ -647,18 +664,16 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           ? dbMatch.stats.breakpoints
           : st.breakpoints;
 
-      const associated =
-        champsByTrait.get(st.name) ||
-        (canonKey ? champsByCanonicalKey.get(canonKey) : undefined) ||
-        [];
+      const memberIds = dbMatch?.mechanics.associated_units;
+      const associated = memberIds
+        ? champions.filter((champion) => memberIds.includes(champion.id))
+        : champsByTrait.get(st.name) || (canonKey ? champsByCanonicalKey.get(canonKey) : undefined) || [];
 
       const isStars = st.countingMode === 'stars' || st.id === 'TFT19_KDA';
       const emblem = EMBLEM_BY_TRAIT_ID.get(st.id.toLowerCase());
 
-      const descEnFromDb =
-        typeof dbMatch?.mechanics?.desc_en === 'string'
-          ? dbMatch.mechanics.desc_en
-          : dbMatch?.stats?.descriptionEn;
+      const descEnFromDb = dbMatch?.stats?.descriptionEn ||
+        (dbMatch?.mechanics.trait_category ? st.descriptionEn : dbMatch?.mechanics.desc_en);
 
       return {
         id: dbMatch?.id || st.id,
@@ -714,35 +729,16 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
   }, [resolvedTraits]);
 
   const filteredTraits = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return resolvedTraits.filter((tr) => {
       if (categoryFilter === 'band' && tr.category !== 'band') return false;
       if (categoryFilter === 'unique' && tr.category !== 'unique') return false;
       if (categoryFilter === 'class' && tr.category !== 'class') return false;
       if (categoryFilter === 'emblem' && !tr.emblem && !tr.uncraftableEmblemIcon) return false;
 
-      if (q) {
-        const nameMatch =
-          tr.name.toLowerCase().includes(q) ||
-          (tr.nameEn || '').toLowerCase().includes(q);
-        const descMatch =
-          tr.descriptionVi.toLowerCase().includes(q) ||
-          tr.descriptionEn.toLowerCase().includes(q) ||
-          tr.tierEffects.some(
-            (eff) =>
-              (eff.descriptionVi || '').toLowerCase().includes(q) ||
-              (eff.descriptionEn || '').toLowerCase().includes(q)
-          );
-        const emblemMatch =
-          tr.emblem?.name.toLowerCase().includes(q) ||
-          tr.emblem?.nameEn.toLowerCase().includes(q);
-        const unitMatch = tr.champions.some((c) => {
-          const cEn = c.name_en || c.mechanics?.name_en || '';
-          return c.name.toLowerCase().includes(q) || cEn.toLowerCase().includes(q);
-        });
-        return nameMatch || descMatch || Boolean(emblemMatch) || unitMatch;
-      }
-      return true;
+      return matchesCatalogSearch(search, tr.name, tr.nameEn, tr.descriptionVi, tr.descriptionEn,
+        tr.emblem?.name, tr.emblem?.nameEn,
+        ...tr.tierEffects.flatMap((effect) => [effect.descriptionEn, effect.descriptionVi]),
+        ...tr.champions.flatMap((champion) => [champion.name, champion.name_en || champion.mechanics?.name_en]));
     });
   }, [resolvedTraits, categoryFilter, search]);
 
@@ -788,6 +784,114 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
   return (
     <div className="space-y-5">
+      {/* ── SECTION C: FULL 47-TRAIT DIRECTORY (14 BANDS, 19 SOLO ARTISTS, 14 CLASSES) ── */}
+      <div className="surface-card p-3.5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              aria-label={isEn ? 'Search traits' : 'Tìm tộc hệ'}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('db_traits_search_placeholder')}
+              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
+            {t('db_traits_count', {
+              filtered: filteredTraits.length,
+              total: resolvedTraits.length,
+            })}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {CATEGORY_PILLS.map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              aria-pressed={categoryFilter === pill.id}
+              onClick={() => setCategoryFilter(pill.id)}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors tabular-nums ${
+                categoryFilter === pill.id
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Traits Directory (Grouped by Tộc / Hệ / Độc Nhất when viewing All) ── */}
+      {filteredTraits.length === 0 ? (
+        <div className="surface-card py-16 text-center space-y-2">
+          <p className="text-sm font-semibold text-[var(--text-secondary)]">
+            {t('db_traits_empty')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setCategoryFilter('all');
+            }}
+            className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
+          >
+            {t('db_traits_reset')}
+          </button>
+        </div>
+      ) : categoryFilter === 'all' ? (
+        <div className="space-y-6">
+          {groupedTraits.map((group) => (
+            <section key={group.id} className="space-y-3">
+              <div className="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-[var(--divider-hairline)]">
+                <h3 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                  {isEn ? group.titleEn : group.titleVi}
+                </h3>
+                <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] tabular-nums">
+                  {group.items.length}
+                </span>
+              </div>
+              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                {group.items.map((trait) => (
+                  <TraitCard
+                    key={trait.id}
+                    trait={trait}
+                    onInspectChampion={onInspectChampion}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+          {filteredTraits.map((trait) => (
+            <TraitCard
+              key={trait.id}
+              trait={trait}
+              onInspectChampion={onInspectChampion}
+            />
+          ))}
+        </div>
+      )}
+      {prismaticQuests.length > 0 && (
+        <details className="space-y-3 rounded-md border border-hairline bg-surface-low p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-on-surface">
+            {isEn ? 'Prismatic quests and band mechanics' : 'Nhiệm vụ Kim Cương và cơ chế ban nhạc'}
+          </summary>
       {/* ── SECTION A: 5 PRISMATIC QUESTS TABLE ── */}
       <section className="surface-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1060,106 +1164,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         </div>
       </section>
 
-      {/* ── SECTION C: FULL 47-TRAIT DIRECTORY (14 BANDS, 19 SOLO ARTISTS, 14 CLASSES) ── */}
-      <div className="surface-card p-3.5 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('db_traits_search_placeholder')}
-              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
-            {t('db_traits_count', {
-              filtered: filteredTraits.length,
-              total: resolvedTraits.length,
-            })}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {CATEGORY_PILLS.map((pill) => (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={() => setCategoryFilter(pill.id)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors tabular-nums ${
-                categoryFilter === pill.id
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Traits Directory (Grouped by Tộc / Hệ / Độc Nhất when viewing All) ── */}
-      {filteredTraits.length === 0 ? (
-        <div className="surface-card py-16 text-center space-y-2">
-          <p className="text-sm font-semibold text-[var(--text-secondary)]">
-            {t('db_traits_empty')}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setCategoryFilter('all');
-            }}
-            className="px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
-          >
-            {t('db_traits_reset')}
-          </button>
-        </div>
-      ) : categoryFilter === 'all' ? (
-        <div className="space-y-6">
-          {groupedTraits.map((group) => (
-            <section key={group.id} className="space-y-3">
-              <div className="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-[var(--divider-hairline)]">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
-                  {isEn ? group.titleEn : group.titleVi}
-                </h3>
-                <span className="text-[11px] font-mono font-bold text-[var(--text-muted)] tabular-nums">
-                  {group.items.length}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {group.items.map((trait) => (
-                  <TraitCard
-                    key={trait.id}
-                    trait={trait}
-                    onInspectChampion={onInspectChampion}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {filteredTraits.map((trait) => (
-            <TraitCard
-              key={trait.id}
-              trait={trait}
-              onInspectChampion={onInspectChampion}
-            />
-          ))}
-        </div>
+        </details>
       )}
     </div>
   );

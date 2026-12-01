@@ -1,11 +1,11 @@
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+import { reconcileSet19ChampionMechanics } from '@/lib/adapters/set-mechanic';
 import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import {
   EntityTelemetry,
   MetaComp,
-  Set19UnlockableMechanic,
   StaticEntity,
 } from '@/types/tft';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
@@ -107,37 +107,7 @@ function mergeChampionsWithGroundTruth(
       liveByKey.get(gt.name.toLowerCase()) ??
       liveByKey.get(gt.nameEn.toLowerCase());
 
-    const liveMech = live?.mechanics as Set19UnlockableMechanic | undefined;
-    const isLocked =
-      gt.isLocked ||
-      liveMech?.type === 'unlockable' ||
-      Boolean(liveMech?.isLocked);
-
-    const mechanics: StaticEntity['mechanics'] = isLocked
-      ? {
-          ...(liveMech || {}),
-          type: 'unlockable',
-          name_en: liveMech?.name_en || gt.nameEn,
-          traits_en: liveMech?.traits_en || gt.traitsEn,
-          isLocked: true,
-          unlockCategory:
-            liveMech?.unlockCategory || gt.unlockCategory || 'flexible',
-          unlockCondition_vi:
-            liveMech?.unlockCondition_vi ||
-            liveMech?.unlockConditionVi ||
-            gt.unlockCondition_vi,
-          unlockCondition_en:
-            liveMech?.unlockCondition_en ||
-            liveMech?.unlockCondition ||
-            gt.unlockCondition_en,
-          slotsRequired: liveMech?.slotsRequired ?? gt.slotsRequired,
-        }
-      : {
-          ...(live?.mechanics || {}),
-          type: 'standard',
-          name_en: live?.mechanics?.name_en || gt.nameEn,
-          traits_en: live?.mechanics?.traits_en || gt.traitsEn,
-        };
+    const mechanics = reconcileSet19ChampionMechanics(gt, live?.mechanics);
 
     const rawRange = live?.stats?.range;
     const resolvedRange =

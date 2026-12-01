@@ -1,0 +1,364 @@
+{
+  "nodes": [
+    {
+      "id": "g0",
+      "type": "group",
+      "label": "Augments and Prismatic Quests",
+      "x": 0,
+      "y": 0,
+      "width": 660,
+      "height": 400,
+      "color": "1"
+    },
+    {
+      "id": "n_augment_art",
+      "type": "file",
+      "file": "Augment icon artwork.md",
+      "x": 20,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_augment_stages",
+      "type": "file",
+      "file": "Augment offering stages.md",
+      "x": 220,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_cosmetics",
+      "type": "file",
+      "file": "Prismatic Tour cosmetics.md",
+      "x": 420,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_prismatic",
+      "type": "file",
+      "file": "Prismatic trait quest augments.md",
+      "x": 20,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_set19",
+      "type": "file",
+      "file": "Set 19 Prismatic Tour.md",
+      "x": 220,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_augments",
+      "type": "file",
+      "file": "Set 19 augment catalog.md",
+      "x": 420,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g1",
+      "type": "group",
+      "label": "Traits and Music",
+      "x": 740,
+      "y": 0,
+      "width": 660,
+      "height": 400,
+      "color": "2"
+    },
+    {
+      "id": "n_collab",
+      "type": "file",
+      "file": "Collab.md",
+      "x": 760,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_heartsteel",
+      "type": "file",
+      "file": "Heartsteel.md",
+      "x": 960,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_bias",
+      "type": "file",
+      "file": "Heartsteel Bias selection.md",
+      "x": 1160,
+      "y": 80,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_traits",
+      "type": "file",
+      "file": "Set 19 traits.md",
+      "x": 760,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_sona",
+      "type": "file",
+      "file": "Sona.md",
+      "x": 960,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_breakpoints",
+      "type": "file",
+      "file": "Trait breakpoints.md",
+      "x": 1160,
+      "y": 160,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g2",
+      "type": "group",
+      "label": "Champion Stats and Portraits",
+      "x": 0,
+      "y": 480,
+      "width": 600,
+      "height": 400,
+      "color": "3"
+    },
+    {
+      "id": "n_abilities",
+      "type": "file",
+      "file": "Champion ability scaling.md",
+      "x": 20,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_mana",
+      "type": "file",
+      "file": "Champion base mana.md",
+      "x": 220,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_portraits",
+      "type": "file",
+      "file": "Champion portrait thumbnails.md",
+      "x": 20,
+      "y": 640,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_units",
+      "type": "file",
+      "file": "Set 19 champion roster.md",
+      "x": 220,
+      "y": 640,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "g3",
+      "type": "group",
+      "label": "Champion Unlocks and Chase Units",
+      "x": 740,
+      "y": 480,
+      "width": 600,
+      "height": 400,
+      "color": "4"
+    },
+    {
+      "id": "n_baron",
+      "type": "file",
+      "file": "Baron Nashor.md",
+      "x": 760,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_instruments",
+      "type": "file",
+      "file": "Five Mystical Instruments.md",
+      "x": 960,
+      "y": 560,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_malzahar",
+      "type": "file",
+      "file": "Malzahar.md",
+      "x": 760,
+      "y": 640,
+      "width": 180,
+      "height": 60
+    },
+    {
+      "id": "n_unlocks",
+      "type": "file",
+      "file": "Unlockable champions.md",
+      "x": 960,
+      "y": 640,
+      "width": 180,
+      "height": 60
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_set19_augments",
+      "fromNode": "n_set19",
+      "toNode": "n_augments",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_set19_cosmetics",
+      "fromNode": "n_set19",
+      "toNode": "n_cosmetics",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_set19_traits",
+      "fromNode": "n_set19",
+      "toNode": "n_traits",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_set19_units",
+      "fromNode": "n_set19",
+      "toNode": "n_units",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_units_abilities",
+      "fromNode": "n_units",
+      "toNode": "n_abilities",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_units_malzahar",
+      "fromNode": "n_units",
+      "toNode": "n_malzahar",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_units_mana",
+      "fromNode": "n_units",
+      "toNode": "n_mana",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_units_portraits",
+      "fromNode": "n_units",
+      "toNode": "n_portraits",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_units_sona",
+      "fromNode": "n_units",
+      "toNode": "n_sona",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_units_unlocks",
+      "fromNode": "n_units",
+      "toNode": "n_unlocks",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_unlocks_baron",
+      "fromNode": "n_unlocks",
+      "toNode": "n_baron",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_traits_breakpoints",
+      "fromNode": "n_traits",
+      "toNode": "n_breakpoints",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_traits_collab",
+      "fromNode": "n_traits",
+      "toNode": "n_collab",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_traits_heartsteel",
+      "fromNode": "n_traits",
+      "toNode": "n_heartsteel",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_augments_augment_art",
+      "fromNode": "n_augments",
+      "toNode": "n_augment_art",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_augments_augment_stages",
+      "fromNode": "n_augments",
+      "toNode": "n_augment_stages",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_augments_prismatic",
+      "fromNode": "n_augments",
+      "toNode": "n_prismatic",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_baron_malzahar",
+      "fromNode": "n_baron",
+      "toNode": "n_malzahar",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_malzahar_instruments",
+      "fromNode": "n_malzahar",
+      "toNode": "n_instruments",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_baron_instruments",
+      "fromNode": "n_baron",
+      "toNode": "n_instruments",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_sona_collab",
+      "fromNode": "n_sona",
+      "toNode": "n_collab",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_sona_heartsteel",
+      "fromNode": "n_sona",
+      "toNode": "n_heartsteel",
+      "label": "references [EXTRACTED]"
+    },
+    {
+      "id": "e_heartsteel_bias",
+      "fromNode": "n_heartsteel",
+      "toNode": "n_bias",
+      "label": "references [EXTRACTED]"
+    }
+  ]
+}

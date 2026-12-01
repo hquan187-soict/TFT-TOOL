@@ -9,7 +9,6 @@
  * - Applies `curated_tiers` overrides at highest precedence
  */
 
-import { equipmentForSet, findSetEquipment, SET19_EQUIPMENT } from '@/lib/data/catalog/equipment';
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import {
   EntityTelemetryRelation,
@@ -26,11 +25,9 @@ import {
   SET19_CHAMPIONS,
   SET19_EMBLEMS,
   SET19_HERO_AUGMENT_IDS,
-  SET19_REWORKED_ITEMS,
   SET19_TRAITS,
   Set19AugmentDef,
   Set19ChampionDef,
-  Set19ReworkedItemDef,
   Set19TraitDef,
 } from '@/lib/adapters/set19-ground-truth';
 import {
@@ -46,8 +43,6 @@ import {
 } from '@/lib/adapters/entity-resolver';
 import {
   computeSet19ItemTopHolders,
-  getSet19EmblemVisual,
-  isProxySet18EmblemUrl,
   ITEM_ALIASES,
   normalizeItemKey,
 } from '@/lib/adapters/item-resolver';
@@ -59,11 +54,13 @@ import {
 import {
   getUnlockCategory,
   getUnlockCondition,
+  reconcileSet19ChampionMechanics,
   isUnlockableChampion,
 } from '@/lib/adapters/set-mechanic';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT18_BASELINE_TELEMETRY_UNITS } from '@/lib/data/baseline-telemetry';
+import { equipmentForSet, findSetEquipment, SET19_EQUIPMENT } from '@/lib/data/catalog/equipment';
 import {
   COMPONENT_NAME_TO_ID,
   ITEM_EN_FALLBACK_BY_KEY,
@@ -658,7 +655,7 @@ function computeGlobalWeightedMean(telemetry: EntityTelemetry[]): number {
   return round2(weightedSum / totalGames);
 }
 
-function buildCuratedMap(records: CuratedTierRecord[]): Map<string, CuratedTierRecord> {
+function buildCuratedMap(records: CuratedTierRecord[], setId: string): Map<string, CuratedTierRecord> {
   const map = new Map<string, CuratedTierRecord>();
   for (const rec of records) {
     if (!rec || !rec.entity_id || !rec.entity_type || !isTierRank(rec.tier)) {
@@ -666,6 +663,11 @@ function buildCuratedMap(records: CuratedTierRecord[]): Map<string, CuratedTierR
     }
     const idLower = rec.entity_id.trim().toLowerCase();
     map.set(`${rec.entity_type}:${idLower}`, rec);
+    if (rec.entity_type === 'item') {
+      const canonical = findSetEquipment(setId, rec.entity_id);
+      const key = canonical && `item:${canonical.id.toLowerCase()}`;
+      if (key && !map.has(key)) map.set(key, rec);
+    }
     if (!map.has(idLower)) {
       map.set(idLower, rec);
     }
@@ -691,7 +693,8 @@ function findCuratedOverride(
 }
 
 function buildTelemetryLookup(
-  telemetry: EntityTelemetry[]
+  telemetry: EntityTelemetry[],
+  setId: string
 ): Map<string, EntityTelemetry> {
   const map = new Map<string, EntityTelemetry>();
   for (const row of telemetry) {
@@ -699,6 +702,16 @@ function buildTelemetryLookup(
     if (Number(row.games_count) < 3) continue;
 
     const type = row.entity_type;
+    if (type === 'item' && setId.toUpperCase() === 'TFT19') {
+      const canonical = findSetEquipment(setId, row.id);
+      if (!canonical) continue;
+      const key = `item:${canonical.id.toLowerCase()}`;
+      const existing = map.get(key);
+      if (!existing || row.id === canonical.id || (existing.id !== canonical.id && row.games_count > existing.games_count)) {
+        map.set(key, row);
+      }
+      continue;
+    }
     const idLower = row.id.trim().toLowerCase();
     map.set(`${type}:${idLower}`, row);
 
@@ -775,22 +788,6 @@ function extractLeadingStatBonuses(descVi?: string): string[] {
     .filter((part) => part.startsWith('+'));
 }
 
-function getReworkedItemDef(
-  itemId: string,
-  isSet19: boolean
-): Set19ReworkedItemDef | undefined {
-  if (!isSet19) return undefined;
-  const direct = SET19_REWORKED_ITEMS[itemId];
-  if (direct) return direct;
-  const norm = normalizeItemKey(itemId);
-  const canon = ITEM_ALIASES[norm] || norm;
-  for (const def of Object.values(SET19_REWORKED_ITEMS)) {
-    const defNorm = normalizeItemKey(def.id);
-    if (defNorm === norm || defNorm === canon) return def;
-  }
-  return undefined;
-}
-
 function getItemEnFallback(itemId: string): { nameEn: string; descEn: string } | undefined {
   const norm = normalizeItemKey(itemId);
   const canon = ITEM_ALIASES[norm] || norm;
@@ -804,7 +801,6 @@ function mergeStaticEntitiesForTooltip(
 ): StaticEntity[] {
   const merged: StaticEntity[] = [];
   const seen = new Set<string>();
-  const seenCanonItems = new Set<string>();
 
   const set19ChampById = new Map(
     SET19_CHAMPIONS.map((c) => [c.id.toLowerCase(), c])
@@ -825,7 +821,7 @@ function mergeStaticEntitiesForTooltip(
   }
 
   for (const ent of dbEntities) {
-    if (!ent || !ent.id) continue;
+    if (!ent || !ent.id || (isSet19 && ent.entity_type === 'item')) continue;
     if (isExcludedSet18OrDummy(ent.id, ent.icon_url, isSet19)) continue;
     if (ent.entity_type === 'champion') {
       if (isNonPlayableUnit(ent.id) || ent.cost < 1 || ent.cost > 7) continue;
@@ -840,10 +836,6 @@ function mergeStaticEntitiesForTooltip(
         set19ChampById.get(ent.id.toLowerCase()) ??
         (slug ? set19ChampBySlug.get(slug) : undefined);
       if (gt) {
-        const existingUnlock =
-          ent.mechanics && ent.mechanics.type === 'unlockable'
-            ? ent.mechanics
-            : undefined;
         const isLegacyPlaceholderStats = Boolean(
           gt.stats &&
             !ent.stats?.ability &&
@@ -887,39 +879,10 @@ function mergeStaticEntitiesForTooltip(
                 gt.ability.description,
             }
           : {};
-        const mergedMechanics: ChampionMechanic = gt.isLocked
-          ? {
-              ...(ent.mechanics || {}),
-              type: 'unlockable',
-              name_en: ent.mechanics?.name_en || gt.nameEn,
-              traits_en:
-                ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
-                  ? ent.mechanics.traits_en
-                  : gt.traitsEn,
-              ...gtAbilityMechFields,
-              isLocked: true,
-              unlockCategory:
-                existingUnlock?.unlockCategory || gt.unlockCategory,
-              unlockCondition_vi:
-                existingUnlock?.unlockCondition_vi ||
-                existingUnlock?.unlockConditionVi ||
-                gt.unlockCondition_vi,
-              unlockCondition_en:
-                existingUnlock?.unlockCondition_en ||
-                existingUnlock?.unlockCondition ||
-                gt.unlockCondition_en,
-              slotsRequired:
-                existingUnlock?.slotsRequired ?? gt.slotsRequired,
-            }
-          : {
-              ...(ent.mechanics || { type: 'standard' }),
-              name_en: ent.mechanics?.name_en || gt.nameEn,
-              traits_en:
-                ent.mechanics?.traits_en && ent.mechanics.traits_en.length > 0
-                  ? ent.mechanics.traits_en
-                  : gt.traitsEn,
-              ...gtAbilityMechFields,
-            };
+        const mergedMechanics = reconcileSet19ChampionMechanics(gt, {
+          ...ent.mechanics,
+          ...gtAbilityMechFields,
+        });
         merged.push({
           ...ent,
           icon_url: getSet19UnitArt(gt.id) ?? ent.icon_url,
@@ -935,28 +898,23 @@ function mergeStaticEntitiesForTooltip(
     if (ent.entity_type === 'item') {
       const norm = normalizeItemKey(ent.id);
       const canon = canonicalItemSlug(ent.id);
-      if (canon) seenCanonItems.add(canon);
-      const reworked = getReworkedItemDef(ent.id, isSet19);
       const fallbackEn = getItemEnFallback(ent.id);
       const legacyMeta =
         legacyMetaByNorm.get(norm) ?? legacyMetaByNorm.get(canon);
       const embDef = set19EmblemByNorm.get(norm);
 
-      const nameVi = reworked?.nameVi || ent.name;
+      const nameVi = ent.name;
       const nameEn =
-        reworked?.nameEn ||
         ent.name_en?.trim() ||
         ent.mechanics?.name_en?.trim() ||
         fallbackEn?.nameEn ||
         nameVi;
       const descVi =
-        reworked?.descriptionVi ||
         ent.mechanics?.desc_vi ||
         ent.stats?.descriptionVi ||
         legacyMeta?.description ||
         '';
       const descEn =
-        reworked?.descriptionEn ||
         ent.mechanics?.desc_en ||
         ent.stats?.descriptionEn ||
         fallbackEn?.descEn ||
@@ -964,9 +922,7 @@ function mergeStaticEntitiesForTooltip(
 
       const existingStatBonuses = ent.stats?.statBonuses;
       let statBonuses =
-        reworked?.statBonusesVi && reworked.statBonusesVi.length > 0
-          ? reworked.statBonusesVi
-          : Array.isArray(existingStatBonuses) && existingStatBonuses.length > 0
+        Array.isArray(existingStatBonuses) && existingStatBonuses.length > 0
           ? existingStatBonuses
           : legacyMeta?.statBonuses && legacyMeta.statBonuses.length > 0
           ? legacyMeta.statBonuses
@@ -986,7 +942,7 @@ function mergeStaticEntitiesForTooltip(
         ...ent,
         name: nameVi,
         name_en: nameEn,
-        icon_url: reworked?.iconUrl || ent.icon_url,
+        icon_url: ent.icon_url,
         stats: {
           ...ent.stats,
           descriptionVi: descVi || ent.stats?.descriptionVi,
@@ -1091,107 +1047,7 @@ function mergeStaticEntitiesForTooltip(
       });
     }
 
-    for (const emb of SET19_EMBLEMS) {
-      const key = `item:${emb.id.toLowerCase()}`;
-      const canon = canonicalItemSlug(emb.id);
-      if (seen.has(key) || (canon && seenCanonItems.has(canon))) continue;
-      seen.add(key);
-      if (canon) seenCanonItems.add(canon);
-      const embStats = extractLeadingStatBonuses(emb.descriptionVi);
-      merged.push({
-        id: emb.id,
-        set_id: resolvedSetId,
-        entity_type: 'item',
-        name: emb.name,
-        name_en: emb.nameEn,
-        icon_url: emb.iconUrl,
-        cost: 0,
-        traits: [emb.traitVi],
-        stats: {
-          descriptionVi: emb.descriptionVi,
-          descriptionEn: emb.descriptionEn,
-          ...(embStats.length > 0 ? { statBonuses: embStats } : {}),
-        },
-        mechanics: {
-          type: 'standard',
-          name_en: emb.nameEn,
-          desc_vi: emb.descriptionVi,
-          desc_en: emb.descriptionEn,
-          category: 'emblem',
-          composition: emb.composition,
-          associated_traits: [emb.traitId],
-        },
-      });
-    }
-
-    for (const meta of Object.values(TFT_ALL_ITEMS)) {
-      if (isExcludedSet18OrDummy(meta.id, meta.icon_url, isSet19)) continue;
-      const key = `item:${meta.id.toLowerCase()}`;
-      const norm = normalizeItemKey(meta.id);
-      const canon = canonicalItemSlug(meta.id);
-      if (seen.has(key) || (canon && seenCanonItems.has(canon))) continue;
-      seen.add(key);
-      if (canon) seenCanonItems.add(canon);
-
-      const reworked = getReworkedItemDef(meta.id, isSet19);
-      const fallbackEn = getItemEnFallback(meta.id);
-      const nameVi = reworked?.nameVi || meta.name;
-      const nameEn =
-        reworked?.nameEn ||
-        fallbackEn?.nameEn ||
-        STATIC_ITEM_NAMES_EN[norm] ||
-        STATIC_ITEM_NAMES_EN[canon] ||
-        nameVi;
-      const descVi = reworked?.descriptionVi || meta.description || '';
-      const descEn = reworked?.descriptionEn || fallbackEn?.descEn || descVi;
-      const statBonuses =
-        reworked?.statBonusesVi && reworked.statBonusesVi.length > 0
-          ? reworked.statBonusesVi
-          : meta.statBonuses && meta.statBonuses.length > 0
-          ? meta.statBonuses
-          : extractLeadingStatBonuses(descVi);
-      const composition = meta.recipe
-        ? meta.recipe.map((cName) => {
-            const cId = COMPONENT_NAME_TO_ID[cName];
-            return cId ? `TFT_Item_${cId}` : cName;
-          })
-        : [];
-      const category: ItemCategory = TACTICIAN_SLUGS.has(canon)
-        ? 'support'
-        : meta.category === 'emblem'
-        ? 'emblem'
-        : meta.category === 'artifact'
-        ? 'artifact'
-        : meta.id.toLowerCase().includes('radiant') || nameVi.includes('Ánh Sáng')
-        ? 'radiant'
-        : meta.category === 'standard'
-        ? 'craftable'
-        : 'support';
-
-      merged.push({
-        id: meta.id,
-        set_id: resolvedSetId,
-        entity_type: 'item',
-        name: nameVi,
-        name_en: nameEn,
-        icon_url: reworked?.iconUrl || meta.icon_url,
-        cost: 0,
-        traits: [],
-        stats: {
-          descriptionVi: descVi || undefined,
-          descriptionEn: descEn || undefined,
-          ...(statBonuses.length > 0 ? { statBonuses } : {}),
-        },
-        mechanics: {
-          type: 'standard',
-          name_en: nameEn,
-          desc_vi: descVi || undefined,
-          desc_en: descEn || undefined,
-          category,
-          ...(composition.length > 0 ? { composition } : {}),
-        },
-      });
-    }
+    merged.push(...equipmentForSet(resolvedSetId, dbEntities));
 
     for (const aug of SET19_AUGMENTS) {
       const key = `augment:${aug.id.toLowerCase()}`;
@@ -1371,7 +1227,7 @@ function buildCompsAndParticipation(
       for (const rawItem of bisItems) {
         if (!rawItem) continue;
         const resolvedItem = resolveItem(rawItem, { index: resolverIndex });
-        const itemKey = canonicalItemSlug(resolvedItem?.id || rawItem);
+        const itemKey = canonicalItemSlug(resolvedItem?.id || rawItem, resolverIndex.activeSetId);
         if (!itemKey) continue;
 
         const prevFreq = uStat.itemFreq.get(itemKey);
@@ -1808,7 +1664,7 @@ function buildUnitRows(
       for (const rel of liveTel.top_relations) {
         if (bisMap.size >= 3) break;
         const resolved = resolveItem(rel.id, { index: resolverIndex });
-        const key = canonicalItemSlug(resolved?.id || rel.id);
+        const key = canonicalItemSlug(resolved?.id || rel.id, resolverIndex.activeSetId);
         if (!key || bisMap.has(key)) continue;
         bisMap.set(key, {
           id: resolved?.id || rel.id,
@@ -3059,8 +2915,8 @@ export async function loadTierListHubData(
   rawComps = rawComps.map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const resolverIndex = createEntityResolverIndex(staticEntities, resolvedSetId);
   const globalMeanPlacement = computeGlobalWeightedMean(entityTelemetry);
-  const telemetryMap = buildTelemetryLookup(entityTelemetry);
-  const curatedMap = buildCuratedMap(curatedRecords);
+  const telemetryMap = buildTelemetryLookup(entityTelemetry, resolvedSetId);
+  const curatedMap = buildCuratedMap(curatedRecords, resolvedSetId);
   const hasLiveProcessedMatches =
     !usedBaselineFallback && processedMatchesCount > 0;
 

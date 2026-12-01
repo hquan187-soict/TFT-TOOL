@@ -13,6 +13,13 @@ const GROUPS: readonly Set19SpecialGroup[] = [
   'special_hexes', 'combat_summons', 'trait_selectors',
 ];
 
+const REWARD_ICONS: Record<string, string> = {
+  'tiny-duplicator': '/rewards/tiny-duplicator.png',
+  'lucky-item-chest': '/rewards/lucky-item-chest.png',
+  'radiant-item-chest': '/rewards/lucky-radiant-chest.png',
+  'golden-magnet': '/rewards/golden-magnet.png',
+};
+
 function SpecialGlyph({ group }: { group: Set19SpecialGroup }) {
   const symbol = {
     equipable: <><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5" /></>,
@@ -43,17 +50,18 @@ function SpecialIcon({ group, src, name }: { group: Set19SpecialGroup; src?: str
   );
 }
 
-export function Set19SpecialsTab({ entities }: { entities: StaticEntity[] }) {
+export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEntity[]; localIcons: string[] }) {
   const { language, t } = usePreferences();
   const [group, setGroup] = useState<Set19SpecialGroup | 'all'>('all');
   const [query, setQuery] = useState('');
-  const iconById = useMemo(() => new Map(entities.filter((entity) => entity.icon_url && /\.png(?:\?|$)/i.test(entity.icon_url)).map((entity) => [entity.id.toLowerCase(), entity.icon_url])), [entities]);
+  const entitiesById = useMemo(() => new Map(entities.map((entity) => [entity.id, entity])), [entities]);
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
   const search = normalize(query.trim());
-  const filtered = SET19_SPECIALS.filter((item) =>
-    (group === 'all' || item.group === group) &&
-    (!search || normalize(`${item.nameVi} ${item.nameEn} ${item.ownerVi} ${item.ownerEn}`).includes(search))
-  );
+  const filtered = SET19_SPECIALS.filter((item) => {
+    if (group !== 'all' && item.group !== group) return false;
+    const entry = (item.apiNameMatch ? entitiesById.get(item.apiNameMatch) : undefined) ?? findSetEquipment('TFT19', item.id);
+    return !search || normalize([item.nameVi, item.nameEn, item.ownerVi, item.ownerEn, entry?.name, entry?.name_en].join(' ')).includes(search);
+  });
   const label = (value: Set19SpecialGroup | 'all') => t(`db_specials_filter_${value}`);
 
   return (
@@ -77,16 +85,20 @@ export function Set19SpecialsTab({ entities }: { entities: StaticEntity[] }) {
       ) : (
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {filtered.map((item) => {
-            const name = language === 'en' ? item.nameEn : item.nameVi;
+            const entry = item.apiNameMatch ? entitiesById.get(item.apiNameMatch) : undefined;
+            const en = language === 'en';
+            const name = en ? entry?.name_en || item.nameEn : entry?.name || item.nameVi;
+            const description = en ? entry?.mechanics.desc_en || item.descriptionEn : entry?.mechanics.desc_vi || item.descriptionVi;
+            const icon = localIcons.includes(item.id) ? `/icon/${item.id}.png` : entry?.icon_url || REWARD_ICONS[item.id];
+            const stats = en ? entry?.mechanics.stat_bonuses_en : entry?.stats.statBonuses;
             return (
               <article key={item.id} className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                 <div className="flex gap-3">
-                  <SpecialIcon group={item.group} src={findSetEquipment('TFT19', item.id)?.icon_url ?? (item.apiNameMatch ? iconById.get(item.apiNameMatch.toLowerCase()) : undefined)} name={name} />
+                  <SpecialIcon key={icon} group={item.group} src={icon} name={name} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                       <div className="min-w-0">
                         <h2 className="text-sm font-semibold leading-5 text-[var(--text-primary)]">{name}</h2>
-                        <p className="text-[11px] leading-4 text-[var(--text-muted)]">{language === 'en' ? item.nameVi : item.nameEn}</p>
                       </div>
                       <span className="shrink-0 rounded-sm border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] tabular-nums text-[var(--text-muted)]">{SET19_SPECIAL_PATCH}</span>
                     </div>
@@ -94,7 +106,8 @@ export function Set19SpecialsTab({ entities }: { entities: StaticEntity[] }) {
                       <span className="font-medium text-[var(--accent-primary)]">{language === 'en' ? item.ownerEn : item.ownerVi}</span>
                       <span className="text-[var(--text-muted)]">{label(item.group)}</span>
                     </div>
-                    <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{language === 'en' ? item.descriptionEn : item.descriptionVi}</p>
+                    {stats?.length ? <p className="mt-1 text-xs text-[var(--text-muted)]">{stats.join(' · ')}</p> : null}
+                    <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{description}</p>
                     {(language === 'en' ? item.activationEn : item.activationVi) && (
                       <p className="mt-1 text-[11px] leading-4 text-[var(--text-muted)]">{language === 'en' ? item.activationEn : item.activationVi}</p>
                     )}

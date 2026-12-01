@@ -11,7 +11,44 @@ import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
   SET19_TRAITS,
+  type Set19ChampionDef,
 } from './set19-ground-truth';
+
+export function reconcileSet19ChampionMechanics(
+  champion: Set19ChampionDef,
+  mechanics?: ChampionMechanic | null
+): ChampionMechanic {
+  const {
+    type: _type,
+    isLocked: _isLocked,
+    unlockCategory: _unlockCategory,
+    unlockCondition: _unlockCondition,
+    unlockConditionVi: _unlockConditionVi,
+    unlockCondition_en: _unlockConditionEn,
+    unlockCondition_vi: _unlockConditionViCanonical,
+    isQuestReward: _isQuestReward,
+    secretTier: _secretTier,
+    questStepCount: _questStepCount,
+    slotsRequired,
+    ...metadata
+  } = (mechanics ?? {}) as Partial<Set19UnlockableMechanic>;
+  const base = {
+    ...metadata,
+    name_en: metadata.name_en || champion.nameEn,
+    traits_en: metadata.traits_en?.length ? metadata.traits_en : champion.traitsEn,
+  };
+  if (!champion.isLocked) return { ...base, type: 'standard' };
+  return {
+    ...base,
+    type: 'unlockable',
+    isLocked: true,
+    isQuestReward: true,
+    unlockCategory: champion.unlockCategory,
+    unlockCondition_vi: champion.unlockCondition_vi,
+    unlockCondition_en: champion.unlockCondition_en,
+    slotsRequired: champion.slotsRequired ?? slotsRequired,
+  };
+}
 
 export interface MechanicBadgeDisplay {
   label: string;
@@ -275,8 +312,7 @@ function buildEntityLookupByIdOrName(entities?: StaticEntity[]): Map<string, Sta
 }
 
 /**
- * Returns all 36 Set 19 Champion Unlock Conditions (`flexible` / `capstone` / `chase`),
- * optionally filtered by category and overlaid with live `static_entities` metadata.
+ * Returns the verified Set 19 champion unlocks with live display metadata.
  */
 export function getSet19UnlockConditions(options?: {
   category?: 'flexible' | 'capstone' | 'chase';
@@ -288,15 +324,11 @@ export function getSet19UnlockConditions(options?: {
   const list: ChampionUnlockConditionInfo[] = SET19_CHAMPIONS.filter((u) => u.isLocked).map((u) => {
     const dbEnt = dbMap.get(u.id.toLowerCase()) ?? dbMap.get(u.nameEn.toLowerCase());
     const mech = dbEnt?.mechanics as Set19UnlockableMechanic | undefined;
-    const category = mech?.unlockCategory || u.unlockCategory || 'flexible';
+    const category = u.unlockCategory || 'flexible';
     const conditionVi =
-      mech?.unlockCondition_vi ||
-      mech?.unlockConditionVi ||
       u.unlockCondition_vi ||
       'Hoàn thành nhiệm vụ đặc biệt để mở khóa.';
     const conditionEn =
-      mech?.unlockCondition_en ||
-      mech?.unlockCondition ||
       u.unlockCondition_en ||
       'Complete special quest condition to unlock.';
 
@@ -311,7 +343,7 @@ export function getSet19UnlockConditions(options?: {
       conditionEn,
       traits: dbEnt?.traits && dbEnt.traits.length > 0 ? dbEnt.traits : u.traits,
       traitsEn: dbEnt?.mechanics?.traits_en || u.traitsEn,
-      slotsRequired: mech?.slotsRequired ?? u.slotsRequired ?? 1,
+      slotsRequired: u.slotsRequired ?? mech?.slotsRequired ?? 1,
     };
   });
 

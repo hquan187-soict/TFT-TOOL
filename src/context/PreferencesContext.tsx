@@ -5,6 +5,7 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useLayoutEffect,
   useCallback,
   useMemo,
 } from 'react';
@@ -92,9 +93,6 @@ function applyDocumentAttributes(state: PreferencesState): void {
   // Font Family
   root.setAttribute('data-font-family', state.fontFamily);
 
-  // Language
-  root.setAttribute('lang', state.language);
-
   // Starfield
   root.setAttribute('data-starfield', state.starfieldEnabled ? 'on' : 'off');
 
@@ -107,6 +105,10 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [preferences, setPreferences] = useState<PreferencesState>(DEFAULT_PREFERENCES);
   const [isMounted, setIsMounted] = useState<boolean>(false);
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = preferences.language;
+  }, [preferences.language]);
 
   // Rehydrate preferences from localStorage or existing DOM attributes on mount
   useEffect(() => {

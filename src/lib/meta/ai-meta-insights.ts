@@ -37,6 +37,7 @@ export interface AiMetaUnitInsight {
 export interface AiMetaBisItem {
   itemId: string;
   nameVi: string;
+  nameEn: string;
   iconUrl: string;
   category: string;
   delta: number | null;
@@ -698,9 +699,10 @@ function parseMetaComps(
             bisItems.push({
               itemId,
               nameVi:
-                (typeof ri.name_vi === 'string' && ri.name_vi.trim()) ||
                 resolvedI?.nameVi ||
+                (typeof ri.name_vi === 'string' && ri.name_vi.trim()) ||
                 itemId,
+              nameEn: resolvedI?.nameEn || (typeof ri.name_en === 'string' && ri.name_en.trim()) || itemId,
               iconUrl: resolvedI?.iconUrl || '',
               category: String(ri.category ?? 'completed'),
               delta: toFiniteNumber(ri.delta),

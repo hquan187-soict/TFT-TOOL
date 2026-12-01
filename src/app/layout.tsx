@@ -6,7 +6,8 @@ import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getBaselineComps } from '@/lib/data/baseline-comps';
+import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
+import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import {
   compactMetaCompForShell,
   compactStaticEntityForShell,
@@ -35,7 +36,7 @@ const getCachedShellData = unstable_cache(
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
-        staticEntities: [],
+        staticEntities: equipmentForSet(activeSetId, []).map(compactStaticEntityForShell),
         metaComps: fallbackComps,
         entityTelemetry: [],
         patchLabel: defaultPatch,
@@ -110,13 +111,16 @@ const getCachedShellData = unstable_cache(
     const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
 
     return {
-      staticEntities: staticEntities.map(compactStaticEntityForShell),
-      metaComps: metaComps.map(compactMetaCompForShell),
+      staticEntities: [
+        ...staticEntities.filter((entity) => entity.entity_type !== 'item'),
+        ...equipmentForSet(activeSetId, staticEntities),
+      ].map(compactStaticEntityForShell),
+      metaComps: metaComps.map((comp) => compactMetaCompForShell(enrichSet19CompSpecialItems(comp, staticEntities))),
       entityTelemetry,
       patchLabel,
     };
   },
-  ['app-shell-data-v3'],
+  ['app-shell-data-v4'],
   { revalidate: 300, tags: ['shell-data', 'meta-comps', 'curated-tiers'] }
 );
 
@@ -195,9 +199,6 @@ export default async function RootLayout({
                       }
                       if (p.fontFamily === 'tactical-hud' || p.fontFamily === 'be-vietnam-pro' || p.fontFamily === 'plus-jakarta-sans' || p.fontFamily === 'jetbrains-mono') {
                         document.documentElement.setAttribute('data-font-family', p.fontFamily);
-                      }
-                      if (p.language === 'vi' || p.language === 'en') {
-                        document.documentElement.setAttribute('lang', p.language);
                       }
                     }
                   }

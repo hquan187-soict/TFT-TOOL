@@ -1054,7 +1054,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                         className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
                       >
                         <span className="text-[var(--text-secondary)] font-medium">
-                          {row.label}
+                          {isEn ? row.label.replace(/Sát Thương/gi, 'Damage').replace(/Máu/gi, 'Health').replace(/Lá Chắn/gi, 'Shield') : row.label}
                         </span>
                         <span
                           className="font-mono font-bold tabular-nums text-right"
