@@ -201,7 +201,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           <RankCrest tier={data?.tier || 'CHALLENGER'} size="md" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight truncate">
+              <h2 className="font-headline text-lg font-bold text-on-surface">
                 {getPlayerText(language, 'lb_title')}
               </h2>
               {data && (
@@ -212,7 +212,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] truncate">
+            <p className="text-xs text-on-surface-muted">
               {getPlayerText(language, 'lb_subtitle')}
             </p>
           </div>
@@ -237,7 +237,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                   className={cn(
                     'px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap',
                     active
-                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-strong)] shadow-xs'
+                      ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-strong)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                   )}
                   title={getLocalizedRegionLabel(opt.code, isEn, 'name')}
@@ -363,7 +363,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             >
               <div className="flex items-center gap-3">
                 <div className="w-6 h-4 rounded bg-[var(--bg-slot)]" />
-                <div className="w-6 h-6 rounded-full bg-[var(--bg-slot)]" />
+                <div className="w-6 h-6 rounded-sm bg-[var(--bg-slot)]" />
                 <div className="w-36 h-4 rounded bg-[var(--bg-slot)]" />
               </div>
               <div className="flex items-center gap-4">
@@ -387,18 +387,18 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full table-fixed border-collapse text-left tabular-nums">
                 <thead>
                   <tr className="bg-[var(--bg-slot)]/70 border-b border-[var(--divider-hairline)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    <th className="py-2 pl-4 pr-2 w-14">{t('rank')}</th>
+                    <th className="w-12 px-1.5 py-2 sm:w-16 sm:pl-4">{t('rank')}</th>
                     <th className="py-2 px-2">
                       {getPlayerText(language, 'lb_col_player')}
                     </th>
-                    <th className="py-2 px-2 text-right w-24">LP</th>
+                    <th className="w-14 px-1.5 py-2 text-right sm:w-24">LP</th>
                     <th className="py-2 px-2 text-right hidden sm:table-cell w-28">
                       {getPlayerText(language, 'lb_col_wl')}
                     </th>
-                    <th className="py-2 pl-2 pr-4 text-right w-24">
+                    <th className="w-[68px] px-1.5 py-2 text-right sm:w-24 sm:pr-4">
                       {t('top4_rate')}
                     </th>
                   </tr>
@@ -445,7 +445,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                             : 'surface-row-hover'
                         )}
                       >
-                        <td className="py-2.5 pl-4 pr-2 font-mono font-bold tabular-nums">
+                        <td className="px-1.5 py-2 font-mono sm:pl-4 font-bold tabular-nums">
                           <span
                             className="inline-flex items-center justify-center min-w-[26px] px-1 py-0.5 rounded text-[11px]"
                             style={{
@@ -459,12 +459,12 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                         </td>
 
                         <td className="py-2.5 px-2 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                             <RankCrest
                               tier={entry.tier || data.tier || 'CHALLENGER'}
                               size="sm"
                             />
-                            <span className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate max-w-[180px] sm:max-w-[260px]">
+                            <span className="min-w-0 break-words font-semibold text-on-surface group-hover:text-primary-text">
                               {displayGameName}
                             </span>
                             <span className="text-[11px] font-mono text-[var(--text-muted)]">

@@ -19,6 +19,7 @@ import {
   isUnlockableChampion,
 } from '@/lib/adapters/set-mechanic';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { BoardEditor } from './BoardEditor';
 import {
   Edit3,
@@ -31,7 +32,7 @@ import {
   ChevronUp,
   Trophy,
   TrendingUp,
-  Sparkles,
+  LockKeyhole,
   Lock,
 } from 'lucide-react';
 
@@ -315,19 +316,12 @@ export const CompEditor: React.FC<CompEditorProps> = ({
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden transition-colors shadow-sm">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden transition-colors">
       {/* ── Summary row (always visible) ──────────────────────────────── */}
       <div className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Left: Tier + Name + Stats */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div
-            className={`px-2.5 py-1 rounded-md text-xs font-extrabold shrink-0 ${
-              TIER_COLORS[displayTier] ?? TIER_COLORS.B
-            }`}
-          >
-            {displayTier === 'S' && <Sparkles className="w-3 h-3 inline mr-1" />}
-            TIER {displayTier}
-          </div>
+          <TierCrest tier={displayTier} size={26} />
 
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -399,7 +393,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                       className="absolute top-0 right-0 w-3.5 h-3.5 rounded-bl bg-[var(--bg-elevated)] border-l border-b border-[var(--border-strong)] flex items-center justify-center text-[7px] leading-none"
                       aria-label="Mở Khóa"
                     >
-                      🔒
+                      <LockKeyhole size={9} aria-hidden="true" />
                     </span>
                   )}
                   {twoSlots && (
@@ -457,7 +451,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
       {/* ── Expanded editor form ──────────────────────────────────────── */}
       {isEditing && (
-        <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 space-y-5 animate-fadeIn">
+        <div className="border-t border-[var(--border-subtle)] bg-surface-low p-3 space-y-4 sm:p-4">
           {/* ── Row 1: Name + Tier + Pin ──────────────────────────────── */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             {/* Custom Name */}
@@ -697,7 +691,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                             {u.cost}g
                           </span>
                           <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-[var(--tier-b-bg)] text-[var(--tier-b)]">
-                            🔒 Mở Khóa
+                            Mở Khóa
                           </span>
                         </div>
                         <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
@@ -713,11 +707,13 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
           {/* ── Row 3: Board Positioning Editor ──────────────────────── */}
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
-                Bảng Vị Trí 28 Ô (board_positioning)
+                Bảng Vị Trí 28 Ô
               </label>
               <button
+                type="button"
+                aria-expanded={showBoardEditor}
                 onClick={() => setShowBoardEditor(!showBoardEditor)}
                 className="flex items-center gap-1.5 text-xs text-[var(--accent-primary)] hover:underline font-semibold transition-colors"
               >
@@ -746,7 +742,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           </div>
 
           {/* ── Action Buttons ────────────────────────────────────────── */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
             <button
               onClick={onToggleEdit}
               className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm font-semibold transition-colors"
@@ -758,7 +754,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-md bg-[var(--accent-primary)] text-white dark:text-[#131519] text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+              className="flex items-center gap-1.5 px-5 py-2 chamfer-sm bg-primary text-on-primary text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

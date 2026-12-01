@@ -3,67 +3,40 @@
 import React from 'react';
 import { SupportedLanguage } from '@/types/tft';
 import { TIER_RANKS, TierRank } from '@/lib/tier-list/tier-data';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { cn } from '@/lib/utils';
 
 type SwimlaneKey = TierRank | 'SPECIAL';
 
 interface SwimlaneSpec {
-  glyph: string;
-  stampBgClass: string;
-  stampTextClass: string;
   subtitleVi: string;
   subtitleEn: string;
-  laneBgClass: string;
 }
 
 const SWIMLANE_SPECS: Record<SwimlaneKey, SwimlaneSpec> = {
   S: {
-    glyph: 'S',
-    stampBgClass: 'bg-tier-s',
-    stampTextClass: 'text-on-tier-s',
     subtitleVi: 'TOP META',
     subtitleEn: 'TOP META',
-    laneBgClass: 'bg-surface-low',
   },
   A: {
-    glyph: 'A',
-    stampBgClass: 'bg-tier-a',
-    stampTextClass: 'text-on-tier-a',
     subtitleVi: 'MẠNH',
     subtitleEn: 'STRONG',
-    laneBgClass: 'bg-surface-low',
   },
   B: {
-    glyph: 'B',
-    stampBgClass: 'bg-tier-b',
-    stampTextClass: 'text-on-tier-b',
     subtitleVi: 'ỔN ĐỊNH',
     subtitleEn: 'SOLID',
-    laneBgClass: 'bg-surface-low',
   },
   C: {
-    glyph: 'C',
-    stampBgClass: 'bg-tier-c',
-    stampTextClass: 'text-on-tier-c',
     subtitleVi: 'TÌNH HUỐNG',
     subtitleEn: 'SITUATIONAL',
-    laneBgClass: 'bg-surface-low',
   },
   D: {
-    glyph: 'D',
-    stampBgClass: 'bg-tier-d',
-    stampTextClass: 'text-on-tier-d',
     subtitleVi: 'YẾU',
     subtitleEn: 'NICHE',
-    laneBgClass: 'bg-surface-low',
   },
   SPECIAL: {
-    glyph: 'DỊ',
-    stampBgClass: 'bg-tier-special',
-    stampTextClass: 'text-on-tier-special',
     subtitleVi: 'BÀI DỊ',
     subtitleEn: 'SPECIAL',
-    laneBgClass: 'bg-surface-low',
   },
 };
 
@@ -142,7 +115,7 @@ export function TierRowBoard<T>({
     <section
       aria-label={isEn ? 'S–D Tier Swimlanes' : 'Lưới xếp hạng S–D'}
       className={cn(
-        'flex flex-col border border-hairline bg-surface-low divide-y divide-hairline rounded-sm',
+        'flex flex-col border border-hairline bg-surface-low divide-y divide-hairline overflow-hidden rounded-lg',
         className
       )}
     >
@@ -163,26 +136,12 @@ export function TierRowBoard<T>({
             key={key}
             role="region"
             aria-label={laneAriaLabel}
-            className={cn(
-              'flex flex-col sm:flex-row items-stretch',
-              spec.laneBgClass
-            )}
+            className="flex flex-col items-stretch bg-surface-low sm:flex-row"
           >
-            {/* Left Tier Stamp Rail */}
+            {/* Tier crest rail */}
             <div className="w-full sm:w-24 shrink-0 bg-surface-lowest border-b sm:border-b-0 sm:border-r border-hairline px-3 py-2.5 sm:p-3 flex sm:flex-col items-center justify-between sm:justify-start gap-1.5">
               <div className="flex sm:flex-col items-center gap-2 sm:gap-1.5">
-                <span
-                  className={cn(
-                    'chamfer-tier inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 font-mono font-bold tabular-nums leading-none tracking-tight select-none',
-                    key === 'SPECIAL'
-                      ? 'text-base sm:text-lg'
-                      : 'text-xl sm:text-2xl',
-                    spec.stampBgClass,
-                    spec.stampTextClass
-                  )}
-                >
-                  {spec.glyph}
-                </span>
+                <TierCrest tier={key} size="lg" />
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-on-surface-muted text-center leading-tight">
                   {subtitle}
                 </span>

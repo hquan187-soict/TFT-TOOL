@@ -30,7 +30,7 @@ import {
   Sword,
   Shield,
   Wrench,
-  Sparkles,
+  Target,
   Layers,
   Grid3X3,
 } from 'lucide-react';
@@ -730,10 +730,10 @@ function HolderMiniAvatar({
             onClick();
           }
         }}
-        className="shrink-0 surface-interactive cursor-pointer rounded-[6px]"
+        className="shrink-0 surface-interactive cursor-pointer rounded-sm"
       >
         <span
-          className={`relative w-6 h-6 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border inline-flex ${
+          className={`relative w-6 h-6 rounded-sm overflow-hidden bg-[var(--bg-slot)] champion-cost-border inline-flex ${
             isCost7 ? 'cost-7-prismatic' : ''
           }`}
           style={{ border: `2px solid ${borderColor}` }}
@@ -1052,7 +1052,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
       id: 'special',
       label: t('db_item_group_special'),
       count: counts.special,
-      icon: <Sparkles className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />,
+      icon: <Target className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />,
     },
   ];
 
@@ -1124,14 +1124,13 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
         </div>
 
         {/* 10x10 Grid Wrapper */}
-        <div className="p-3 overflow-x-auto">
+        <div className="px-1.5 py-3 sm:px-3">
           <div
-            className="inline-grid gap-1 min-w-[540px]"
-            style={{ gridTemplateColumns: '42px repeat(10, minmax(38px, 1fr))' }}
+            className="grid w-full max-w-[760px] grid-cols-[repeat(11,minmax(0,1fr))] gap-0.5 sm:gap-1"
             onMouseLeave={() => setHoveredCell(null)}
           >
             {/* Top-left Corner */}
-            <div className="w-10 h-10 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[10px] font-mono font-bold text-[var(--text-muted)]">
+            <div className="h-8 sm:h-10 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[8px] sm:text-[10px] font-mono font-bold text-[var(--text-muted)]">
               10×10
             </div>
 
@@ -1155,7 +1154,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       toggleComp();
                     }
                   }}
-                  className={`h-10 rounded-[8px] flex items-center justify-center border surface-interactive cursor-pointer ${
+                  className={`h-8 sm:h-10 rounded-sm flex items-center justify-center border surface-interactive cursor-pointer ${
                     isColHighlighted || isSelectedComp
                       ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
                       : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
@@ -1171,6 +1170,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       item={comp.iconUrl}
                       name={compLabel}
                       size={26}
+                      className="max-sm:!size-[22px]"
                       showTooltip={false}
                     />
                   </EntityTrigger>
@@ -1201,7 +1201,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                         toggleRowComp();
                       }
                     }}
-                    className={`w-10 h-10 rounded-[8px] flex items-center justify-center border surface-interactive cursor-pointer ${
+                    className={`h-8 sm:h-10 rounded-sm flex items-center justify-center border surface-interactive cursor-pointer ${
                       isRowHighlighted || isSelectedComp
                         ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
                         : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
@@ -1217,6 +1217,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                         item={rowComp.iconUrl}
                         name={rowCompLabel}
                         size={26}
+                        className="max-sm:!size-[22px]"
                         showTooltip={false}
                       />
                     </EntityTrigger>
@@ -1249,6 +1250,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                         tabIndex={0}
                         onMouseEnter={() => setHoveredCell({ r: rIdx, c: cIdx })}
                         onFocus={() => setHoveredCell({ r: rIdx, c: cIdx })}
+                        aria-label={cellName}
                         onClick={() => handleMatrixCellClick(cell)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
@@ -1256,7 +1258,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                             handleMatrixCellClick(cell);
                           }
                         }}
-                        className={`relative h-10 rounded-[8px] flex items-center justify-center border surface-interactive cursor-pointer ${cellClasses}`}
+                        className={`relative h-8 sm:h-10 rounded-sm flex items-center justify-center border surface-interactive cursor-pointer ${cellClasses}`}
                       >
                         <EntityTrigger
                           type="item"
@@ -1268,13 +1270,14 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                             item={cell.iconUrl || cell.id}
                             name={cellName}
                             size={28}
+                            className="max-sm:!size-[22px]"
                             showTooltip={false}
                           />
                         </EntityTrigger>
 
                         {cell.isReworkedM19 && (
                           <span
-                            className="absolute -top-1 -right-1 px-1 py-0 rounded text-[7px] font-mono font-black leading-tight border shadow-xs pointer-events-none"
+                            className="absolute right-0 top-0 rounded border px-px text-[8px] font-mono font-bold leading-none pointer-events-none max-sm:px-0"
                             style={{
                               backgroundColor: 'var(--bg-surface)',
                               color: 'var(--accent-primary)',
@@ -1390,7 +1393,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       toggleComp();
                     }
                   }}
-                  className={`p-1.5 rounded-[8px] border surface-interactive cursor-pointer ${
+                  className={`p-1.5 rounded-sm border surface-interactive cursor-pointer ${
                     active
                       ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
@@ -1433,7 +1436,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               setSearch('');
               setFocusedCodexKey('');
             }}
-            className="px-3 py-1.5 rounded-[8px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-sm bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
           >
             {t('db_item_reset')}
           </button>

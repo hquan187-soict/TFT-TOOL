@@ -354,7 +354,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
   if (!resolved) {
     return (
-      <div className="w-[315px] rounded-[2px] p-3.5 text-xs text-[var(--text-secondary)]">
+      <div className="w-[315px] rounded-sm p-3.5 text-xs text-[var(--text-secondary)]">
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
@@ -489,7 +489,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
   }
 
   return (
-    <div className="w-[315px] rounded-[2px] p-3.5 space-y-2.5 text-[var(--text-primary)]">
+    <div className="w-[315px] rounded-sm p-3.5 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: 48px Icon + Name + Category Badge + Inline Colored Stat Icons */}
       <div className="flex items-start gap-3">
         {emblemVisual ? (
@@ -498,15 +498,15 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
             fallbackName={resolved.name}
             iconUrl={resolved.iconUrl}
             size={48}
-            roundedClassName="rounded-[2px]"
+            roundedClassName="rounded-sm"
           />
         ) : (
-          <div className="w-12 h-12 rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-strong)] overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-strong)] overflow-hidden flex items-center justify-center shrink-0">
             <ItemThumb
               src={resolved.iconUrl}
               alt={resolved.name}
               size={46}
-              className="rounded-[2px]"
+              className="rounded-sm"
             />
           </div>
         )}
@@ -602,13 +602,13 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
       {/* Highlighted Recommended Holders / Tướng Phù Hợp Box */}
       {(telemetry || holderRelations.length > 0) && (
-        <div className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-slot)] p-2.5 space-y-2">
+        <div className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-slot)] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
               {language === 'en' ? 'Recommended Holders' : 'Tướng Phù Hợp'}
             </span>
             {telemetry && (
-              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                 <span className="text-[10px] font-medium text-[var(--text-muted)]">
                   {language === 'en' ? 'Avg' : 'Hạng TB'}
                 </span>
@@ -643,7 +643,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
                   <div
                     key={rel.id}
                     title={holderName}
-                    className={`relative w-10 h-10 rounded-[2px] border-2 overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
+                    className={`relative w-10 h-10 rounded-sm border-2 overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
                       isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
                     }`}
                     style={

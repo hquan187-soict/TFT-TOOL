@@ -1,5 +1,6 @@
 'use client';
 
+import { TierCrest } from '@/components/ui/TierCrest';
 import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { EntityTelemetry, StaticEntity, TelemetryTier } from '@/types/tft';
@@ -686,14 +687,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                         {badge.label}
                       </span>
                     )}
-                    {entry.tier && (
-                      <span
-                        className="w-[18px] h-[18px] rounded flex items-center justify-center text-[10px] font-bold border"
-                        style={getTierBadgeStyle(entry.tier)}
-                      >
-                        {entry.tier}
-                      </span>
-                    )}
+                    {entry.tier && <TierCrest tier={entry.tier} size={20} />}
                   </div>
                 </button>
               </EntityTrigger>

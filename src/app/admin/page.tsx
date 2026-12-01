@@ -11,12 +11,12 @@ export default async function AdminPage() {
   return (
     <div className="space-y-4">
       {/* ── Single-Row Admin Header (py-3) ─────────────────────────────── */}
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
+          <h1 className="font-headline text-[28px] leading-none font-bold text-on-surface sm:text-4xl">
             Admin — Quản Lý Đội Hình Meta
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] truncate">
+          <p className="mt-1 text-sm text-on-surface-muted">
             Chỉnh sửa tên Việt hóa, xếp hạng tier, ghi chú hướng dẫn và bảng vị trí tướng.
           </p>
         </div>

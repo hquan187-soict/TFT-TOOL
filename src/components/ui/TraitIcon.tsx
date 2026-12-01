@@ -142,7 +142,7 @@ export const TraitIcon: React.FC<TraitIconProps> = ({
     return (
       <span
         className={cn(
-          'inline-flex items-center justify-center shrink-0 rounded-[2px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-[1px] overflow-hidden select-none',
+          'inline-flex items-center justify-center shrink-0 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-[1px] overflow-hidden select-none',
           className
         )}
         style={{ width: size, height: size }}

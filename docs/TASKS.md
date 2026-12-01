@@ -511,10 +511,10 @@
   - [x] Inventoried all 10 Stitch screen HTML files + `tft.vn_bespoke_anime_tactical_hud.md` from `stitch_tft.vn_anime_tactical_hud/` mapped 1-to-1 across all 10 TFT.VN routes.
   - [x] Split and organized into `_stitch_templates/00-shell-and-tokens.html` through `10-admin.html`, extracted `_stitch_templates/DESIGN_TOKENS.md`, verified `_stitch_templates/` in `.gitignore`, and removed the redundant source folder.
 
-- [ ] **Task 55: Stitch UI/UX Redesign (`Bespoke Anime Tactical HUD`) Across `src/`.**
+- [x] **Task 55: Stitch UI/UX Redesign (`Bespoke Anime Tactical HUD`) Across `src/`.**
   - [x] **Phase 1 — Design Tokens, Global Shell & Shared UI Primitives:** Updated `globals.css`, `tailwind.config.ts`, `layout.tsx`, `PreferencesContext.tsx`, `utils.ts`; removed `StarfieldBackground.tsx`; refactored `AppShell.tsx`, `Navbar.tsx`, `Footer.tsx`, `FloatingSettingsOrb.tsx`, `CommandPalette.tsx`, and consolidated match wings into `UtilityDrawer.tsx`; standardized `BrandLogo.tsx`, `TierCrest.tsx`, `DeltaBadge.tsx`, `ChampionIcon.tsx`, `CompUnitPortrait.tsx`, `ItemIcon.tsx`, `TraitBadge.tsx`, `TraitIcon.tsx`, `CustomSelect.tsx`, `EntityTooltipPortal.tsx`, and all tooltip cards (`npx tsc --noEmit` -> 0 errors).
-  - [x] **Phase 2 — Core 3 Screens (`/`, `/tier-list`, `/builder`):** Completed local handoff and Playwright QA at 1440×900 and 390×844. Fixed comp telemetry overlap and portrait overflow, moved tier labels to the start of each swimlane, and fitted the 28-hex boards to mobile. Awaiting user review before Phase 3.
-  - [ ] **Phase 3 — Analytics & Set 19 Tools (`/units/[slug]`, `/items`, `/collab`, `/database`).**
-  - [ ] **Phase 4 — Player Profile, AI Meta, Admin & Final QA (`/player`, `/ai-meta`, `/admin`, `npm run build`).**
-
-
+  - [x] **Phase 2 — Core 3 Screens (`/`, `/tier-list`, `/builder`):** Completed local handoff and Playwright QA at 1440×900 and 390×844. Fixed comp telemetry overlap and portrait overflow, moved tier labels to the start of each swimlane, and fitted the 28-hex boards to mobile. Accepted by the user on 1 Dec 2026.
+  - [x] **Phase 3 — Analytics & Set 19 Tools (`/units/[slug]`, `/items`, `/collab`, `/database`).** Local verification passed in all 16 route, viewport, and theme combinations. Accepted by the user on 1 Dec 2026.
+  - [x] **Phase 4 — Player Profile, AI Meta, Admin & Final QA (`/player`, `/ai-meta`, `/admin`, `npm run build`).** Production build and 12 Playwright configurations passed. Admin form QA used intercepted responses with zero forwarded write requests.
+  - [x] **Post-review UI refinement:** Promoted Builder, Collab, and Set 19 to the primary navigation. Softened shared corners and restored the six original brand tier images. Verified five Playwright configurations.
+  - [x] **Encounter follow-up:** Fixed mobile table overflow and verified all four panels and the Slightly Magic Roll translation at 390px and 1440px. Confirmed the published AI Meta row is readable.

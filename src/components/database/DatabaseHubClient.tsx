@@ -186,23 +186,20 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   return (
     <div className="space-y-4">
       {/* ── Single-Row Header & Telemetry Status Strip (py-3) ── */}
-      <div className="surface-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight truncate">
+            <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface">
               {t('db_title')}
             </h1>
-            <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
+            <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-sm bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
               {t('db_set_badge', { set: setNumber })}
             </span>
           </div>
-          <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
-            {t('db_subtitle_set19', { set: setNumber })}
-          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
             <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
               {activeTab === 'rewards'
@@ -219,7 +216,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       <div
         role="tablist"
         aria-label={t('db_tablist_aria', { set: setNumber })}
-        className="grid grid-cols-2 md:flex md:flex-wrap md:items-stretch gap-1.5 pb-1.5 border-b border-[var(--border-subtle)]"
+        className="grid grid-cols-2 gap-px border border-hairline bg-hairline sm:grid-cols-3 lg:grid-cols-6"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -230,10 +227,10 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               aria-selected={isActive}
               type="button"
               onClick={() => handleTabChange(tab.id)}
-              className={`flex items-center justify-center md:justify-start gap-1.5 lg:gap-2 px-3 lg:px-4 py-2 rounded-[10px] text-[11px] lg:text-xs font-semibold leading-tight min-w-0 border transition-all duration-200 ${
+              className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold leading-tight border-b-2 transition-colors ${
                 isActive
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)] shadow-[0_0_0_1px_var(--accent-border)]'
-                  : 'bg-transparent text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)]'
+                  ? 'bg-primary-container text-on-primary-container border-primary'
+                  : 'bg-surface-low text-on-surface-muted border-transparent hover:text-on-surface hover:bg-surface-container'
               }`}
             >
               <span
@@ -248,7 +245,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
               <span className="text-center md:text-left">{tab.label}</span>
               {tab.badgeCount !== undefined && (
                 <span
-                  className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[6px] tabular-nums shrink-0 ${
+                  className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-sm tabular-nums shrink-0 ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'
@@ -263,7 +260,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       </div>
 
       {/* ── Active Tab Content ── */}
-      <div>
+      <div className="min-w-0 tabular-nums">
         {activeTab === 'odds' && (
           <OddsAndMechanicsTab
             mechanicTables={mechanicTables}

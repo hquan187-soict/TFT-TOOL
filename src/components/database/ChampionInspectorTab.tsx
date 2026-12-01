@@ -155,7 +155,7 @@ function AkaliPairCallout({
 
   return (
     <div
-      className="rounded-[12px] border p-4 space-y-3"
+      className="rounded-sm border p-4 space-y-3"
       style={{
         backgroundColor: 'var(--tier-s-bg)',
         borderColor: 'color-mix(in srgb, var(--tier-s) 38%, transparent)',
@@ -197,7 +197,7 @@ function AkaliPairCallout({
                 onSelectChampion(kdaId);
               }
             }}
-            className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] surface-interactive text-left cursor-pointer"
+            className="rounded-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] surface-interactive text-left cursor-pointer"
           >
             <EntityTrigger
               type="unit"
@@ -206,7 +206,7 @@ function AkaliPairCallout({
               className="flex items-center gap-2 px-2.5 py-1.5"
             >
               <div
-                className="relative w-10 h-10 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border"
+                className="relative w-10 h-10 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border"
                 style={{ border: `2px solid ${goldBorder}` }}
               >
                 {kdaIcon ? (
@@ -237,7 +237,7 @@ function AkaliPairCallout({
           </div>
 
           <span
-            className="text-[11px] font-mono font-black px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+            className="text-[11px] font-mono font-black px-1.5 py-0.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
             style={{ color: 'var(--tier-s)' }}
           >
             VS
@@ -253,7 +253,7 @@ function AkaliPairCallout({
                 onSelectChampion(tdId);
               }
             }}
-            className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] surface-interactive text-left cursor-pointer"
+            className="rounded-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] surface-interactive text-left cursor-pointer"
           >
             <EntityTrigger
               type="unit"
@@ -262,7 +262,7 @@ function AkaliPairCallout({
               className="flex items-center gap-2 px-2.5 py-1.5"
             >
               <div
-                className="relative w-10 h-10 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border"
+                className="relative w-10 h-10 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border"
                 style={{ border: `2px solid ${goldBorder}` }}
               >
                 {tdIcon ? (
@@ -338,7 +338,7 @@ function UnlockableGuideCard({
         <div className="flex items-start gap-2.5 min-w-0">
           <EntityTrigger type="unit" id={item.championId} focusable={false}>
             <div
-              className={`relative w-11 h-11 rounded-[8px] overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border group-hover:scale-105 transition-transform ${
+              className={`relative w-11 h-11 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border group-hover:scale-105 transition-transform ${
                 isCost7 ? 'cost-7-prismatic' : ''
               }`}
               style={{ border: `2px solid ${borderColor}` }}
@@ -376,7 +376,7 @@ function UnlockableGuideCard({
                 <span className="truncate">{displayName}</span>
               </span>
               <span
-                className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[6px] tabular-nums shrink-0"
+                className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-sm tabular-nums shrink-0"
                 style={{
                   color: borderColor,
                   backgroundColor: `${borderColor}18`,
@@ -387,7 +387,7 @@ function UnlockableGuideCard({
               </span>
               {item.slotsRequired === 2 && (
                 <span
-                  className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-[6px] shrink-0"
+                  className="text-[9px] font-mono font-black px-1.5 py-0.5 rounded-sm shrink-0"
                   style={{
                     color: 'var(--cost-7)',
                     backgroundColor: 'var(--cost-7-bg)',
@@ -401,7 +401,7 @@ function UnlockableGuideCard({
             <div className="flex items-center gap-1 flex-wrap mt-1">
               {displayTraits.map((tr, idx) => (
                 <EntityTrigger key={`${tr}-${idx}`} type="trait" id={item.traits[idx] || tr} focusable={false}>
-                  <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-[6px]">
+                  <span className="text-[10px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-sm">
                     {tr}
                   </span>
                 </EntityTrigger>
@@ -411,7 +411,7 @@ function UnlockableGuideCard({
         </div>
 
         <span
-          className={`shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-[6px] border ${badge.badgeClass}`}
+          className={`shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-sm border ${badge.badgeClass}`}
         >
           {badge.label}
         </span>
@@ -549,7 +549,7 @@ function ChampionGridTile({
 
   return (
     <article
-      className={`surface-card rounded-[12px] overflow-hidden flex flex-col transition-colors ${
+      className={`surface-card rounded-sm overflow-hidden flex flex-col transition-colors ${
         isSelected
           ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)]'
           : ''
@@ -627,7 +627,7 @@ function ChampionGridTile({
             <div className="flex items-center gap-1 shrink-0">
               {twoSlot && (
                 <span
-                  className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[10px] font-mono font-bold border border-teal-300/40 text-teal-200 tabular-nums"
+                  className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-mono font-bold border border-teal-300/40 text-teal-200 tabular-nums"
                   style={{ backgroundColor: 'rgba(13, 16, 23, 0.80)' }}
                   title={t('db_champ_2slots_full')}
                 >
@@ -636,7 +636,7 @@ function ChampionGridTile({
               )}
               {unlockable && (
                 <span
-                  className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-[6px] border border-[#F5C451]/45"
+                  className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm border border-[#F5C451]/45"
                   style={{ backgroundColor: 'rgba(13, 16, 23, 0.82)' }}
                   title={mechanic?.tooltip || t('db_champ_locked_badge')}
                 >
@@ -644,7 +644,7 @@ function ChampionGridTile({
                 </span>
               )}
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] text-[11px] font-mono font-bold tabular-nums border"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[11px] font-mono font-bold tabular-nums border"
                 style={{
                   backgroundColor: 'rgba(13, 16, 23, 0.82)',
                   borderColor: `${borderColor}88`,
@@ -671,7 +671,7 @@ function ChampionGridTile({
                     focusable={false}
                   >
                     <span
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-[6px] border border-white/15 text-white/95 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-sm border border-white/15 text-white/95 whitespace-nowrap"
                       style={{ backgroundColor: 'rgba(13, 16, 23, 0.78)' }}
                     >
                       {traitIcon && (
@@ -708,7 +708,7 @@ function ChampionGridTile({
       {/* ── In-Card Segmented Toggle (Kỹ năng | Chỉ số) ── */}
       <div className="px-3 py-2 flex items-center justify-between gap-2 border-b border-[var(--divider-hairline)]">
         <div
-          className="inline-flex items-center rounded-[8px] bg-[var(--bg-slot)] p-0.5"
+          className="inline-flex items-center rounded-sm bg-[var(--bg-slot)] p-0.5"
           role="tablist"
           aria-label={isEn ? 'Champion card view' : 'Chế độ xem thẻ tướng'}
           onClick={(e) => e.stopPropagation()}
@@ -721,9 +721,9 @@ function ChampionGridTile({
               e.stopPropagation();
               setCardMode('ability');
             }}
-            className={`px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors ${
+            className={`px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors ${
               cardMode === 'ability'
-                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -737,9 +737,9 @@ function ChampionGridTile({
               e.stopPropagation();
               setCardMode('stats');
             }}
-            className={`px-2.5 py-1 rounded-[6px] text-[11px] font-semibold transition-colors ${
+            className={`px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors ${
               cardMode === 'stats'
-                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-xs'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -767,7 +767,7 @@ function ChampionGridTile({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {abilityIconUrl && !abilityImgErr ? (
-                  <div className="w-7 h-7 rounded-[6px] overflow-hidden bg-[var(--bg-slot)] shrink-0">
+                  <div className="w-7 h-7 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0">
                     <Image
                       src={abilityIconUrl}
                       alt={telemetry.ability.name}
@@ -1107,7 +1107,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             <button
               type="button"
               onClick={() => setSubView('encyclopedia')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-[8px] text-xs font-bold border transition-colors ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-sm text-xs font-bold border transition-colors ${
                 subView === 'encyclopedia'
                   ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -1273,7 +1273,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                 >
                   {dotColor && (
                     <span
-                      className="w-2 h-2 rounded-full"
+                      className="w-2 h-2 rounded-sm"
                       style={{ backgroundColor: dotColor }}
                     />
                   )}

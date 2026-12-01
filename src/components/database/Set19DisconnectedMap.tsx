@@ -167,7 +167,7 @@ export function Set19DisconnectedMap({
                     width={20}
                     height={20}
                     unoptimized
-                    className="h-5 w-5 shrink-0 rounded-full border object-cover"
+                    className="h-5 w-5 shrink-0 rounded-sm border object-cover"
                     style={{
                       borderColor: isSelected
                         ? 'var(--accent-primary)'
@@ -247,7 +247,7 @@ export function Set19DisconnectedMap({
         </svg>
 
         {/* Center Info / Locator Readout Box */}
-        <div className="absolute left-1/2 top-[47.5%] z-20 w-[min(184px,48%)] sm:w-[270px] md:w-[296px] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2.5 sm:px-4 sm:py-3.5 text-center shadow-md">
+        <div className="absolute left-1/2 top-[47.5%] z-20 w-[min(184px,48%)] sm:w-[270px] md:w-[296px] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2.5 sm:px-4 sm:py-3.5 text-center">
           {selectedUnit ? (
             <div className="space-y-1.5 sm:space-y-2">
               <div className="flex items-center justify-center gap-2">
@@ -257,7 +257,7 @@ export function Set19DisconnectedMap({
                   width={36}
                   height={36}
                   unoptimized
-                  className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-full border-2 object-cover"
+                  className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-sm border-2 object-cover"
                   style={{ borderColor: oneCostBorder }}
                 />
                 <div className="text-left min-w-0">
@@ -353,7 +353,7 @@ export function Set19DisconnectedMap({
                   className="group flex flex-col items-center gap-1 focus-visible:outline-none"
                 >
                   <span
-                    className={`relative block rounded-full p-0.5 transition-shadow ${
+                    className={`relative block rounded-sm p-0.5 transition-shadow ${
                       isSelected
                         ? 'ring-2 ring-[var(--accent-primary)] bg-[var(--accent-subtle)]'
                         : 'group-hover:ring-2 group-hover:ring-[var(--border-strong)]'
@@ -365,7 +365,7 @@ export function Set19DisconnectedMap({
                       width={56}
                       height={56}
                       unoptimized
-                      className="h-9 w-9 sm:h-12 sm:w-12 md:h-14 md:w-14 rounded-full border-2 object-cover bg-[var(--bg-surface)]"
+                      className="h-9 w-9 sm:h-12 sm:w-12 md:h-14 md:w-14 rounded-sm border-2 object-cover bg-[var(--bg-surface)]"
                       style={{
                         borderColor: isSelected
                           ? 'var(--accent-primary)'
@@ -373,7 +373,7 @@ export function Set19DisconnectedMap({
                       }}
                     />
                     {isSelected && (
-                      <span className="absolute -right-1 -top-1 rounded-full border border-[var(--accent-border)] bg-[var(--bg-surface)] px-1 py-0.2 text-[9px] font-mono font-bold tabular-nums text-[var(--accent-primary)]">
+                      <span className="absolute -right-1 -top-1 rounded-sm border border-[var(--accent-border)] bg-[var(--bg-surface)] px-1 py-0.2 text-[9px] font-mono font-bold tabular-nums text-[var(--accent-primary)]">
                         {unit.clock}
                       </span>
                     )}

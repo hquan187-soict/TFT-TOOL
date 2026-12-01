@@ -259,11 +259,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
 
   if (authRequired) {
     return (
-      <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[var(--divider-hairline)] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+      <section className="border border-hairline bg-surface-low">
+        <div className="px-3 py-2 border-b border-hairline sm:px-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
             <KeyRound className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-            <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight truncate">
+            <h2 className="font-headline text-lg leading-tight font-bold text-on-surface">
               Trạng Thái Hệ Thống &amp; Riot API
             </h2>
           </div>
@@ -291,12 +291,12 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
   const crawlerBadge = getCrawlerBadge(crawlerRow);
 
   return (
-    <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg overflow-hidden">
+    <section className="border border-hairline bg-surface-low">
       {/* ── Header Row ───────────────────────────────────────────────────── */}
-      <div className="px-4 py-2.5 border-b border-[var(--divider-hairline)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="px-3 py-2 border-b border-hairline sm:px-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
           <KeyRound className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-          <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <h2 className="font-headline text-lg leading-tight font-bold text-on-surface">
             Trạng Thái Hệ Thống &amp; Riot API
           </h2>
           {statusData && statusData.available === false && (
@@ -319,8 +319,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
       {/* ── Compact 3-Column Hairline-Divided Status Strip ───────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
         {/* Column 1: Riot API Key */}
-        <div className="px-4 py-3 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               Riot API Key
             </span>
@@ -332,7 +332,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
               {loading && !statusData ? 'Đang tải...' : riotBadge.label}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
             <span className="font-mono text-[var(--text-primary)] truncate">
               {statusData?.riotKey?.maskedKey ?? '—'}
             </span>
@@ -343,8 +343,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         </div>
 
         {/* Column 2: Đồng bộ PBE CDragon */}
-        <div className="px-4 py-3 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               Đồng bộ PBE CDragon
             </span>
@@ -356,7 +356,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
               {loading && !statusData ? 'Đang tải...' : cdragonBadge.label}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
             <span className="text-[var(--text-secondary)]">
               Thành công: {formatTimestamp(cdragonRow?.last_success_at)}
             </span>
@@ -369,8 +369,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         </div>
 
         {/* Column 3: Crawler Live Meta */}
-        <div className="px-4 py-3 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               Crawler Live Meta
             </span>
@@ -382,7 +382,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
               {loading && !statusData ? 'Đang tải...' : crawlerBadge.label}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
             <span className="text-[var(--text-secondary)]">
               Chạy gần nhất: {formatTimestamp(crawlerRow?.last_run_at)}
             </span>

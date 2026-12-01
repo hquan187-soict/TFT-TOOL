@@ -70,22 +70,14 @@ export default async function AiMetaPage() {
 
   return (
     <div className="space-y-3">
-      <div className="surface-card px-4 py-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Link
-            href="/"
-            className="h-7 px-2 rounded-[6px] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Trang chủ</span>
-          </Link>
-          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
-            Hệ Thống AI Phân Tích Meta TFT
-          </h1>
-        </div>
-        <span className="text-xs font-semibold text-[var(--accent-primary)] whitespace-nowrap">
-          Batch Inference · 0đ
-        </span>
+      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4">
+        <Link href="/" className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-on-surface-muted hover:text-primary-text">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Trang chủ
+        </Link>
+        <h1 className="font-headline text-[28px] font-bold leading-none text-on-surface sm:text-4xl">
+          AI Phân Tích Meta TFT
+        </h1>
       </div>
 
       <AiMetaInsightsPanel

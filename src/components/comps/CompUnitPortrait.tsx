@@ -189,7 +189,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         >
           <div
             className={cn(
-              'relative w-[42px] h-[42px] xl:w-[44px] xl:h-[44px] rounded-[2px] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-100 hover:scale-[1.03]',
+              'relative w-[42px] h-[42px] xl:w-[44px] xl:h-[44px] rounded-sm overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-100 hover:scale-[1.03]',
               isCost7 && 'cost-7-prismatic'
             )}
             style={{
@@ -289,7 +289,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
               >
                 <span
                   title={it.name}
-                  className="w-4 h-4 rounded-[2px] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center"
+                  className="w-4 h-4 rounded-sm overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center"
                 >
                   {it.iconUrl ? (
                     <Image

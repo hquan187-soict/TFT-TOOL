@@ -152,7 +152,7 @@ export const EntityTooltipPortal: React.FC = () => {
               position.placement === 'top' ? 'bottom center' : 'top center',
           }}
           className={cn(
-            'pointer-events-none reticle-frame rounded-[2px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] tooltip-portal-surface overflow-hidden',
+            'pointer-events-none reticle-frame rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-strong)] tooltip-portal-surface overflow-hidden',
             'transition-[opacity,transform] duration-[120ms] ease-out',
             isVisible && entered
               ? 'opacity-100 translate-y-0'

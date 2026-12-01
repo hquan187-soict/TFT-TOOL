@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Link2, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
+import { Check, Link2, RotateCcw, Shuffle } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
@@ -310,13 +310,13 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   return (
     <div className="space-y-4" data-set-id={activeSetId}>
       {/* ── Header Strip ────────────────────────────────────────────────────── */}
-      <div className="surface-card-flat px-4 py-3 space-y-2.5">
+      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
+            <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface">
               {t('collab_title')}
             </h1>
-            <p className="text-xs text-[var(--text-secondary)] truncate">
+            <p className="text-xs leading-relaxed text-on-surface-muted">
               {t('collab_subtitle')}
             </p>
           </div>
@@ -326,7 +326,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <button
               type="button"
               onClick={handleRandomize}
-              className="btn-gold-solid h-8 px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="chamfer-sm bg-primary text-on-primary font-bold hover:bg-accent-hover h-9 px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
               <span>{t('collab_btn_random')}</span>
@@ -336,7 +336,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
               type="button"
               onClick={handleCopyLink}
               className={cn(
-                'h-8 px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap',
+                'h-8 px-3 rounded-sm border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap',
                 copiedLink
                   ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)]'
@@ -359,7 +359,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
               onClick={handleReset}
               disabled={selectedIds.length === 0}
               className={cn(
-                'h-8 px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap',
+                'h-8 px-3 rounded-sm border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap',
                 selectedIds.length === 0
                   ? 'bg-[var(--bg-slot)]/50 text-[var(--text-muted)] border-[var(--border-subtle)] opacity-50 cursor-not-allowed'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer'
@@ -382,7 +382,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <span
               key={`rule-${idx}`}
               className={cn(
-                'inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-semibold border tabular-nums whitespace-nowrap',
+                'inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold border tabular-nums',
                 idx === 3
                   ? 'bg-[var(--cost-7-bg)] text-[var(--cost-7)] border-[var(--cost-7)]/35'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -395,7 +395,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
       </div>
 
       {/* ── Main 2-Column Desktop Layout ─────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4 items-start">
         {/* Left: Collab Pool Picker */}
         <CollabPoolPicker
           champions={champions}
@@ -413,12 +413,8 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
           {!canEvaluate || !evaluation ? (
             <section
               aria-live="polite"
-              className="surface-card p-5 sm:p-6 flex flex-col items-center text-center space-y-2.5"
+              className="border border-hairline bg-surface-low p-4 sm:p-5 flex flex-col items-start space-y-2"
             >
-              <div className="w-10 h-10 rounded-[10px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)]">
-                <Sparkles className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-              </div>
-
               <div className="space-y-1 max-w-md">
                 <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
                   {t('collab_empty_title')}
@@ -428,24 +424,12 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
                 </p>
               </div>
 
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                 {isEn
                   ? `Need ${unitsNeeded} more unit${unitsNeeded === 1 ? '' : 's'} to evaluate`
                   : `Cần thêm ${unitsNeeded} tướng nữa để bắt đầu đánh giá`}
               </div>
 
-              {!canSuggestMeta && (
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={handleRandomize}
-                    className="btn-gold-solid h-8 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
-                    <span>{t('collab_btn_random')}</span>
-                  </button>
-                </div>
-              )}
             </section>
           ) : (
             <CollabVerdictPanel

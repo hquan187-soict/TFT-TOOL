@@ -99,19 +99,19 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
+              <h2 className="font-headline text-lg font-bold text-on-surface">
                 {t('collab_verdict_title')}
               </h2>
 
               {matchedGroupId !== null && (
-                <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-bold bg-[var(--bg-slot)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none tabular-nums whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-sm text-[11px] font-bold bg-[var(--bg-slot)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none tabular-nums whitespace-nowrap">
                   {isEn ? `Group #${matchedGroupId}` : `Bộ #${matchedGroupId}`}
                 </span>
               )}
 
               {/* Verdict Badge */}
               <span
-                className="px-2 py-0.5 rounded-[6px] text-[11px] font-bold border leading-none whitespace-nowrap"
+                className="px-2 py-0.5 rounded-sm text-[11px] font-bold border leading-none whitespace-nowrap"
                 style={{
                   color: verdictMeta.colorVar,
                   backgroundColor: verdictMeta.bgVar,
@@ -122,7 +122,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
               </span>
 
               {/* Recommendation Pill */}
-              <span className="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none whitespace-nowrap">
+              <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none whitespace-nowrap">
                 {result.recommendationLabel[language]}
               </span>
             </div>
@@ -180,6 +180,53 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
         </div>
       </div>
 
+      {/* 3. 5 Hairline Metric Bars */}
+      <div className="hairline-divide-y">
+        {pillars.map(({ key, data }) => {
+          const pct = Math.round((data.score / data.maxScore) * 100);
+          const barColor = getBarColor(pct);
+          return (
+            <div key={key} className="px-4 py-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                  {t(key)}
+                </span>
+                <span
+                  className="text-xs font-mono font-bold tabular-nums shrink-0"
+                  style={{ color: barColor }}
+                >
+                  {data.score}
+                  <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                    /{data.maxScore}
+                  </span>
+                </span>
+              </div>
+
+              <div
+                className="h-1 w-full bg-surface-highest overflow-hidden"
+                role="progressbar"
+                aria-valuenow={data.score}
+                aria-valuemin={0}
+                aria-valuemax={data.maxScore}
+                aria-label={t(key)}
+              >
+                <div
+                  className="h-full transition-[width] duration-150 motion-reduce:transition-none"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, pct))}%`,
+                    backgroundColor: barColor,
+                  }}
+                />
+              </div>
+
+              <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+                {data.detail[language]}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
       {/* 2. Stage 2 Sona Tax Strategy Card + Tactical Callouts */}
       {result.stage2Tax && result.stage2Tax.recommendedUnits.length > 0 && (
         <div className="px-4 py-3 space-y-2.5 bg-[var(--bg-slot)]/45">
@@ -197,7 +244,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
             <span
               className={cn(
-                'px-2 py-0.5 rounded-[6px] text-[10.5px] font-bold border leading-none whitespace-nowrap',
+                'px-2 py-0.5 rounded-sm text-[10.5px] font-bold border leading-none whitespace-nowrap',
                 result.stage2Tax.hasFrontlineTank
                   ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/35'
                   : 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/35'
@@ -217,7 +264,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                 <div
                   key={`stage2-${unit.championId}`}
                   className={cn(
-                    'rounded-[8px] px-2.5 py-2 bg-[var(--bg-surface)] border flex items-center gap-2.5 min-w-0',
+                    'rounded-sm px-2.5 py-2 bg-[var(--bg-surface)] border flex items-center gap-2.5 min-w-0',
                     unit.isUnlockable
                       ? 'border-amber-500/45'
                       : 'border-[var(--border-subtle)]'
@@ -306,7 +353,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
       {(result.sonaTaxRecommended || result.jazzSmeechCombo) && (
         <div className="px-4 py-2.5 flex flex-col gap-1.5 bg-[var(--bg-slot)]/45">
           {result.sonaTaxRecommended && (
-            <div className="flex items-start gap-2 rounded-[8px] px-2.5 py-1.5 bg-[var(--accent-subtle)] border border-[var(--accent-border)]">
+            <div className="flex items-start gap-2 rounded-sm px-2.5 py-1.5 bg-[var(--accent-subtle)] border border-[var(--accent-border)]">
               <Coins
                 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5"
                 strokeWidth={2}
@@ -324,7 +371,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
           )}
 
           {result.jazzSmeechCombo && (
-            <div className="flex items-start gap-2 rounded-[8px] px-2.5 py-1.5 bg-[var(--tier-c-bg)] border border-[var(--tier-c)]/35">
+            <div className="flex items-start gap-2 rounded-sm px-2.5 py-1.5 bg-[var(--tier-c-bg)] border border-[var(--tier-c)]/35">
               <Music2
                 className="w-3.5 h-3.5 text-[var(--tier-c)] shrink-0 mt-0.5"
                 strokeWidth={2}
@@ -343,53 +390,6 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
         </div>
       )}
 
-      {/* 3. 5 Hairline Metric Bars */}
-      <div className="hairline-divide-y">
-        {pillars.map(({ key, data }) => {
-          const pct = Math.round((data.score / data.maxScore) * 100);
-          const barColor = getBarColor(pct);
-          return (
-            <div key={key} className="px-4 py-2.5 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {t(key)}
-                </span>
-                <span
-                  className="text-xs font-mono font-bold tabular-nums shrink-0"
-                  style={{ color: barColor }}
-                >
-                  {data.score}
-                  <span className="text-[10px] font-normal text-[var(--text-muted)]">
-                    /{data.maxScore}
-                  </span>
-                </span>
-              </div>
-
-              <div
-                className="h-1.5 w-full rounded-full bg-[var(--bg-slot)] overflow-hidden"
-                role="progressbar"
-                aria-valuenow={data.score}
-                aria-valuemin={0}
-                aria-valuemax={data.maxScore}
-                aria-label={t(key)}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${Math.max(2, Math.min(100, pct))}%`,
-                    backgroundColor: barColor,
-                  }}
-                />
-              </div>
-
-              <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
-                {data.detail[language]}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
       {/* 3. 2-Column Strengths & Weaknesses */}
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
         {/* Strengths */}
@@ -407,7 +407,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                 >
                   <span
                     aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--tier-c)] mt-1.5 shrink-0"
+                    className="w-1.5 h-1.5 rounded-sm bg-[var(--tier-c)] mt-1.5 shrink-0"
                   />
                   <span>{item[language]}</span>
                 </li>
@@ -435,7 +435,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                 >
                   <span
                     aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full bg-[var(--tier-s)] mt-1.5 shrink-0"
+                    className="w-1.5 h-1.5 rounded-sm bg-[var(--tier-s)] mt-1.5 shrink-0"
                   />
                   <span>{item[language]}</span>
                 </li>
@@ -460,7 +460,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
             <span
               key={tr.id}
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] tabular-nums'
+                'inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-medium bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] tabular-nums'
               )}
               title={tr.championNames.join(', ')}
             >

@@ -856,11 +856,33 @@
     - Verified the three routes at 1440×900 and 390×844 in Playwright on `http://127.0.0.1:3001`. Exercised the home accordion and three stage tabs on a comp with stage data, unit tooltip, utility drawer (two tabs and five widgets), command palette, light/dark switch, tier grid and all five telemetry tabs, guest admin prompt, and builder drag, star level, item equip, clear, and undo. Confirmed the four Stitch font families including the Vietnamese fallback loaded.
     - `npm run typecheck`, `git diff --check`, and all six regression scripts passed. `impeccable detect --changed` completed with no static findings across 55 files. Browser QA used the local PBE view. Authenticated tier writes and clipboard payload contents were outside the verified checks.
 
+63. **Stitch Design Overhaul — Phase 3: Analytics & Set 19 Tools (1 Dec 2026, local QA complete):**
+    - Applied the Phase 1 tokens to the four Phase 3 routes. The unit page now shows three-item builds and the 28-hex preview in the initial Jinx viewport, with all four Explorer tabs. Item Flex places live craftable items alongside the five comp matches and keeps the bench when switching to and from champion lookup.
+    - Collab keeps the canonical pool, five pillar scores, suggestions, and cheat sheet with flat surfaces and no sparkle icons or glow. Database keeps all six tabs. On mobile the roll table offers separate odds and XP/roll notes views, and the 10×10 item matrix fits without horizontal scrolling. The champion drawer opens above the navigation and supports Left, Right, and Esc with focus restored on close.
+    - `npx --no-install tsc --noEmit`, all six regression scripts listed in `package.json`, the unit analytics and Collab checks, `git diff --check`, and `impeccable detect --changed` passed. Impeccable scanned 20 TSX files with no source findings. Playwright passed 16/16 combinations at 1440×900 and 390×844 in Dark and Light on `http://127.0.0.1:3001` with no console or page errors. The run covered the Jinx preview, adding/removing bench components and recalculating matches, Kennen/Bard completing a canonical pool, all six Database tabs, both mobile roll views, and keyboard drawer navigation. Screenshots and per-case logs are in `/tmp/tft-phase3-qa/`.
+    - The source diff is confined to Phase 3 components. The Phase 2 routes, shared primitives, and global stylesheet are unchanged.
+
+64. **Stitch Design Overhaul — Phase 4: Player Profile, AI Meta, Admin & Final QA (1 Dec 2026, local QA complete):**
+    - Player now aligns the flat SVG radar, placement histogram, and favorites in a three-column desktop layout. The leaderboard fits mobile and opens profiles from the keyboard. Favorite champions still filter the match list.
+    - AI Meta uses the shared TierCrest for S/A/B labels and filters. Admin has a split queue and editor, a compact system status strip, and a responsive staggered board with 28 cells. Removed obsolete theme overrides and the three unused Player components. Updated the legacy placement-caption assertion to point to the live histogram. The Stitch templates remain available for comparison.
+    - `npx --no-install tsc --noEmit`, the six package regression suites, `git diff --check`, and `impeccable detect --changed` passed. The detector reported no source findings. `npm run build` compiled with no broken imports and generated 13/13 static pages in an isolated directory. The sandboxed build logged existing lint warnings and Supabase DNS warnings during prerender.
+    - Playwright verified all 12 combinations of the three routes, two requested viewports, and both themes on the production build at `http://127.0.0.1:3001`. There were no browser console errors. The smoke check returned HTTP 200 on all ten UI routes. Runtime fixtures covered Player lookup and match filtering, AI rank filtering, and Admin sign-in, board placement, equipment, and cancel. The Admin browser forwarded zero writes. Captures and logs are in `/tmp/tft-phase4-qa/`.
+    - The legacy Task 8 local assertions passed. Its live Supabase asset check requires a configured service-role environment and remains unverified.
+
+65. **Stitch UI Review Follow-up (1 Dec 2026, local QA complete):**
+    - Builder, Collab, and Set 19 are direct primary links. The desktop Tools menu contains Items and AI Meta. The mobile navigation prioritizes the three direct links ahead of Items.
+    - Shared cards and controls use 4–8px corner radii. TierCrest now loads the existing brand PNG for each tier through Next Image, including the six tier lanes and the remaining tier badges in shared cards and tooltips.
+    - TypeScript, six regression suites, build, Impeccable source scan, and diff checks passed. Playwright verified navigation, all six artwork URLs, and overflow at 1440×900 and 390×844 in Dark and Light, plus 1024×768 Dark, with zero console errors. The refreshed production preview runs on port 3001. Captures are in `/tmp/tft-refine-qa/`.
+
+66. **Encounter and AI Meta verification (1 Dec 2026):**
+    - Removed fixed minimum table widths that forced horizontal overflow in Set 19 Encounters. The reward lists wrap on narrow screens. Playwright verified four panels and the Slightly Magic Roll title and description in Vietnamese and English at 390px and 1440px. All four configurations had no horizontal overflow or console errors.
+    - The AI Meta refresh returned HTTP 200 and displayed the published VN2 batch updated at 16:13 ICT on 1 Dec 2026. The payload is labeled Mùa 18 Live and reports 2,500 matches. No new batch was run.
+    - TypeScript, all six regression suites, production build, and diff checks passed. The updated local build is running on port 3001. Evidence is in `/tmp/tft-resume-qa/`.
+
 ## Blockers
 
 - **Phase 2 clipboard verification (1 Dec 2026):** Automatic approval review denied granting the local origin clipboard read/write access. Clipboard payload contents remain unverified.
 
-- **Chrome verification limit (24 Nov 2026):** Automatic approval review rejected a further Chrome DevTools call because the account reached its usage limit. Earlier Chrome checks confirmed the four Encounter selectors and English augment heading; final image and mobile checks remain pending.
 
 - **Augment reward source gaps (24 Nov 2026):** The supplied Hard Commit screenshot has 12 unlabeled emblem rows, while Set 19 champion data yields 13 traits with units at every cost 1–5. The UI labels its dynamic table as derived from current champion data; exact emblem eligibility awaits a labeled source. Booster Box image is too small to transcribe every combination confidently; unclear rows were omitted and a sharper image was requested. Several reward objects lack dedicated artwork and use existing generic fallback.
 - **Codex with ChatGPT (current turn):** `c2c` is not installed on PATH and the connected workspace plugin returned an internal error on `workspace_info`. The ChatGPT planning/review loop could not start; the local feature work continued and no ChatGPT review was claimed.
@@ -872,6 +894,6 @@
 
 ## Exact Next Step
 
-Review the Phase 2 routes locally on port 3001. Start Phase 3 after user approval.
+Review the updated navigation, corner radii, and tier artwork on the local production preview at port 3001. The real Riot ID lookup and authenticated Admin draft checks are pending.
 
-When Chrome access resumes, verify all four Encounter panels and English augment reward text at desktop and mobile widths. Obtain the labeled 12 Hard Commit emblem names and a sharper Booster Box table image, then reconcile those augment rows. Compare screenshot-derived tables against an authoritative Set 19 patch source when reachable; keep Collab deferred. No production deployment or live sync was performed.
+The 12 labeled Hard Commit emblems and a sharper Booster Box image are still needed to reconcile those reward rows. No production deployment or live sync was performed.

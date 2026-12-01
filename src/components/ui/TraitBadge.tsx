@@ -148,7 +148,7 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
   const badgePill = (
     <span
       className={cn(
-        'inline-flex items-center rounded-[2px] border font-mono select-none transition-colors duration-100',
+        'inline-flex items-center rounded-sm border font-mono select-none transition-colors duration-100',
         sizeCfg.pillClasses,
         tokens.pill,
         !interactive && className

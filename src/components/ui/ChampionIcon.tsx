@@ -98,7 +98,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-[2px] overflow-hidden bg-[var(--bg-slot)] transition-transform duration-100 group-hover:scale-[1.03] champion-cost-border ${
+        className={`relative rounded-sm overflow-hidden bg-[var(--bg-slot)] transition-transform duration-100 group-hover:scale-[1.03] champion-cost-border ${
           isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
         } ${sizeClasses[size]}`}
         style={{

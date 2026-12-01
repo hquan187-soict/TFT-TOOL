@@ -10,6 +10,7 @@ import {
 } from '@/app/admin/actions';
 import type { MetaComp, StaticEntity } from '@/types/tft';
 import { CompEditor } from './CompEditor';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { SystemHealthPanel } from './SystemHealthPanel';
 import {
   Lock,
@@ -213,14 +214,14 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
   if (!isAuthed) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-7 shadow-md">
-          <div className="flex flex-col items-center gap-3.5 mb-6">
-            <div className="w-12 h-12 rounded-lg bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)]">
-              <Lock className="w-6 h-6" />
+      <div className="mx-auto flex max-w-md items-center justify-center py-4 sm:py-10">
+        <div className="w-full border border-hairline bg-surface-low p-4 sm:p-6">
+          <div className="flex items-start gap-3 mb-4">
+            <div className="h-9 w-9 shrink-0 bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)]">
+              <Lock className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div className="text-center">
-              <h2 className="text-lg font-bold text-[var(--text-primary)]">
+            <div className="min-w-0">
+              <h2 className="font-headline text-xl font-bold text-on-surface">
                 Xác Thực Admin
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-1">
@@ -264,7 +265,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             <button
               onClick={handleLogin}
               disabled={authLoading || !keyInput.trim()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-[var(--accent-primary)] text-white dark:text-[#131519] font-bold text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 chamfer-sm bg-primary text-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {authLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -286,7 +287,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       {/* Toast notification */}
       {toast && (
         <div
-          className={`fixed top-20 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-xl border text-sm font-medium transition-all animate-fadeIn ${
+          className={`fixed top-20 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
             toast.type === 'success'
               ? 'bg-[var(--bg-elevated)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
               : 'bg-[var(--bg-elevated)] border-[var(--tier-s)]/50 text-[var(--tier-s)]'
@@ -311,7 +312,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5">
         <div className="flex items-center gap-3 flex-wrap flex-1 w-full">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative w-full min-w-0 sm:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
             <input
               type="text"
@@ -329,6 +330,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                 key={pill}
                 type="button"
                 onClick={() => setTierFilter(pill)}
+                aria-pressed={tierFilter === pill}
                 className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors border ${
                   tierFilter === pill
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
@@ -402,25 +404,52 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
         </div>
       )}
 
-      {!loading &&
-        filteredComps.map((comp) => (
-          <CompEditor
-            key={comp.comp_signature}
-            comp={comp}
-            champions={champions}
-            items={items}
-            isEditing={editingSignature === comp.comp_signature}
-            onToggleEdit={() =>
-              setEditingSignature(
-                editingSignature === comp.comp_signature
-                  ? null
-                  : comp.comp_signature
-              )
-            }
-            onSaveSuccess={handleSaveSuccess}
-            onSaveError={(msg) => showToast('error', msg)}
-          />
-        ))}
+      {!loading && filteredComps.length > 0 && (
+        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start">
+          <section className="min-w-0 border border-hairline bg-surface-low" aria-labelledby="admin-queue-title">
+            <h2 id="admin-queue-title" className="border-b border-hairline px-3 py-2 font-headline text-lg font-bold text-on-surface">
+              Danh sách đội hình
+            </h2>
+            <ul className="max-h-56 divide-y divide-hairline overflow-y-auto lg:max-h-[70vh]">
+              {filteredComps.map((comp) => (
+                <li key={comp.comp_signature}>
+                  <button
+                    type="button"
+                    aria-pressed={editingSignature === comp.comp_signature}
+                    onClick={() => setEditingSignature(comp.comp_signature)}
+                    className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left text-xs hover:bg-surface-container aria-pressed:bg-primary-container aria-pressed:text-on-primary-container"
+                  >
+                    <TierCrest tier={comp.tier_override ?? 'B'} size={24} />
+                    <span className="break-words font-semibold">{comp.custom_name || comp.comp_signature}</span>
+                    <span className="font-mono tabular-nums text-on-surface-muted">#{Number(comp.avg_placement).toFixed(2)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div aria-label="Chỉnh sửa đội hình" className="min-w-0">
+            {!filteredComps.some((comp) => comp.comp_signature === editingSignature) && (
+              <p className="border border-hairline bg-surface-low px-4 py-5 text-sm text-on-surface-muted">
+                Chọn đội hình trong danh sách để chỉnh sửa.
+              </p>
+            )}
+            {filteredComps.map((comp) => (
+              <div key={comp.comp_signature} hidden={editingSignature !== comp.comp_signature}>
+                <CompEditor
+                  comp={comp}
+                  champions={champions}
+                  items={items}
+                  isEditing={editingSignature === comp.comp_signature}
+                  onToggleEdit={() => setEditingSignature(null)}
+                  onSaveSuccess={handleSaveSuccess}
+                  onSaveError={(msg) => showToast('error', msg)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

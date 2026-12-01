@@ -278,7 +278,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         }
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full inline-flex items-center justify-between rounded-[2px] border bg-[var(--bg-slot)] text-[var(--text-primary)] font-semibold transition-colors duration-100 select-none ${sizeClasses} ${
+        className={`w-full inline-flex items-center justify-between rounded-sm border bg-[var(--bg-slot)] text-[var(--text-primary)] font-semibold transition-colors duration-100 select-none ${sizeClasses} ${
           disabled
             ? 'opacity-50 cursor-not-allowed border-[var(--border-subtle)]'
             : isOpen
@@ -317,7 +317,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           role="listbox"
           aria-label={ariaLabel}
           tabIndex={-1}
-          className={`absolute z-50 min-w-full w-max max-w-[280px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--dropdown-bg)] py-1 max-h-64 overflow-y-auto ${
+          className={`absolute z-50 min-w-full w-max max-w-[280px] rounded-sm border border-[var(--border-strong)] bg-[var(--dropdown-bg)] py-1 max-h-64 overflow-y-auto ${
             openUpward ? 'bottom-full mb-1' : 'top-full mt-1'
           } ${align === 'right' ? 'right-0' : 'left-0'} ${menuClassName}`}
         >

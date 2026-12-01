@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { BookOpen, Package } from 'lucide-react';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
@@ -586,7 +586,6 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   itemTelemetryMap,
 }) => {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const { language } = usePreferences();
   const isEn = language === 'en';
@@ -604,9 +603,9 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
     (tab: 'flex' | 'encyclopedia') => {
       const params = new URLSearchParams(searchParams.toString());
       params.set('tab', tab);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      window.history.replaceState(null, '', `${pathname}?${params.toString()}`);
     },
-    [pathname, router, searchParams]
+    [pathname, searchParams]
   );
 
   // Bench: array of component IDs (supports up to 8 pieces with duplicates)
@@ -670,27 +669,22 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   return (
     <div className="space-y-4">
       {/* ── Single-Row Header (py-3) ───────────────────────────────────────── */}
-      <div className="surface-card-flat px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)] truncate">
-            {isEn ? 'Smart Item Flex & Set 19 Lookup' : 'Xoay Bài Theo Mảnh Đồ'}
+          <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface">
+            {isEn ? 'Item Flex' : 'Xoay Bài Theo Mảnh Đồ'}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] truncate">
-            {isEn
-              ? '8-slot bench, 16 Set 19 Emblems, telemetry slam ranking & 94-champion BiS finder'
-              : 'Băng ghế 8 mảnh, 16 Ấn Mùa 19, xếp hạng Slam theo telemetry & tra cứu 94 tướng'}
-          </p>
         </div>
 
-        {/* Sub-tab switcher (?tab=flex|encyclopedia) — Solid Warm Gold on active view toggle */}
-        <div className="flex items-center gap-1 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-full p-1 shrink-0 self-start sm:self-auto">
+        {/* Keep the tool mode shareable through the URL. */}
+        <div className="grid grid-cols-2 border border-hairline bg-surface-lowest sm:flex">
           <button
             type="button"
             onClick={() => handleTabChange('flex')}
             aria-pressed={activeTab === 'flex'}
-            className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer ${
+            className={`flex min-h-9 items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'flex'
-                ? 'btn-gold-solid'
+                ? 'bg-primary-container text-on-primary-container'
                 : 'font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -701,9 +695,9 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
             type="button"
             onClick={() => handleTabChange('encyclopedia')}
             aria-pressed={activeTab === 'encyclopedia'}
-            className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs transition-colors cursor-pointer ${
+            className={`flex min-h-9 items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'encyclopedia'
-                ? 'btn-gold-solid'
+                ? 'bg-primary-container text-on-primary-container'
                 : 'font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -724,18 +718,20 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
           />
 
           {/* ── Craftable Items + Comp Matcher ───────────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <CraftableItems
-              items={craftableItems}
-              benchLength={bench.length}
-              itemTelemetryMap={itemTelemetryMap}
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 items-start">
             <CompMatcher
               topComps={topComps}
               benchLength={bench.length}
               activeSetId={activeSetId}
               itemTelemetryMap={itemTelemetryMap}
             />
+            <div className="order-first min-w-0 lg:order-none">
+              <CraftableItems
+                items={craftableItems}
+                benchLength={bench.length}
+                itemTelemetryMap={itemTelemetryMap}
+              />
+            </div>
           </div>
         </div>
       )}

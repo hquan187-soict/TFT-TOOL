@@ -84,15 +84,15 @@ async function run() {
 
   // ── TEST 2: Raw LaTeX Bug Elimination ──────────────────────────────────
   console.log('\n[Test 2] Raw LaTeX Bug Fix in /player:');
-  const summaryPath = path.resolve('src/components/player/PlayerSummary.tsx');
-  const summaryContent = fs.readFileSync(summaryPath, 'utf-8');
+  const histogramPath = path.resolve('src/components/player/PlacementHistogramCard.tsx');
+  const histogramContent = fs.readFileSync(histogramPath, 'utf-8');
   assert(
-    !summaryContent.includes('\\rightarrow'),
-    'src/components/player/PlayerSummary.tsx has no literal \\rightarrow'
+    !histogramContent.includes('\\rightarrow'),
+    'src/components/player/PlacementHistogramCard.tsx has no literal \\rightarrow'
   );
   assert(
-    summaryContent.includes('Mới nhất → Cũ hơn'),
-    'src/components/player/PlayerSummary.tsx renders clean Unicode arrow "Mới nhất → Cũ hơn"'
+    histogramContent.includes('Mới nhất → Cũ hơn'),
+    'src/components/player/PlacementHistogramCard.tsx renders clean Unicode arrow "Mới nhất → Cũ hơn"'
   );
 
   // ── TEST 3: Navigation Speed & Instant Skeletons ─────────────────────────
