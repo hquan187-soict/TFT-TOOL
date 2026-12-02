@@ -41,17 +41,23 @@ export interface AiMetaInsightsPanelProps {
 type PanelTab = 'comps' | 'champions';
 type TierFilter = 'ALL' | 'S' | 'A' | 'B' | 'C';
 
+const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hourCycle: 'h23',
+});
+
 function formatIsoVi(iso: string | null): string {
   if (!iso) return 'Chưa rõ';
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return iso;
-  const d = new Date(ms);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mo = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${hh}:${mm} · ${dd}/${mo}/${yyyy}`;
+  const parts = vietnamTime.formatToParts(ms);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value;
+  return `${part('hour')}:${part('minute')} · ${part('day')}/${part('month')}/${part('year')}`;
 }
 
 function formatImportance(val: number | null): string {
@@ -443,7 +449,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                         </div>
                         {unit.traitsVi.length > 0 && (
                           <span className="text-[10px] text-[var(--text-muted)] truncate max-w-[140px]">
-                            {unit.traitsVi.join(' · ')}
+                            {(en ? unit.traitsEn : unit.traitsVi).join(' · ')}
                           </span>
                         )}
                       </div>

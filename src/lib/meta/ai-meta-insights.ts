@@ -24,6 +24,7 @@ export interface AiMetaUnitInsight {
   iconUrl: string;
   cost: ChampionCost;
   traitsVi: string[];
+  traitsEn: string[];
   importance: number | null;
   shapImpact: number | null;
   normalizedScore: number;
@@ -753,6 +754,7 @@ export function parseAndResolveTftMeta(
         iconUrl: '',
         cost: 1,
         traitsVi: [],
+        traitsEn: [],
         importance: entry.importance,
         shapImpact: entry.shapImpact,
         normalizedScore,
@@ -772,7 +774,11 @@ export function parseAndResolveTftMeta(
     const nameEn = resolved?.nameEn ?? fallbackName;
     const iconUrl = resolved?.iconUrl ?? '';
     const cost: ChampionCost = resolved?.cost || 3;
-    const traitsVi = resolved?.traitsVi || [];
+    const localTraits = (resolved?.traitsVi ?? []).map((name, index) => {
+      const nameEn = resolved?.traitsEn[index] ?? name;
+      const trait = resolveTrait(nameEn, { index: activeIndex }) ?? resolveTrait(name, { index: activeIndex });
+      return { vi: trait?.nameVi ?? name, en: trait?.nameEn ?? nameEn };
+    });
 
     units.push({
       rank: units.length + 1,
@@ -782,7 +788,8 @@ export function parseAndResolveTftMeta(
       nameEn,
       iconUrl,
       cost,
-      traitsVi,
+      traitsVi: localTraits.map((trait) => trait.vi),
+      traitsEn: localTraits.map((trait) => trait.en),
       importance: entry.importance,
       shapImpact: entry.shapImpact,
       normalizedScore,

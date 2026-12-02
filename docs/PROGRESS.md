@@ -5,7 +5,7 @@
 - Confirmed the published VN2 Gold+ snapshot has 250 Set 19 matches and 18 compositions. Riot's season suffix appeared in the saved labels because the crawler fell back to internal IDs. AI Meta now resolves roster and trait IDs against the active catalog, including `Virtuosos` as Classical, `Seraphine19_Indie` as Seraphine, and the live Jhin and Smeech IDs. All 18 compositions and 25 champion insights resolved to local portraits.
 - Reworked compact composition rows with trait badges, labeled placement and rate metrics, and expandable item details. Per-composition sample counts are labeled as boards, since players can run the same composition in one match. The shared portraits display stars above the image and open champion tooltips on hover and keyboard focus. Tooltips prioritize recommendations from the selected AI composition when available.
 - Added copy and direct-open actions that use the shared Team Builder board codec. The copied site code imports through the Builder form with the composition title, stars, and suggested equipment. The browser check imported all nine champions from the first composition and displayed its item icons. Checked the live data on the local page at 1440px and 390px with no horizontal overflow on mobile.
-- Next step: verify the new composition rows on the production deployment.
+- The `f444f4c` production deployment rendered all 18 compositions with the localized labels and no broken champion portraits. Its prerendered update time used the server time zone, which triggered a React hydration mismatch in Vietnamese browsers. Use the fixed Vietnam time zone both on the server and in the browser, and verify a clean production reload after deploying that change.
 
 ## First-Day Ranked AI Meta Sampling (2 Dec 2026)
 
