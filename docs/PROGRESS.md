@@ -3,8 +3,8 @@
 ## Set 19 Release Labels (2 Dec 2026)
 
 - Switched the home page, navigation and tier list to the server-configured patch. Pre-release composition and reference data now use reference labels. The public pages use the crawler's published patch and sample count to recognize ranked coverage, since direct anonymous access to `processed_matches` is restricted.
-- Set `CURRENT_PATCH=19.1` in Vercel and confirmed that all 48 existing Set 19 comps came from the pre-release catalog. The current-patch public telemetry query returned zero rows. TypeScript and the regression suite passed.
-- Next step: verify the 19.1 release labels on the production domain and check a successful ranked crawl once Riot credentials are available.
+- Set `CURRENT_PATCH=19.1` in Vercel and deployed commit `1620af6`. The production home and tier list showed `PATCH 19.1` with reference labels. All 48 reference comps rendered, and the home page had no horizontal overflow at 390 px. TypeScript, the regression suite, and the production build passed.
+- Next step: once the crawler can authenticate to Riot, verify its first successful ranked aggregation and confirm the home page enables ranked region filtering for the current patch.
 
 ## Blockers
 
