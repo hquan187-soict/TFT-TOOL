@@ -867,8 +867,8 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           ? `Copied in-game code: ${plannerCode} — Paste it into TFT Team Planner.`
           : `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`
         : isEn
-          ? `Copied PBE internal code: ${plannerCode} (Set 19 PBE round-trip; live game client IDs pending Riot release).`
-          : `Đã chép mã PBE nội bộ: ${plannerCode} (dùng chia sẻ/nhập lại trên web; mã dán trực tiếp vào game chờ Riot mở Live).`,
+          ? `Copied web sharing code: ${plannerCode}. Import it back into this builder to restore the board.`
+          : `Đã chép mã chia sẻ: ${plannerCode}. Nhập lại mã trên web để khôi phục bàn cờ.`,
     });
   };
 

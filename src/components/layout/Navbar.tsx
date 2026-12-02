@@ -47,9 +47,7 @@ const TOOL_LINKS = [
 const MOBILE_NAV_TABS = [...PRIMARY_LINKS, ...TOOL_LINKS, PLAYER_LINK];
 
 export const Navbar: React.FC<NavbarProps> = ({
-  patchLabel = process.env.NEXT_PUBLIC_ACTIVE_SET_ID?.includes('19')
-    ? process.env.CURRENT_PATCH || '19.1 PBE'
-    : '18.1',
+  patchLabel,
   staticEntities,
   metaComps,
   onOpenSearch,

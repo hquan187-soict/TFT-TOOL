@@ -655,7 +655,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   : 'bg-surface-lowest border-hairline text-on-surface-muted'
               )}
             >
-              {isLiveCrawlerActive ? 'LIVE CRAWLER' : 'PBE CURATED'}
+              {isLiveCrawlerActive ? (language === 'vi' ? 'DỮ LIỆU XẾP HẠNG' : 'RANKED DATA')
+                : (language === 'vi' ? 'XẾP HẠNG THAM KHẢO' : 'REFERENCE TIERS')}
             </span>
 
             {isLiveCrawlerActive ? (

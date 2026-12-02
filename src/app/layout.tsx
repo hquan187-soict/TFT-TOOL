@@ -4,7 +4,7 @@ import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
-import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
@@ -27,10 +27,7 @@ const OUTDATED_MOCK_SIGNATURES = new Set([
 ]);
 
 const getCachedShellData = unstable_cache(
-  async (activeSetId: string): Promise<ShellData> => {
-    const defaultPatch = activeSetId.toUpperCase().includes('19')
-      ? (process.env.CURRENT_PATCH || '19.1 PBE')
-      : '18.1';
+  async (activeSetId: string, patchLabel: string): Promise<ShellData> => {
     const fallbackComps = getBaselineComps(activeSetId);
 
     const supabase = getSupabaseClient();
@@ -39,7 +36,7 @@ const getCachedShellData = unstable_cache(
         staticEntities: equipmentForSet(activeSetId, []).map(compactStaticEntityForShell),
         metaComps: fallbackComps,
         entityTelemetry: [],
-        patchLabel: defaultPatch,
+        patchLabel,
       };
     }
 
@@ -107,9 +104,6 @@ const getCachedShellData = unstable_cache(
       entityTelemetry = [];
     }
 
-    const rawPatch = metaComps[0]?.patch?.trim();
-    const patchLabel = rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
-
     return {
       staticEntities: [
         ...staticEntities.filter((entity) => entity.entity_type !== 'item'),
@@ -158,7 +152,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const shellData = await getCachedShellData(ACTIVE_SET_ID);
+  const shellData = await getCachedShellData(ACTIVE_SET_ID, getConfiguredPatch());
 
   return (
     <html

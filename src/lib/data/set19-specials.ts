@@ -18,7 +18,6 @@ export interface Set19Special {
   apiNameMatch?: string;
 }
 
-export const SET19_SPECIAL_PATCH = 'PBE 19.1';
 
 export const SET19_SPECIALS: readonly Set19Special[] = [
   { id: 'beast-scroll', group: 'equipable', nameVi: 'Cuộn Quái Thú', nameEn: 'Scroll of the Beast', ownerVi: 'Cổ Phong (4) · Ngộ Không, Xayah, Janna, Lee Sin', ownerEn: 'Gu Feng (4) · Wukong, Xayah, Janna, Lee Sin', descriptionVi: 'Cuộn đặc biệt từ Cổ Phong, có thể lắp lên tướng.', descriptionEn: 'Equipable special scroll from Gu Feng.', activationVi: 'Mốc Cổ Phong (4)', activationEn: 'Gu Feng (4)', apiNameMatch: 'DA_Heavenscale19_DangerousItem' },

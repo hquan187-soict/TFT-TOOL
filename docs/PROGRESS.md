@@ -1,5 +1,15 @@
 # Project Progress Log
 
+## Set 19 Release Labels (2 Dec 2026)
+
+- Switched the home page, navigation and tier list to the server-configured patch. Pre-release composition and reference data now use reference labels. The public pages use the crawler's published patch and sample count to recognize ranked coverage, since direct anonymous access to `processed_matches` is restricted.
+- Set `CURRENT_PATCH=19.1` in Vercel and confirmed that all 48 existing Set 19 comps came from the pre-release catalog. The current-patch public telemetry query returned zero rows. TypeScript and the regression suite passed.
+- Next step: verify the 19.1 release labels on the production domain and check a successful ranked crawl once Riot credentials are available.
+
+## Blockers
+
+- First Set 19 ranked crawl. The Riot key available to this workspace returned HTTP 401 on a read-only VN2 Challenger League probe. The app can publish with reference comps while ranked data is pending. Refresh the Riot key or check the scheduled crawler's GitHub configuration before retrying.
+
 ## Set 19 Champion Equipment Recommendations (2 Dec 2026)
 
 - Matched the supplied grid's 94 portraits and unlock variants to the Set 19 catalog. The source shows icons only. Where a small item icon was ambiguous, selected equipment using the champion's ability and role and cross-checked Set 19 item mechanics against the [Riot 19.1 patch notes](https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/).

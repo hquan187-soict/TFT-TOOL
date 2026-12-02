@@ -239,7 +239,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
   const regionTriggerLabel = (() => {
     if (isPbeCurated && filters.region === 'all') {
-      return language === 'vi' ? 'Khu vực: PBE' : 'Region: PBE';
+      return language === 'vi' ? 'Chờ dữ liệu khu vực' : 'Region data pending';
     }
     if (filters.region === 'all') return language === 'vi' ? 'Máy chủ: Tất cả' : 'Region: All';
     return activeRegionOpt.code;
@@ -513,8 +513,8 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
               title={
                 isPbeCurated
                   ? language === 'vi'
-                    ? 'Mở khi có dữ liệu Rank chính thức (đang hiển thị Giáo án PBE)'
-                    : 'Unlocks when live ranked telemetry is active (PBE Curated mode)'
+                    ? 'Lọc theo khu vực khi có dữ liệu xếp hạng của bản hiện tại.'
+                    : 'Filter by region once ranked data for this patch is available.'
                   : undefined
               }
               aria-label={
@@ -548,8 +548,8 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             {isPbeCurated && (
               <span id="pbe-region-lock-desc" className="sr-only">
                 {language === 'vi'
-                  ? 'Mở khi có dữ liệu Rank chính thức (đang hiển thị Giáo án PBE).'
-                  : 'Unlocks when live ranked telemetry is active (PBE Curated mode).'}
+                  ? 'Lọc theo khu vực khi có dữ liệu xếp hạng của bản hiện tại.'
+                  : 'Filter by region once ranked data for this patch is available.'}
               </span>
             )}
 
@@ -559,8 +559,8 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 className="absolute left-0 top-full mt-1 w-60 z-50 rounded-sm border border-hairline-strong bg-surface-high px-3 py-2 text-xs leading-relaxed text-on-surface-muted"
               >
                 {language === 'vi'
-                  ? 'Mở khi có dữ liệu Rank chính thức (đang hiển thị Giáo án PBE).'
-                  : 'Unlocks when live ranked telemetry is active (PBE Curated mode).'}
+                  ? 'Lọc theo khu vực khi có dữ liệu xếp hạng của bản hiện tại.'
+                  : 'Filter by region once ranked data for this patch is available.'}
               </div>
             )}
 

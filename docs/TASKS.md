@@ -1,5 +1,10 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Set 19 release labels (2 Dec 2026):** Display the configured live patch and label pre-release estimates as reference data.
+  - [x] Use the crawler's published set and patch summary to enable ranked data. Preserve reference guides while current-patch ranks are unavailable.
+  - [x] Set Vercel's `CURRENT_PATCH` to `19.1` and verify TypeScript and the regression suites.
+  - [ ] Verify the production deployment on the public domain.
+
 - [x] **Set 19 champion equipment recommendations (2 Dec 2026):** Reconcile all 94 portraits in the supplied reference with the active champion catalog, then curate three core items and two alternatives for each.
   - [x] Use the shared build engine for quick reference, the Database, champion details, and tooltips.
   - [x] Verify canonical equipment IDs, bilingual names, local icons, alternate builds, and Radiant upgrades across the roster. Check both Akali forms and Sona in the browser.

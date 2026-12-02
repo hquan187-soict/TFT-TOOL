@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Search } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
-import { SET19_SPECIALS, SET19_SPECIAL_PATCH, Set19SpecialGroup } from '@/lib/data/set19-specials';
+import { SET19_SPECIALS, Set19SpecialGroup } from '@/lib/data/set19-specials';
 import { StaticEntity } from '@/types/tft';
 
 const GROUPS: readonly Set19SpecialGroup[] = [
@@ -66,6 +66,9 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
 
   return (
     <section aria-label={t('db_tab_specials')} className="space-y-3">
+      <p className="text-xs text-[var(--text-muted)]">
+        {language === 'en' ? 'Reference mechanics from the pre-release catalog.' : 'Cơ chế tham khảo từ danh mục trước ngày ra mắt.'}
+      </p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex h-9 min-w-0 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:w-[320px]">
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
@@ -96,12 +99,7 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
                 <div className="flex gap-3">
                   <SpecialIcon key={icon} group={item.group} src={icon} name={name} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-                      <div className="min-w-0">
-                        <h2 className="text-sm font-semibold leading-5 text-[var(--text-primary)]">{name}</h2>
-                      </div>
-                      <span className="shrink-0 rounded-sm border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] tabular-nums text-[var(--text-muted)]">{SET19_SPECIAL_PATCH}</span>
-                    </div>
+                    <h2 className="text-sm font-semibold leading-5 text-[var(--text-primary)]">{name}</h2>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                       <span className="font-medium text-[var(--accent-primary)]">{language === 'en' ? item.ownerEn : item.ownerVi}</span>
                       <span className="text-[var(--text-muted)]">{label(item.group)}</span>

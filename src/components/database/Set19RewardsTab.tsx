@@ -293,7 +293,7 @@ export function Set19RewardsTab({ items, champions, section }: {
             </div>;
           })}
         </div>
-        <p className="text-[11px] leading-4 text-[var(--text-muted)]">{isEn ? 'Source: user-provided Set 19 screenshots (Vietnamese). Snapshot values may change with PBE patches; reward odds are shown exactly as supplied.' : 'Nguồn: ảnh Mùa 19 bạn cung cấp. Số liệu là bản tham khảo và có thể đổi theo bản PBE; xác suất hiển thị đúng theo ảnh.'}</p>
+        <p className="text-[11px] leading-4 text-[var(--text-muted)]">{isEn ? 'Source: user-provided Set 19 screenshots (Vietnamese). Reward odds are transcribed from the screenshots. In-game values may change across patches.' : 'Nguồn: ảnh Mùa 19 bạn cung cấp. Xác suất được chép từ ảnh tham khảo. Số liệu trong game có thể thay đổi theo từng bản cập nhật.'}</p>
       </div>
       </>}
     </section>

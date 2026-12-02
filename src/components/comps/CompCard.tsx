@@ -737,8 +737,8 @@ export const CompCard: React.FC<CompCardProps> = ({
             title={
               isPbeCurated
                 ? isEn
-                  ? 'Estimated PBE benchmark (live ranked match telemetry pending)'
-                  : 'Chỉ số ước tính từ giáo án PBE (chưa có dữ liệu trận rank thật)'
+                  ? 'Pre-release estimate. Ranked stats for this patch are pending.'
+                  : 'Chỉ số ước tính trước ngày ra mắt. Đang chờ dữ liệu xếp hạng của bản hiện tại.'
                 : undefined
             }
           >
@@ -789,7 +789,7 @@ export const CompCard: React.FC<CompCardProps> = ({
                     : t('games_count')}
               </span>
               <span className="font-mono text-[13px] font-semibold text-on-surface-muted tabular-nums leading-tight mt-0.5">
-                {isPbeCurated ? 'PBE*' : pickRateStr}
+                {isPbeCurated ? (language === 'vi' ? 'Ước tính*' : 'Estimate*') : pickRateStr}
               </span>
             </div>
           </div>
