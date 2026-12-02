@@ -5,7 +5,8 @@
 - Traced failed Actions run `46844755726` through its restored checkpoint to successful run `46613860239`, which reported 2,500 Set 18 matches. The failed run forced Set 19, restored the existing match queue, and could infer no Set 19 patch from the first 50 checkpoint records or its sample of up to 20 pending ranked matches. It exited before training or publishing.
 - Scoped GitHub Actions checkpoints to the selected set and configured patch. `auto` resolves the project release configuration, and selecting `19` explicitly resolves the same `TFT19` / `19.1` target. Cache restores only raw matches and skipped IDs, and each run fetches a fresh ranked queue. The crawler validates checkpoint rows against the selected release and retains the last published snapshot while fewer than 25 clean matches are available. Dry runs leave both Supabase output and status unchanged.
 - The workflow configuration, Python regression checks, TypeScript, and the npm regression suite passed. Confirmed the production alias serves `PATCH 19.1` without the old labels from the screenshot.
-- Next step: verify a fresh Set 19 Actions run against the project's Riot API access and publish after at least 200 clean matches have been collected.
+- Pushed `f67bad2` to `main`. The Set 19 smoke run `46847497183` succeeded on its second attempt after the first was cancelled during dependency installation. The logs show the exact `19.1` target, a cache miss for the new namespace, and a fresh queue. The VN2 Challenger, Grandmaster, and Master seeds returned zero players, so it reached the waiting state without producing or publishing a snapshot. The immediately preceding successful `auto` run `46847097755` used 2,500 Set 18 matches on the old workflow.
+- Next step: after eligible VN2 seeds appear, verify training with at least 25 clean Set 19 matches and publishing at the configured minimum of 200.
 
 ## Set 19 Release Labels (2 Dec 2026)
 

@@ -2,7 +2,8 @@
 
 - [x] Diagnose the Set 19 Meta AI Actions failure using the failed job and original checkpoint logs.
 - [x] Isolate Meta AI crawl checkpoints by target set and patch and refresh the match queue on rollover.
-- [ ] Verify the first Set 19 Meta AI run with live Riot data.
+- [x] Verify a Set 19 Meta AI Actions run selects patch 19.1, ignores Set 18 caches, and handles an empty ranked ladder without failing.
+- [ ] Verify Set 19 model training and publishing once the ranked ladder returns enough clean matches.
 
 - [x] **Set 19 release labels (2 Dec 2026):** Display the configured live patch and label pre-release estimates as reference data.
   - [x] Use the crawler's published set and patch summary to enable ranked data. Preserve reference guides while current-patch ranks are unavailable.
