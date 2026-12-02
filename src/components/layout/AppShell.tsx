@@ -28,9 +28,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   staticEntities = [],
   metaComps = [],
   entityTelemetry = [],
-  patchLabel = process.env.NEXT_PUBLIC_ACTIVE_SET_ID?.includes('19')
-    ? process.env.CURRENT_PATCH || '19.1 PBE'
-    : '18.1',
+  patchLabel,
 }) => {
   const pathname = usePathname();
   const [searchOpen, setSearchOpen] = useState(false);

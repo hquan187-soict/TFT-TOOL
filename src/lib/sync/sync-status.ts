@@ -41,6 +41,21 @@ export interface SystemSyncStatusResult {
   byJob: Partial<Record<SyncJobName, SystemSyncStatusRow>>;
 }
 
+export function getPublishedRankedMatchCount(
+  crawler: SystemSyncStatusRow | undefined,
+  setId: string,
+  patch: string
+): number {
+  const count = crawler?.summary.matches_processed;
+  return crawler?.status === 'ok' &&
+    crawler.active_set_id === setId &&
+    crawler.detected_patch === patch &&
+    typeof count === 'number' &&
+    Number.isSafeInteger(count) && count > 0
+    ? count
+    : 0;
+}
+
 export interface UpsertSyncStatusInput {
   job_name: SyncJobName;
   active_set_id?: string | null;

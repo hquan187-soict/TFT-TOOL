@@ -20,6 +20,8 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { getConfiguredPatch } from '@/lib/config/set';
+import { getPublishedRankedMatchCount, getSystemSyncStatuses } from '@/lib/sync/sync-status';
 import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
@@ -1106,6 +1108,7 @@ interface CompParticipationStats {
 function buildCompsAndParticipation(
   rawComps: MetaComp[],
   resolvedSetId: string,
+  patchLabel: string,
   globalMeanPlacement: number,
   curatedMap: Map<string, CuratedTierRecord>,
   resolverIndex: ReturnType<typeof createEntityResolverIndex>,
@@ -1150,10 +1153,9 @@ function buildCompsAndParticipation(
     const top4Rate = normalizeRatePercent(Number(comp.top4_rate));
     const winRate = normalizeRatePercent(Number(comp.win_rate));
     const rawGamesCount = Math.max(0, Math.round(Number(comp.games_count) || 0));
-    const patchStr = (comp.patch || '').toLowerCase();
     const isPbeCurated =
       !hasLiveProcessedMatches ||
-      patchStr.includes('pbe') ||
+      comp.patch !== patchLabel ||
       rawGamesCount === 0 ||
       comp.set_id !== resolvedSetId;
     const dataSource: DataSourceMode = isPbeCurated
@@ -2768,9 +2770,7 @@ export async function loadTierListHubData(
     activeSetId?.trim() || process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const setNumber = resolvedSetId.replace(/\D/g, '') || '19';
   const isSet19 = resolvedSetId.toUpperCase().includes('19');
-  const defaultPatch = isSet19
-    ? process.env.CURRENT_PATCH || '19.1 PBE'
-    : '18.1';
+  const patchLabel = getConfiguredPatch(resolvedSetId);
 
   const fallbackComps = getBaselineComps(resolvedSetId);
   const supabase = getSupabaseClient();
@@ -2843,6 +2843,7 @@ export async function loadTierListHubData(
           .from('entity_telemetry')
           .select('*')
           .eq('set_id', resolvedSetId)
+          .eq('patch', patchLabel)
           .limit(1000);
         if (!error && Array.isArray(data) && data.length > 0) {
           return data as EntityTelemetry[];
@@ -2870,33 +2871,18 @@ export async function loadTierListHubData(
       return [];
     };
 
-    const fetchProcessedMatchesCount = async (): Promise<number> => {
-      try {
-        const { count, error } = await supabase
-          .from('processed_matches')
-          .select('match_id', { count: 'exact', head: true })
-          .eq('set_id', resolvedSetId);
-        if (!error && typeof count === 'number') {
-          return count;
-        }
-      } catch {
-        // processed_matches unavailable
-      }
-      return 0;
-    };
-
     const [
       fetchedEntities,
       fetchedCompsResult,
       fetchedTelemetry,
       fetchedCurated,
-      fetchedMatchCount,
+      syncStatus,
     ] = await Promise.all([
       fetchAllStaticEntities(),
       fetchMetaComps(),
       fetchTelemetry(),
       fetchCuratedTiers(),
-      fetchProcessedMatchesCount(),
+      getSystemSyncStatuses(),
     ]);
 
     dbEntities = fetchedEntities;
@@ -2904,7 +2890,9 @@ export async function loadTierListHubData(
     usedBaselineFallback = !fetchedCompsResult.fromDb;
     entityTelemetry = fetchedTelemetry;
     curatedRecords = fetchedCurated;
-    processedMatchesCount = fetchedMatchCount;
+    processedMatchesCount = getPublishedRankedMatchCount(
+      syncStatus?.byJob.riot_meta_crawler, resolvedSetId, patchLabel
+    );
   }
 
   const staticEntities = mergeStaticEntitiesForTooltip(
@@ -2924,6 +2912,7 @@ export async function loadTierListHubData(
     buildCompsAndParticipation(
       rawComps,
       resolvedSetId,
+      patchLabel,
       globalMeanPlacement,
       curatedMap,
       resolverIndex,
@@ -2961,10 +2950,6 @@ export async function loadTierListHubData(
   );
 
   const augmentRows = buildAugmentRows(staticEntities, isSet19, curatedMap);
-
-  const rawPatch = rawComps[0]?.patch?.trim();
-  const patchLabel =
-    rawPatch && rawPatch !== '14.23' ? rawPatch : defaultPatch;
 
   const hasCuratedOverrides =
     curatedRecords.length > 0 ||

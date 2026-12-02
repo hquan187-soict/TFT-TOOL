@@ -39,8 +39,8 @@ export interface CollabNarrowingResult {
 
 const GROUP_NOTES_BY_ID: Partial<Record<number, BilingualText>> = {
   3: {
-    vi: 'Pool S-Tier chuẩn PBE: Kennen + Sett giữ Stage 2 + Bard/TF lên 10 + Karthus/Evelynn',
-    en: 'Benchmark PBE S-Tier pool: Kennen + Sett Stage 2 opener + Bard/TF Lv 10 econ',
+    vi: 'Nhóm hạng S tham khảo: Kennen + Sett giữ Stage 2 + Bard/TF lên 10 + Karthus/Evelynn',
+    en: 'Reference S-tier pool: Kennen + Sett Stage 2 opener + Bard/TF Lv 10 econ',
   },
   14: {
     vi: 'Khung Ionic Spark / True Damage mượt đầu trận, trần Ezreal + Jinx',

@@ -62,7 +62,7 @@ export const playerTranslations = {
     mh_no_matching_filter: 'Không có trận đấu nào khớp với bộ lọc hiện tại.',
     mh_reset_filters: 'Đặt lại bộ lọc',
     mh_set_mismatch_notice:
-      'Lịch sử đấu Riot Live hiện thuộc {liveSets} · Toàn trang đang hiển thị bản xem trước Mùa {activeSet} PBE.',
+      'Lịch sử đấu Riot Live hiện thuộc {liveSets} · Meta của trang đang theo Mùa {activeSet}.',
 
     // Match Detail Card
     md_bot4_label: 'HẠNG',
@@ -139,7 +139,7 @@ export const playerTranslations = {
     mh_no_matching_filter: 'No matches match the current filters.',
     mh_reset_filters: 'Reset filters',
     mh_set_mismatch_notice:
-      'Live Riot match history is currently on {liveSets} · Site meta preview is tracking Set {activeSet} PBE.',
+      'Live Riot match history is currently on {liveSets} · The site tracks Set {activeSet} meta.',
 
     // Match Detail Card
     md_bot4_label: 'BOT 4',

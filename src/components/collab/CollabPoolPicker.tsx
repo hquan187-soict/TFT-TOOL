@@ -519,8 +519,8 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
           <div className="rounded-sm px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
             <span>
               {isEn
-                ? 'Custom pool (no exact match among 40 PBE presets).'
-                : 'Tổ hợp tùy chọn (không nằm trong 1 bộ cố định trong 40 bộ PBE).'}
+                ? 'Custom pool outside the 40 reference groups.'
+                : 'Tổ hợp tùy chọn ngoài 40 nhóm tham khảo.'}
             </span>
           </div>
         )}

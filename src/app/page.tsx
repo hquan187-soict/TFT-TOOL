@@ -8,7 +8,8 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getSystemSyncStatuses, SystemSyncStatusResult } from '@/lib/sync/sync-status';
+import { getPublishedRankedMatchCount, getSystemSyncStatuses } from '@/lib/sync/sync-status';
+import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
 import {
   CompDataSource,
   CompListClient,
@@ -29,8 +30,6 @@ import {
 } from '@/lib/adapters/entity-resolver';
 
 export const revalidate = 300; // ISR: revalidate every 5 minutes
-
-const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
 // ─── Tier sort order ─────────────────────────────────────────────────────────
 
@@ -231,40 +230,6 @@ function enrichCompsWithEntities(
   return sortComps(enriched);
 }
 
-function pickLatestIso(
-  ...candidates: Array<string | null | undefined>
-): string | null {
-  let maxMs = 0;
-  let latestIso: string | null = null;
-
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const ms = Date.parse(candidate);
-    if (!Number.isNaN(ms) && ms > maxMs) {
-      maxMs = ms;
-      latestIso = candidate;
-    }
-  }
-
-  return latestIso;
-}
-
-function computeMaxCompUpdatedAt(comps: MetaComp[]): string | null {
-  let maxMs = 0;
-  let latestIso: string | null = null;
-
-  for (const comp of comps) {
-    if (!comp.updated_at) continue;
-    const ms = Date.parse(comp.updated_at);
-    if (!Number.isNaN(ms) && ms > maxMs) {
-      maxMs = ms;
-      latestIso = comp.updated_at;
-    }
-  }
-
-  return latestIso;
-}
-
 function computeLastUpdated(
   comps: MetaComp[],
   telemetry: EntityTelemetry[]
@@ -293,34 +258,6 @@ function computeLastUpdated(
   return latestIso;
 }
 
-function computeHonestLastUpdated(
-  dataSource: CompDataSource,
-  comps: MetaComp[],
-  telemetry: EntityTelemetry[],
-  syncStatus: SystemSyncStatusResult | null
-): string | null {
-  const fallbackUpdated = computeLastUpdated(comps, telemetry);
-  if (!syncStatus?.available) {
-    return fallbackUpdated;
-  }
-
-  if (dataSource === 'live_crawler') {
-    const crawlerSuccessAt = syncStatus.byJob.riot_meta_crawler?.last_success_at ?? null;
-    if (crawlerSuccessAt && !Number.isNaN(Date.parse(crawlerSuccessAt))) {
-      return crawlerSuccessAt;
-    }
-    return fallbackUpdated;
-  }
-
-  const cdragonSuccessAt = syncStatus.byJob.cdragon_pbe_sync?.last_success_at ?? null;
-  if (cdragonSuccessAt && !Number.isNaN(Date.parse(cdragonSuccessAt))) {
-    const maxCompUpdated = computeMaxCompUpdatedAt(comps);
-    return pickLatestIso(cdragonSuccessAt, maxCompUpdated);
-  }
-
-  return fallbackUpdated;
-}
-
 // ─── Server-side data fetching ───────────────────────────────────────────────
 
 interface HomePageData {
@@ -332,13 +269,12 @@ interface HomePageData {
 }
 
 async function getHomePageData(activeSetId: string): Promise<HomePageData> {
+  const patchLabel = getConfiguredPatch(activeSetId);
   let staticEntities: StaticEntity[] = [];
   let entityTelemetry: EntityTelemetry[] = [];
   let rawComps: MetaComp[] = [];
-  let processedMatchesCount = 0;
 
-  const syncStatusPromise: Promise<SystemSyncStatusResult | null> =
-    getSystemSyncStatuses().catch(() => null);
+  const syncStatusPromise = getSystemSyncStatuses();
 
   try {
     const supabase = getSupabaseClient();
@@ -362,7 +298,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
         return { data: all, error: null };
       };
 
-      const [compsResult, entitiesResult, telemetryResult, matchesResult] =
+      const [compsResult, entitiesResult, telemetryResult] =
         await Promise.all([
           supabase
             .from('meta_comps')
@@ -375,19 +311,10 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
                 .from('entity_telemetry')
                 .select('*')
                 .eq('set_id', activeSetId)
+                .eq('patch', patchLabel)
                 .limit(1000);
             } catch {
               return { data: null, error: new Error('entity_telemetry unavailable') };
-            }
-          })(),
-          (async () => {
-            try {
-              return await supabase
-                .from('processed_matches')
-                .select('match_id', { count: 'exact', head: true })
-                .eq('set_id', activeSetId);
-            } catch {
-              return { count: 0, error: new Error('processed_matches unavailable') };
             }
           })(),
         ]);
@@ -400,10 +327,6 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
         entityTelemetry = telemetryResult.data as EntityTelemetry[];
       }
 
-      if (!matchesResult.error && typeof matchesResult.count === 'number') {
-        processedMatchesCount = matchesResult.count;
-      }
-
       if (!compsResult.error && Array.isArray(compsResult.data) && compsResult.data.length > 0) {
         rawComps = (compsResult.data as MetaComp[]).filter(
           (comp) => !OUTDATED_MOCK_SIGNATURES.has(comp.comp_signature)
@@ -414,51 +337,26 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     // Gracefully fall back to baseline comps while keeping any resolved data
   }
 
-  const syncStatus = await syncStatusPromise;
-  const usedBaselineFallback = rawComps.length === 0;
-  const sourceComps = usedBaselineFallback ? getBaselineComps(activeSetId) : rawComps;
+  const crawler = (await syncStatusPromise)?.byJob.riot_meta_crawler;
+  const matchCount = getPublishedRankedMatchCount(crawler, activeSetId, patchLabel);
+  const rankedComps = rawComps.filter((comp) => comp.patch === patchLabel && comp.games_count > 0);
+  const hasRankedComps = matchCount > 0 && rankedComps.length > 0;
+  const referenceComps = rawComps.filter((comp) => /pbe/i.test(comp.patch));
+  const sourceComps = hasRankedComps ? rankedComps
+    : referenceComps.length > 0 ? referenceComps
+    : getBaselineComps(activeSetId);
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId)
     .map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
-  const allPbeEditorialComps =
-    sourceComps.length > 0 &&
-    sourceComps.every((comp) => (comp.patch || '').toLowerCase().includes('pbe'));
-  const dataSource: CompDataSource =
-    !usedBaselineFallback &&
-    processedMatchesCount > 0 &&
-    !allPbeEditorialComps
-      ? 'live_crawler'
-      : 'pbe_curated';
-  const lastUpdated = computeHonestLastUpdated(
-    dataSource,
-    comps,
-    entityTelemetry,
-    syncStatus
-  );
-  const totalGamesAnalyzed =
-    dataSource === 'live_crawler'
-      ? comps.reduce((acc, comp) => acc + (Number(comp.games_count) || 0), 0)
-      : 0;
-  const rawPatch = comps[0]?.patch?.trim();
-  const syncedPatch =
-    dataSource === 'pbe_curated' && syncStatus?.available
-      ? syncStatus.byJob.cdragon_pbe_sync?.detected_patch?.trim()
-      : undefined;
-  const defaultPatch = activeSetId.toUpperCase().includes('19')
-    ? (process.env.CURRENT_PATCH || '19.1 PBE')
-    : '18.1';
-  const patchLabel =
-    rawPatch && rawPatch !== '14.23'
-      ? rawPatch
-      : syncedPatch && syncedPatch !== '14.23'
-        ? syncedPatch
-        : defaultPatch;
+  const lastUpdated = hasRankedComps
+    ? crawler?.last_success_at ?? computeLastUpdated(comps, entityTelemetry)
+    : computeLastUpdated(comps, []);
 
   return {
     comps,
     lastUpdated,
-    totalGamesAnalyzed,
+    totalGamesAnalyzed: hasRankedComps ? matchCount : 0,
     patchLabel,
-    dataSource,
+    dataSource: hasRankedComps ? 'live_crawler' : 'pbe_curated',
   };
 }
 

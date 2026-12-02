@@ -719,10 +719,10 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const isLiveCrawler =
     resolvedDataSource === 'live_crawler' && totalGamesAnalyzed > 0;
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
-  const pbeSyncTooltip =
+  const referenceTooltip =
     language === 'vi'
-      ? `Dữ liệu PBE từ CommunityDragon tự động đồng bộ mỗi 12 giờ. Trận đấu rank thật sẽ tự kích hoạt khi Mùa ${setNumber} ra mắt chính thức.`
-      : `PBE data from CommunityDragon auto-syncs every 12 hours. Live ranked matches will auto-activate when Set ${setNumber} launches officially.`;
+      ? 'Đội hình tham khảo từ trước ngày ra mắt. Thống kê xếp hạng sẽ hiển thị khi đã tổng hợp trận của bản hiện tại.'
+      : 'Pre-release reference comps. Ranked stats appear once matches for the current patch have been aggregated.';
 
   const resetFilters = () => {
     setFilters({
@@ -785,36 +785,36 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             ) : (
               <>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-container border border-hairline-strong text-on-surface font-semibold whitespace-nowrap">
-                  {language === 'vi' ? 'Giáo án PBE' : 'PBE Curated'}
+                  {language === 'vi' ? 'Giáo án tham khảo' : 'Reference Comps'}
                 </span>
                 <span className="text-hairline-strong" aria-hidden="true">
                   /
                 </span>
                 <span
                   tabIndex={0}
-                  title={pbeSyncTooltip}
-                  aria-describedby="pbe-sync-tooltip"
+                  title={referenceTooltip}
+                  aria-describedby="reference-sync-tooltip"
                   className="relative inline-flex items-center gap-1 whitespace-nowrap group cursor-help rounded-sm"
                 >
                   <span className="text-on-surface-subtle">
-                    {language === 'vi' ? 'Đồng bộ:' : 'Sync:'}
+                    {language === 'vi' ? 'Cập nhật' : 'Updated'}
                   </span>
                   <span className="font-semibold text-on-surface underline decoration-dotted decoration-hairline-strong underline-offset-4">
                     {formattedUpdated}
                   </span>
                   <span
-                    id="pbe-sync-tooltip"
+                    id="reference-sync-tooltip"
                     role="tooltip"
                     className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-100 absolute right-0 top-full mt-2 z-50 w-64 sm:w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-sm bg-surface-high border border-hairline-strong px-3 py-2 font-body text-xs leading-relaxed text-on-surface-muted"
                   >
-                    {pbeSyncTooltip}
+                    {referenceTooltip}
                   </span>
                 </span>
                 <span className="text-hairline-strong" aria-hidden="true">
                   /
                 </span>
                 <span className="text-on-surface-subtle whitespace-nowrap">
-                  {language === 'vi' ? '*Ước tính PBE' : '*PBE est.'}
+                  {language === 'vi' ? '*Chỉ số ước tính' : '*Estimated stats'}
                 </span>
               </>
             )}

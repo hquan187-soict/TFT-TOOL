@@ -16,7 +16,7 @@ type TraitReference = {
 
 const references = {
   TFT19: {
-    version: 'PBE · 2026-12-01',
+    version: '2026-12-01',
     publishedThrough: Date.parse('2026-12-01T23:59:59.999+07:00'),
     units: new Map(units.map((unit) => [unit.id, unit])),
     traits: traits as TraitReference[],

@@ -798,7 +798,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   </div>
                 ) : (
                   <div className="text-[11px] font-bold text-primary-text mt-0.5 leading-tight">
-                    {isEn ? 'PBE Curated' : 'Đánh giá PBE'}
+                    {isEn ? 'Reference rating' : 'Đánh giá tham khảo'}
                   </div>
                 )}
               </div>

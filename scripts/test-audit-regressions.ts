@@ -13,6 +13,8 @@ import { parseChampionTelemetry } from '../src/lib/adapters/champion-ability';
 import { createEntityResolverIndex, resolveUnit } from '../src/lib/adapters/entity-resolver';
 import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
 import { getSet19UnitArt } from '../src/lib/data/set19-unit-art';
+import { getConfiguredPatch } from '../src/lib/config/set';
+import { getPublishedRankedMatchCount, type SystemSyncStatusRow } from '../src/lib/sync/sync-status';
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
@@ -355,7 +357,28 @@ async function runTests(): Promise<void> {
   assert.equal(getSet19UnitArt('DA_18_Elise'), undefined);
   pass('Set 19 local champion art covers the roster and replaces stored portrait URLs');
 
-  console.log(`\nAudit Regression Suite PASSED: ${passed}/10 invariants verified.`);
+  assert.equal(getConfiguredPatch('TFT19', ' 19.1 '), '19.1');
+  assert.equal(getConfiguredPatch('TFT19', '19.2'), '19.2');
+  assert.equal(getConfiguredPatch('TFT19', '19.1 PBE'), '19.1');
+  assert.equal(getConfiguredPatch('TFT19', '18.7'), '19.1');
+  const crawler: SystemSyncStatusRow = {
+    job_name: 'riot_meta_crawler',
+    active_set_id: 'TFT19',
+    detected_patch: '19.1',
+    status: 'ok',
+    last_success_at: null,
+    last_run_at: null,
+    updated_at: null,
+    summary: { matches_processed: 25 },
+  };
+  assert.equal(getPublishedRankedMatchCount(crawler, 'TFT19', '19.1'), 25);
+  assert.equal(getPublishedRankedMatchCount(crawler, 'TFT19', '19.2'), 0);
+  assert.equal(getPublishedRankedMatchCount(crawler, 'TFT18', '19.1'), 0);
+  assert.equal(getPublishedRankedMatchCount({ ...crawler, status: 'waiting_for_live_set' }, 'TFT19', '19.1'), 0);
+  assert.equal(getPublishedRankedMatchCount({ ...crawler, detected_patch: '19.1 PBE' }, 'TFT19', '19.1'), 0);
+  pass('Release patch is set-scoped and ranked counts require matching published crawler data');
+
+  console.log(`\nAudit Regression Suite PASSED: ${passed}/11 invariants verified.`);
 }
 
 runTests().catch((err) => {
