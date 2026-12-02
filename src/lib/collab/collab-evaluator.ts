@@ -1,3 +1,4 @@
+import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 /**
  * TFT Tool — Set 19 Collab Pool Evaluator (Exact PBE 19.1 5-Pillar 100-Point Rubric)
  *
@@ -196,7 +197,7 @@ function buildStage2TaxPlan(pool: StaticEntity[]): CollabStage2TaxPlan {
       targetHitsPerRound: COLLAB_RULES.INSPIRATION_DAMAGE_INSTANCES,
       targetInspirations: COLLAB_RULES.SONA_UNLOCK.inspirations,
       summary: {
-        vi: 'Chọn ít nhất 3 tướng để gợi ý bộ 3 Stage 2 tối ưu 15 Cảm Hứng.',
+        vi: 'Chọn ít nhất 3 tướng để gợi ý bộ 3 Stage 2 tối ưu 20 Cảm Hứng.',
         en: 'Select at least 3 units for a Stage 2 trio recommendation.',
       },
       tankAdvice: {
@@ -335,8 +336,8 @@ function isUniqueTraitEntity(traitEntity: StaticEntity | null, rawName: string):
   ) {
     return true;
   }
-  const bps = getTraitBreakpoints(traitEntity);
-  return bps.length === 1 && bps[0] === 1;
+  return SET19_TRAITS.find((trait) => trait.id.toLowerCase() === idLower)?.isUnique
+    ?? traitEntity.mechanics?.trait_category === 'unique';
 }
 
 export function scoreToCollabTier(score: number): CollabTier {
@@ -948,8 +949,8 @@ export function evaluateCollabPool(
 
   if (jazzSmeechCombo) {
     weaknesses.push({
-      vi: '0 trùng tộc/hệ trong pool — không nên cố đấm ăn xôi (5) Hợp Tác; hãy tận dụng để kẹp Jazz (Bard/Galio/Lucian) + Smeech/Sona.',
-      en: '0 shared traits in pool — avoid forcing (5) Collab; leverage the spread with Jazz (Bard/Galio/Lucian) + Smeech/Sona.',
+      vi: '0 trùng tộc/hệ trong pool — không nên cố đấm ăn xôi (5) Hợp Tác; hãy tận dụng để ghép Jazz (Bard/Galio/Lucian) và kiểm tra riêng bàn mở Smeech.',
+      en: '0 shared traits in pool — avoid forcing (5) Collab; leverage the spread with Jazz (Bard/Galio/Lucian) and check the Smeech unlock separately.',
     });
   }
 
@@ -966,8 +967,8 @@ export function evaluateCollabPool(
 
   if (carrySynergyScore <= 10) {
     weaknesses.push({
-      vi: 'Thiếu chủ lực 4–5v gánh sát thương cuối trận; nên chơi theo hướng Nộp Thuế Sona 15 Cảm Hứng rồi tháo bài.',
-      en: 'Lacks a premier 4–5g carry; better played as Sona Tax (15 Inspirations) then pivoting out.',
+      vi: 'Thiếu chủ lực 4–5v gánh sát thương cuối trận; nên chơi theo hướng Nộp Thuế Sona 20 Cảm Hứng rồi tháo bài.',
+      en: 'Lacks a premier 4–5g carry; better played as Sona Tax (20 Inspirations) then pivoting out.',
     });
   }
 
@@ -1000,8 +1001,8 @@ export function evaluateCollabPool(
         }
       : tier === 'B'
       ? {
-          vi: `Pool Hợp Tác Hạng B (${totalScore}/100): thích hợp "Nộp Thuế Sona" — kẹp 3 Hợp Tác Stage 2–3 lấy 15 Cảm Hứng + 2 mốc In Tướng rồi tháo bài đẩy Cấp 10.`,
-          en: `Tier B (${totalScore}/100) Collab pool: ideal for "Sona Tax" — run 3 Collab in Stage 2–3 for 15 Inspirations + 2 cashouts, then pivot to Fast 10.`,
+          vi: `Pool Hợp Tác Hạng B (${totalScore}/100): thích hợp "Nộp Thuế Sona" — kẹp 3 Hợp Tác Stage 2–3 lấy 20 Cảm Hứng + 2 mốc In Tướng rồi tháo bài đẩy Cấp 10.`,
+          en: `Tier B (${totalScore}/100) Collab pool: ideal for "Sona Tax" — run 3 Collab in Stage 2–3 for 20 Inspirations + 2 cashouts, then pivot to Fast 10.`,
         }
       : tier === 'C'
       ? {

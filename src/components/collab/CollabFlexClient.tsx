@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Check, Link2, RotateCcw, Shuffle } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -355,6 +356,10 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
               </span>
             </button>
 
+            {selectedIds.length > 0 && <Link
+              href={`/flex-toc-he?units=${encodeURIComponent(selectedIds.join(','))}`}
+              className="inline-flex h-8 items-center rounded-sm border border-[var(--border-subtle)] px-3 text-xs font-semibold hover:border-[var(--accent-border)]"
+            >{language === 'en' ? 'Use pool in Trait Flex' : 'Dùng pool cho Flex Tộc Hệ'}</Link>}
             <button
               type="button"
               onClick={handleReset}

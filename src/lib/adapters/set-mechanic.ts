@@ -1,4 +1,5 @@
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+import { PRODUCER_BANDS } from '@/lib/collab/types';
 import {
   ChampionCost,
   ChampionMechanic,
@@ -231,6 +232,15 @@ export function isProducerUnit(championId: string, activeSetId = process.env.NEX
   return activeSetId.toUpperCase().includes('19') && SET19_CHAMPIONS.some(
     (champion) => champion.id === championId && champion.traitsEn.includes('Producer')
   );
+}
+
+export const SET19_PRODUCER_TRAITS = SET19_TRAITS.filter((trait) =>
+  PRODUCER_BANDS.some((band) => band === trait.nameEn));
+
+export function resolveProducerTrait(value?: string) {
+  const key = value?.trim().toLowerCase();
+  return SET19_PRODUCER_TRAITS.find((trait) =>
+    [trait.id, trait.name, trait.nameEn].some((name) => name.toLowerCase() === key));
 }
 
 // ============================================================================

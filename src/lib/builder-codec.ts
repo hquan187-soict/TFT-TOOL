@@ -13,6 +13,7 @@ import {
 } from '@/lib/security/validators';
 import type { BoardUnit, BuilderSpecialState, BoardObjectType } from '@/types/tft';
 import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
+import { resolveProducerTrait } from '@/lib/adapters/set-mechanic';
 
 export type BuilderHexUnit = BoardUnit;
 
@@ -93,7 +94,11 @@ function validExtras(payload: Record<string, unknown>): boolean {
     if (g.heartsteelBias !== undefined && (!Array.isArray(g.heartsteelBias) || g.heartsteelBias.length > 2 ||
         !g.heartsteelBias.every(isIdentifier) || new Set(g.heartsteelBias).size !== g.heartsteelBias.length)) return false;
     if (g.trueDamageSide !== undefined && g.trueDamageSide !== 'A' && g.trueDamageSide !== 'B') return false;
-    if (g.sonaBand !== undefined && !PRODUCER_BANDS.has(g.sonaBand as string)) return false;
+    if (g.sonaBand !== undefined && (!isIdentifier(g.sonaBand) ||
+        (!PRODUCER_BANDS.has(g.sonaBand) && !resolveProducerTrait(g.sonaBand)))) return false;
+    if (g.collabChampionIds !== undefined && (!Array.isArray(g.collabChampionIds) ||
+        g.collabChampionIds.length > 6 || !g.collabChampionIds.every(isIdentifier) ||
+        new Set(g.collabChampionIds).size !== g.collabChampionIds.length)) return false;
     if (g.illbeatsMixer !== undefined) {
       if (!isRecord(g.illbeatsMixer)) return false;
       const m = g.illbeatsMixer;
@@ -102,7 +107,7 @@ function validExtras(payload: Record<string, unknown>): boolean {
           (m[key] as number) >= 0 && (m[key] as number) <= 18)) return false;
       if (![10, 14, 18].includes((m.hp as number) + (m.ad as number) + (m.ap as number) + (m.gold as number))) return false;
     }
-    if (Object.keys(g).some((key) => !['heartsteelBias', 'trueDamageSide', 'illbeatsMixer', 'sonaBand'].includes(key))) return false;
+    if (Object.keys(g).some((key) => !['heartsteelBias', 'trueDamageSide', 'illbeatsMixer', 'sonaBand', 'collabChampionIds'].includes(key))) return false;
   }
   return true;
 }

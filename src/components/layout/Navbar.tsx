@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, Layers, Search } from 'lucide-react';
 import { MetaComp, StaticEntity } from '@/types/tft';
-import { ACTIVE_SET_DIGITS } from '@/lib/config/set';
+import { ACTIVE_SET_DIGITS, IS_SET_19 } from '@/lib/config/set';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { TranslationKey } from '@/lib/i18n';
@@ -35,13 +35,14 @@ const PRIMARY_LINKS: Array<{ href: string; labelKey: TranslationKey }> = [
   { href: '/builder', labelKey: 'nav_builder' },
   { href: '/collab', labelKey: 'nav_collab' },
   { href: '/database', labelKey: 'nav_set19' },
+  { href: '/ai-meta', labelKey: 'nav_ai_meta' },
+  ...(IS_SET_19 ? [{ href: '/flex-toc-he', labelKey: 'nav_flex_traits' as const }] : []),
 ];
 
 const PLAYER_LINK = { href: '/player', labelKey: 'nav_player' } as const;
 
 const TOOL_LINKS = [
   { href: '/items', labelKey: 'nav_items' },
-  { href: '/ai-meta', labelKey: 'nav_ai_meta', badgeText: 'BETA' },
 ] as const;
 
 const MOBILE_NAV_TABS = [...PRIMARY_LINKS, ...TOOL_LINKS, PLAYER_LINK];
@@ -169,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Primary navigation */}
           <nav
             aria-label={language === 'en' ? 'Primary Navigation' : 'Điều hướng chính'}
-            className="hidden lg:flex items-center h-full gap-3 xl:gap-5"
+            className="hidden lg:flex items-center h-full gap-2 xl:gap-4"
           >
             {PRIMARY_LINKS.map(renderPrimaryLink)}
 
@@ -202,7 +203,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   {TOOL_LINKS.map((tool) => {
                     const active = isActive(tool.href);
-                    const badgeText = 'badgeText' in tool ? tool.badgeText : null;
                     return (
                       <Link
                         key={tool.href}
@@ -218,11 +218,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }`}
                       >
                         <span>{t(tool.labelKey)}</span>
-                        {badgeText && (
-                          <span className="font-mono text-[10px] font-semibold text-primary-text">
-                            {badgeText}
-                          </span>
-                        )}
                       </Link>
                     );
                   })}
