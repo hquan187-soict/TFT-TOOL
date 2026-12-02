@@ -51,9 +51,10 @@ function AugmentArt({ src }: { src: string }) {
   ) : <Sparkles aria-hidden className="size-7 shrink-0 text-on-surface-muted" />;
 }
 
-export function AugmentDirectoryTab({ augments, initialSearch }: {
+export function AugmentDirectoryTab({ augments, initialSearch, embedded = false }: {
   augments: StaticEntity[];
   initialSearch: string;
+  embedded?: boolean;
 }) {
   const { language } = usePreferences();
   const isEn = language === 'en';
@@ -97,7 +98,7 @@ export function AugmentDirectoryTab({ augments, initialSearch }: {
           {isEn ? 'No augments match the filters.' : 'Không tìm thấy nâng cấp phù hợp.'}
         </p>
       ) : (
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div className={embedded ? 'floating-lookup-grid grid gap-2' : 'grid gap-2 sm:grid-cols-2 xl:grid-cols-3'}>
           {filtered.map((augment) => {
             const data = augment.mechanics;
             const entryTier = TIERS.find((option) => option.id === data.rarity);

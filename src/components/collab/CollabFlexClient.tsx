@@ -26,6 +26,7 @@ export interface CollabFlexClientProps {
   initialUnitIds: string[];
   initialCollabId?: number | null;
   activeSetId: string;
+  embedded?: boolean;
 }
 
 function pickRandomPresetGroupUnits(
@@ -51,15 +52,15 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   sonaChampion,
   initialUnitIds,
   activeSetId,
+  embedded = false,
 }) => {
   const { language, t } = usePreferences();
   const isEn = language === 'en';
-  const tooltipCtx = useOptionalEntityTooltip();
+  const syncStaticData = useOptionalEntityTooltip()?.syncStaticData;
 
   useEffect(() => {
-    if (!tooltipCtx?.syncStaticData) return;
-    tooltipCtx.syncStaticData([...champions, ...traits, sonaChampion], telemetry, metaComps);
-  }, [tooltipCtx, champions, traits, sonaChampion, metaComps, telemetry]);
+    syncStaticData?.([...champions, ...traits, sonaChampion], telemetry, metaComps);
+  }, [syncStaticData, champions, traits, sonaChampion, metaComps, telemetry]);
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     initialUnitIds.slice(0, COLLAB_RULES.MAX_RANDOM_SLOTS)
@@ -106,7 +107,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
 
   // Sync ?collab=<id> or ?units=... cleanly via replaceState without full page reload
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (embedded) return;
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       return;
@@ -125,7 +126,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
     }
     const nextUrl = `${url.pathname}${url.search}${url.hash}`;
     window.history.replaceState(window.history.state, '', nextUrl);
-  }, [selectedIds, activeCollabId]);
+  }, [selectedIds, activeCollabId, embedded]);
 
   useEffect(() => {
     return () => {
@@ -310,19 +311,19 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   return (
     <div className="space-y-4" data-set-id={activeSetId}>
       {/* ── Header Strip ────────────────────────────────────────────────────── */}
-      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 space-y-3">
+      <div className={embedded ? 'border-b border-hairline pb-2' : 'tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 space-y-3'}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="min-w-0">
+          {!embedded && <div className="min-w-0">
             <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface">
               {t('collab_title')}
             </h1>
             <p className="text-xs leading-relaxed text-on-surface-muted">
               {t('collab_subtitle')}
             </p>
-          </div>
+          </div>}
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleRandomize}
@@ -372,7 +373,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
         </div>
 
         {/* Compact Collab Rule Pills */}
-        <div className="hairline-divider pt-2.5 flex flex-wrap items-center gap-1.5">
+        {!embedded && <div className="hairline-divider pt-2.5 flex flex-wrap items-center gap-1.5">
           {[
             t('collab_rule_3'),
             t('collab_rule_5'),
@@ -391,11 +392,11 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
               {ruleText}
             </span>
           ))}
-        </div>
+        </div>}
       </div>
 
       {/* ── Main 2-Column Desktop Layout ─────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-4 items-start">
+      <div className={cn('grid grid-cols-1 gap-4 items-start', embedded ? 'floating-collab-grid' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}>
         {/* Left: Collab Pool Picker */}
         <CollabPoolPicker
           champions={champions}
@@ -452,7 +453,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
       </div>
 
       {/* ── Collapsible Cashout & Sona BiS Cheat Sheet ──────────────────────── */}
-      <CollabCheatSheet />
+      {!embedded && <CollabCheatSheet />}
     </div>
   );
 };

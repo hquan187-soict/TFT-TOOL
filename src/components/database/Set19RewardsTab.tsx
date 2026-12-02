@@ -94,12 +94,12 @@ function RewardIcon({ src, cost, size = 22 }: { src?: string; cost?: number; siz
   return <Gift aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />;
 }
 
-function PoolReward({ label, pool, champions, isEn }: { label: string; isEn: boolean; pool: Set19RewardPool; champions: Map<string, ChampionVisual> }) {
+function PoolReward({ label, pool, champions, isEn, embedded = false }: { label: string; isEn: boolean; pool: Set19RewardPool; champions: Map<string, ChampionVisual>; embedded?: boolean }) {
   const memberIcon = (name: string) => pool.kind === 'emblem'
     ? { src: `/emblem/${name.toLowerCase()}.png`, cost: undefined }
     : champions.get(name.toLowerCase());
-  return <details onMouseEnter={(event) => { event.currentTarget.open = true; }} onMouseLeave={(event) => { event.currentTarget.open = false; }} className="relative z-10 w-fit min-w-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] text-[11px] text-[var(--text-secondary)] open:z-30">
-    <summary className="flex cursor-pointer list-none items-center gap-2 px-2 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] [&::-webkit-details-marker]:hidden">
+  return <details onMouseEnter={embedded ? undefined : (event) => { event.currentTarget.open = true; }} onMouseLeave={embedded ? undefined : (event) => { event.currentTarget.open = false; }} className="relative z-10 w-fit min-w-0 max-w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] text-[11px] text-[var(--text-secondary)] open:z-30">
+    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-2 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] [&::-webkit-details-marker]:hidden">
       <span className="flex shrink-0 -space-x-1" aria-hidden="true">{pool.members.slice(0, 4).map((member) => {
         const icon = memberIcon(member.name);
         return <RewardIcon key={member.name} src={icon?.src} cost={icon?.cost} size={23} />;
@@ -107,7 +107,7 @@ function PoolReward({ label, pool, champions, isEn }: { label: string; isEn: boo
       <span className="min-w-0 break-words">{label}</span>
       <span className="rounded bg-[var(--bg-elevated)] px-1 font-semibold tabular-nums text-[var(--text-primary)]">{pool.total}</span>
     </summary>
-    <div className="absolute right-0 top-full z-50 mt-1 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-[var(--border-strong)] bg-[var(--bg-page)] p-3">
+    <div className={`rounded-md border border-[var(--border-strong)] bg-[var(--bg-page)] p-3 ${embedded ? "m-1" : "absolute right-0 top-full z-50 mt-1 w-[min(22rem,calc(100vw-2rem))]"}`}>
       <p className="mb-2 font-semibold text-[var(--text-primary)]">{label}</p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">{pool.members.map((member) => {
         const icon = memberIcon(member.name);
@@ -121,9 +121,14 @@ function PoolReward({ label, pool, champions, isEn }: { label: string; isEn: boo
   </details>;
 }
 
-export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; champions: StaticEntity[] }) {
+export function Set19RewardsTab({ items, champions, section }: {
+  items: StaticEntity[];
+  champions: StaticEntity[];
+  section?: 'traits' | 'augments';
+}) {
   const { language } = usePreferences();
-  const [category, setCategory] = useState<'traits' | 'augments' | 'encounters' | 'disconnected'>('traits');
+  const [selectedCategory, setCategory] = useState<'traits' | 'augments' | 'encounters' | 'disconnected'>('traits');
+  const category = section ?? selectedCategory;
   const [augmentId, setAugmentId] = useState<string>(SET19_AUGMENT_REWARDS[0].id);
   const [cheatTier, setCheatTier] = useState<'Bạc' | 'Vàng' | 'Kim cương'>('Bạc');
   const [stage, setStage] = useState(0);
@@ -194,19 +199,19 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
     const isHealth = /máu/i.test(reward) && !/^\+/.test(reward);
     if (/^\+.*máu/i.test(reward)) icon.src = '/rewards/health.png';
     const quantity = /^(\d+) ấn ngẫu nhiên$/i.exec(reward)?.[1];
-    return <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]">{(isHealth || icon.src) && <span className="relative shrink-0">{isHealth ? <Heart aria-hidden="true" fill="#e5484d" stroke="#f87171" className="h-10 w-10 p-1"/> : <RewardIcon src={icon.src} cost={icon.cost} size={40}/ >}{quantity && <span className="absolute -bottom-1 -right-1 rounded bg-[var(--bg-page)] px-0.5 text-[10px] font-bold">×{quantity}</span>}</span>}<span className="break-words">{isEn ? augmentTextEn(reward) : reward}</span></span>;
+    return <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1 text-[var(--text-secondary)]">{(isHealth || icon.src) && <span className="relative shrink-0">{isHealth ? <Heart aria-hidden="true" fill="#e5484d" stroke="#f87171" className="h-10 w-10 p-1"/> : <RewardIcon src={icon.src} cost={icon.cost} size={40} />}{quantity && <span className="absolute -bottom-1 -right-1 rounded bg-[var(--bg-page)] px-0.5 text-[10px] font-bold">×{quantity}</span>}</span>}<span className="break-words">{isEn ? augmentTextEn(reward) : reward}</span></span>;
   };
 
   return (
     <section aria-label={isEn ? 'Reward odds' : 'Tỉ lệ phần thưởng'} className="space-y-3">
-      <div className="flex flex-wrap gap-1 border-b border-[var(--border-subtle)] pb-2" role="group" aria-label="Nhóm phần thưởng">
+      {!section && <div className="flex flex-wrap gap-1 border-b border-[var(--border-subtle)] pb-2" role="group" aria-label="Nhóm phần thưởng">
         <button type="button" onClick={() => setCategory('traits')} aria-pressed={category === 'traits'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'traits' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Traits & champions' : 'Tộc hệ & tướng'}</button>
         <button type="button" onClick={() => setCategory('augments')} aria-pressed={category === 'augments'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'augments' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? '20 augments' : '20 lõi'}</button>
         <button type="button" onClick={() => setCategory('encounters')} aria-pressed={category === 'encounters'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'encounters' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Encounters' : 'Sự kiện'}</button>
         <button type="button" onClick={() => setCategory('disconnected')} aria-pressed={category === 'disconnected'} className={`rounded-md px-3 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${category === 'disconnected' ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{isEn ? 'Disconnected' : 'Kết nối gián đoạn'}</button>
-      </div>
+      </div>}
       {category === 'disconnected' ? <Set19DisconnectedMap champions={champions} /> : category === 'encounters' ? <Set19Encounters /> : category === 'augments' ? <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4" role="group" aria-label="Chọn lõi">
+        <div className={section ? 'floating-reward-picker grid gap-1.5' : 'grid grid-cols-2 gap-1.5 lg:grid-cols-4'} role="group" aria-label={isEn ? 'Choose an augment' : 'Chọn lõi'}>
           {SET19_AUGMENT_REWARDS.map((entry) => <button key={entry.id} type="button" aria-pressed={augmentId === entry.id} onClick={() => { setAugmentId(entry.id); setStage(0); }} className={`flex min-h-16 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm font-semibold leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)] ${augmentId === entry.id ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}><Image src={`/arguments/${({ 'stats-on-stats': 'tons-of-stats', 'bundle-o-shrooms': "Bundle-o'-Shrooms", 'magic-roll': 'Magic-roll', 'cheat-code': 'cheat-code', 'slightly-magic-roll': 'slightly-magic-roll', 'reunion-show': 'Reunion-Show', 'booster-pack': 'Booster-Pack', 'booster-box': 'Booster-Box', 'backline-blueprint': 'Backline Blueprint' } as Record<string,string>)[entry.id] ?? entry.titleEn.replaceAll(' ', '-')}.png`} alt="" width={40} height={40} unoptimized className="h-10 w-10 shrink-0 object-contain"/><span>{isEn ? entry.titleEn : entry.titleVi}</span></button>)}
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
@@ -223,7 +228,7 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
           </div>}
           {selectedAugment.id === 'hard-commit' && <HardCommitTable />}
           <div className={`grid gap-px bg-[var(--border-subtle)] ${['call-to-chaos', 'magic-roll'].includes(selectedAugment.id) || augmentGroups.length > 1 && !hasStagePicker ? 'lg:grid-cols-2' : ''}`}>
-            {augmentGroups.map((group) => <div key={group.titleVi} className={`min-w-0 bg-[var(--bg-surface)] ${selectedAugment.id === 'call-to-chaos' && augmentGroups.length === 1 ? 'lg:col-span-2' : ''}`}>
+            {augmentGroups.map((group) => <div key={group.titleVi} className={`min-w-0 bg-[var(--bg-surface)] ${selectedAugment.id === 'call-to-chaos' && augmentGroups.length === 1 ? (section ? 'floating-reward-wide' : 'lg:col-span-2') : ''}`}>
               <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"><h3 className="text-xs font-semibold text-[var(--text-primary)]">{isEn ? group.titleEn ?? augmentTextEn(group.titleVi) : group.titleVi}</h3>{group.subtitleVi && <p className="text-[11px] text-[var(--text-muted)]">{isEn ? group.subtitleEn ?? augmentTextEn(group.subtitleVi) : group.subtitleVi}</p>}</div>
               <div className={`divide-y divide-[var(--border-subtle)] ${selectedAugment.id === 'call-to-chaos' ? 'lg:grid lg:grid-cols-2' : ''}`}>{group.rows.filter((row) => selectedAugment.id !== 'cheat-code' || row.label === cheatTier).map((row, index) => <div key={`${row.label}-${index}`} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 px-3 py-2 text-xs leading-5 sm:grid-cols-[5rem_minmax(0,1fr)]"><span className="self-center font-semibold tabular-nums text-[var(--accent-primary)]">{selectedAugment.id === 'cheat-code' ? '' : row.chance ?? (isEn ? row.labelEn ?? augmentTextEn(row.label) : row.label)}</span><div className="flex min-w-0 flex-wrap items-center gap-2">{row.rewards.map((reward, rewardIndex) => <span key={`${reward}-${rewardIndex}`} className="inline-flex items-center gap-2">{rewardIndex > 0 && ['reunion-show', 'high-rolling'].includes(selectedAugment.id) && /tướng/i.test(reward) && /tướng/i.test(row.rewards[rewardIndex - 1]) && <span className="text-[var(--text-muted)]">{isEn ? 'or' : 'hoặc'}</span>}{renderAugmentReward(reward)}</span>)}</div></div>)}</div>
             </div>)}
@@ -251,16 +256,16 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
           {table.notesVi && <ul className="mt-3 grid gap-x-5 gap-y-1 border-t border-[var(--border-subtle)] pt-2 text-[11px] leading-4 text-[var(--text-muted)] md:grid-cols-2">{table.notesVi.map((note) => <li key={note}>• {rewardLabel(note)}</li>)}</ul>}
         </div>
 
-        <div className="grid gap-2 lg:grid-cols-2 lg:items-start">
+        <div className={section ? "floating-reward-groups grid gap-2" : "grid gap-2 lg:grid-cols-2 lg:items-start"}>
           {groups.map((group, groupIndex) => {
             const odds = table.id === 'twisted-fate' && group.titleVi === 'Tỷ lệ theo cấp';
             const plain = odds || (table.id === 'seraphine' && group.titleVi !== 'Thưởng khi nâng 3 sao');
-            return <div key={`${group.titleVi}-${groupIndex}`} className={`min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${groups.length === 1 || odds || group.titleVi === 'Bài đặc biệt' ? 'lg:col-span-2' : ''}`}>
+            return <div key={`${group.titleVi}-${groupIndex}`} className={`min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${groups.length === 1 || odds || group.titleVi === 'Bài đặc biệt' ? (section ? 'floating-reward-wide' : 'lg:col-span-2') : ''}`}>
               <div className="rounded-t-lg border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2">
                 <h3 className="text-xs font-semibold tabular-nums text-[var(--text-primary)]">{rewardLabel(group.titleVi)}</h3>
                 {group.subtitleVi && <p className="text-[11px] text-[var(--text-muted)]">{rewardLabel(group.subtitleVi)}</p>}
               </div>
-              {odds ? <div className="overflow-x-auto"><table className="w-full min-w-[32rem] text-left text-xs tabular-nums">
+              {odds ? <div className="overflow-x-auto"><table className={`w-full text-left text-xs tabular-nums ${section ? "min-w-[16rem] [&_td]:px-1.5 [&_th]:px-1.5" : "min-w-[32rem]"}`}>
                 <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]"><tr>{(isEn ? ['Level', '5 cards', '4 cards', '3 cards', '≤2 cards'] : ['Cấp', '5 lá', '4 lá', '3 lá', '≤2 lá']).map((head) => <th key={head} scope="col" className="px-3 py-2 font-medium">{head}</th>)}</tr></thead>
                 <tbody className="divide-y divide-[var(--border-subtle)]">{group.rows.map((row) => <tr key={row.label}>
                   <th scope="row" className="px-3 py-2 font-semibold text-[var(--text-primary)]">{rewardLabel(row.label)}</th>
@@ -275,7 +280,7 @@ export function Set19RewardsTab({ items, champions }: { items: StaticEntity[]; c
                         return <span key={`${reward}-${rewardIndex}`} className="text-[11px] leading-5 text-[var(--text-secondary)]">{rewardLabel(reward)}</span>;
                       }
                       const pool = SET19_REWARD_POOLS[reward];
-                      if (pool) return <PoolReward key={`${reward}-${rewardIndex}`} label={rewardLabel(reward)} isEn={isEn} pool={pool} champions={championIcons} />;
+                      if (pool) return <PoolReward key={`${reward}-${rewardIndex}`} label={rewardLabel(reward)} isEn={isEn} pool={pool} champions={championIcons} embedded={Boolean(section)} />;
                       const icon = rewardIcon(reward);
                       return <span key={`${reward}-${rewardIndex}`} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 py-1 text-[11px] leading-4 text-[var(--text-secondary)]">
                         <RewardIcon src={icon.src} cost={icon.cost} />

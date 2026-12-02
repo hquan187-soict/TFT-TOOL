@@ -1146,7 +1146,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         </div>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="reference-builder-grid grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-label={isEn ? 'Champions and items armory' : 'Kho tướng và trang bị'} className="min-w-0 rounded-md border border-hairline bg-surface-low p-3">
           <div role="group" aria-label={isEn ? 'Armory tabs' : 'Chọn kho'} className="mb-3 flex gap-3 border-b border-hairline">
             <button type="button" aria-pressed={activeTab === 'roster'} onClick={() => setActiveTab('roster')}

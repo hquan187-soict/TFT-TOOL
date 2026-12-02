@@ -47,6 +47,19 @@ const destiny = reference.catalogAugments.find((augment) => augment.name_en === 
 assert.equal(destiny?.mechanics.rarity, 'silver');
 assert.deepEqual(destiny?.mechanics.stage_tags, ['2-1']);
 assert.deepEqual(destiny?.mechanics.augment_categories, ['other']);
+assert.ok(destiny);
+const latestAugment: StaticEntity = {
+  ...destiny,
+  updated_at: '2026-12-03T00:00:00Z',
+  mechanics: { ...destiny.mechanics, desc_vi: 'Hiệu ứng cập nhật từ máy chủ.' },
+};
+const newer = applyDatabaseReference('TFT19', { ...payload, augments: [latestAugment] });
+assert.equal(newer.catalogAugments.find(({ id }) => id === destiny.id)?.mechanics.desc_vi, latestAugment.mechanics.desc_vi);
+const older = applyDatabaseReference('TFT19', {
+  ...payload,
+  augments: [{ ...latestAugment, updated_at: '2026-11-30T00:00:00Z' }],
+});
+assert.equal(older.catalogAugments.find(({ id }) => id === destiny.id)?.mechanics.desc_vi, destiny.mechanics.desc_vi);
 assert.ok(reference.catalogAugments.every((augment) => augment.mechanics.desc_en));
 assert.ok(reference.catalogAugments.every((augment) => augment.mechanics.desc_vi && augment.icon_url));
 for (const augment of reference.catalogAugments) {
