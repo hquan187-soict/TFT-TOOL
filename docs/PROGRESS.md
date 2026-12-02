@@ -1,5 +1,10 @@
 # Project Progress Log
 
+## Meta AI Checkpoint Diagnosis (2 Dec 2026)
+
+- Traced failed Actions run `46844755726` through its restored checkpoint to successful run `46613860239`, which reported 2,500 Set 18 matches. The failed run forced Set 19, restored the existing match queue, and could infer no Set 19 patch from the first 50 checkpoint records or its sample of up to 20 pending ranked matches. It exited before training or publishing.
+- Next step: scope AI crawl checkpoints to the target set and patch and refresh the match queue on rollover. Keep the prior snapshot while the new ranked pool builds.
+
 ## Set 19 Release Labels (2 Dec 2026)
 
 - Switched the home page, navigation and tier list to the server-configured patch. Pre-release composition and reference data now use reference labels. The public pages use the crawler's published patch and sample count to recognize ranked coverage, since direct anonymous access to `processed_matches` is restricted.
