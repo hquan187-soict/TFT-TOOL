@@ -6,6 +6,7 @@ import { useEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { parseChampionTelemetry } from '@/lib/adapters/champion-ability';
 import { computeChampionConditionalBuilds } from '@/lib/adapters/champion-builds';
+import { getChampionBuildReference } from '@/lib/data/catalog/set19-champion-build-reference';
 import {
   resolveItem,
   resolveTrait,
@@ -107,7 +108,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
       result.push({ id, name, iconUrl });
     };
 
-    if (telemetry?.top_relations && telemetry.top_relations.length > 0) {
+    if (!getChampionBuildReference(unit.entity) && telemetry?.top_relations) {
       for (const rel of telemetry.top_relations) {
         if (result.length >= 3) break;
         const resolvedItem =

@@ -1,5 +1,9 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Set 19 champion equipment recommendations (2 Dec 2026):** Reconcile all 94 portraits in the supplied reference with the active champion catalog, then curate three core items and two alternatives for each.
+  - [x] Use the shared build engine for quick reference, the Database, champion details, and tooltips.
+  - [x] Verify canonical equipment IDs, bilingual names, local icons, alternate builds, and Radiant upgrades across the roster. Check both Akali forms and Sona in the browser.
+
 - [x] **Split-screen match reference (2 Dec 2026):** Dock the reference to either screen edge, reflow the page into the opposite half, and restore the full page on close.
   - [x] Keep the active reference during navigation and undocking. Disable the floating window below 768 px and allow docking from 1024 px.
   - [x] Verify edge detection, equal panes, responsive compositions and Team Builder, and mobile lockout.

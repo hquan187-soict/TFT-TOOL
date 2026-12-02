@@ -1,11 +1,13 @@
-import { previousEquipmentName } from '../src/lib/data/catalog/equipment';
+import { findSetEquipment, previousEquipmentName } from '../src/lib/data/catalog/equipment';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import type { StaticEntity } from '../src/types/tft';
 import { matchesCatalogSearch } from '../src/components/database/catalog-search';
 import { applyDatabaseReference } from '../src/lib/data/catalog/database-reference';
 import { getSet19UnlockConditions, isUnlockableChampion, reconcileSet19ChampionMechanics } from '../src/lib/adapters/set-mechanic';
-import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
+import { SET19_BASELINE_COMPS, SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
+import { computeChampionConditionalBuilds } from '../src/lib/adapters/champion-builds';
+import { getChampionBuildReference } from '../src/lib/data/catalog/set19-champion-build-reference';
 
 const zoe: StaticEntity = {
   id: 'TFT19_Zoe',
@@ -82,5 +84,50 @@ assert.equal(unlocks.length, 32);
 assert.match(unlocks.find((unit) => unit.championId === 'TFT19_Mordekaiser')?.conditionVi ?? '', /9 cấp sao/);
 assert.ok(matchesCatalogSearch('zoe, giap dai gia', mogulsMail?.name, mogulsMail?.name_en, previousEquipmentName(mogulsMail?.id ?? '')));
 assert.ok(!matchesCatalogSearch('zoe, gnar', mogulsMail?.name, mogulsMail?.name_en, previousEquipmentName(mogulsMail?.id ?? '')));
+
+const champions: StaticEntity[] = SET19_CHAMPIONS.map((unit) => ({
+  ...zoe, id: unit.id, name: unit.name, cost: unit.cost, traits: unit.traits,
+}));
+const fullReference = applyDatabaseReference('TFT19', { ...payload, champions });
+assert.equal(fullReference.champions.length, 94);
+for (const champion of fullReference.champions) {
+  const preset = getChampionBuildReference(champion);
+  assert.ok(preset, champion.id);
+  const [, core, alternatives] = preset;
+  assert.equal(new Set([...core, ...alternatives]).size, 5, champion.id);
+  const builds = computeChampionConditionalBuilds(champion, SET19_BASELINE_COMPS);
+  const englishBuilds = computeChampionConditionalBuilds(champion, [], [], 'en');
+  assert.equal(builds.isCurated, true);
+  assert.deepEqual(builds.standard.oneItem.items.map((item) => item.id), [core[0]]);
+  assert.deepEqual(builds.standard.twoItems.items.map((item) => item.id), core.slice(0, 2));
+  assert.deepEqual(builds.standard.threeItems.items.map((item) => item.id), core);
+  assert.deepEqual(
+    builds.standard.threeItems.items.map((item) => item.name),
+    core.map((id) => findSetEquipment('TFT19', id)?.name),
+    champion.id,
+  );
+  assert.deepEqual(builds.standard.threeItemsFlex.items.map((item) => item.id), [core[0], ...alternatives]);
+  assert.equal(builds.standard.threeItems.avgPlacement, undefined, champion.id);
+  assert.equal(builds.standard.threeItems.gamesSample, undefined, champion.id);
+  const upgrade = builds.withSpecial.find((row) => row.id === 'special-radiant-core');
+  assert.ok(upgrade, champion.id);
+  assert.equal(findSetEquipment('TFT19', upgrade.items[0].id)?.mechanics.category, 'radiant');
+  assert.deepEqual(upgrade.items.slice(1).map((item) => item.id), core.slice(1));
+  for (const id of [...core, ...alternatives]) {
+    const item = findSetEquipment('TFT19', id);
+    assert.equal(item?.mechanics.category, 'craftable', id);
+    assert.ok(item?.icon_url.startsWith('/item/') && existsSync(`public${item.icon_url}`), id);
+  }
+  assert.deepEqual(
+    englishBuilds.standard.threeItems.items.map((item) => item.name),
+    core.map((id) => findSetEquipment('TFT19', id)?.name_en),
+    champion.id,
+  );
+}
+assert.equal(computeChampionConditionalBuilds({ ...zoe, id: 'TFT18_Zoe', set_id: 'TFT18' }, []).isCurated, false);
+assert.notDeepEqual(
+  getChampionBuildReference({ id: 'TFT19_AkaliKDA', set_id: 'TFT19' })?.[1],
+  getChampionBuildReference({ id: 'TFT19_AkaliTD', set_id: 'TFT19' })?.[1],
+);
 
 console.log('Database reference and catalog search checks passed');

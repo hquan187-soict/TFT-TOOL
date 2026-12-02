@@ -1,5 +1,12 @@
 # Project Progress Log
 
+## Set 19 Champion Equipment Recommendations (2 Dec 2026)
+
+- Matched the supplied grid's 94 portraits and unlock variants to the Set 19 catalog. The source shows icons only. Where a small item icon was ambiguous, selected equipment using the champion's ability and role and cross-checked Set 19 item mechanics against the [Riot 19.1 patch notes](https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/).
+- Added a repository reference for each champion's core trio and two alternatives. The shared build engine uses it for the quick reference, Database, and champion details, and tooltips prioritize the same trio. The Radiant build upgrades the first core item. Curated builds omit placement estimates.
+- TypeScript and the regression suite passed. The catalog test verifies the 94 trios, alternatives, local artwork, bilingual names, and Radiant versions. Playwright verified the two distinct Akali builds in quick reference and Sona's core and alternate builds at desktop and mobile widths.
+- Next step: include the repository changes in the next app deployment and check the quick-reference and champion detail screens. No Supabase migration or data update is needed.
+
 ## Split-Screen Match Reference (2 Dec 2026)
 
 - Added an edge preview and left/right docking on pointer release at 1024 px and wider. The reference and page each take half of the usable width below the shared navigation. The composition list and Team Builder adapt to the width of the page pane.
