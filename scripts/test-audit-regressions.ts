@@ -15,6 +15,8 @@ import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
 import { getSet19UnitArt } from '../src/lib/data/set19-unit-art';
 import { getConfiguredPatch } from '../src/lib/config/set';
 import { parseAndResolveTftMeta } from '../src/lib/meta/ai-meta-insights';
+import { buildCompBoardCode } from '../src/lib/adapters/comp-board';
+import { decodeBoardState } from '../src/lib/builder-codec';
 import { getPublishedRankedMatchCount, type SystemSyncStatusRow } from '../src/lib/sync/sync-status';
 import {
   ADMIN_COOKIE_NAME,
@@ -352,6 +354,42 @@ async function runTests(): Promise<void> {
   pass('AI Meta renders published analysis only for the selected set when snapshot metadata identifies its set');
 
   const set19Index = createEntityResolverIndex([], 'TFT19');
+  const liveIdSnapshot = parseAndResolveTftMeta({ ...aiSnapshot, data: {
+    set_id: 'TFT19',
+    top_champions: [{ character_id: 'DA_Smeech19', importance: 1 }],
+    meta_comps: [{
+      name: 'Virtuosos19 Jhin19',
+      core_traits: [{ trait_id: 'DA_Virtuosos19', name_vi: 'Virtuosos19', num_units: 4 }],
+      core_units: [
+        { character_id: 'DA_Jhin19', role: 'carry', avg_star: 2.9, bis_items: [{ item_id: 'TFT_Item_InfinityEdge' }] },
+        { character_id: 'DA_Seraphine19_Indie', avg_star: 1.2 },
+      ],
+    }],
+  } }, [], 'TFT19');
+  const liveComp = liveIdSnapshot?.metaComps[0];
+  assert.ok(liveComp);
+  assert.equal(liveComp.name, 'Cổ Điển Jhin');
+  assert.equal(liveComp.nameEn, 'Classical Jhin');
+  assert.equal(liveComp.coreTraits[0]?.traitId, 'TFT19_Classical');
+  assert.deepEqual(liveComp.coreUnits.map((unit) => unit.iconUrl), ['/units/icon/jhin_icon.png', '/units/icon/seraphine_icon.png']);
+  assert.equal(liveIdSnapshot?.units[0]?.iconUrl, '/units/icon/smeech_icon.png');
+  const board = decodeBoardState(buildCompBoardCode({
+    board_positioning: [],
+    core_units: liveComp.coreUnits.map((unit) => ({
+      champion_id: unit.characterId,
+      name: unit.nameVi,
+      cost: unit.cost,
+      icon_url: unit.iconUrl,
+      star_level: unit.starLevel,
+      bis_items: unit.bisItems.map((item) => item.itemId),
+    })),
+  }, liveComp.name, set19Index));
+  assert.equal(board?.title, 'Cổ Điển Jhin');
+  assert.deepEqual(board?.rawUnits.map((unit) => unit.champion_id), ['TFT19_Jhin', 'TFT19_Seraphine']);
+  assert.deepEqual(board?.rawUnits.map((unit) => unit.star_level), [3, 1]);
+  assert.equal(board?.rawUnits[0]?.items.length, 1);
+  pass('AI Meta resolves live IDs and round-trips the displayed champion roster, stars, and items through the Builder');
+
   for (const kind of ['icon', 'background'] as const) {
     const paths = new Set(SET19_CHAMPIONS.map(({ id }) => {
       const asset = getSet19UnitArt(id, kind);

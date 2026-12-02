@@ -17,6 +17,7 @@
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { reconcileSet19ChampionMechanics } from './set-mechanic';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
+import set19TraitReference from '@/lib/data/catalog/tft19-pbe-11-18-traits.json';
 import {
   ChampionCost,
   CompTraitInfo,
@@ -288,8 +289,13 @@ const UNIT_SLUG_ALIASES: Record<string, string> = {
   nunu: 'nunuwillump',
   renata: 'renataglasc',
   akalitruedamage: 'akalitd',
+  seraphineindie: 'seraphine',
+  seraphinerisingstar: 'seraphine',
+  seraphinesuperstar: 'seraphine',
   baron: 'baronnashor',
 };
+
+const SET19_TRAIT_NAMES = new Map(set19TraitReference.map((trait) => [trait.id, trait]));
 
 const NON_PLAYABLE_UNIT_EXACT = new Set<string>([
   'tft_bluegolem',
@@ -529,7 +535,7 @@ export function normalizeEntitySlug(
       .replace(/^tft\d+_/, '')
       .replace(/^tft_/, '')
       .replace(/^set\d+_/, '')
-      .replace(/\d+$/, '');
+      .replace(/\d+(?=_|$)/g, '');
     const folded = foldUnicode(s).replace(/[^a-z0-9]/g, '');
     return TRAIT_KEY_ALIASES[folded] || folded;
   }
@@ -1207,10 +1213,13 @@ export function createEntityResolverIndex(
     }
 
     for (const tr of SET19_TRAITS) {
+      const ref = SET19_TRAIT_NAMES.get(tr.id);
+      const nameVi = ref?.nameVi ?? tr.name;
+      const nameEn = ref?.nameEn ?? tr.nameEn;
       seedTraitBySlug.set(normalizeEntitySlug(tr.id, 'trait'), {
         id: tr.id,
-        vi: tr.name,
-        en: tr.nameEn,
+        vi: nameVi,
+        en: nameEn,
         icon: tr.iconUrl,
         isUnique: tr.isUnique,
       } as SeedTraitDef);
@@ -1218,11 +1227,11 @@ export function createEntityResolverIndex(
         id: tr.id,
         set_id: activeSetId,
         entity_type: 'trait',
-        name: tr.name,
-        name_en: tr.nameEn,
+        name: nameVi,
+        name_en: nameEn,
         icon_url: tr.iconUrl,
         cost: 0,
-        traits: [tr.name],
+        traits: [nameVi],
         stats: {
           descriptionVi: tr.descriptionVi,
           descriptionEn: tr.descriptionEn,
@@ -1230,16 +1239,16 @@ export function createEntityResolverIndex(
         },
         mechanics: {
           type: 'standard',
-          name_en: tr.nameEn,
+          name_en: nameEn,
           desc_vi: tr.descriptionVi,
           desc_en: tr.descriptionEn,
         },
       };
       registerTraitKeys(traits, {
         id: tr.id,
-        name: tr.name,
-        nameVi: tr.name,
-        nameEn: tr.nameEn,
+        name: nameVi,
+        nameVi,
+        nameEn,
         iconUrl: tr.iconUrl,
         isUnique: tr.isUnique,
         entity: seedEntity,
@@ -1485,11 +1494,13 @@ export function createEntityResolverIndex(
       } else if (ent.entity_type === 'trait') {
         const slug = normalizeEntitySlug(ent.id, 'trait');
         const seed = seedTraitBySlug.get(slug);
-        const nameVi = ent.name?.trim() || seed?.vi || '';
+        const canonical = activeSetId.toUpperCase() === 'TFT19' ? seed : undefined;
+        const nameVi = canonical?.vi || ent.name?.trim() || seed?.vi || '';
         if (!nameVi || /^(?:da_|tft)/i.test(nameVi) || /uniquetrait/i.test(nameVi)) {
           continue;
         }
         const nameEn =
+          canonical?.en ||
           ent.name_en?.trim() ||
           ent.mechanics?.name_en?.trim() ||
           seed?.en ||

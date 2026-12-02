@@ -30,6 +30,8 @@ export interface CompUnitPortraitProps {
   index: EntityResolverIndex;
   language: SupportedLanguage;
   resolveByIconUrl?: (url: string) => ResolvedItem | null;
+  showAllStars?: boolean;
+  showCompItemsInTooltip?: boolean;
 }
 
 /**
@@ -75,6 +77,8 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
   index,
   language,
   resolveByIconUrl,
+  showAllStars = false,
+  showCompItemsInTooltip = false,
 }) => {
   const [imgErr, setImgErr] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -147,22 +151,14 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
     <div className="w-[52px] xl:w-[54px] flex flex-col items-center shrink-0 select-none">
       {/* Dedicated 12px Star Micro-Header Above Portrait (SVG icons -> zero sub-10px text) */}
       <div className="h-3 mb-0.5 flex items-center justify-center">
-        {(unit.star_level === 3 || unit.star_level === 4) && (
+        {(showAllStars || unit.star_level >= 3) && (
           <span
             role="img"
             className={cn(
               'inline-flex items-center gap-[1px]',
-              unit.star_level === 4 ? 'text-cyan-400' : 'text-[#eab308]'
+              unit.star_level === 4 ? 'text-cyan-400' : unit.star_level === 3 ? 'text-[#eab308]' : 'text-on-surface-muted'
             )}
-            aria-label={
-              unit.star_level === 4
-                ? language === 'en'
-                  ? '4-star unit'
-                  : 'Tướng 4 sao'
-                : language === 'en'
-                ? '3-star unit'
-                : 'Tướng 3 sao'
-            }
+            aria-label={language === 'en' ? `${unit.star_level}-star unit` : `Tướng ${unit.star_level} sao`}
           >
             {Array.from({ length: unit.star_level }).map((_, starIdx) => (
               <svg
@@ -184,6 +180,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         <EntityTrigger
           type="unit"
           id={canonicalId}
+          recommendedItemIds={showCompItemsInTooltip ? unit.bis_items : undefined}
           ariaLabel={`${displayName} (${cost}g)`}
           className="block"
         >

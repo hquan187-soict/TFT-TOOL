@@ -12,6 +12,7 @@ export interface EntityTriggerProps {
   type: TooltipEntityType;
   id: string;
   activeCount?: number;
+  recommendedItemIds?: string[];
   infoData?: CustomTooltipInfoPayload;
   className?: string;
   children: React.ReactNode;
@@ -27,6 +28,7 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
   type,
   id,
   activeCount,
+  recommendedItemIds,
   infoData,
   className,
   children,
@@ -43,11 +45,12 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
         entityType: type,
         entityId: id,
         activeCount,
+        recommendedItemIds,
         infoData,
         anchorRect,
       });
     },
-    [tooltipCtx, type, id, activeCount, infoData]
+    [tooltipCtx, type, id, activeCount, recommendedItemIds, infoData]
   );
 
   const handleMouseEnter = useCallback(
