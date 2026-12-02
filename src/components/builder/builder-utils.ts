@@ -9,6 +9,7 @@
  */
 
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { BuilderHexUnit, encodeBoardState, decodeBoardState, DecodedBoardState } from '@/lib/builder-codec';
 import type { BuilderSpecialState } from '@/types/tft';
@@ -278,6 +279,14 @@ function resolveItemEmblemTrait(
 ): CanonicalTraitEntry | null {
   if (!rawItem || !rawItem.trim()) return null;
   const trimmed = rawItem.trim();
+  const equipment = findSetEquipment('TFT19', trimmed);
+  if (equipment?.mechanics.category === 'emblem') {
+    for (const id of equipment.mechanics.associated_traits ?? []) {
+      const trait = resolveSet19Trait(id);
+      if (trait) return trait;
+    }
+  }
+
   const lower = trimmed.toLowerCase();
   const norm = normalizeItemKey(trimmed);
   const slug = normalizeLookupSlug(trimmed);

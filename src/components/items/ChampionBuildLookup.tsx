@@ -93,7 +93,7 @@ export function ChampionBuildLookup({ champions, items, metaComps }: {
               className="flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1.5 text-left text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)]"
             >
               <span aria-hidden className="shrink-0">
-                <ChampionIcon name={nameFor(champion)} iconUrl={champion.icon_url} cost={champion.cost} size="sm" showName={false} className="[&>div:first-child]:hidden [&>div]:h-7 [&>div]:w-7" />
+                <ChampionIcon name={nameFor(champion)} iconUrl={champion.icon_url} cost={champion.cost} size="sm" starLevel={1} showName={false} className="[&>div:first-child]:hidden [&>div]:h-7 [&>div]:w-7" />
               </span>
               {nameFor(champion)}
             </button>

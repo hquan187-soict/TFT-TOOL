@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { getAdjacentHexes } from '../src/lib/builder/hex-adjacency';
-import { canEquipBoardItem, countsTowardTeamSlots, findFreeBoardHex, reconcileBoardObjects, requiredBoardObjects } from '../src/lib/builder/board-objects';
+import { canEquipBoardItem, countsTowardTeamSlots, equipBoardItem, findFreeBoardHex, normalizeBoardEquipment, reconcileBoardObjects, requiredBoardObjects } from '../src/lib/builder/board-objects';
+import { equipmentForSet } from '../src/lib/data/catalog/equipment';
 import { enrichSet19CompSpecialItems } from '../src/lib/data/baseline-comps';
 import { SET19_BASELINE_COMPS } from '../src/lib/adapters/set19-ground-truth';
 import { calculateSet19BoardTraits } from '../src/components/builder/builder-utils';
+import type { BoardUnit } from '../src/types/tft';
 
 const units = [
   { champion_id: 'TFT19_Rakan', name: 'Rakan', row: 0, col: 0, items: ['TFT_Item_SupportZzrotPortal', 'TFT19_RockEmblem'] },
@@ -31,6 +33,44 @@ const rakanTraits = calculateSet19BoardTraits([{ ...units[0], star_level: 2, cos
 assert.equal(rakanTraits.inactiveTraits.find((trait) => trait.traitId === 'TFT19_Rock')?.count, 1);
 assert(canEquipBoardItem('bard-horn', units[1], units, 'TFT19'));
 assert(!canEquipBoardItem('bard-horn', units[0], units, 'TFT19'));
+
+const set = 'TFT19';
+const champion = (name: string, col: number, traits: string[] = []): BoardUnit => ({
+  champion_id: 'TFT19_' + name, name, row: 0, col, items: [], star_level: 2 as const, cost: 1, icon_url: '', traits,
+});
+const holder = champion('Bard', 2);
+const equipment = equipmentForSet(set, []);
+for (const emblem of equipment.filter((item) => item.mechanics.category === 'emblem')) {
+  const board = equipBoardItem([holder], holder, emblem.id, set);
+  const { activeTraits, inactiveTraits } = calculateSet19BoardTraits(board, undefined, equipment, set);
+  const trait = [...activeTraits, ...inactiveTraits].find(({ traitId }) => emblem.mechanics.associated_traits?.includes(traitId ?? ''));
+  assert.equal(trait?.emblemBonusCount, 1, emblem.id);
+  assert.equal(trait?.count, trait?.countingMode === 'stars' ? 2 : 1, emblem.id);
+}
+
+const beach = [champion('Taric', 0, ['Beach Pop']), champion('Zoe', 1, ['Beach Pop']), holder];
+const beachObjects = (board: typeof beach) =>
+  requiredBoardObjects(board, calculateSet19BoardTraits(board, undefined, equipment, set).activeTraits);
+const withBeachEmblem = equipBoardItem(beach, holder, 'DA_Oceansong19_Emblem', set);
+assert.deepEqual(beachObjects(beach), []);
+assert.deepEqual(beachObjects(withBeachEmblem), ['beach_instrument']);
+const higherBeach = [...withBeachEmblem, champion('Ashe', 3, ['Beach Pop']), champion('Renekton', 4, ['Beach Pop'])];
+const beachPositions = reconcileBoardObjects([], higherBeach, beachObjects(higherBeach));
+assert.equal(beachPositions.length, 2);
+assert.equal(reconcileBoardObjects(beachPositions, beach, beachObjects(beach)).length, 0);
+
+const steel = [champion('Kayn', 0, ['Heartsteel']), champion('Sett', 1, ['Heartsteel']), holder];
+const withSteelEmblem = equipBoardItem(steel, holder, 'DA_Heartsteel19_Emblem', set);
+const steelTrait = calculateSet19BoardTraits(withSteelEmblem, undefined, equipment, set).activeTraits
+  .find((trait) => trait.traitId === 'TFT19_Heartsteel');
+assert.equal(steelTrait?.activeTierCount, 3);
+const withBias = equipBoardItem(withSteelEmblem, holder, 'bias1', set);
+assert.equal(withBias[2].bias, 1);
+assert.deepEqual(withBias[2].items, ['DA_Heartsteel19_Emblem']);
+const higherSteel = [...withSteelEmblem, champion('Ezreal', 3, ['Heartsteel']), champion('Yone', 4, ['Heartsteel'])];
+assert.equal(equipBoardItem(higherSteel, holder, 'bias2', set)[2].bias, 2);
+const removedEmblem = withBias.map((unit, index) => index === 2 ? { ...unit, items: [] } : unit);
+assert.equal(normalizeBoardEquipment(removedEmblem, set)[2].bias, undefined);
 
 const comp = enrichSet19CompSpecialItems({
   ...SET19_BASELINE_COMPS[0],
