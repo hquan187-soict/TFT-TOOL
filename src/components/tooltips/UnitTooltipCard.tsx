@@ -23,6 +23,7 @@ import {
 } from './EntityTooltipPortal';
 
 export interface UnitTooltipCardProps {
+  recommendedItemIds?: string[];
   entityId: string;
 }
 
@@ -78,7 +79,7 @@ function MiniIcon({
   );
 }
 
-export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) => {
+export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, recommendedItemIds }) => {
   const {
     resolverIndex,
     metaComps,
@@ -107,6 +108,11 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
       seenKeys.add(key);
       result.push({ id, name, iconUrl });
     };
+
+    for (const id of recommendedItemIds?.slice(0, 3) ?? []) {
+      const item = resolveItem(id, { index: resolverIndex, lang: language });
+      if (item) pushItem(item.id, item.name, item.iconUrl);
+    }
 
     if (!getChampionBuildReference(unit.entity) && telemetry?.top_relations) {
       for (const rel of telemetry.top_relations) {
@@ -154,6 +160,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId }) =>
     resolverIndex,
     resolveItemByIconUrl,
     language,
+    recommendedItemIds,
   ]);
 
   if (!unit) {

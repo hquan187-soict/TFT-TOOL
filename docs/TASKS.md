@@ -1,15 +1,20 @@
 # Project Tasks & Verification Checklist
 
+- [x] Resolve live AI snapshot champion and trait IDs, use localized composition titles, and verify every portrait in the published snapshot.
+- [x] Add compact AI Meta rows, labeled statistics, stars above portraits, and tooltips with composition-specific item recommendations.
+- [x] Verify direct Team Builder navigation and clipboard import with the composition title, champions, stars, and items.
+- [ ] Verify composition rows and Team Builder actions on the production deployment.
 - [x] Add manual first-day VN2 ranked seed floors for Emerald+ and Gold+ in GitHub Actions and Kaggle.
 - [x] Verify rank selection and checkpoint isolation locally and include the sampling floor in published metadata.
-- [ ] Verify a first-day Set 19 Actions run and check whether Supabase received a current-season snapshot.
+- [x] Dispatch the Set 19 Gold+ run with a 250-match target and a 200-match publication threshold.
+- [x] Verify Supabase received the first-day Set 19 snapshot with 250 Gold+ matches.
 - [x] Confirm why Set 19 Meta AI run #15 succeeded without publishing, and identify which run wrote the Set 18 row.
 - [x] Keep mismatched AI Meta snapshots out of the active-season panel and verify the pending and current-data states.
-- [ ] Deploy the AI Meta active-season check and verify the production pending state or a published Set 19 result.
+- [x] Deploy the AI Meta active-season check and verify the production pending state or a published Set 19 result.
 - [x] Diagnose the Set 19 Meta AI Actions failure using the failed job and original checkpoint logs.
 - [x] Isolate Meta AI crawl checkpoints by target set and patch and refresh the match queue on rollover.
 - [x] Verify a Set 19 Meta AI Actions run selects patch 19.1, ignores Set 18 caches, and handles an empty ranked ladder without failing.
-- [ ] Verify Set 19 model training and publishing once the ranked ladder returns enough clean matches.
+- [x] Verify Set 19 model training and publishing using the day-one Gold+ sample.
 
 - [x] **Set 19 release labels (2 Dec 2026):** Display the configured live patch and label pre-release estimates as reference data.
   - [x] Use the crawler's published set and patch summary to enable ranked data. Preserve reference guides while current-patch ranks are unavailable.

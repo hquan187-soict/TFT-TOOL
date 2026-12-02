@@ -749,71 +749,39 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   const handleImportPlannerCode = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const raw = importCodeInput.trim();
-    if (!raw) {
+    const imported = hydrateUnitsFromUrlToken(raw, allChampions, champMap);
+    if (!imported?.units.length) {
       showToast({
         type: 'error',
-        message:
-          language === 'vi'
-            ? 'Vui lòng dán mã Team Planner (ví dụ: 02...TFTSet19).'
-            : 'Paste a Team Planner code (for example, 02...TFTSet19).',
+        message: isEn
+          ? 'Paste a valid Team Planner or Team Builder code.'
+          : 'Hãy dán mã Team Planner hoặc mã Xếp Cờ hợp lệ.',
       });
       return;
     }
 
-    const decoded = decodeTeamPlannerCode(raw);
-    if (!decoded.version || decoded.champions.length === 0) {
-      showToast({
-        type: 'error',
-        message:
-          language === 'vi'
-            ? 'Mã Team Planner không hợp lệ hoặc không nhận diện được tướng nào (hỗ trợ 02...TFTSet19 / TFTSet18).'
-            : 'Invalid Team Planner code or no recognized champions (supports 02...TFTSet19 / TFTSet18).',
-      });
-      return;
-    }
-
-    const placedUnits = autoPlaceDecodedChampions(
-      decoded.champions,
-      allChampions
-    );
-    if (placedUnits.length === 0) {
-      showToast({
-        type: 'error',
-        message:
-          language === 'vi'
-            ? 'Không thể ghép tướng từ mã vào danh sách tướng hiện tại.'
-            : 'No champions from this code match the current roster.',
-      });
-      return;
-    }
-
-    setUnits(placedUnits);
-    setBoardObjects([]);
-    setSpotlightHex(null);
-    setHereIAmEnabled(false);
-    setTraitConfig({});
+    setUnits(imported.units);
+    setBoardObjects(imported.extras?.boardObjects || []);
+    setSpotlightHex(imported.extras?.spotlightHex ?? null);
+    setHereIAmEnabled(imported.extras?.hereIAmEnabled ?? false);
+    setTraitConfig(imported.extras?.traitConfig || {});
     setSelectedHex(null);
     setShowImportPanel(false);
     setImportCodeInput('');
-    if (title === 'Đội Hình Mới' || title === 'New Team Comp') {
-      setTitle(
-        isEn
-          ? `Imported Comp (${decoded.setId || activeSetId})`
-          : `Đội Hình Nhập (${decoded.setId || activeSetId})`
-      );
+    if (imported.title) {
+      setTitle(imported.title);
+    } else if (title === 'Đội Hình Mới' || title === 'New Team Comp') {
+      const setLabel = raw.match(/TFTSet\d{1,3}$/i)?.[0] || activeSetId;
+      setTitle(isEn ? `Imported Comp (${setLabel})` : `Đội Hình Nhập (${setLabel})`);
     }
     showToast({
       type: 'success',
-      message:
-        language === 'vi'
-          ? `Đã nhập ${placedUnits.length} tướng từ mã ${
-              decoded.setId || 'Team Planner'
-            } và tự động xếp vị trí tiền/hậu phương!`
-          : `Imported ${placedUnits.length} champions from ${
-              decoded.setId || 'Team Planner'
-            } and placed them on the board.`,
+      message: isEn
+        ? `Imported ${imported.units.length} champions.`
+        : `Đã nhập ${imported.units.length} tướng.`,
     });
   };
+
 
   const writeClipboardWithFallback = async (text: string): Promise<boolean> => {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -992,7 +960,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
         {/* Crisp Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {/* Nhập Mã In-Game (Secondary) */}
+          {/* Import a team code */}
           <button
             type="button"
             onClick={() => setShowImportPanel((prev) => !prev)}
@@ -1067,7 +1035,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         </div>
       </section>
 
-      {/* Toggleable Import Team Planner Code Panel */}
+      {/* Team code import */}
       {showImportPanel && (
         <form
           onSubmit={handleImportPlannerCode}
@@ -1080,8 +1048,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           <input
             type="text"
             value={importCodeInput}
+            aria-label={t('builder_paste_code')}
             onChange={(e) => setImportCodeInput(e.target.value)}
-            placeholder="024b14b2...TFTSet19 / 023ff403...TFTSet18"
+            placeholder={isEn ? 'Team Planner or Team Builder code' : 'Mã Team Planner hoặc mã Xếp Cờ'}
             className="flex-1 h-8 px-3 bg-surface-lowest border border-hairline-strong rounded-sm font-mono text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
             autoFocus
           />

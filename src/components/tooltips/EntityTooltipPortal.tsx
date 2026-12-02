@@ -160,7 +160,7 @@ export const EntityTooltipPortal: React.FC = () => {
           )}
         >
           {activeTooltip.entityType === 'unit' && (
-            <UnitTooltipCard entityId={activeTooltip.entityId} />
+            <UnitTooltipCard entityId={activeTooltip.entityId} recommendedItemIds={activeTooltip.recommendedItemIds} />
           )}
           {activeTooltip.entityType === 'item' && (
             <ItemTooltipCard entityId={activeTooltip.entityId} />

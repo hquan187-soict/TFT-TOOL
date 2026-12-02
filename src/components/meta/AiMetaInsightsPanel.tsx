@@ -14,11 +14,12 @@ import {
   Database,
   Layers,
   RefreshCw,
-  Shield,
   Users,
-  Swords,
 } from 'lucide-react';
 import { StaticEntity } from '@/types/tft';
+import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { AiMetaCompRow } from './AiMetaCompRow';
+import { createEntityResolverIndex } from '@/lib/adapters/entity-resolver';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
@@ -38,7 +39,7 @@ export interface AiMetaInsightsPanelProps {
 }
 
 type PanelTab = 'comps' | 'champions';
-type TierFilter = 'ALL' | 'S' | 'A' | 'B';
+type TierFilter = 'ALL' | 'S' | 'A' | 'B' | 'C';
 
 function formatIsoVi(iso: string | null): string {
   if (!iso) return 'Chưa rõ';
@@ -101,6 +102,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
     return parseAndResolveTftMeta(row, staticEntities, activeSetId);
   }, [row, staticEntities, activeSetId]);
 
+  const resolverIndex = useMemo(() => createEntityResolverIndex(staticEntities, activeSetId), [staticEntities, activeSetId]);
   const hasComps = Boolean(parsed && parsed.metaComps.length > 0);
   const effectiveTab: PanelTab = hasComps ? activeTab : 'champions';
 
@@ -308,7 +310,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
 
                 {effectiveTab === 'comps' && (
                   <div className="inline-flex items-center gap-1">
-                    {(['ALL', 'S', 'A', 'B'] as TierFilter[]).map((t) => (
+                      {(['ALL', 'S', 'A', 'B', 'C'] as const).map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -336,160 +338,14 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
           {displayedComps.length === 0 && (
             <p className="px-3 py-4 text-sm text-on-surface-muted">{en ? 'No comps in this tier.' : 'Chưa có đội hình ở hạng này.'}</p>
           )}
-          {displayedComps.map((comp, compIdx) => {
-            const keyHolders = comp.coreUnits
-              .filter((u) => u.bisItems.length > 0 && (u.role === 'carry' || u.role === 'tank'))
-              .slice(0, 3);
-
-            return (
-              <article
-                key={`${comp.compSignature}-${compIdx}`}
-                className="min-w-0 bg-surface-lowest hover:bg-surface-container p-3 space-y-2.5 transition-colors"
-              >
-                    {/* Comp Header Row */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <TierCrest tier={comp.tier} size={28} />
-                        <h3 className="min-w-0 break-words font-headline text-lg font-bold leading-tight text-on-surface">
-                          {comp.name}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-1">
-                          {comp.coreTraits.slice(0, 4).map((tr) => (
-                            <span
-                              key={tr.traitId}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-secondary)]"
-                            >
-                              <span className="text-[var(--accent-primary)] font-mono">
-                                {tr.numUnits}
-                              </span>
-                              <span>{tr.nameVi}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Comp KPI Strip */}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums">
-                        <span
-                          className="text-[var(--text-primary)] font-bold"
-                          title={en ? 'Average placement' : 'Hạng trung bình thực tế'}
-                        >
-                          Avg {comp.avgPlacement.toFixed(2)}
-                        </span>
-                        <span
-                          className="text-delta-good font-semibold"
-                          title={en ? 'Top 4 rate' : 'Tỷ lệ vào Top 4'}
-                        >
-                          T4 {comp.top4Rate}%
-                        </span>
-                        <span
-                          className="text-secondary font-semibold"
-                          title={en ? 'Win rate' : 'Tỷ lệ Top 1'}
-                        >
-                          W {comp.winRate}%
-                        </span>
-                        <span className="text-[var(--text-muted)]">
-                          {comp.gamesCount} {en ? 'games' : 'trận'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Core 8–9 Champions Row */}
-                    <div className="flex flex-wrap items-start gap-2 pt-1">
-                      {comp.coreUnits.map((unit) => {
-                        const isThreeStarTarget = (unit.threeStarRate ?? 0) >= 35;
-                        return (
-                          <div
-                            key={unit.characterId}
-                            className="flex flex-col items-center gap-0.5 w-[52px]"
-                            title={`${en ? unit.nameEn : unit.nameVi} · ${en ? 'Play rate' : 'Xuất hiện'} ${unit.playRateInComp ?? '--'}% · ${en ? 'Avg' : 'TB'} ${unit.avgStar ?? '--'}★`}
-                          >
-                            <div className="relative">
-                              <ChampionIcon
-                                name={unit.nameVi}
-                                cost={unit.cost}
-                                iconUrl={unit.iconUrl}
-                                starLevel={isThreeStarTarget ? 3 : 2}
-                                size="sm"
-                                showName={false}
-                              />
-                              {unit.role === 'carry' && (
-                                <span
-                                  className="absolute -bottom-1 -right-1 w-4 h-4 rounded-sm bg-amber-500 text-black flex items-center justify-center"
-                                  title={en ? 'Carry' : 'Chủ lực (Carry)'}
-                                >
-                                  <Swords className="w-2.5 h-2.5" />
-                                </span>
-                              )}
-                              {unit.role === 'tank' && (
-                                <span
-                                  className="absolute -bottom-1 -right-1 w-4 h-4 rounded-sm bg-sky-500 text-black flex items-center justify-center"
-                                  title={en ? 'Tank' : 'Chống chịu (Tank)'}
-                                >
-                                  <Shield className="w-2.5 h-2.5" />
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[10px] text-[var(--text-secondary)] truncate w-full text-center leading-tight">
-                              {en ? unit.nameEn : unit.nameVi}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* BiS Items Row for Carries & Main Tank */}
-                    {keyHolders.length > 0 && (
-                      <div className="pt-2 border-t border-[var(--border-subtle)]/70 flex flex-wrap gap-2">
-                        {keyHolders.map((holder) => (
-                          <div
-                            key={`${comp.compSignature}-${holder.characterId}`}
-                            className="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px]"
-                          >
-                            <span className="font-bold text-[var(--text-primary)]">
-                              {en ? holder.nameEn : holder.nameVi}
-                            </span>
-                            <span className="uppercase text-[9px] font-semibold px-1 py-0.2 rounded bg-[var(--bg-slot)] text-[var(--text-muted)]">
-                              {holder.role}
-                            </span>
-                            <span className="text-[var(--border-subtle)]">·</span>
-                            <div className="flex flex-wrap items-center gap-1">
-                              {holder.bisItems.map((it) => (
-                                <span
-                                  key={it.itemId}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
-                                  title={`${en ? it.nameEn : it.nameVi} · ${en ? 'Avg' : 'TB'} ${it.avgPlacement ?? '--'} (${it.games ?? 0} ${en ? 'games' : 'trận'})`}
-                                >
-                                  {it.iconUrl && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={it.iconUrl}
-                                      alt={en ? it.nameEn : it.nameVi}
-                                      className="w-3.5 h-3.5 rounded-sm object-cover"
-                                    />
-                                  )}
-                                  <span>{it.nameVi}</span>
-                                  {it.delta !== null && (
-                                    <strong
-                                      className={`font-mono ${
-                                        it.delta <= 0
-                                          ? 'text-delta-good'
-                                          : 'text-delta-bad'
-                                      }`}
-                                    >
-                                      {it.delta > 0 ? `+${it.delta.toFixed(2)}` : it.delta.toFixed(2)}
-                                    </strong>
-                                  )}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
+              {displayedComps.map((comp, index) => (
+                <AiMetaCompRow
+                  key={`${comp.compSignature}-${index}`}
+                  comp={comp}
+                  index={resolverIndex}
+                  language={language}
+                />
+              ))}
 
               {filteredComps.length > displayedComps.length && !standalone && (
                 <div className="pt-1 flex justify-center">
@@ -523,25 +379,22 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                       #{unit.rank}
                     </div>
 
-                    <div className="shrink-0 -mt-3">
+                    <EntityTrigger type="unit" id={unit.characterId} ariaLabel={en ? unit.nameEn : unit.nameVi} className="shrink-0 -mt-3">
                       <ChampionIcon
-                        name={unit.nameVi}
+                        name={en ? unit.nameEn : unit.nameVi}
                         cost={unit.cost}
                         iconUrl={unit.iconUrl}
                         starLevel={1}
                         size="sm"
                         showName={false}
                       />
-                    </div>
+                    </EntityTrigger>
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">
-                            {unit.nameVi}
-                          </span>
-                          <span className="hidden sm:inline text-[10px] font-mono text-[var(--text-muted)] truncate">
-                            {unit.characterId}
+                            {en ? unit.nameEn : unit.nameVi}
                           </span>
                         </div>
 

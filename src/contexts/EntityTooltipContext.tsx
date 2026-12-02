@@ -52,6 +52,7 @@ export interface ActiveTooltipPayload {
   entityType: TooltipEntityType;
   entityId: string;
   activeCount?: number;
+  recommendedItemIds?: string[];
   infoData?: CustomTooltipInfoPayload;
   anchorRect: DOMRect;
 }

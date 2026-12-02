@@ -12,7 +12,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: 'AI Meta Insights (LightGBM) | TFT Tool',
   description:
-    'Phân tích Top 20 tướng ảnh hưởng mạnh nhất đến tỷ lệ Top 4 từ mô hình LightGBM huấn luyện trên dữ liệu Thách Đấu VN2, đồng bộ trực tiếp từ Supabase.',
+    'Đội hình, tướng và trang bị gợi ý từ dữ liệu xếp hạng VN2 do mô hình LightGBM phân tích.',
 };
 
 async function fetchStaticEntitiesForAiMeta(activeSetId: string): Promise<StaticEntity[]> {

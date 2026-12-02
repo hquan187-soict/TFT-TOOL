@@ -1,11 +1,19 @@
 # Project Progress Log
 
+## AI Meta Composition Rows (2 Dec 2026)
+
+- Confirmed the published VN2 Gold+ snapshot has 250 Set 19 matches and 18 compositions. Riot's season suffix appeared in the saved labels because the crawler fell back to internal IDs. AI Meta now resolves roster and trait IDs against the active catalog, including `Virtuosos` as Classical, `Seraphine19_Indie` as Seraphine, and the live Jhin and Smeech IDs. All 18 compositions and 25 champion insights resolved to local portraits.
+- Reworked compact composition rows with trait badges, labeled placement and rate metrics, and expandable item details. Per-composition sample counts are labeled as boards, since players can run the same composition in one match. The shared portraits display stars above the image and open champion tooltips on hover and keyboard focus. Tooltips prioritize recommendations from the selected AI composition when available.
+- Added copy and direct-open actions that use the shared Team Builder board codec. The copied site code imports through the Builder form with the composition title, stars, and suggested equipment. The browser check imported all nine champions from the first composition and displayed its item icons. Checked the live data on the local page at 1440px and 390px with no horizontal overflow on mobile.
+- Next step: verify the new composition rows on the production deployment.
+
 ## First-Day Ranked AI Meta Sampling (2 Dec 2026)
 
 - Added manual `emerald` and `gold` seed floors for GitHub Actions and Kaggle. Sampling starts at the highest ranks, checks lower ranked divisions down to the selected floor, and queries the last 24 hours of match history in either first-day mode. The scheduled workflow and its existing Master+ checkpoint keep the standard sampling policy.
 - First-day checkpoints are isolated by seed floor, set and patch in Actions. The crawler refreshes the ranked ladder and match queue on each run. Published snapshots and sync status identify the seed floor. Matches still have to pass the set, patch, ranked queue, game length, and player count checks before training and publication.
 - The local Riot key returned HTTP 403 on the read-only VN2 Master, Emerald IV, and Gold IV probes. The GitHub Actions secret is separate. Local Python and npm regression checks passed, including the division endpoint, seed selection, deduplication, and notebook contract.
-- Next step: run the GitHub workflow for Set 19 with `seed_rank_floor=gold` and verify the published row if at least 200 clean matches are available.
+- Pushed `02e3a25` and started [the first-day Set 19 run](https://github.com/hquan187-soict/TFT-TOOL/actions/runs/46852208975) with `gold`, a 250-match target, and a 200-match publication threshold. Verified that the new Vercel production deployment shows the Set 19 pending message while the old snapshot is still in Supabase.
+- Confirmed Supabase published patch 19.1 with 250 matches and the Gold+ sampling label. Kaggle can use the same rank floor by setting `SEED_RANK_FLOOR=gold` before Cell 1.
 
 ## AI Meta Publication and Season Display (2 Dec 2026)
 
@@ -30,7 +38,7 @@
 
 ## Blockers
 
-- Set 19 AI Meta publication. The latest Actions run found no high-rank VN2 seed players and no clean matches. The workflow needs 25 clean matches to train and 200 to publish with the current inputs.
+- Master+ AI Meta sampling. The earlier Master+ run found zero VN2 seed players. The published day-one snapshot uses the Gold+ sampling option.
 - First Set 19 ranked crawl. The Riot key available to this workspace returned HTTP 401 on a read-only VN2 Challenger League probe. The app can publish with reference comps while ranked data is pending. Refresh the Riot key or check the scheduled crawler's GitHub configuration before retrying.
 
 ## Set 19 Champion Equipment Recommendations (2 Dec 2026)

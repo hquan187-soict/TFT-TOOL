@@ -1,4 +1,4 @@
-import { ChampionCost, StaticEntity } from '@/types/tft';
+import { ChampionCost, CompUnit, StaticEntity } from '@/types/tft';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import {
@@ -48,12 +48,14 @@ export interface AiMetaBisItem {
 
 export interface AiMetaCompUnit {
   characterId: string;
+  isResolved: boolean;
   nameVi: string;
   nameEn: string;
   iconUrl: string;
   cost: ChampionCost;
   playRateInComp: number | null;
   avgStar: number | null;
+  starLevel: CompUnit['star_level'];
   threeStarRate: number | null;
   avgItems: number | null;
   role: 'carry' | 'tank' | 'support';
@@ -63,6 +65,8 @@ export interface AiMetaCompUnit {
 export interface AiMetaCompTrait {
   traitId: string;
   nameVi: string;
+  nameEn: string;
+  isUnique: boolean;
   iconUrl: string;
   tierCurrent: number;
   numUnits: number;
@@ -73,6 +77,7 @@ export interface AiMetaCompTrait {
 export interface AiMetaComp {
   compSignature: string;
   name: string;
+  nameEn: string;
   tier: 'S' | 'A' | 'B' | 'C';
   gamesCount: number;
   playRate: number | null;
@@ -110,9 +115,6 @@ export interface ParsedTftMetaPayload {
   metaComps: AiMetaComp[];
   rawCount: number;
 }
-
-const CDRAGON_GAME_ASSETS =
-  'https://raw.communitydragon.org/latest/game/assets';
 
 const SPECIAL_VI_NAMES: Record<string, string> = {
   monkeyking: 'Ngộ Không',
@@ -154,14 +156,8 @@ function stripMlPrefix(raw: string): string {
     .replace(/^(?:unit_|champ_|champion_|char_|character_|has_)/i, '');
 }
 
-function humanizeChampion(rawId: string): {
-  displayName: string;
-  setDigits: string | null;
-  lowerSlug: string;
-} {
+function humanizeEntityId(rawId: string): string {
   const stripped = stripMlPrefix(rawId);
-  const setMatch = stripped.match(/^(?:tft|da_?)(\d+)_/i);
-  const setDigits = setMatch ? setMatch[1] : null;
 
   const base = stripped
     .replace(/^tft\d+_/i, '')
@@ -169,27 +165,23 @@ function humanizeChampion(rawId: string): {
     .replace(/^da_\d+_/i, '')
     .replace(/^da_/i, '')
     .replace(/(?:\d+)?_(?:ap|ad|base)$/i, '')
-    .replace(/\d+$/, '');
+    .replace(/\d+(?=_|$)/g, '');
 
   const lowerSlug = base.toLowerCase().replace(/[^a-z0-9]/g, '');
   const specialVi = SPECIAL_VI_NAMES[lowerSlug];
-  if (specialVi) {
-    return { displayName: specialVi, setDigits, lowerSlug };
-  }
+  if (specialVi) return specialVi;
 
   const spaced = base
     .replace(/_/g, ' ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .trim();
 
-  const displayName = spaced
+  return spaced
     ? spaced
         .split(/\s+/)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
         .join(' ')
     : rawId;
-
-  return { displayName, setDigits, lowerSlug };
 }
 
 function toFiniteNumber(value: unknown): number | null {
@@ -590,55 +582,7 @@ export async function fetchTftMetaRow(): Promise<{
   }
 }
 
-function resolveUnitAcrossSets(
-  strippedId: string,
-  payloadSetNumber: number | null,
-  activeIndex: EntityResolverIndex,
-  set18Index: EntityResolverIndex,
-  set19Index: EntityResolverIndex
-) {
-  const isExplicitSet19 =
-    /^(?:da_19_|tft19_)/i.test(strippedId) || /19(?:_|$)/i.test(strippedId);
-  const isExplicitSet18 =
-    /^(?:da_18_|tft18_)/i.test(strippedId) ||
-    (!isExplicitSet19 && /18(?:_|$)/i.test(strippedId));
-
-  if (isExplicitSet19 || (!isExplicitSet18 && payloadSetNumber === 19)) {
-    return (
-      resolveUnit(strippedId, { index: set19Index, lang: 'vi' }) ??
-      resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
-      resolveUnit(strippedId, { index: set18Index, lang: 'vi' })
-    );
-  }
-  if (isExplicitSet18 || payloadSetNumber === 18) {
-    return (
-      resolveUnit(strippedId, { index: set18Index, lang: 'vi' }) ??
-      resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
-      resolveUnit(strippedId, { index: set19Index, lang: 'vi' })
-    );
-  }
-  return (
-    resolveUnit(strippedId, { index: activeIndex, lang: 'vi' }) ??
-    resolveUnit(strippedId, { index: set19Index, lang: 'vi' }) ??
-    resolveUnit(strippedId, { index: set18Index, lang: 'vi' })
-  );
-}
-
-function parseMetaComps(
-  rawComps: unknown[],
-  payloadSetNumber: number | null,
-  activeIndex: EntityResolverIndex,
-  set18Index: EntityResolverIndex,
-  set19Index: EntityResolverIndex
-): AiMetaComp[] {
-  const primaryIndex =
-    payloadSetNumber === 18
-      ? set18Index
-      : payloadSetNumber === 19
-        ? set19Index
-        : activeIndex;
-  const fallbackIndex = primaryIndex === set18Index ? set19Index : set18Index;
-
+function parseMetaComps(rawComps: unknown[], index: EntityResolverIndex): AiMetaComp[] {
   const comps: AiMetaComp[] = [];
   for (const raw of rawComps) {
     if (!isRecord(raw)) continue;
@@ -654,15 +598,13 @@ function parseMetaComps(
         if (!isRecord(rt)) continue;
         const traitId = String(rt.trait_id ?? rt.name ?? '').trim();
         if (!traitId) continue;
-        const resolvedT =
-          resolveTrait(traitId, { index: primaryIndex, lang: 'vi' }) ??
-          resolveTrait(traitId, { index: fallbackIndex, lang: 'vi' });
+        const resolvedT = resolveTrait(traitId, { index });
+        const fallbackName = humanizeEntityId(traitId);
         coreTraits.push({
-          traitId,
-          nameVi:
-            (typeof rt.name_vi === 'string' && rt.name_vi.trim()) ||
-            resolvedT?.nameVi ||
-            traitId,
+          traitId: resolvedT?.id ?? traitId,
+          nameVi: resolvedT?.nameVi ?? fallbackName,
+          nameEn: resolvedT?.nameEn ?? fallbackName,
+          isUnique: resolvedT?.isUnique ?? false,
           iconUrl: resolvedT?.iconUrl || '',
           tierCurrent: Math.round(toFiniteNumber(rt.tier_current) ?? 1),
           numUnits: Math.round(toFiniteNumber(rt.num_units) ?? 1),
@@ -678,18 +620,8 @@ function parseMetaComps(
         if (!isRecord(ru)) continue;
         const characterId = String(ru.character_id ?? '').trim();
         if (!characterId) continue;
-        const resolvedU = resolveUnitAcrossSets(
-          characterId,
-          payloadSetNumber,
-          activeIndex,
-          set18Index,
-          set19Index
-        );
-        const humanized = humanizeChampion(characterId);
-        const fallbackIcon =
-          humanized.setDigits && humanized.lowerSlug
-            ? `${CDRAGON_GAME_ASSETS}/characters/tft${humanized.setDigits}_${humanized.lowerSlug}/hud/tft${humanized.setDigits}_${humanized.lowerSlug}_square.tft_set${humanized.setDigits}.png`
-            : '';
+        const resolvedU = resolveUnit(characterId, { index });
+        const fallbackName = humanizeEntityId(characterId);
 
         const bisItems: AiMetaBisItem[] = [];
         if (Array.isArray(ru.bis_items)) {
@@ -697,11 +629,9 @@ function parseMetaComps(
             if (!isRecord(ri)) continue;
             const itemId = String(ri.item_id ?? '').trim();
             if (!itemId) continue;
-            const resolvedI =
-              resolveItem(itemId, { index: primaryIndex, lang: 'vi' }) ??
-              resolveItem(itemId, { index: fallbackIndex, lang: 'vi' });
+            const resolvedI = resolveItem(itemId, { index });
             bisItems.push({
-              itemId,
+              itemId: resolvedI?.id ?? itemId,
               nameVi:
                 resolvedI?.nameVi ||
                 (typeof ri.name_vi === 'string' && ri.name_vi.trim()) ||
@@ -720,23 +650,22 @@ function parseMetaComps(
         const role: 'carry' | 'tank' | 'support' =
           rawRole === 'carry' || rawRole === 'tank' ? rawRole : 'support';
 
-        const costVal =
-          toFiniteNumber(ru.cost) ?? resolvedU?.cost ?? 3;
+        const costVal = resolvedU?.cost ?? toFiniteNumber(ru.cost) ?? 3;
+        const avgStar = toFiniteNumber(ru.avg_star);
+        const starLevel = Math.min(4, Math.max(1, Math.round(
+          toFiniteNumber(ru.star_level) ?? avgStar ?? 2
+        ))) as CompUnit['star_level'];
 
         coreUnits.push({
-          characterId,
-          nameVi:
-            resolvedU?.nameVi ||
-            (typeof ru.name_vi === 'string' && ru.name_vi.trim()) ||
-            humanized.displayName,
-          nameEn:
-            resolvedU?.nameEn ||
-            (typeof ru.name_en === 'string' && ru.name_en.trim()) ||
-            humanized.displayName,
-          iconUrl: resolvedU?.iconUrl || fallbackIcon,
+          characterId: resolvedU?.id ?? characterId,
+          isResolved: Boolean(resolvedU),
+          nameVi: resolvedU?.nameVi ?? fallbackName,
+          nameEn: resolvedU?.nameEn ?? fallbackName,
+          iconUrl: resolvedU?.iconUrl ?? '',
           cost: Math.max(1, Math.min(7, Math.round(costVal))) as ChampionCost,
           playRateInComp: toFiniteNumber(ru.play_rate_in_comp),
-          avgStar: toFiniteNumber(ru.avg_star),
+          avgStar,
+          starLevel,
           threeStarRate: toFiniteNumber(ru.three_star_rate),
           avgItems: toFiniteNumber(ru.avg_items),
           role,
@@ -744,6 +673,13 @@ function parseMetaComps(
         });
       }
     }
+
+    const lead = coreUnits.find((unit) => unit.role === 'carry') ?? coreUnits[0];
+    const trait = coreTraits[0];
+    const name = [trait?.nameVi, lead?.nameVi].filter(Boolean).join(' ');
+    const nameEn = [trait?.nameEn, lead?.nameEn].filter(Boolean).join(' ');
+    const roleOrder = { carry: 0, tank: 1, support: 2 };
+    coreUnits.sort((a, b) => roleOrder[a.role] - roleOrder[b.role] || b.cost - a.cost);
 
     // Sắp xếp Carry -> Tank -> Support, rồi theo giá tiền giảm dần
     const roleWeight = { carry: 0, tank: 1, support: 2 };
@@ -756,7 +692,8 @@ function parseMetaComps(
 
     comps.push({
       compSignature: String(raw.comp_signature ?? `comp-${comps.length + 1}`),
-      name: String(raw.name ?? 'Đội Hình AI'),
+      name: name || 'Đội Hình AI',
+      nameEn: nameEn || 'AI Comp',
       tier,
       gamesCount: Math.round(toFiniteNumber(raw.games_count) ?? 0),
       playRate: toFiniteNumber(raw.play_rate),
@@ -787,17 +724,6 @@ export function parseAndResolveTftMeta(
     staticEntities,
     activeSetId
   );
-  const set18Index: EntityResolverIndex = activeSetId
-    .toUpperCase()
-    .includes('18')
-    ? activeIndex
-    : createEntityResolverIndex([], 'TFT18');
-  const set19Index: EntityResolverIndex = activeSetId
-    .toUpperCase()
-    .includes('19')
-    ? activeIndex
-    : createEntityResolverIndex([], 'TFT19');
-
   const maxImportance = extracted.entries.reduce((max, item) => {
     const val = item.importance ?? item.top4Rate ?? 0;
     return val > max ? val : max;
@@ -840,29 +766,18 @@ export function parseAndResolveTftMeta(
       continue;
     }
 
-    const resolved = resolveUnitAcrossSets(
-      strippedId,
-      extracted.setNumber,
-      activeIndex,
-      set18Index,
-      set19Index
-    );
-
-    const humanized = humanizeChampion(strippedId);
-    const nameVi = resolved?.nameVi || entry.nameViHint || humanized.displayName;
-    const nameEn = resolved?.nameEn || humanized.displayName;
-    const fallbackCdragonUrl =
-      humanized.setDigits && humanized.lowerSlug
-        ? `${CDRAGON_GAME_ASSETS}/characters/tft${humanized.setDigits}_${humanized.lowerSlug}/hud/tft${humanized.setDigits}_${humanized.lowerSlug}_square.tft_set${humanized.setDigits}.png`
-        : '';
-    const iconUrl = resolved?.iconUrl || fallbackCdragonUrl;
+    const resolved = resolveUnit(strippedId, { index: activeIndex });
+    const fallbackName = humanizeEntityId(strippedId);
+    const nameVi = resolved?.nameVi ?? fallbackName;
+    const nameEn = resolved?.nameEn ?? fallbackName;
+    const iconUrl = resolved?.iconUrl ?? '';
     const cost: ChampionCost = resolved?.cost || 3;
     const traitsVi = resolved?.traitsVi || [];
 
     units.push({
       rank: units.length + 1,
       rawId: entry.rawId,
-      characterId: strippedId,
+      characterId: resolved?.id ?? strippedId,
       nameVi,
       nameEn,
       iconUrl,
@@ -880,13 +795,7 @@ export function parseAndResolveTftMeta(
     });
   }
 
-  const metaComps = parseMetaComps(
-    extracted.rawComps,
-    extracted.setNumber,
-    activeIndex,
-    set18Index,
-    set19Index
-  );
+  const metaComps = parseMetaComps(extracted.rawComps, activeIndex);
 
   return {
     rowId: row.id,
