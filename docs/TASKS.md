@@ -1,7 +1,8 @@
 # Project Tasks & Verification Checklist
 
 - [x] Diagnose the Set 19 Meta AI Actions failure using the failed job and original checkpoint logs.
-- [ ] Isolate Meta AI crawl checkpoints by target set and patch, refresh the match queue on rollover, and verify a Set 19 run.
+- [x] Isolate Meta AI crawl checkpoints by target set and patch and refresh the match queue on rollover.
+- [ ] Verify the first Set 19 Meta AI run with live Riot data.
 
 - [x] **Set 19 release labels (2 Dec 2026):** Display the configured live patch and label pre-release estimates as reference data.
   - [x] Use the crawler's published set and patch summary to enable ranked data. Preserve reference guides while current-patch ranks are unavailable.

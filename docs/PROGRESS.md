@@ -3,7 +3,9 @@
 ## Meta AI Checkpoint Diagnosis (2 Dec 2026)
 
 - Traced failed Actions run `46844755726` through its restored checkpoint to successful run `46613860239`, which reported 2,500 Set 18 matches. The failed run forced Set 19, restored the existing match queue, and could infer no Set 19 patch from the first 50 checkpoint records or its sample of up to 20 pending ranked matches. It exited before training or publishing.
-- Next step: scope AI crawl checkpoints to the target set and patch and refresh the match queue on rollover. Keep the prior snapshot while the new ranked pool builds.
+- Scoped GitHub Actions checkpoints to the selected set and configured patch. `auto` resolves the project release configuration, and selecting `19` explicitly resolves the same `TFT19` / `19.1` target. Cache restores only raw matches and skipped IDs, and each run fetches a fresh ranked queue. The crawler validates checkpoint rows against the selected release and retains the last published snapshot while fewer than 25 clean matches are available. Dry runs leave both Supabase output and status unchanged.
+- The workflow configuration, Python regression checks, TypeScript, and the npm regression suite passed. Confirmed the production alias serves `PATCH 19.1` without the old labels from the screenshot.
+- Next step: verify a fresh Set 19 Actions run against the project's Riot API access and publish after at least 200 clean matches have been collected.
 
 ## Set 19 Release Labels (2 Dec 2026)
 
