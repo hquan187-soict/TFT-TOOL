@@ -1,24 +1,30 @@
 import ast
 import json
+import math
 import re
 import tempfile
+import time
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 
 class CrawlRolloverTests(unittest.TestCase):
-    def load_crawler_functions(self, raw_matches):
+    def load_crawler_functions(self, raw_matches, config=None):
         source = Path(__file__).with_name("train_meta_v2.py")
         tree = ast.parse(source.read_text(encoding="utf-8"))
         scope = {
             "json": json, "re": re, "Any": Any, "Dict": Dict, "List": List,
             "Optional": Optional, "Set": Set, "Tuple": Tuple,
+            "math": math, "time": time, "CONFIG": config or {},
             "RAW_MATCHES_PATH": raw_matches,
             "SKIPPED_IDS_PATH": raw_matches.with_name("skipped_match_ids.txt"),
         }
-        names = {"extract_major_minor_patch", "patch_to_tuple", "match_patch", "load_existing_checkpoint"}
-        definitions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
+        names = {"extract_major_minor_patch", "patch_to_tuple", "match_patch", "load_existing_checkpoint",
+                 "build_ranked_match_queue", "RiotTFTClient"}
+        definitions = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in names]
         exec(compile(ast.Module(body=definitions, type_ignores=[]), source, "exec"), scope)
         return scope
 
@@ -47,6 +53,55 @@ class CrawlRolloverTests(unittest.TestCase):
         self.assertEqual(patch(info, 19, "19.1"), "19.1")
         self.assertEqual(patch({**info, "game_version": "19.2.0"}, 19, "19.1"), "19.2")
         self.assertNotEqual(patch({**info, "tft_set_number": 18}, 19, "19.1"), "19.1")
+
+    def test_ranked_entries_request_uses_tft_division_endpoint(self):
+        client_class = self.load_crawler_functions(Path("unused"))["RiotTFTClient"]
+        client = client_class.__new__(client_class)
+        client.platform_base = "https://vn2.api.riotgames.com"
+        requests = []
+
+        def get(url, params):
+            requests.append((url, params))
+            return [{"puuid": "gold-player"}]
+
+        client._get = get
+        self.assertEqual(client.get_league_entries("gold", "I"), [{"puuid": "gold-player"}])
+        self.assertEqual(requests, [(
+            "https://vn2.api.riotgames.com/tft/league/v1/entries/GOLD/I",
+            {"queue": "RANKED_TFT", "page": 1},
+        )])
+
+    def test_sampling_respects_floor_and_prioritizes_higher_tiers(self):
+        class Client:
+            def __init__(self):
+                self.queries = []
+
+            def get_league_entries(self, tier, division=None):
+                self.queries.append((tier, division))
+                if (tier, division) == ("emerald", "I"):
+                    return [{"puuid": "emerald-player"}]
+                if (tier, division) == ("gold", "I"):
+                    return [{"puuid": "gold-player"}]
+                return []
+
+            def get_match_ids(self, puuid, count, start_time):
+                return ["old", "shared", f"{puuid}-match"]
+
+        for floor, expected in [
+            ("master", []),
+            ("emerald", ["shared", "emerald-player-match"]),
+            ("gold", ["shared", "emerald-player-match", "gold-player-match"]),
+        ]:
+            with self.subTest(floor=floor):
+                config = {"SEED_RANK_FLOOR": floor, "TARGET_MATCHES": 25,
+                          "MAX_SEED_PLAYERS": 450, "MATCHES_PER_PLAYER": 20, "LOOKBACK_DAYS": 14}
+                build_queue = self.load_crawler_functions(Path("unused"), config)["build_ranked_match_queue"]
+                client = Client()
+                with redirect_stdout(StringIO()):
+                    self.assertEqual(build_queue(client, {"old"}, set()), expected)
+                self.assertEqual(client.queries[:3], [(tier, None) for tier in ("challenger", "grandmaster", "master")])
+                self.assertEqual(("gold", "I") in client.queries, floor == "gold")
+                self.assertNotIn(("silver", "I"), client.queries)
 
 
 if __name__ == "__main__":

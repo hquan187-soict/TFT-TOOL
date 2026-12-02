@@ -14,6 +14,7 @@ import { createEntityResolverIndex, resolveUnit } from '../src/lib/adapters/enti
 import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
 import { getSet19UnitArt } from '../src/lib/data/set19-unit-art';
 import { getConfiguredPatch } from '../src/lib/config/set';
+import { parseAndResolveTftMeta } from '../src/lib/meta/ai-meta-insights';
 import { getPublishedRankedMatchCount, type SystemSyncStatusRow } from '../src/lib/sync/sync-status';
 import {
   ADMIN_COOKIE_NAME,
@@ -323,12 +324,32 @@ async function runTests(): Promise<void> {
     'admin_secrets?select=value&key=eq.riot_api_key',
     'MIN_MATCHES_TO_PUBLISH',
     'MIN_MATCHES_TO_TRAIN',
+    'SEED_RANK_FLOOR',
     'CRAWLER_KEY_EXPIRED',
   ]) {
     assert.ok(pySrc.includes(marker), `train_meta_v2.py missing ${marker}`);
     assert.ok(nbConcat.includes(marker), `TFT-Meta-AI-v1.ipynb out of sync (missing ${marker})`);
   }
   pass('End-to-end Kaggle / GitHub Actions / Crawler / Vercel / AI-Meta contracts verified');
+
+  const aiSnapshot = {
+    id: 1,
+    updated_at: '2026-12-02T09:06:55Z',
+    data: {
+      set_number: 18,
+      sample_matches: 2500,
+      top_champions: [{ character_id: 'TFT18_Karma', importance: 1 }],
+    },
+  };
+  assert.equal(parseAndResolveTftMeta(aiSnapshot, [], 'TFT19'), null);
+  assert.equal(parseAndResolveTftMeta(aiSnapshot, [], 'TFT18')?.units.length, 1);
+  const currentSnapshot = {
+    ...aiSnapshot,
+    data: { set_id: 'TFT19', top_champions: [{ character_id: 'TFT19_Elise', importance: 1 }] },
+  };
+  assert.equal(parseAndResolveTftMeta(currentSnapshot, [], 'TFT18'), null);
+  assert.equal(parseAndResolveTftMeta(currentSnapshot, [], 'TFT19')?.units[0]?.characterId, 'TFT19_Elise');
+  pass('AI Meta renders published analysis only for the selected set when snapshot metadata identifies its set');
 
   const set19Index = createEntityResolverIndex([], 'TFT19');
   for (const kind of ['icon', 'background'] as const) {
@@ -378,7 +399,7 @@ async function runTests(): Promise<void> {
   assert.equal(getPublishedRankedMatchCount({ ...crawler, detected_patch: '19.1 PBE' }, 'TFT19', '19.1'), 0);
   pass('Release patch is set-scoped and ranked counts require matching published crawler data');
 
-  console.log(`\nAudit Regression Suite PASSED: ${passed}/11 invariants verified.`);
+  console.log(`\nAudit Regression Suite PASSED: ${passed} invariants verified.`);
 }
 
 runTests().catch((err) => {

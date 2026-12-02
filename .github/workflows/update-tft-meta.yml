@@ -18,6 +18,15 @@ on:
         description: 'Mùa mục tiêu ("auto" dùng mùa đang cấu hình, hoặc nhập số mùa)'
         required: false
         default: 'auto'
+      seed_rank_floor:
+        description: 'Bậc thấp nhất để lấy mẫu VN2 (emerald = Lục Bảo, gold = Vàng)'
+        type: choice
+        required: false
+        default: 'master'
+        options:
+          - master
+          - emerald
+          - gold
       push_to_supabase:
         description: 'Đẩy kết quả JSON lên bảng public.tft_meta (id = 1)'
         type: boolean
@@ -40,10 +49,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Resolve target set and patch
+      - name: Resolve target set, patch, and seed rank floor
         id: target
         env:
           REQUESTED_SET: ${{ inputs.target_set_number || 'auto' }}
+          SEED_RANK_FLOOR: ${{ inputs.seed_rank_floor || 'master' }}
           CONFIGURED_SET: ${{ vars.NEXT_PUBLIC_ACTIVE_SET_ID }}
           CONFIGURED_PATCH: ${{ vars.CURRENT_PATCH }}
         run: |
@@ -62,9 +72,23 @@ jobs:
           if [[ ! "$patch" =~ ^${target_set}\.[0-9]+$ ]]; then
             patch=latest
           fi
-          echo "set=$target_set" >> "$GITHUB_OUTPUT"
-          echo "patch=$patch" >> "$GITHUB_OUTPUT"
-          echo "Target set: $target_set, patch: $patch"
+          work_dir=tft_meta_v2
+          cache_prefix="tft-meta-v3-set${target_set}-patch${patch}"
+          case "$SEED_RANK_FLOOR" in
+            master) ;;
+            emerald|gold)
+              work_dir+="/${SEED_RANK_FLOOR}"
+              cache_prefix="tft-meta-v4-rank${SEED_RANK_FLOOR}-set${target_set}-patch${patch}"
+              ;;
+            *) echo "::error::Invalid ranked seed floor."; exit 1 ;;
+          esac
+          {
+            echo "set=$target_set"
+            echo "patch=$patch"
+            echo "work_dir=$work_dir"
+            echo "cache_prefix=$cache_prefix"
+          } >> "$GITHUB_OUTPUT"
+          echo "Target set: $target_set, patch: $patch, seed rank floor: $SEED_RANK_FLOOR"
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -86,11 +110,11 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            tft_meta_v2/matches_raw.jsonl
-            tft_meta_v2/skipped_match_ids.txt
-          key: tft-meta-v3-set${{ steps.target.outputs.set }}-patch${{ steps.target.outputs.patch }}-${{ github.run_id }}-${{ github.run_attempt }}
+            ${{ steps.target.outputs.work_dir }}/matches_raw.jsonl
+            ${{ steps.target.outputs.work_dir }}/skipped_match_ids.txt
+          key: ${{ steps.target.outputs.cache_prefix }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            tft-meta-v3-set${{ steps.target.outputs.set }}-patch${{ steps.target.outputs.patch }}-
+            ${{ steps.target.outputs.cache_prefix }}-
 
       - name: Run TFT Meta AI Pipeline (Crawl -> LightGBM -> Clustering -> Supabase)
         env:
@@ -101,7 +125,9 @@ jobs:
           MIN_MATCHES_TO_PUBLISH: ${{ github.event.inputs.min_matches_to_publish || '200' }}
           TARGET_SET_NUMBER: ${{ steps.target.outputs.set }}
           TARGET_PATCH_MODE: ${{ steps.target.outputs.patch }}
+          SEED_RANK_FLOOR: ${{ inputs.seed_rank_floor || 'master' }}
           PUSH_TO_SUPABASE: ${{ github.event_name == 'schedule' && 'true' || format('{0}', github.event.inputs.push_to_supabase) }}
+          PYTHONUNBUFFERED: '1'
         run: |
           python scripts/kaggle/train_meta_v2.py
 
@@ -110,16 +136,15 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            tft_meta_v2/matches_raw.jsonl
-            tft_meta_v2/skipped_match_ids.txt
-          key: tft-meta-v3-set${{ steps.target.outputs.set }}-patch${{ steps.target.outputs.patch }}-${{ github.run_id }}-${{ github.run_attempt }}
+            ${{ steps.target.outputs.work_dir }}/matches_raw.jsonl
+            ${{ steps.target.outputs.work_dir }}/skipped_match_ids.txt
+          key: ${{ steps.target.outputs.cache_prefix }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload meta_insights_v2.json artifact
-        if: always()
+        if: always() && steps.target.outputs.work_dir != ''
         uses: actions/upload-artifact@v4
         with:
           name: tft-meta-ai-output
-          path: |
-            tft_meta_v2/meta_insights_v2.json
+          path: ${{ steps.target.outputs.work_dir }}/meta_insights_v2.json
           if-no-files-found: ignore
           retention-days: 7

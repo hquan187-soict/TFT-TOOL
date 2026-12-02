@@ -107,7 +107,7 @@ def report_sync_status(status: str, active_set: Optional[int], patch: Optional[s
             "detected_patch": patch,
             "status": status,
             "last_run_at": now_iso,
-            "summary": summary,
+            "summary": {**summary, "seed_rank_floor": SEED_RANK_FLOOR},
         }
         if status == "ok":
             payload["last_success_at"] = now_iso
@@ -130,6 +130,11 @@ assert RIOT_API_KEY, (
 )
 
 # ── 1.2 Cấu hình trung tâm (100% Set-Agnostic) ──
+SEED_RANK_LABELS = {"master": "Cao Thủ", "emerald": "Lục Bảo", "gold": "Vàng"}
+SEED_RANK_FLOOR = os.environ.get("SEED_RANK_FLOOR", "master").strip().lower()
+if SEED_RANK_FLOOR not in SEED_RANK_LABELS:
+    raise ValueError("SEED_RANK_FLOOR must be master, emerald, or gold")
+
 CONFIG: Dict[str, Any] = {
     "PLATFORM_REGION": "vn2",          # vn2.api.riotgames.com
     "REGIONAL_ROUTE": "sea",           # sea.api.riotgames.com
@@ -140,7 +145,7 @@ CONFIG: Dict[str, Any] = {
     "TARGET_MATCHES": int(os.environ.get("TARGET_MATCHES", "2500")),
     "MIN_MATCHES_TO_TRAIN": int(os.environ.get("MIN_MATCHES_TO_TRAIN", "25")),
     "MIN_MATCHES_TO_PUBLISH": int(os.environ.get("MIN_MATCHES_TO_PUBLISH", "200")),
-    "SEED_TIERS": ["challenger", "grandmaster", "master"],
+    "SEED_RANK_FLOOR": SEED_RANK_FLOOR,
     "MAX_SEED_PLAYERS": 450,
     "MATCHES_PER_PLAYER": 20,
     "LOOKBACK_DAYS": 14,               # Chỉ lấy match ID trong 14 ngày gần nhất
@@ -170,12 +175,12 @@ CONFIG: Dict[str, Any] = {
 }
 
 WORK_DIR: Path = CONFIG["WORK_DIR"]
+if SEED_RANK_FLOOR != "master":
+    WORK_DIR /= SEED_RANK_FLOOR
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 
 RAW_MATCHES_PATH = WORK_DIR / "matches_raw.jsonl"
 SKIPPED_IDS_PATH = WORK_DIR / "skipped_match_ids.txt"
-SEED_PLAYERS_PATH = WORK_DIR / "seed_players.json"
-MATCH_QUEUE_PATH = WORK_DIR / "match_ids_queue.json"
 PARQUET_PATH = WORK_DIR / "participants_clean.parquet"
 MODEL_ARTIFACT_PATH = WORK_DIR / "tft_meta_models_v2.pkl"
 META_JSON_PATH = WORK_DIR / "meta_insights_v2.json"
@@ -183,7 +188,9 @@ META_JSON_PATH = WORK_DIR / "meta_insights_v2.json"
 # Nếu có gắn Dataset checkpoint từ phiên Kaggle trước, tự động copy sang WORK_DIR để resume
 if CONFIG["RESUME_FROM_INPUT_DIR"]:
     src_dir = Path(CONFIG["RESUME_FROM_INPUT_DIR"])
-    for fname in ["matches_raw.jsonl", "skipped_match_ids.txt", "seed_players.json", "match_ids_queue.json"]:
+    if SEED_RANK_FLOOR != "master":
+        src_dir /= SEED_RANK_FLOOR
+    for fname in ["matches_raw.jsonl", "skipped_match_ids.txt"]:
         src_file = src_dir / fname
         dst_file = WORK_DIR / fname
         if src_file.exists() and not dst_file.exists():
@@ -425,9 +432,12 @@ class RiotTFTClient:
             return None
         return None
 
-    def get_league_entries(self, tier: str) -> List[Dict[str, Any]]:
-        url = f"{self.platform_base}/tft/league/v1/{tier}"
-        data = self._get(url, params={"queue": "RANKED_TFT"})
+    def get_league_entries(self, tier: str, division: Optional[str] = None) -> List[Dict[str, Any]]:
+        base = f"{self.platform_base}/tft/league/v1"
+        if division is not None:
+            data = self._get(f"{base}/entries/{tier.upper()}/{division}", params={"queue": "RANKED_TFT", "page": 1})
+            return data if isinstance(data, list) else []
+        data = self._get(f"{base}/{tier}", params={"queue": "RANKED_TFT"})
         if isinstance(data, dict) and isinstance(data.get("entries"), list):
             return data["entries"]
         return []
@@ -449,6 +459,50 @@ class RiotTFTClient:
         url = f"{self.regional_base}/tft/match/v1/matches/{match_id}"
         data = self._get(url)
         return data if isinstance(data, dict) else None
+
+
+def build_ranked_match_queue(client: RiotTFTClient, saved_ids: Set[str], skipped_ids: Set[str]) -> List[str]:
+    target_matches = CONFIG["TARGET_MATCHES"]
+    if len(saved_ids) >= target_matches:
+        return []
+
+    floor = CONFIG["SEED_RANK_FLOOR"]
+    divisions = ("I", "II", "III", "IV")
+    ladders: List[Tuple[str, Optional[str]]] = [(tier, None) for tier in ("challenger", "grandmaster", "master")]
+    if floor != "master":
+        for tier in ("diamond", "emerald", "platinum", "gold"):
+            ladders.extend((tier, division) for division in divisions)
+            if tier == floor:
+                break
+
+    lookback_days = CONFIG["LOOKBACK_DAYS"] if floor == "master" else 1
+    start_time = int(time.time()) - lookback_days * 86400
+    needed_ids = math.ceil(target_matches * 1.45) - len(saved_ids)
+    seen_players: Set[str] = set()
+    seen_matches = saved_ids | skipped_ids
+    match_queue: List[str] = []
+
+    for tier, division in ladders:
+        entries = client.get_league_entries(tier, division)
+        label = f"{tier.upper()} {division}" if division else tier.upper()
+        print(f"[Seed] Bậc {label}: lấy được {len(entries)} người chơi.")
+        for entry in sorted(entries, key=lambda entry: entry.get("leaguePoints", 0), reverse=True):
+            puuid = entry.get("puuid")
+            if not puuid and entry.get("summonerId"):
+                puuid = client.get_puuid_by_summoner_id(entry["summonerId"])
+            if not puuid or puuid in seen_players:
+                continue
+            seen_players.add(puuid)
+            for match_id in client.get_match_ids(puuid, count=CONFIG["MATCHES_PER_PLAYER"], start_time=start_time):
+                if match_id not in seen_matches:
+                    seen_matches.add(match_id)
+                    match_queue.append(match_id)
+            if len(seen_players) % 50 == 0:
+                print(f"[Queue] Đã quét {len(seen_players)} người chơi, tìm được {len(match_queue)} Match IDs mới.")
+            if len(match_queue) >= needed_ids or len(seen_players) >= CONFIG["MAX_SEED_PLAYERS"]:
+                return match_queue
+
+    return match_queue
 
 
 def extract_major_minor_patch(game_version: str) -> str:
@@ -555,55 +609,9 @@ def run_crawler() -> Tuple[int, str]:
         active_set, active_patch = infer_set_patch_from_infos(existing_infos)
 
     try:
-        # Bước 1: Seed PUUIDs
-        if SEED_PLAYERS_PATH.exists():
-            seed_puuids: List[str] = json.loads(SEED_PLAYERS_PATH.read_text(encoding="utf-8"))
-            print(f"[Seed] Tải lại {len(seed_puuids)} PUUID từ checkpoint.")
-        else:
-            entries_all: List[Dict[str, Any]] = []
-            for tier in CONFIG["SEED_TIERS"]:
-                tier_entries = client.get_league_entries(tier)
-                print(f"[Seed] Bậc {tier.upper()}: lấy được {len(tier_entries)} người chơi.")
-                entries_all.extend(tier_entries)
-
-            entries_all.sort(key=lambda x: x.get("leaguePoints", 0), reverse=True)
-            seed_puuids = []
-            seen_p: Set[str] = set()
-            for e in entries_all:
-                if len(seed_puuids) >= CONFIG["MAX_SEED_PLAYERS"]:
-                    break
-                puuid = e.get("puuid")
-                if not puuid and e.get("summonerId"):
-                    puuid = client.get_puuid_by_summoner_id(e["summonerId"])
-                if puuid and puuid not in seen_p:
-                    seen_p.add(puuid)
-                    seed_puuids.append(puuid)
-            SEED_PLAYERS_PATH.write_text(json.dumps(seed_puuids, indent=2), encoding="utf-8")
-            print(f"[Seed] Đã lưu {len(seed_puuids)} PUUID bậc cao nhất.")
-
-        # Bước 2: Gom Match IDs
-        if MATCH_QUEUE_PATH.exists():
-            match_queue: List[str] = json.loads(MATCH_QUEUE_PATH.read_text(encoding="utf-8"))
-            print(f"[Queue] Tải lại {len(match_queue)} Match IDs từ checkpoint.")
-        else:
-            start_ts = int(time.time()) - CONFIG["LOOKBACK_DAYS"] * 86400
-            seen_m: Set[str] = set(saved_ids) | set(skipped_ids)
-            match_queue = []
-            needed_ids = int(CONFIG["TARGET_MATCHES"] * 1.45)
-
-            for idx, puuid in enumerate(seed_puuids, 1):
-                mids = client.get_match_ids(puuid, count=CONFIG["MATCHES_PER_PLAYER"], start_time=start_ts)
-                for mid in mids:
-                    if mid not in seen_m:
-                        seen_m.add(mid)
-                        match_queue.append(mid)
-                if idx % 50 == 0 or len(match_queue) >= needed_ids:
-                    print(f"  [Queue] Đã quét {idx}/{len(seed_puuids)} người chơi -> {len(match_queue)} Match IDs mới.")
-                if len(match_queue) >= needed_ids:
-                    break
-
-            MATCH_QUEUE_PATH.write_text(json.dumps(match_queue), encoding="utf-8")
-            print(f"[Queue] Hoàn tất gom {len(match_queue)} Match IDs.")
+        print(f"[Seed] Nguồn mẫu từ {SEED_RANK_LABELS[SEED_RANK_FLOOR]} trở lên.")
+        match_queue = build_ranked_match_queue(client, saved_ids, skipped_ids)
+        print(f"[Queue] Hoàn tất gom {len(match_queue)} Match IDs mới.")
 
         # Bước 3: Nếu chưa chốt được Set & Patch, thăm dò 20 trận mới nhất
         probe_buffer: List[Dict[str, Any]] = []
@@ -1552,7 +1560,8 @@ META_PAYLOAD: Dict[str, Any] = {
     "set_id": f"TFT{ACTIVE_SET}",
     "game_version": ACTIVE_PATCH,
     "patch": ACTIVE_PATCH,
-    "server": "VN2 · Thách Đấu / ĐCT / Cao Thủ",
+    "server": f"{CONFIG['PLATFORM_REGION'].upper()} · Lấy mẫu từ {SEED_RANK_LABELS[SEED_RANK_FLOOR]} trở lên",
+    "seed_rank_floor": SEED_RANK_FLOOR,
     "matches_count": int(DF_PARTICIPANTS["match_id"].nunique()),
     "sample_matches": int(DF_PARTICIPANTS["match_id"].nunique()),
     "sample_participants": int(len(DF_PARTICIPANTS)),

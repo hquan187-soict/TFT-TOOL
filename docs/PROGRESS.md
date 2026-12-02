@@ -1,5 +1,19 @@
 # Project Progress Log
 
+## First-Day Ranked AI Meta Sampling (2 Dec 2026)
+
+- Added manual `emerald` and `gold` seed floors for GitHub Actions and Kaggle. Sampling starts at the highest ranks, checks lower ranked divisions down to the selected floor, and queries the last 24 hours of match history in either first-day mode. The scheduled workflow and its existing Master+ checkpoint keep the standard sampling policy.
+- First-day checkpoints are isolated by seed floor, set and patch in Actions. The crawler refreshes the ranked ladder and match queue on each run. Published snapshots and sync status identify the seed floor. Matches still have to pass the set, patch, ranked queue, game length, and player count checks before training and publication.
+- The local Riot key returned HTTP 403 on the read-only VN2 Master, Emerald IV, and Gold IV probes. The GitHub Actions secret is separate. Local Python and npm regression checks passed, including the division endpoint, seed selection, deduplication, and notebook contract.
+- Next step: run the GitHub workflow for Set 19 with `seed_rank_floor=gold` and verify the published row if at least 200 clean matches are available.
+
+## AI Meta Publication and Season Display (2 Dec 2026)
+
+- Verified that Actions run [#15](https://github.com/hquan187-soict/TFT-TOOL/actions/runs/46848859424) selected Set 19 patch 19.1 and enabled Supabase publishing. It found zero VN2 seed players across Challenger, Grandmaster, and Master, obtained zero match IDs, then exited successfully before training or writing a snapshot. Supabase recorded `waiting_for_live_set` with zero saved matches.
+- Supabase still serves 2,500 Set 18 matches from run [#13](https://github.com/hquan187-soict/TFT-TOOL/actions/runs/46847097755), whose write returned HTTP 200. The supplied Kaggle Cell 1 still defaults to `auto` and reuses one checkpoint directory. Its Cell 5 reports a failed write without stopping execution. The repository notebook includes the current checkpoint validation and publish guards.
+- Updated `/ai-meta` to suppress snapshots for another set and show the active season's pending state. The season check applies to both the initial row and refresh. TypeScript, npm and Python regression tests, and rendered HTML checks for both seasons passed locally. The production build generated all 14 pages with network fallbacks in the sandbox.
+- Next step: deploy the page change. Use the current repository notebook for Kaggle runs, set `TARGET_SET_NUMBER=19` and `TARGET_PATCH_MODE=19.1`, and verify that the next live write updates `tft_meta` to `TFT19` once the configured clean-match threshold is reached.
+
 ## Meta AI Checkpoint Diagnosis (2 Dec 2026)
 
 - Traced failed Actions run `46844755726` through its restored checkpoint to successful run `46613860239`, which reported 2,500 Set 18 matches. The failed run forced Set 19, restored the existing match queue, and could infer no Set 19 patch from the first 50 checkpoint records or its sample of up to 20 pending ranked matches. It exited before training or publishing.
@@ -16,6 +30,7 @@
 
 ## Blockers
 
+- Set 19 AI Meta publication. The latest Actions run found no high-rank VN2 seed players and no clean matches. The workflow needs 25 clean matches to train and 200 to publish with the current inputs.
 - First Set 19 ranked crawl. The Riot key available to this workspace returned HTTP 401 on a read-only VN2 Challenger League probe. The app can publish with reference comps while ranked data is pending. Refresh the Riot key or check the scheduled crawler's GitHub configuration before retrying.
 
 ## Set 19 Champion Equipment Recommendations (2 Dec 2026)

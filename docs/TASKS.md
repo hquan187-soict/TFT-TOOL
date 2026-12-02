@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [x] Add manual first-day VN2 ranked seed floors for Emerald+ and Gold+ in GitHub Actions and Kaggle.
+- [x] Verify rank selection and checkpoint isolation locally and include the sampling floor in published metadata.
+- [ ] Verify a first-day Set 19 Actions run and check whether Supabase received a current-season snapshot.
+- [x] Confirm why Set 19 Meta AI run #15 succeeded without publishing, and identify which run wrote the Set 18 row.
+- [x] Keep mismatched AI Meta snapshots out of the active-season panel and verify the pending and current-data states.
+- [ ] Deploy the AI Meta active-season check and verify the production pending state or a published Set 19 result.
 - [x] Diagnose the Set 19 Meta AI Actions failure using the failed job and original checkpoint logs.
 - [x] Isolate Meta AI crawl checkpoints by target set and patch and refresh the match queue on rollover.
 - [x] Verify a Set 19 Meta AI Actions run selects patch 19.1, ignores Set 18 caches, and handles an empty ranked ladder without failing.
