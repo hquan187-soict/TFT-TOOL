@@ -499,6 +499,9 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
   }, [builds, topItemsRaw, avgPlacement, winRate]);
 
   const topBuilds = useMemo(() => {
+    if (builds.isCurated) {
+      return buildRows.filter((row) => row.section === 'standard' && row.items.length === 3);
+    }
     const seen = new Set<string>();
     return buildRows
       .filter((r) => r.items.length === 3 && r.avg !== null)
@@ -510,7 +513,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
         return true;
       })
       .slice(0, 5);
-  }, [buildRows]);
+  }, [buildRows, builds.isCurated]);
 
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>('builds');
   const [itemCountFilter, setItemCountFilter] = useState<number[]>([]);
@@ -1104,7 +1107,9 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                       <InsightCardShell
                         title={isEn ? 'Recommended Builds' : 'Bộ Trang Bị Chuẩn'}
                         insight={
-                          bestBuild
+                          builds.isCurated
+                            ? builds.standard.threeItems.noteVi
+                            : bestBuild
                             ? isEn
                               ? `Best 3-item set: ${joinNames(bestBuild.items)} at #${(bestBuild.avg ?? 0).toFixed(2)} avg.`
                               : `Bộ 3 đồ tốt nhất: ${joinNames(bestBuild.items)}, hạng TB #${(bestBuild.avg ?? 0).toFixed(2)}.`
@@ -1117,17 +1122,23 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                           {topBuilds.map((b, index) => (
                             <li key={b.id} className={cn('items-center justify-between gap-2 py-1', index < 2 ? 'flex' : 'hidden sm:flex')}>
                               <ItemStack items={b.items} />
-                              <div className="flex items-center gap-2.5 font-mono tabular-nums text-[11px] shrink-0">
-                                <span className="text-[var(--text-primary)] font-bold">
-                                  #{(b.avg ?? 0).toFixed(2)}
+                              {b.avg === null ? (
+                                <span className="text-xs text-[var(--text-secondary)]">
+                                  {index === 0 ? (isEn ? 'Core' : 'Đồ chuẩn') : (isEn ? 'Alternate' : 'Đồ thay thế')}
                                 </span>
-                                <span className="w-10 text-right">
-                                  <DeltaCell delta={b.delta} />
-                                </span>
-                                <span className="min-w-12 text-right text-[var(--text-secondary)]">
-                                  {pct(b.play)}
-                                </span>
-                              </div>
+                              ) : (
+                                <div className="flex items-center gap-2.5 font-mono tabular-nums text-[11px] shrink-0">
+                                  <span className="text-[var(--text-primary)] font-bold">
+                                    #{b.avg.toFixed(2)}
+                                  </span>
+                                  <span className="w-10 text-right">
+                                    <DeltaCell delta={b.delta} />
+                                  </span>
+                                  <span className="min-w-12 text-right text-[var(--text-secondary)]">
+                                    {pct(b.play)}
+                                  </span>
+                                </div>
+                              )}
                             </li>
                           ))}
                         </ul>

@@ -1,12 +1,12 @@
 /**
  * TFT Tool — Conditional Recommended Builds Engine
  *
- * Computes per-champion item builds from `meta_comps` + `static_entities`
+ * Computes per-champion item builds from set references and composition data
  * grouped into 4 competitive decision views:
  *   1. Đồ Chuẩn (1 / 2 / 3 đồ + 3 đồ Flex)
  *   2. Có Đồ Tạo Tác (With Ornn Artifact)
  *   3. Có Ấn Tộc/Hệ (With Craftable / Uncraftable Emblem)
- *   4. Trang Bị Đặc Biệt (Radiant, Support & Set 18 Special Items)
+ *   4. Trang Bị Đặc Biệt (Radiant & Support)
  */
 
 import { StaticEntity, MetaComp, SupportedLanguage } from '@/types/tft';
@@ -18,6 +18,9 @@ import {
   TFT_SPECIAL_ITEMS,
   resolveItem,
 } from '@/lib/items';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { findSetEquipment } from '@/lib/data/catalog/equipment';
+import { getChampionBuildReference } from '@/lib/data/catalog/set19-champion-build-reference';
 import { buildItemEntityMap, normalizeItemKey, resolveItemEntity } from './item-resolver';
 import { resolveTrait } from './entity-resolver';
 import { SET19_EMBLEMS, SET19_REWORKED_ITEMS } from './set19-ground-truth';
@@ -49,6 +52,7 @@ export interface FeaturedMetaCompRef {
 }
 
 export interface ChampionConditionalBuilds {
+  isCurated: boolean;
   archetype: ChampionArchetype;
   archetypeLabelVi: string;
   archetypeLabelEn: string;
@@ -310,6 +314,7 @@ function localizeBuildItem(
     reworked?.nameEn ||
     live?.name_en ||
     live?.mechanics?.name_en ||
+    findSetEquipment(ACTIVE_SET_ID, item.id)?.name_en ||
     ITEM_EN_NAMES_BY_NORM[norm] ||
     item.name;
   const enRecipe: [string, string] | undefined = item.recipe
@@ -343,7 +348,7 @@ function mapTraitNameToEmblem(traitName: string): ItemMeta | undefined {
 
 /**
  * Computes full Conditional Recommended Builds for a given champion
- * from live `meta_comps` + `static_entities` items.
+ * from set references and live `meta_comps` + `static_entities` items.
  */
 export function computeChampionConditionalBuilds(
   champion: StaticEntity,
@@ -358,6 +363,7 @@ export function computeChampionConditionalBuilds(
   const champKey = normalizeUnitKey(champion.id);
   const champNameKey = normalizeUnitKey(champion.name);
   const staticItemMap = buildItemEntityMap(staticItems);
+  const reference = getChampionBuildReference(champion);
 
   const itemScores = new Map<string, { meta: ItemMeta; weight: number; games: number; bestPlace: number }>();
   const coTraitWeights = new Map<string, number>();
@@ -422,6 +428,8 @@ export function computeChampionConditionalBuilds(
       }
     }
 
+    if (reference) continue;
+
     // Score equipped items
     const rawItems = [
       ...(matchedUnit?.bis_items || []),
@@ -455,7 +463,7 @@ export function computeChampionConditionalBuilds(
     .filter((s) => !s.meta.category || s.meta.category === 'standard')
     .map((s) => s.meta);
 
-  const archetype = inferArchetype(
+  const archetype = reference?.[0] ?? inferArchetype(
     champion,
     carryAppearances,
     tankAppearances,
@@ -485,12 +493,14 @@ export function computeChampionConditionalBuilds(
   const flex3 = mergedStandard[5] || defaults.flex[2];
 
   const loc = (item: ItemMeta) => localizeBuildItem(item, lang, staticItemMap);
-  const c1 = loc(core1);
-  const c2 = loc(core2);
-  const c3 = loc(core3);
-  const f1 = loc(flex1);
-  const f2 = loc(flex2);
+  const c1 = loc(reference ? resolveItem(reference[1][0]) : core1);
+  const c2 = loc(reference ? resolveItem(reference[1][1]) : core2);
+  const c3 = loc(reference ? resolveItem(reference[1][2]) : core3);
+  const f1 = loc(reference ? resolveItem(reference[2][0]) : flex1);
+  const f2 = loc(reference ? resolveItem(reference[2][1]) : flex2);
   const f3 = loc(flex3);
+  const coreItems = [c1, c2, c3];
+  const radiantUpgrade = reference && findSetEquipment(champion.set_id, `${c1.id}Radiant`);
 
   const baseAvgPlace =
     totalUnitGames > 0
@@ -500,7 +510,36 @@ export function computeChampionConditionalBuilds(
       : 4.04;
 
   // ── 1. ĐỒ CHUẨN (1 / 2 / 3 ĐỒ) ────────────────────────────────────────────
-  const standard = {
+  const standard = reference ? {
+    oneItem: {
+      id: 'std-1-item',
+      stageTagVi: isEn ? '1-ITEM PRIORITY' : '1 ĐỒ ƯU TIÊN',
+      labelVi: c1.name,
+      items: [c1],
+      noteVi: isEn ? 'Prioritize this item when you have its components.' : 'Ưu tiên ghép khi có đủ mảnh.',
+    },
+    twoItems: {
+      id: 'std-2-items',
+      stageTagVi: isEn ? '2-ITEM CORE' : '2 ĐỒ TRỤ CỘT',
+      labelVi: `${c1.name} + ${c2.name}`,
+      items: [c1, c2],
+      noteVi: isEn ? 'Build toward the full trio from this pair.' : 'Ghép cặp này trước khi hoàn thiện bộ ba.',
+    },
+    threeItems: {
+      id: 'std-3-items-bis',
+      stageTagVi: isEn ? '3-ITEM CORE' : '3 ĐỒ CHUẨN',
+      labelVi: isEn ? 'Recommended items' : 'Gợi ý trang bị',
+      items: coreItems,
+      noteVi: isEn ? 'Curated for this champion’s ability and role.' : 'Chọn theo kỹ năng và vai trò của tướng.',
+    },
+    threeItemsFlex: {
+      id: 'std-3-items-flex',
+      stageTagVi: isEn ? '3-ITEM FLEX' : '3 ĐỒ LINH HOẠT',
+      labelVi: isEn ? 'Alternate build' : 'Bộ đồ thay thế',
+      items: [c1, f1, f2],
+      noteVi: isEn ? `Keep ${c1.name} and use these alternatives with spare components.` : `Giữ ${c1.name} và dùng hai món thay thế khi thiếu mảnh đồ chuẩn.`,
+    },
+  } : {
     oneItem: {
       id: 'std-1-item',
       stageTagVi: isEn ? '1-ITEM SLAM' : '1 ĐỒ MỞ ĐẦU',
@@ -680,20 +719,20 @@ export function computeChampionConditionalBuilds(
       id: `artifact-${idx}`,
       stageTagVi: isEn
         ? idx === 0
-          ? 'S+ ARTIFACT'
+          ? reference ? 'RECOMMENDED ARTIFACT' : 'S+ ARTIFACT'
           : 'ALT ARTIFACT'
         : idx === 0
-        ? 'TẠO TÁC HẠNG S+'
+        ? reference ? 'TẠO TÁC GỢI Ý' : 'TẠO TÁC HẠNG S+'
         : 'TẠO TÁC THAY THẾ',
       labelVi: isEn
         ? `${locArt.name} + 2 Core Items`
         : `${locArt.name} + 2 Đồ Trụ Cột`,
-      subBadgeVi: isEn
+      subBadgeVi: reference ? undefined : isEn
         ? `Avg #${Math.max(2.95, baseAvgPlace + entry.delta).toFixed(2)}`
         : `Hạng TB #${Math.max(2.95, baseAvgPlace + entry.delta).toFixed(2)}`,
       items: [locArt, c1, c2],
       noteVi: entry.note,
-      avgPlacement: Math.max(2.95, Math.round((baseAvgPlace + entry.delta) * 100) / 100),
+      avgPlacement: reference ? undefined : Math.max(2.95, Math.round((baseAvgPlace + entry.delta) * 100) / 100),
     };
   });
 
@@ -782,7 +821,7 @@ export function computeChampionConditionalBuilds(
       noteVi: isEn
         ? `Turns ${champDisplayName} into a ${grantedTrait} holder to hit vertical trait breakpoints while keeping 2 core items.`
         : `Biến ${champDisplayName} thành chủ lực mang hệ ${grantedTrait}, kích mốc dọc cao nhất của đội hình mà vẫn giữ nguyên 2 trang bị chuẩn.`,
-      avgPlacement: Math.max(3.05, Math.round((baseAvgPlace - 0.22 + idx * 0.08) * 100) / 100),
+      avgPlacement: reference ? undefined : Math.max(3.05, Math.round((baseAvgPlace - 0.22 + idx * 0.08) * 100) / 100),
     };
   });
 
@@ -790,7 +829,16 @@ export function computeChampionConditionalBuilds(
   const withSpecial: RecommendedBuildRow[] = [];
 
   // Radiant / Support build
-  if (archetype === 'ad_carry') {
+  if (radiantUpgrade) {
+    const upgrade = loc(resolveItem(radiantUpgrade.id));
+    withSpecial.push({
+      id: 'special-radiant-core',
+      stageTagVi: isEn ? 'RADIANT UPGRADE' : 'NÂNG CẤP ÁNH SÁNG',
+      labelVi: upgrade.name,
+      items: [upgrade, c2, c3],
+      noteVi: isEn ? `Upgrade ${c1.name} and keep the other two core items.` : `Nâng ${c1.name} và giữ hai món chuẩn còn lại.`,
+    });
+  } else if (archetype === 'ad_carry') {
     const rIe = loc(TFT_SPECIAL_ITEMS.radiant_ie);
     const lw = loc(TFT_STANDARD_ITEMS.last_whisper);
     withSpecial.push({
@@ -882,11 +930,12 @@ export function computeChampionConditionalBuilds(
         : archetype === 'tank_support'
         ? `Lắp trực tiếp ${supportPick.name} lên ${champDisplayName} hoặc tướng chống chịu phụ cùng hàng để buff giáp toàn đội.`
         : `Lắp ${supportPick.name} cho tướng phụ đứng sát cạnh ${champDisplayName} để cộng thẳng chỉ số mà không tốn ô đồ chính.`,
-      avgPlacement: Math.max(3.15, Math.round((baseAvgPlace - 0.18) * 100) / 100),
+      avgPlacement: reference ? undefined : Math.max(3.15, Math.round((baseAvgPlace - 0.18) * 100) / 100),
     });
   }
 
   return {
+    isCurated: Boolean(reference),
     archetype,
     archetypeLabelVi: defaults.labelVi,
     archetypeLabelEn: defaults.labelEn,
