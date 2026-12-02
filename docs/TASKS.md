@@ -1,5 +1,9 @@
 # Project Tasks & Verification Checklist
 
+- [x] Remove the star overlay from champion portraits in the Champion Builds popup and verify portrait borders and build lookup.
+
+- [x] Count equipped Set 19 emblems in Team Builder and verify that emblem-derived Beach Pop and Heartsteel breakpoints enable instruments and Bias.
+
 - [x] **Fast 8–10 Flex:** Require a real 4–5 gold damage carry at 2★ or higher on the final board. Show tempo, Smeech unlock, item transfers, and the final board. Evaluate legal Sona Producer bands at level 10.
 - [x] Let Flex search with or without its selected emblems and Collab pool. Add icon-based emblems, champion filters, compact Collab portraits, and primary AI Meta and Flex navigation.
 - [x] Cover Flex scenarios in the npm regression suite. Verify desktop and mobile interaction and Team Builder imports, including Sona's band.

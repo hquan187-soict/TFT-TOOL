@@ -1,5 +1,17 @@
 # Project Progress Log
 
+## Champion Builds Popup Portraits (2 Dec 2026)
+
+- Removed the star overlay from the Champion Builds popup roster. Verified 94 portraits render without stars, the cost border is 2 px, and searching for Bard still opens his recommended items.
+- Next step: include the popup update in the next app deployment.
+
+## Team Builder Emblem Breakpoints (2 Dec 2026)
+
+- The Builder trait calculator now reads equipped emblems through the same Set 19 equipment catalog used by the armory. Current item IDs supply their associated trait, including star-weighted K/DA contributions.
+- Verified in the browser that adding a Beach Pop emblem to Bard alongside Taric and Zoe raises the active-trait total, activates Beach Pop 3, and places one instrument. Beach Pop 5 places two. Removing the emblem below the first breakpoint removes the instrument.
+- Verified that a Heartsteel emblem holder can receive Bias at the required threshold and loses Bias on emblem removal. Regression coverage includes every catalog emblem and both Bias thresholds. TypeScript and the npm regression suite passed.
+- Next step: include the Builder fix in the next app deployment.
+
 ## Fast 8–10 Flex (2 Dec 2026)
 
 - The worker now requires a 4–5 gold damage carry at 2★ or higher on final boards. It can show a 3-gold tempo holder, the Smeech unlock board, and compatible equipment moves. Smeech defaults to 1★ and can stay or leave after the unlock. Level 10 boards evaluate the five supported Producer bands and share the choice with Team Builder.
