@@ -19,6 +19,7 @@ import {
   Swords,
 } from 'lucide-react';
 import { StaticEntity } from '@/types/tft';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import {
@@ -62,13 +63,14 @@ function formatImportance(val: number | null): string {
 
 export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
   staticEntities = [],
-  activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19',
+  activeSetId = ACTIVE_SET_ID,
   initialRow = null,
   defaultLimit = 10,
   standalone = false,
 }) => {
   const { language } = usePreferences();
   const en = language === 'en';
+  const activeSetNumber = activeSetId.replace(/^TFT/i, '');
   const [row, setRow] = useState<TftMetaRow | null>(initialRow);
   const [isLoading, setIsLoading] = useState<boolean>(!initialRow);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
     const result = await fetchTftMetaRow();
     if (result.error) {
       setError(result.error);
-    } else if (result.row) {
+    } else {
       setRow(result.row);
     }
     setIsLoading(false);
@@ -138,12 +140,18 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h2 className="flex w-full items-center gap-2 font-headline text-lg font-bold leading-tight text-on-surface lg:w-auto">
             <Cpu className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
-            {hasComps ? (en ? 'Ranked Comps and Champions' : 'Đội Hình & Tướng Leo Rank') : (en ? 'Top Ranked Champions' : 'Top Tướng Leo Rank')}
+            {!parsed
+              ? (en ? 'Ranked AI Analysis' : 'Phân Tích Leo Rank')
+              : hasComps
+                ? (en ? 'Ranked Comps and Champions' : 'Đội Hình & Tướng Leo Rank')
+                : (en ? 'Top Ranked Champions' : 'Top Tướng Leo Rank')}
           </h2>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-container border border-hairline text-[11px] font-semibold text-on-surface-muted whitespace-nowrap">
-            <Database className="w-2.5 h-2.5" />
-            Supabase Live · tft_meta #1
-          </span>
+          {parsed && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-container border border-hairline text-[11px] font-semibold text-on-surface-muted whitespace-nowrap">
+              <Database className="w-2.5 h-2.5" />
+              Supabase Live · tft_meta #1
+            </span>
+          )}
           {parsed?.server && (
             <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
               {parsed.server}
@@ -210,11 +218,13 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             {en ? 'Retry' : 'Thử lại'}
           </button>
         </div>
-      ) : parsed && parsed.units.length === 0 && parsed.metaComps.length === 0 ? (
-        <div className="px-4 py-6 text-xs text-[var(--text-muted)] text-center">
-          {en ? 'No AI meta data is available.' : 'Chưa có dữ liệu AI Meta.'}
+      ) : !parsed || (parsed.units.length === 0 && parsed.metaComps.length === 0) ? (
+        <div role="status" className="px-4 py-6 text-xs text-[var(--text-muted)] text-center">
+          {en
+            ? `Ranked AI analysis for Set ${activeSetNumber} is pending publication.`
+            : `Chưa có bản phân tích AI cho các trận xếp hạng Mùa ${activeSetNumber}.`}
         </div>
-      ) : parsed ? (
+      ) : (
         <div className="p-3 space-y-3">
           {/* Sub-meta strip + Model Metrics */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] px-1 tabular-nums">
@@ -613,7 +623,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             </div>
           )}
         </div>
-      ) : null}
+      )}
     </section>
   );
 };

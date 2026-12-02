@@ -1,4 +1,5 @@
 import { ChampionCost, StaticEntity } from '@/types/tft';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import {
   createEntityResolverIndex,
@@ -378,7 +379,10 @@ function extractEntriesFromUnknown(data: unknown): {
   } else if (isRecord(parsedData)) {
     if (typeof parsedData.model === 'string') modelName = parsedData.model;
     if (typeof parsedData.model_name === 'string') modelName = parsedData.model_name;
-    setNumber = toFiniteNumber(parsedData.set_number);
+    const setIdNumber = typeof parsedData.set_id === 'string'
+      ? /^TFT(\d+)$/i.exec(parsedData.set_id.trim())?.[1]
+      : undefined;
+    setNumber = toFiniteNumber(parsedData.set_number) ?? toFiniteNumber(setIdNumber);
     if (typeof parsedData.patch === 'string') patch = parsedData.patch;
     if (typeof parsedData.game_version === 'string') patch = parsedData.game_version;
     if (typeof parsedData.server === 'string') server = parsedData.server;
@@ -771,9 +775,13 @@ function parseMetaComps(
 export function parseAndResolveTftMeta(
   row: TftMetaRow,
   staticEntities: StaticEntity[] = [],
-  activeSetId: string = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19'
-): ParsedTftMetaPayload {
+  activeSetId: string = ACTIVE_SET_ID
+): ParsedTftMetaPayload | null {
   const extracted = extractEntriesFromUnknown(row.data);
+  const activeSetNumber = Number(/^TFT(\d+)$/i.exec(activeSetId)?.[1]);
+  if (extracted.setNumber !== null && extracted.setNumber !== activeSetNumber) {
+    return null;
+  }
 
   const activeIndex: EntityResolverIndex = createEntityResolverIndex(
     staticEntities,
