@@ -1,11 +1,28 @@
 # Project Progress Log
 
+## Fast 8–10 Flex (2 Dec 2026)
+
+- The worker now requires a 4–5 gold damage carry at 2★ or higher on final boards. It can show a 3-gold tempo holder, the Smeech unlock board, and compatible equipment moves. Smeech defaults to 1★ and can stay or leave after the unlock. Level 10 boards evaluate the five supported Producer bands and share the choice with Team Builder.
+- Flex now offers independent Smeech and Jazz controls, an icon tray for up to six emblems, and champion filters by name, trait, and cost. Results cover the four ways to use or skip an entered emblem/Collab combination. The shared Collab picker uses compact cost-bordered portraits and a small lock indicator.
+- The Flex regression suite covers the level 8 bridge, all four resource groups, compatible item moves with kept or sold holders, Sona unlock dependencies, and the Builder codec. Browser checks at 1440 px and 390 px covered resource filters, emblem tooltips, search cancellation, a one-line desktop lineup, horizontal portrait scrolling on mobile, and import of a ten-unit Producer board.
+- TypeScript and all npm regressions passed. The production build generated 15 of 15 pages in an isolated output after the running dev server held the shared trace file. The dev server restarted and served Flex successfully again.
+- Next step: include the workspace changes in the next deployment and spot-check Flex, Collab, and Team Builder on the deployed site.
+
+## TFT Academy Set 19 Reference Import (2 Dec 2026)
+
+- Captured 33 public tier-list entries and seven linked public variants, and checked all 40 detail pages. Mapped champions, items, augments, traits, and 28-hex positions to the project catalog. Stored early units, item priority, flex and level-up units, alternate item builds, board objects, and concise Vietnamese stage notes.
+- Added `supabase/tftacademy-set19-reference-2026-12-02.sql`. The file stages the complete snapshot, allows a configurable tier and variant filter, and can replace only the 48 verified reference signatures plus its own previous imports in `TFT19 / 19.1 PBE`. The original source patch label is `18.7`. Reference entries have zero ranked games and use the schema's neutral defaults for its required rank-stat columns.
+- Ran the SQL on local PostgreSQL with the repository table definition. Verified 40 rows across S, A, B, C, and X, 12 S/A with variants or nine without, repeat execution, rollback after an insert conflict, and preservation of unrelated reference rows, ranked rows, other seasons, and AI Meta data.
+- Reproduced SQL Editor error `42P01` locally when the temporary-table statements were executed in separate transactions. Converted the import to one atomic `DO` statement without temporary tables and retained the independent tier report. Verified full imports, tier filters, reruns, and rollback with the new format.
+- A read-only check confirmed production now has 40 TFT Academy reference rows and no previous `TFT19 / 19.1 PBE` reference rows. No further import is needed for the current snapshot.
+- Verified the public Vercel home page now displays 40 of 40 compositions, including Foxtrot Ahri. The screenshot of the old list preceded the refreshed page served by the existing five-minute ISR cache. No redeployment was needed.
+
 ## AI Meta Composition Rows (2 Dec 2026)
 
 - Confirmed the published VN2 Gold+ snapshot has 250 Set 19 matches and 18 compositions. Riot's season suffix appeared in the saved labels because the crawler fell back to internal IDs. AI Meta now resolves roster and trait IDs against the active catalog, including `Virtuosos` as Classical, `Seraphine19_Indie` as Seraphine, and the live Jhin and Smeech IDs. All 18 compositions and 25 champion insights resolved to local portraits.
 - Reworked compact composition rows with trait badges, labeled placement and rate metrics, and expandable item details. Per-composition sample counts are labeled as boards, since players can run the same composition in one match. The shared portraits display stars above the image and open champion tooltips on hover and keyboard focus. Tooltips prioritize recommendations from the selected AI composition when available.
 - Added copy and direct-open actions that use the shared Team Builder board codec. The copied site code imports through the Builder form with the composition title, stars, and suggested equipment. The browser check imported all nine champions from the first composition and displayed its item icons. Checked the live data on the local page at 1440px and 390px with no horizontal overflow on mobile.
-- The `f444f4c` production deployment rendered all 18 compositions with the localized labels and no broken champion portraits. Its prerendered update time used the server time zone, which triggered a React hydration mismatch in Vietnamese browsers. Use the fixed Vietnam time zone both on the server and in the browser, and verify a clean production reload after deploying that change.
+- Deployed `582537f` and verified all 18 production rows have working Builder links, copy controls, and intact champion art. Confirmed that the server and browser both render `16:40 · 02/12/2026`, with a clean page load after fixing the earlier hydration mismatch. TypeScript, npm tests, the production build, and the board-code round trip for all 18 compositions passed.
 
 ## First-Day Ranked AI Meta Sampling (2 Dec 2026)
 

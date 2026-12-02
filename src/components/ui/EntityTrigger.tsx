@@ -18,6 +18,7 @@ export interface EntityTriggerProps {
   children: React.ReactNode;
   focusable?: boolean;
   ariaLabel?: string;
+  showOnTouch?: boolean;
 }
 
 /**
@@ -34,6 +35,7 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
   children,
   focusable = true,
   ariaLabel,
+  showOnTouch = false,
 }) => {
   const tooltipCtx = useOptionalEntityTooltip();
 
@@ -99,6 +101,9 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
       onMouseLeave={handleMouseLeave}
       onFocus={handleFocus}
       onBlur={handleBlur}
+      onPointerUp={showOnTouch ? (event) => {
+        if (event.pointerType === 'touch') triggerOpen(event.currentTarget);
+      } : undefined}
     >
       {children}
     </span>

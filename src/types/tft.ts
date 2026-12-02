@@ -280,6 +280,7 @@ export interface BuilderSpecialState {
     trueDamageSide?: 'A' | 'B';
     illbeatsMixer?: { hp: number; ad: number; ap: number; gold: number };
     sonaBand?: string;
+    collabChampionIds?: string[];
   };
 }
 

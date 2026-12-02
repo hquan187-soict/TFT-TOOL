@@ -1,9 +1,18 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Fast 8–10 Flex:** Require a real 4–5 gold damage carry at 2★ or higher on the final board. Show tempo, Smeech unlock, item transfers, and the final board. Evaluate legal Sona Producer bands at level 10.
+- [x] Let Flex search with or without its selected emblems and Collab pool. Add icon-based emblems, champion filters, compact Collab portraits, and primary AI Meta and Flex navigation.
+- [x] Cover Flex scenarios in the npm regression suite. Verify desktop and mobile interaction and Team Builder imports, including Sona's band.
+
+- [x] Capture the public TFT Academy Set 19 compositions and their linked variants, and map the detail data to the project catalog.
+- [x] Deliver and validate the scoped Supabase SQL replacement with tier and variant filters.
+- [x] Verify production contains all 40 TFT Academy reference rows after the user's import.
+- [x] Remove the import's dependency on temporary tables and verify isolated statement execution and rollback.
+- [x] Verify the public Vercel home page displays the new 40-composition reference list after its cache refresh.
 - [x] Resolve live AI snapshot champion and trait IDs, use localized composition titles, and verify every portrait in the published snapshot.
 - [x] Add compact AI Meta rows, labeled statistics, stars above portraits, and tooltips with composition-specific item recommendations.
 - [x] Verify direct Team Builder navigation and clipboard import with the composition title, champions, stars, and items.
-- [ ] Verify composition rows and Team Builder actions on the production deployment.
+- [x] Verify composition rows and Team Builder actions on the production deployment.
 - [x] Add manual first-day VN2 ranked seed floors for Emerald+ and Gold+ in GitHub Actions and Kaggle.
 - [x] Verify rank selection and checkpoint isolation locally and include the sampling floor in published metadata.
 - [x] Dispatch the Set 19 Gold+ run with a 250-match target and a 200-match publication threshold.

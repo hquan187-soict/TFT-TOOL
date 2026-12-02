@@ -17,12 +17,12 @@ export const COLLAB_RULES = {
   INSPIRATION_DAMAGE_INSTANCES: 8,
   COPY_REWARD_INTERVAL: 7,
   BREAKPOINTS: {
-    three: { count: 3, bonusAdApPct: 8 },
-    five: { count: 5, bonusAdApPct: 20 },
+    three: { count: 3, bonusAdApPct: 12 },
+    five: { count: 5, bonusAdApPct: 22 },
   },
   SONA_UNLOCK: {
     level: 10,
-    inspirations: 15,
+    inspirations: 20,
   },
   MIN_RANDOM_SLOTS: 3,
   MAX_RANDOM_SLOTS: 6,
@@ -241,8 +241,8 @@ export const COLLAB_CASHOUT_TABLE: readonly CollabCashoutRow[] = [
       en: '2–3g Collab unit (~14 Inspirations)',
     },
     valueNote: {
-      vi: 'Giữ nhịp Stage 3, đủ 15 Cảm Hứng cho Sona',
-      en: 'Stabilizes Stage 3 & completes 15 Inspirations',
+      vi: 'Giữ nhịp Stage 3, đủ 20 Cảm Hứng cho Sona',
+      en: 'Stabilizes Stage 3 & completes 20 Inspirations',
     },
   },
   {

@@ -22,6 +22,7 @@ import { isTwoSlotUnit, isUnlockableChampion } from '@/lib/adapters/set-mechanic
 import { normalizeItemKey } from '@/lib/adapters/item-resolver';
 import { TRAIT_KEY_ALIASES } from '@/lib/adapters/trait-resolver';
 import { TeamPlannerChampionRecord } from '@/lib/adapters/team-planner-code';
+import { activeTraitTier, traitContribution } from '@/lib/trait-counting';
 
 export interface ExtendedBuilderUnit extends BuilderHexUnit {
   slotsRequired?: number;
@@ -416,7 +417,7 @@ export function calculateSet19BoardTraits(
     // Count native traits
     for (const [traitName, meta] of champ.canonicalTraits.entries()) {
       resolvedTraitMeta.set(traitName, meta);
-      const delta = meta?.countingMode === 'stars' ? champ.starLevel : 1;
+      const delta = traitContribution(meta?.countingMode, champ.starLevel);
       traitCounts.set(traitName, (traitCounts.get(traitName) || 0) + delta);
     }
 
@@ -431,7 +432,7 @@ export function calculateSet19BoardTraits(
       grantedByEmblemOnChamp.add(emblemTrait.name);
       resolvedTraitMeta.set(emblemTrait.name, emblemTrait);
 
-      const delta = emblemTrait.countingMode === 'stars' ? champ.starLevel : 1;
+      const delta = traitContribution(emblemTrait.countingMode, champ.starLevel);
       traitCounts.set(emblemTrait.name, (traitCounts.get(emblemTrait.name) || 0) + delta);
       emblemBonusCounts.set(
         emblemTrait.name,
@@ -445,17 +446,12 @@ export function calculateSet19BoardTraits(
 
   for (const [traitName, count] of traitCounts.entries()) {
     const meta = resolvedTraitMeta.get(traitName) ?? resolveSet19Trait(traitName);
-    const tiers = meta?.breakpoints || [2, 4, 6];
+    const tiers = meta?.breakpoints ?? [];
+    if (!tiers.length) continue;
     const countingMode = meta?.countingMode ?? 'units';
     const maxTierCount = tiers[tiers.length - 1];
 
-    let activeTierIndex = -1;
-    for (let i = tiers.length - 1; i >= 0; i--) {
-      if (count >= tiers[i]) {
-        activeTierIndex = i;
-        break;
-      }
-    }
+    const activeTierIndex = activeTraitTier(tiers, count);
 
     const isActive = activeTierIndex >= 0;
     const activeTierCount = isActive ? tiers[activeTierIndex] : 0;

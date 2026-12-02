@@ -1,5 +1,6 @@
 'use client';
 
+import { isCanonicalCollabEligibleId } from '@/data/tft19-collab-groups';
 import { Set19ItemPicker } from './Set19ItemPicker';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -31,7 +32,7 @@ import {
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
-import { isProducerUnit, isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
+import { isProducerUnit, isTwoSlotUnit, resolveProducerTrait } from '@/lib/adapters/set-mechanic';
 import {
   equipBoardItem,
   countsTowardTeamSlots,
@@ -443,20 +444,21 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
   // Real-time Set 19 Smart Trait Calculation (Emblems +1, K/DA Stars, 47 Traits)
   const { activeTraits, inactiveTraits } = useMemo(() => {
-    const countedUnits = traitConfig.sonaBand
-      ? boardUnits.map((unit) =>
-          isProducerUnit(unit.champion_id, activeSetId)
-            ? { ...unit, traits: [...(unit.traits || []), traitConfig.sonaBand!] }
-            : unit
-        )
-      : boardUnits;
+    const producerTrait = resolveProducerTrait(traitConfig.sonaBand);
+    const countedUnits = boardUnits.map((unit) => {
+      const traits = [...(unit.traits || [])];
+      if (producerTrait && isProducerUnit(unit.champion_id, activeSetId)) traits.push(producerTrait.id);
+      if (activeSetId === 'TFT19' && traitConfig.collabChampionIds?.includes(unit.champion_id) &&
+          isCanonicalCollabEligibleId(unit.champion_id)) traits.push('TFT19_Collab');
+      return { ...unit, traits };
+    });
     return calculateSet19BoardTraits(
       countedUnits,
       traitIconMap,
       allItems,
       activeSetId
     );
-  }, [boardUnits, traitConfig.sonaBand, traitIconMap, allItems, activeSetId]);
+  }, [boardUnits, traitConfig.sonaBand, traitConfig.collabChampionIds, traitIconMap, allItems, activeSetId]);
 
   const sidebarTraits = useMemo(() => {
     if (language === 'vi') return { activeTraits, inactiveTraits };

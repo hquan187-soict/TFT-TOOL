@@ -1,3 +1,4 @@
+import { calculateSet19BoardTraits } from '@/components/builder/builder-utils';
 /**
  * TFT Tool — Set 19 Collab Hybrid Comp Solver & /builder URL Generator
  *
@@ -15,7 +16,6 @@
 
 import {
   ChampionCost,
-  CompTraitInfo,
   MetaComp,
   StaticEntity,
 } from '@/types/tft';
@@ -126,20 +126,13 @@ const BAND_TRAIT_TOKENS = new Set<string>([
   'edm',
 ]);
 
-const STYLE_PRIORITY: Record<CompTraitInfo['style'], number> = {
-  prismatic: 4,
-  gold: 3,
-  silver: 2,
-  bronze: 1,
-};
-
 const SONA_DEFAULT_ITEMS: readonly string[] = [
   'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_adaptivehelm.png',
   'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_bluebuff.png',
   'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_rabadonsdeathcap.png',
 ];
 
-const JAZZ_GLUE_SLUGS = new Set<string>(['bard', 'galio', 'lucian', 'smeech']);
+const JAZZ_GLUE_SLUGS = new Set<string>(['bard', 'galio', 'lucian']);
 
 const PRODUCER_BAND_TOKENS: ReadonlyArray<{ band: ProducerBand; token: string }> = [
   { band: 'K/DA', token: 'kda' },
@@ -287,137 +280,23 @@ function buildFallbackSona(): StaticEntity {
 }
 
 function computeBoardActiveTraits(
-  units: Array<{ entity: StaticEntity; isCollab: boolean }>,
+  units: CollabSuggestedUnit[],
   traitMap: Map<string, StaticEntity>
 ): CollabActiveTrait[] {
-  const uniqueUnits = new Map<string, { entity: StaticEntity; isCollab: boolean }>();
-  for (const item of units) {
-    if (!item.entity.id) continue;
-    const key = item.entity.id.toLowerCase();
-    const existing = uniqueUnits.get(key);
-    if (!existing) {
-      uniqueUnits.set(key, item);
-    } else if (item.isCollab && !existing.isCollab) {
-      uniqueUnits.set(key, item);
-    }
-  }
-
-  const counts = new Map<
-    string,
-    {
-      id: string;
-      name: string;
-      nameEn: string;
-      iconUrl?: string;
-      breakpoints: number[];
-      count: number;
-    }
-  >();
-
-  const addTraitCount = (rawTrait: string): void => {
-    const resolved = resolveTraitEntity(rawTrait, traitMap);
-    if (!resolved && isHiddenOrDummyTrait(rawTrait)) return;
-    const id = resolved?.id || rawTrait;
-    const key = id.toLowerCase();
-    const name = resolved?.name || rawTrait;
-    const nameEn =
-      resolved?.name_en || resolved?.mechanics?.name_en || resolved?.name || rawTrait;
-    const breakpoints =
-      resolved?.stats?.breakpoints && resolved.stats.breakpoints.length > 0
-        ? [...resolved.stats.breakpoints].sort((a, b) => a - b)
-        : [2, 4, 6];
-
-    const prev = counts.get(key);
-    if (prev) {
-      prev.count += 1;
-    } else {
-      counts.set(key, {
-        id,
-        name,
-        nameEn,
-        iconUrl: resolved?.icon_url,
-        breakpoints,
-        count: 1,
-      });
-    }
-  };
-
-  for (const { entity, isCollab } of uniqueUnits.values()) {
-    const seenForUnit = new Set<string>();
-    let hasNativeCollab = false;
-
-    for (const tr of entity.traits || []) {
-      const resolved = resolveTraitEntity(tr, traitMap);
-      if (!resolved && isHiddenOrDummyTrait(tr)) continue;
-      const id = (resolved?.id || tr).toLowerCase();
-      if (seenForUnit.has(keyOfTrait(id, tr))) continue;
-      seenForUnit.add(keyOfTrait(id, tr));
-      if (
-        id === COLLAB_RULES.COLLAB_TRAIT_ID.toLowerCase() ||
-        normalizeTraitKey(tr) === 'collab' ||
-        normalizeTraitKey(tr) === 'hoptac'
-      ) {
-        hasNativeCollab = true;
-      }
-      addTraitCount(tr);
-    }
-
-    if (isCollab && !hasNativeCollab) {
-      addTraitCount(COLLAB_RULES.COLLAB_TRAIT_ID);
-    }
-  }
-
-  const active: CollabActiveTrait[] = [];
-  for (const entry of counts.values()) {
-    let activeTierIndex = -1;
-    for (let i = entry.breakpoints.length - 1; i >= 0; i--) {
-      if (entry.count >= entry.breakpoints[i]) {
-        activeTierIndex = i;
-        break;
-      }
-    }
-    if (activeTierIndex < 0) continue;
-
-    let style: CompTraitInfo['style'];
-    if (entry.breakpoints.length === 1) {
-      style = 'gold';
-    } else {
-      const isMaxTier = activeTierIndex === entry.breakpoints.length - 1;
-      if (isMaxTier && entry.breakpoints.length >= 3) {
-        style = 'prismatic';
-      } else if (
-        activeTierIndex === 2 ||
-        (isMaxTier && entry.breakpoints.length === 2)
-      ) {
-        style = 'gold';
-      } else if (activeTierIndex === 1) {
-        style = 'silver';
-      } else {
-        style = 'bronze';
-      }
-    }
-
-    active.push({
-      id: entry.id,
-      trait_id: entry.id,
-      name: entry.name,
-      name_en: entry.nameEn,
-      count: entry.count,
-      style,
-      icon_url: entry.iconUrl,
-    });
-  }
-
-  return active.sort((a, b) => {
-    const pA = STYLE_PRIORITY[a.style] ?? 1;
-    const pB = STYLE_PRIORITY[b.style] ?? 1;
-    if (pA !== pB) return pB - pA;
-    return b.count - a.count;
+  const found = calculateSet19BoardTraits(units.map((unit) => ({
+    champion_id: unit.championId, name: unit.name, cost: unit.cost, icon_url: unit.iconUrl,
+    row: unit.row, col: unit.col, star_level: unit.starLevel, items: unit.bisItems,
+    traits: unit.isCollab ? [...unit.traits, COLLAB_RULES.COLLAB_TRAIT_ID] : unit.traits,
+  })));
+  return found.activeTraits.flatMap((trait) => {
+    if (!trait.traitId || !trait.style) return [];
+    const entity = resolveTraitEntity(trait.traitId, traitMap);
+    return [{
+      id: trait.traitId, trait_id: trait.traitId, name: trait.traitName,
+      name_en: entity?.name_en ?? trait.traitName, count: trait.count,
+      style: trait.style, icon_url: entity?.icon_url ?? trait.iconUrl,
+    }];
   });
-}
-
-function keyOfTrait(resolvedIdLower: string, rawTrait: string): string {
-  return resolvedIdLower || normalizeTraitKey(rawTrait);
 }
 
 function assignNonOverlappingHexes(
@@ -557,7 +436,9 @@ function buildBuilderUrl(titleVi: string, units: CollabSuggestedUnit[]): string 
     icon_url: u.iconUrl,
     traits: u.traits,
   }));
-  const encoded = encodeBoardState(titleVi, builderUnits);
+  const encoded = encodeBoardState(titleVi, builderUnits, {
+    traitConfig: { collabChampionIds: units.filter((unit) => unit.isCollab && !unit.isSona).map((unit) => unit.championId).slice(0, 6) },
+  });
   return `/builder?board=${encoded}`;
 }
 
@@ -800,10 +681,10 @@ function buildMatchedMetaSuggestions(
       totalSlots >= 10 ? 10 : totalSlots === 9 ? 9 : 8;
 
     const units = assignNonOverlappingHexes(boardEntries, traitMap);
-    const activeTraits = computeBoardActiveTraits(
-      boardEntries.map((b) => ({ entity: b.entity, isCollab: b.isCollab })),
-      traitMap
-    );
+    const hasSmeech = units.some((unit) => unit.championId.toLowerCase() === 'tft19_smeech');
+    const hasSonaOnBoard = units.some((unit) => unit.isSona);
+    if ((hasSmeech && targetLevel < 9) || (hasSonaOnBoard && targetLevel < COLLAB_RULES.SONA_UNLOCK.level)) continue;
+    const activeTraits = computeBoardActiveTraits(units, traitMap);
 
     const actualCollabOnBoard = units.filter((u) => u.isCollab).length;
     if (actualCollabOnBoard < COLLAB_RULES.BREAKPOINTS.three.count) {
@@ -845,7 +726,6 @@ function buildMatchedMetaSuggestions(
       en: `Hold (${collabCount}) Collab through mid-game to farm free copy procs, then stabilize into ${compNameEn} at Lv ${targetLevel}.`,
     };
 
-    const hasSonaOnBoard = units.some((u) => u.isSona);
     const producerBand =
       match.producerBandHint ??
       (hasSonaOnBoard || targetLevel >= 9
@@ -873,6 +753,12 @@ function buildMatchedMetaSuggestions(
       overlapChampionsEn: overlapNamesEn,
       flexSwapNote,
       gameplayTip,
+      tacticalNote: hasSmeech || hasSonaOnBoard ? {
+        vi: [hasSmeech ? 'Bàn cuối cần mở Smeech. Dùng Flex Tộc Hệ để kiểm tra bàn 9 tộc trước khi roll.' : '',
+          hasSonaOnBoard ? 'Sona cần cấp 10 và 20 Cảm Hứng trong giao tranh người chơi.' : ''].filter(Boolean).join(' '),
+        en: [hasSmeech ? 'This board needs Smeech. Use Trait Flex to check a nine-trait opening board first.' : '',
+          hasSonaOnBoard ? 'Sona requires level 10 and 20 Inspirations in player combat.' : ''].filter(Boolean).join(' '),
+      } : undefined,
       producerBand,
       builderUrl: buildBuilderUrl(title.vi, units),
       metaAvgPlacement: comp.avg_placement,
@@ -903,7 +789,7 @@ function greedyFillBoard(
   prioritizeJazzSmeech = false
 ): Array<{ entity: StaticEntity; isCollab: boolean; isSona: boolean }> {
   const board = [...initialEntries];
-  const usedIds = new Set(board.map((b) => b.entity.id.toLowerCase()));
+  const usedIds = new Set([...board.map((b) => b.entity.id.toLowerCase()), 'tft19_smeech']);
   let usedSlots = board.reduce((sum, b) => sum + getSlotsRequired(b.entity), 0);
 
   // Identify shared trait keys on the initial Collab units (and preferred Band for cap mode)
@@ -1188,7 +1074,7 @@ function buildAutoTempo3Collab(
   );
 
   const units = decorateBoardUnits(fullBoard, traitMap, metaHints);
-  const activeTraits = computeBoardActiveTraits(fullBoard, traitMap);
+  const activeTraits = computeBoardActiveTraits(units, traitMap);
   const carryUnits = units.filter((u) => u.isCarry).map((u) => u.name);
   const carryUnitsEn = units.filter((u) => u.isCarry).map((u) => u.nameEn);
   const coreNamesVi = coreThree.map(getChampionNameVi).join(', ');
@@ -1206,13 +1092,13 @@ function buildAutoTempo3Collab(
 
   const tacticalNote: BilingualText | undefined = prioritizeJazzSmeech
     ? {
-        vi: '0 trùng hệ: ưu tiên kẹp Jazz (Bard / Galio / Lucian) để ăn cộng hưởng mốc lẻ và chuẩn bị xoay sang Smeech + Sona.',
-        en: '0 overlap: prioritize Jazz glue (Bard / Galio / Lucian) for unique-trait value before capping around Smeech + Sona.',
+        vi: '0 trùng hệ: ưu tiên kẹp Jazz (Bard / Galio / Lucian) để ăn cộng hưởng mốc lẻ và dùng Flex Tộc Hệ để kiểm tra bàn mở Smeech.',
+        en: '0 overlap: prioritize Jazz glue (Bard / Galio / Lucian) then check the Smeech unlock board in Trait Flex.',
       }
     : sonaTaxRecommended
     ? {
-        vi: 'Chiến thuật Nộp Thuế Sona: đánh 3 Collab Stage 2–3 lấy đủ 15 Cảm Hứng + 2 lần In Tướng, sau đó tháo bài lên Cấp 10 đón Sona.',
-        en: 'Sona Tax plan: run 3 Collab in Stage 2–3 for 15 Inspirations + 2 cashouts, then pivot out to push Lv 10 Sona.',
+        vi: 'Chiến thuật Nộp Thuế Sona: đánh 3 Collab Stage 2–3 lấy đủ 20 Cảm Hứng + 2 lần In Tướng, sau đó tháo bài lên Cấp 10 đón Sona.',
+        en: 'Sona Tax plan: run 3 Collab in Stage 2–3 for 20 Inspirations + 2 cashouts, then pivot out to push Lv 10 Sona.',
       }
     : undefined;
 
@@ -1231,8 +1117,8 @@ function buildAutoTempo3Collab(
         ? carryUnitsEn
         : units.slice(-2).map((u) => u.nameEn),
     gameplayTip: {
-      vi: `Kích sớm (3) Hợp Tác với ${coreNamesVi} để nhận +8% SMCK/SMPT và farm bản sao mỗi 7 Cảm Hứng, giữ máu đẩy Cấp 8 ổn định bàn đấu.`,
-      en: `Activate early (3) Collab with ${coreNamesEn} for +8% AD/AP and 7-Inspiration copies while preserving HP to stabilize at Lv 8.`,
+      vi: `Kích sớm (3) Hợp Tác với ${coreNamesVi} để nhận +12% SMCK/SMPT và farm bản sao mỗi 7 Cảm Hứng, giữ máu đẩy Cấp 8 ổn định bàn đấu.`,
+      en: `Activate early (3) Collab with ${coreNamesEn} for +12% AD/AP and 7-Inspiration copies while preserving HP to stabilize at Lv 8.`,
     },
     tacticalNote,
     builderUrl: buildBuilderUrl(title.vi, units),
@@ -1248,7 +1134,6 @@ function buildAutoCap5CollabSona(
   evaluation?: CollabEvaluationResult | null
 ): CollabCompSuggestion {
   const prioritizeJazzSmeech = Boolean(evaluation?.jazzSmeechCombo);
-  const sonaTaxRecommended = Boolean(evaluation?.sonaTaxRecommended);
   const poolTraitFreq = new Map<string, number>();
   for (const c of pool) {
     for (const tr of c.traits || []) {
@@ -1301,41 +1186,20 @@ function buildAutoCap5CollabSona(
   );
 
   const units = decorateBoardUnits(fullBoard, traitMap, metaHints);
-  const activeTraits = computeBoardActiveTraits(fullBoard, traitMap);
+  const activeTraits = computeBoardActiveTraits(units, traitMap);
   const carryUnits = units.filter((u) => u.isCarry).map((u) => u.name);
   const carryUnitsEn = units.filter((u) => u.isCarry).map((u) => u.nameEn);
   const producerBand = recommendProducerBand(activeTraits, units);
 
-  const needEmblemNoteVi =
-    selectedFour.length < 4
-      ? ' (Hiện có 4 tướng Hợp Tác trên sân — cần thêm 1 Ấn Hợp Tác hoặc tướng Hợp Tác thứ 5 để đủ mốc 5).'
-      : '';
-  const needEmblemNoteEn =
-    selectedFour.length < 4
-      ? ' (Currently 4 Collab units on board — requires 1 Collab Emblem or a 5th Collab unit to hit the (5) Collab breakpoint).'
-      : '';
-
-  const title: BilingualText = prioritizeJazzSmeech
-    ? {
-        vi: 'Khung Cap Jazz + Smeech + Sona (Cấp 10)',
-        en: 'Jazz + Smeech + Sona Cap (Lv 10)',
-      }
-    : {
-        vi: 'Khung Cap Sona 5 Collab (Cấp 9–10)',
-        en: 'Cap 5 Collab + Sona (Lv 9–10)',
-      };
-
-  const tacticalNote: BilingualText | undefined = prioritizeJazzSmeech
-    ? {
-        vi: 'Pool 0 trùng hệ tối ưu Jazz + Smeech (7g) + Sona (7g): kích tối đa nhiều hệ lẻ và găm Smeech/Bard giữ nhịp sát thương.',
-        en: '0-overlap pool unlocks Jazz + Smeech (7g) + Sona (7g): stack unique traits alongside Bard/Galio/Smeech.',
-      }
-    : sonaTaxRecommended
-    ? {
-        vi: 'Nộp Thuế Sona → Fast 10: chỉ giữ khung 3 Collab đến đủ 15 Cảm Hứng, sau đó xoay sang Sona 7g + carry 5 vàng.',
-        en: 'Sona Tax → Fast 10: keep 3 Collab only until 15 Inspirations, then pivot into 7g Sona + 5g cap.',
-      }
-    : undefined;
+  const onBoard = units.filter((unit) => unit.isCollab).length;
+  const title: BilingualText = {
+    vi: `Bàn cấp 10 sau khi mở Sona · ${onBoard} Hợp Tác`,
+    en: `Level 10 after unlocking Sona · ${onBoard} Collab`,
+  };
+  const tacticalNote: BilingualText | undefined = prioritizeJazzSmeech ? {
+    vi: 'Pool ít trùng hệ có thể ghép Jazz. Kiểm tra riêng bàn đủ 9 tộc trước khi tìm Smeech.',
+    en: 'A low-overlap pool can support Jazz. Check a separate nine-trait board before rolling for Smeech.',
+  } : undefined;
 
   return {
     id: 'auto-cap-5-collab-sona',
@@ -1343,15 +1207,15 @@ function buildAutoCap5CollabSona(
     badgeType: 'cap_5_collab_sona',
     title,
     targetLevel: 10,
-    collabCount: 5,
+    collabCount: onBoard >= 5 ? 5 : 3,
     units,
     activeTraits,
     carryUnits: carryUnits.length > 0 ? carryUnits : [getChampionNameVi(sona)],
     carryUnitsEn:
       carryUnitsEn.length > 0 ? carryUnitsEn : [getChampionNameEn(sona)],
     gameplayTip: {
-      vi: `Đạt Cấp ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng để mở khóa Sona 7g, kích (5) Hợp Tác (+20% SMCK/SMPT) và chọn ${producerBand} cho Nhà Sản Xuất.${needEmblemNoteVi}`,
-      en: `Reach Lv ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations to unlock 7g Sona, activate (5) Collab (+20% AD/AP), and link Producer to ${producerBand}.${needEmblemNoteEn}`,
+      vi: `Đạt cấp 10 và 20 Cảm Hứng trong giao tranh người chơi để mở Sona. Bàn có ${onBoard}/5 Hợp Tác.`,
+      en: `Reach Lv ${COLLAB_RULES.SONA_UNLOCK.level} + ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations to unlock 7g Sona, then field ${onBoard}/5 Collab and consider linking Producer to ${producerBand}.`,
     },
     producerBand,
     tacticalNote,

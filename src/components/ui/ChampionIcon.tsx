@@ -22,6 +22,7 @@ export interface ChampionIconProps {
   bisItems?: string[];
   mechanics?: ChampionMechanic;
   mechanicBadge?: string;
+  showMechanicBadge?: boolean;
   showName?: boolean;
   className?: string;
 }
@@ -39,6 +40,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   bisItems = [],
   mechanics,
   mechanicBadge,
+  showMechanicBadge = true,
   showName = true,
   className = '',
 }) => {
@@ -170,7 +172,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         )}
 
         {/* Mechanic Badge (e.g. Set 18 Charm / Set 19 Unlockable) */}
-        {activeBadge && (
+        {activeBadge && showMechanicBadge && (
           <div
             className="absolute bottom-0 left-0 right-0 text-[8px] font-bold text-center py-0.5 bg-amber-500/90 text-neutral-950 uppercase tracking-tighter shadow z-10"
             title={parsedMechanic?.tooltip}

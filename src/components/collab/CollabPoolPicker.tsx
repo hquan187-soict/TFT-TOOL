@@ -18,6 +18,8 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { CustomTooltipInfoPayload } from '@/contexts/EntityTooltipContext';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { CustomSelect } from '@/components/ui/CustomSelect';
+import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import {
   COLLAB_GROUPS,
   isCanonicalCollabEligibleId,
@@ -43,12 +45,13 @@ export interface CollabPoolPickerProps {
 
 type CostFilter = 'all' | 1 | 2 | 3 | 4 | 5;
 
-function foldForSearch(input: string): string {
+export function foldChampionSearch(input: string): string {
   return input
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
+    .replace(/['’]/g, '')
     .toLowerCase()
     .trim();
 }
@@ -76,6 +79,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   const isEn = language === 'en';
   const [searchQuery, setSearchQuery] = useState('');
   const [costFilter, setCostFilter] = useState<CostFilter>('all');
+  const [traitFilter, setTraitFilter] = useState('');
   const [hideNonMatching, setHideNonMatching] = useState(false);
   const [showAllPresets, setShowAllPresets] = useState(false);
 
@@ -123,9 +127,14 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   const exactGroup = narrowing.exactGroup;
   const isLockedGroup = Boolean(exactGroup && exactGroup.isExactFullMatch);
   const hasSelection = selectedIds.length > 0;
+  const traitChoices = useMemo(() => SET19_TRAITS.filter((trait) =>
+    selectableChampions.some((champ) => [...(champ.traits ?? []), ...(champ.mechanics?.traits_en ?? [])]
+      .some((name) => name === trait.id || name === trait.name || name === trait.nameEn))),
+  [selectableChampions]);
 
   const filteredChampions = useMemo(() => {
-    const q = foldForSearch(searchQuery);
+    const q = foldChampionSearch(searchQuery);
+    const selectedTrait = traitChoices.find((trait) => trait.id === traitFilter);
     return selectableChampions.filter((champ) => {
       const lowerId = champ.id.toLowerCase();
       const isSelected = selectedSet.has(lowerId);
@@ -137,14 +146,16 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
       if (costFilter !== 'all' && champ.cost !== costFilter) {
         return false;
       }
+      if (selectedTrait && ![...(champ.traits ?? []), ...(champ.mechanics?.traits_en ?? [])]
+        .some((name) => name === selectedTrait.id || name === selectedTrait.name || name === selectedTrait.nameEn)) return false;
       if (!q) return true;
-      const nameVi = foldForSearch(champ.name || '');
-      const nameEn = foldForSearch(
+      const nameVi = foldChampionSearch(champ.name || '');
+      const nameEn = foldChampionSearch(
         champ.name_en || champ.mechanics?.name_en || ''
       );
-      const traitsVi = (champ.traits || []).map(foldForSearch).join(' ');
+      const traitsVi = (champ.traits || []).map(foldChampionSearch).join(' ');
       const traitsEn = (champ.mechanics?.traits_en || [])
-        .map(foldForSearch)
+        .map(foldChampionSearch)
         .join(' ');
       return (
         nameVi.includes(q) ||
@@ -156,6 +167,8 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   }, [
     selectableChampions,
     costFilter,
+    traitFilter,
+    traitChoices,
     searchQuery,
     hideNonMatching,
     hasSelection,
@@ -270,7 +283,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
         {/* Sona 7g Fixed Anchor */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 rounded-sm px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--accent-border)]">
           <div className="flex items-center gap-2.5 min-w-[220px] sm:min-w-0 flex-1">
-            <EntityTrigger type="unit" id={sonaChampion.id} className="shrink-0">
+            <EntityTrigger type="unit" id={sonaChampion.id} className="shrink-0" showOnTouch>
               <ChampionIcon
                 name={sonaName}
                 cost={7}
@@ -280,6 +293,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                 isLocked
                 showName={false}
                 mechanics={sonaChampion.mechanics}
+                showMechanicBadge={false}
                 className="[&>div:first-child]:hidden"
               />
             </EntityTrigger>
@@ -306,13 +320,13 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             className="shrink-0"
           >
             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[10px] font-semibold bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-colors cursor-help whitespace-nowrap">
-              {t('collab_sona_unlock_short')}
+              {t('collab_sona_unlock_short', { level: COLLAB_RULES.SONA_UNLOCK.level, count: COLLAB_RULES.SONA_UNLOCK.inspirations })}
             </span>
           </EntityTrigger>
         </div>
 
         {/* 6 Interactive Random Collab Slots */}
-        <div className="grid grid-cols-6 gap-1.5">
+        <div className="flex flex-wrap gap-1.5" aria-label={isEn ? 'Selected Collab units' : 'Tướng Collab đã chọn'}>
           {Array.from({ length: COLLAB_RULES.MAX_RANDOM_SLOTS }).map((_, idx) => {
             const champ = selectedChampions[idx];
             if (!champ) {
@@ -331,7 +345,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       : `Ô trống ${idx + 1}`
                   }
                   className={cn(
-                    'h-[74px] rounded-sm border border-dashed border-[var(--border-subtle)] flex flex-col items-center justify-center gap-0.5 text-[var(--text-muted)]',
+                    'h-[62px] w-[49px] rounded-sm border border-dashed border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]',
                     isUnusedFiveGroupSlot
                       ? 'bg-[var(--bg-slot)]/25 opacity-55'
                       : 'bg-[var(--bg-slot)]/55'
@@ -342,12 +356,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       {isEn ? '5-unit' : 'Bộ 5'}
                     </span>
                   ) : (
-                    <>
-                      <Plus className="w-3.5 h-3.5 opacity-60" strokeWidth={1.75} aria-hidden="true" />
-                      <span className="text-[10px] font-semibold tabular-nums">
-                        {idx + 1}
-                      </span>
-                    </>
+                    <Plus className="w-3.5 h-3.5 opacity-60" strokeWidth={1.75} aria-hidden="true" />
                   )}
                 </div>
               );
@@ -358,8 +367,8 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
               : champ.name;
 
             return (
+              <EntityTrigger key={`filled-slot-${champ.id}`} type="unit" id={champ.id} focusable={false} showOnTouch>
               <button
-                key={`filled-slot-${champ.id}`}
                 type="button"
                 onClick={() => onRemoveUnit(champ.id)}
                 title={
@@ -372,20 +381,14 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                     ? `Remove ${displayName}`
                     : `Bỏ chọn ${displayName}`
                 }
-                className="group relative h-[74px] rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--accent-border)] flex flex-col items-center justify-center px-1 py-1 transition-colors cursor-pointer"
+                className="group relative h-[62px] w-[49px] rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--accent-border)] flex flex-col items-center justify-center p-0.5 transition-colors cursor-pointer focus-visible:outline"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1 -right-1 w-4 h-4 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-muted)] group-hover:text-[var(--tier-s)] group-hover:border-[var(--tier-s)] flex items-center justify-center z-20 transition-colors"
+                  className="absolute top-0 left-0 w-3.5 h-3.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-muted)] group-hover:text-[var(--tier-s)] flex items-center justify-center z-20"
                 >
                   <X className="w-2.5 h-2.5" strokeWidth={2.5} />
                 </span>
-                <EntityTrigger
-                  type="unit"
-                  id={champ.id}
-                  focusable={false}
-                  className="flex flex-col items-center"
-                >
                   <ChampionIcon
                     name={displayName}
                     cost={champ.cost}
@@ -394,10 +397,11 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                     starLevel={1}
                     showName={true}
                     mechanics={champ.mechanics}
-                    className="[&>div:first-child]:hidden"
+                    showMechanicBadge={false}
+                    className="[&>div:first-child]:hidden [&>span:last-child]:max-w-[43px]"
                   />
-                </EntityTrigger>
               </button>
+              </EntityTrigger>
             );
           })}
         </div>
@@ -645,6 +649,17 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
               );
             })}
           </div>
+          <CustomSelect
+            ariaLabel={isEn ? 'Filter Collab by trait' : 'Lọc Collab theo tộc/hệ'}
+            size="sm"
+            fixedWidthClass="w-40"
+            value={traitFilter}
+            onChange={setTraitFilter}
+            options={[
+              { value: '', label: isEn ? 'All traits' : 'Mọi tộc/hệ' },
+              ...traitChoices.map((trait) => ({ value: trait.id, label: isEn ? trait.nameEn : trait.name })),
+            ]}
+          />
 
           <div className="flex items-center gap-1.5 ml-auto">
             <button
@@ -674,7 +689,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             {t('no_results')}
           </div>
         ) : (
-          <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5 max-h-[400px] overflow-y-auto pr-0.5 pt-0.5">
+          <div className="grid grid-cols-[repeat(auto-fill,49px)] gap-1.5 max-h-[400px] overflow-y-auto p-0.5">
             {filteredChampions.map((champ) => {
               const lowerId = champ.id.toLowerCase();
               const isSelected = selectedSet.has(lowerId);
@@ -688,8 +703,8 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                 : champ.name;
 
               return (
+                <EntityTrigger key={champ.id} type="unit" id={champ.id} focusable={false} showOnTouch>
                 <button
-                  key={champ.id}
                   type="button"
                   onClick={() => onToggleUnit(champ.id)}
                   disabled={isDisabled}
@@ -704,7 +719,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       : displayName
                   }
                   className={cn(
-                    'relative flex flex-col items-center justify-start rounded-sm py-1.5 px-1 border transition-all',
+                    'relative flex h-[58px] w-full min-w-0 flex-col items-center justify-center rounded-sm p-0.5 border transition-colors focus-visible:outline',
                     isSelected
                       ? 'bg-[var(--accent-subtle)] border-secondary cursor-pointer'
                       : isNarrowedOut
@@ -717,17 +732,11 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                   {isSelected && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-1 left-1 w-3.5 h-3.5 rounded-sm bg-secondary text-on-secondary flex items-center justify-center z-20"
+                      className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-sm bg-secondary text-on-secondary flex items-center justify-center z-20"
                     >
                       <Check className="w-2.5 h-2.5" strokeWidth={3} />
                     </span>
                   )}
-                  <EntityTrigger
-                    type="unit"
-                    id={champ.id}
-                    focusable={false}
-                    className="flex flex-col items-center"
-                  >
                     <ChampionIcon
                       name={displayName}
                       cost={champ.cost}
@@ -736,10 +745,11 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       starLevel={1}
                       showName={true}
                       mechanics={champ.mechanics}
-                      className="[&>div:first-child]:hidden"
+                      showMechanicBadge={false}
+                      className="[&>div:first-child]:hidden [&>span:last-child]:max-w-[43px]"
                     />
-                  </EntityTrigger>
                 </button>
+                </EntityTrigger>
               );
             })}
           </div>

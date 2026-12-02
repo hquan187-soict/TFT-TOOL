@@ -2,8 +2,7 @@
 
 import { useEffect } from 'react';
 import type { BuilderSpecialState } from '@/types/tft';
-import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
-import { isProducerUnit } from '@/lib/adapters/set-mechanic';
+import { isProducerUnit, resolveProducerTrait, SET19_PRODUCER_TRAITS } from '@/lib/adapters/set-mechanic';
 import { usePreferences } from '@/context/PreferencesContext';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import type { ExtendedBuilderUnit, ExtendedTraitSynergy } from './builder-utils';
@@ -13,7 +12,6 @@ type Mixer = NonNullable<TraitConfig['illbeatsMixer']>;
 type MixerKey = keyof Mixer;
 
 const MIXER_KEYS: MixerKey[] = ['hp', 'ad', 'ap', 'gold'];
-const BANDS = SET19_TRAITS.filter((trait) => trait.type === 'band');
 
 export function normalizeIllbeatsMixer(
   value: Mixer | undefined,
@@ -123,12 +121,12 @@ export function TraitSelectorPanel({
           <CustomSelect
             options={[
               { value: '', label: en ? 'Select band' : 'Chọn ban nhạc' },
-              ...BANDS.map((band) => ({
+              ...SET19_PRODUCER_TRAITS.map((band) => ({
                 value: band.name,
                 label: en ? band.nameEn : band.name,
               })),
             ]}
-            value={traitConfig.sonaBand ?? ''}
+            value={resolveProducerTrait(traitConfig.sonaBand)?.name ?? ''}
             onChange={(value) =>
               onChange({ ...traitConfig, sonaBand: value || undefined })
             }
