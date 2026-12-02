@@ -97,6 +97,8 @@ def resolve_riot_api_key() -> str:
 
 def report_sync_status(status: str, active_set: Optional[int], patch: Optional[str], summary: Dict[str, Any]) -> None:
     """Ghi nhận trạng thái chạy lên bảng public.system_sync_status (best-effort)."""
+    if not CONFIG["PUSH_TO_SUPABASE"]:
+        return
     try:
         now_iso = datetime.now(timezone.utc).isoformat()
         payload: Dict[str, Any] = {
@@ -143,7 +145,7 @@ CONFIG: Dict[str, Any] = {
     "MATCHES_PER_PLAYER": 20,
     "LOOKBACK_DAYS": 14,               # Chỉ lấy match ID trong 14 ngày gần nhất
 
-    # Lọc cứng Set & Patch: đặt "auto" để test Mùa 18 hiện tại; đặt 19 vào ngày 02/12/2026
+    # GitHub Actions passes the configured set and patch. Kaggle can infer either.
     "TARGET_SET_NUMBER": os.environ.get("TARGET_SET_NUMBER", "auto"),
     "TARGET_PATCH_MODE": os.environ.get("TARGET_PATCH_MODE", "latest"),
 
@@ -465,7 +467,21 @@ def patch_to_tuple(patch_str: str) -> Tuple[int, int]:
     return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
 
 
-def load_existing_checkpoint() -> Tuple[Set[str], Set[str], List[Dict[str, Any]]]:
+def match_patch(info: Dict[str, Any], target_set: int, target_patch: str) -> str:
+    version = str(info.get("game_version") or "").strip()
+    # A masked version can identify a set's launch patch only after checking the set.
+    if (
+        info.get("tft_set_number") == target_set
+        and patch_to_tuple(target_patch) == (target_set, 1)
+        and re.fullmatch(r"TFT Unreal Version \?(?:\.\?)+", version, re.IGNORECASE)
+    ):
+        return target_patch
+    return extract_major_minor_patch(version)
+
+
+def load_existing_checkpoint(
+    target_set: Optional[int] = None, target_patch: Optional[str] = None
+) -> Tuple[Set[str], Set[str], List[Dict[str, Any]]]:
     saved_ids: Set[str] = set()
     skipped_ids: Set[str] = set()
     sample_infos: List[Dict[str, Any]] = []
@@ -480,9 +496,16 @@ def load_existing_checkpoint() -> Tuple[Set[str], Set[str], List[Dict[str, Any]]
                     obj = json.loads(line)
                     mid = obj.get("metadata", {}).get("match_id")
                     if mid:
+                        info = obj.get("info", {})
+                        if target_set is not None and info.get("tft_set_number") != target_set:
+                            continue
+                        if target_set is not None and target_patch is not None and match_patch(
+                            info, target_set, target_patch
+                        ) != target_patch:
+                            continue
                         saved_ids.add(mid)
                         if len(sample_infos) < 50:
-                            sample_infos.append(obj.get("info", {}))
+                            sample_infos.append(info)
                 except json.JSONDecodeError:
                     continue
 
@@ -502,8 +525,6 @@ CRAWLER_KEY_EXPIRED: bool = False
 def run_crawler() -> Tuple[int, str]:
     global CRAWLER_KEY_EXPIRED
     client = RiotTFTClient(RIOT_API_KEY, CONFIG["PLATFORM_REGION"], CONFIG["REGIONAL_ROUTE"])
-    saved_ids, skipped_ids, existing_infos = load_existing_checkpoint()
-    print(f"[Checkpoint] Đã có sẵn {len(saved_ids)} trận hợp lệ và {len(skipped_ids)} trận đã bỏ qua.")
 
     active_set: Optional[int] = (
         int(CONFIG["TARGET_SET_NUMBER"]) if str(CONFIG["TARGET_SET_NUMBER"]).isdigit() else None
@@ -511,6 +532,8 @@ def run_crawler() -> Tuple[int, str]:
     active_patch: Optional[str] = (
         None if CONFIG["TARGET_PATCH_MODE"] == "latest" else str(CONFIG["TARGET_PATCH_MODE"])
     )
+    saved_ids, skipped_ids, existing_infos = load_existing_checkpoint(active_set, active_patch)
+    print(f"[Checkpoint] Đã có sẵn {len(saved_ids)} trận hợp lệ và {len(skipped_ids)} trận đã bỏ qua.")
 
     def infer_set_patch_from_infos(infos: List[Dict[str, Any]]) -> Tuple[Optional[int], Optional[str]]:
         s_val = active_set
@@ -598,9 +621,6 @@ def run_crawler() -> Tuple[int, str]:
                 if info.get("queue_id") == CONFIG["QUEUE_ID_RANKED"]:
                     probe_buffer.append(mdata)
 
-            if not probe_buffer:
-                raise RuntimeError("Không lấy được trận Ranked mẫu nào trong lượt thăm dò. Kiểm tra lại kết nối / API key.")
-
             active_set, active_patch = infer_set_patch_from_infos([m["info"] for m in probe_buffer])
     except RiotKeyExpiredError as exc:
         CRAWLER_KEY_EXPIRED = True
@@ -617,7 +637,11 @@ def run_crawler() -> Tuple[int, str]:
             raise SystemExit(1)
         return active_set, active_patch
 
-    assert active_set is not None and active_patch is not None, "Không xác định được Set/Patch mục tiêu!"
+    if active_set is None or active_patch is None:
+        print("[Chờ dữ liệu] Chưa có trận Ranked mẫu phù hợp để xác định mùa và patch.")
+        report_sync_status("waiting_for_live_set", active_set, active_patch, {"saved_matches": 0})
+        raise SystemExit(0)
+    saved_ids, _, _ = load_existing_checkpoint(active_set, active_patch)
     print(f"=== KHÓA CỨNG BỘ LỌC: SET {active_set} | PATCH {active_patch} | MỤC TIÊU {CONFIG['TARGET_MATCHES']} TRẬN ===")
 
     # Bước 4: Kéo & ghi checkpoint liên tục
@@ -631,7 +655,7 @@ def run_crawler() -> Tuple[int, str]:
             return False, "non_ranked"
         if int(info.get("tft_set_number", -1)) != active_set:
             return False, "wrong_set"
-        if extract_major_minor_patch(info.get("game_version", "")) != active_patch:
+        if match_patch(info, active_set, active_patch) != active_patch:
             return False, "old_patch"
         if float(info.get("game_length", 0)) < CONFIG["MIN_GAME_LENGTH_SEC"]:
             return False, "too_short"
@@ -703,6 +727,13 @@ def run_crawler() -> Tuple[int, str]:
                 "error": str(exc),
             })
 
+    if len(saved_ids) < CONFIG["MIN_MATCHES_TO_TRAIN"]:
+        print(f"[Chờ dữ liệu] Có {len(saved_ids)} trận sạch cho Mùa {active_set}, patch {active_patch}. "
+              "Checkpoint được lưu để tiếp tục và bản phân tích đang xuất bản được giữ lại.")
+        if CRAWLER_KEY_EXPIRED:
+            raise SystemExit(1)
+        report_sync_status("waiting_for_live_set", active_set, active_patch, {"saved_matches": len(saved_ids)})
+        raise SystemExit(0)
     print(f"\n[Hoàn tất 3.1] Tổng cộng {len(saved_ids)} trận sạch (Set {active_set}, Patch {active_patch}).")
     return active_set, active_patch
 
@@ -754,7 +785,7 @@ def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
             # Lọc lại lần cuối để bảo đảm 100% sạch ngay cả khi resume từ file cũ
             if int(info.get("tft_set_number", -1)) != ACTIVE_SET:
                 continue
-            if extract_major_minor_patch(info.get("game_version", "")) != ACTIVE_PATCH:
+            if match_patch(info, ACTIVE_SET, ACTIVE_PATCH) != ACTIVE_PATCH:
                 continue
 
             # Quét động các trường mới ở cấp trận (VD: encounter / opening_encounter / game_variation)

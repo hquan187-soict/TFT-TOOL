@@ -15,7 +15,7 @@ on:
         required: false
         default: '200'
       target_set_number:
-        description: 'Số mùa mục tiêu ("auto" hoặc ép cứng "19" khi Mùa 19 lên sóng)'
+        description: 'Mùa mục tiêu ("auto" dùng mùa đang cấu hình, hoặc nhập số mùa)'
         required: false
         default: 'auto'
       push_to_supabase:
@@ -40,6 +40,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Resolve target set and patch
+        id: target
+        env:
+          REQUESTED_SET: ${{ inputs.target_set_number || 'auto' }}
+          CONFIGURED_SET: ${{ vars.NEXT_PUBLIC_ACTIVE_SET_ID }}
+          CONFIGURED_PATCH: ${{ vars.CURRENT_PATCH }}
+        run: |
+          set -euo pipefail
+          active_set="${CONFIGURED_SET:-$(sed -n 's/^NEXT_PUBLIC_ACTIVE_SET_ID=//p' .env.example)}"
+          active_set="${active_set#TFT}"
+          patch="${CONFIGURED_PATCH:-$(sed -n 's/^CURRENT_PATCH=//p' .env.example)}"
+          target_set="$REQUESTED_SET"
+          if [[ "$target_set" == auto ]]; then
+            target_set="$active_set"
+          fi
+          if [[ ! "$target_set" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Invalid target set. Select auto or enter a positive set number."
+            exit 1
+          fi
+          if [[ ! "$patch" =~ ^${target_set}\.[0-9]+$ ]]; then
+            patch=latest
+          fi
+          echo "set=$target_set" >> "$GITHUB_OUTPUT"
+          echo "patch=$patch" >> "$GITHUB_OUTPUT"
+          echo "Target set: $target_set, patch: $patch"
+
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -47,18 +73,24 @@ jobs:
           cache: 'pip'
           cache-dependency-path: 'scripts/kaggle/requirements.txt'
 
+      - name: Check checkpoint rollover
+        run: python scripts/kaggle/test_crawl_rollover.py
+
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/kaggle/requirements.txt
 
       - name: Restore crawl checkpoint cache
+        if: steps.target.outputs.patch != 'latest'
         uses: actions/cache/restore@v4
         with:
-          path: tft_meta_v2
-          key: tft-meta-cache-${{ github.run_id }}
+          path: |
+            tft_meta_v2/matches_raw.jsonl
+            tft_meta_v2/skipped_match_ids.txt
+          key: tft-meta-v3-set${{ steps.target.outputs.set }}-patch${{ steps.target.outputs.patch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            tft-meta-cache-
+            tft-meta-v3-set${{ steps.target.outputs.set }}-patch${{ steps.target.outputs.patch }}-
 
       - name: Run TFT Meta AI Pipeline (Crawl -> LightGBM -> Clustering -> Supabase)
         env:
@@ -67,17 +99,20 @@ jobs:
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           TARGET_MATCHES: ${{ github.event.inputs.target_matches || '2500' }}
           MIN_MATCHES_TO_PUBLISH: ${{ github.event.inputs.min_matches_to_publish || '200' }}
-          TARGET_SET_NUMBER: ${{ github.event.inputs.target_set_number || 'auto' }}
+          TARGET_SET_NUMBER: ${{ steps.target.outputs.set }}
+          TARGET_PATCH_MODE: ${{ steps.target.outputs.patch }}
           PUSH_TO_SUPABASE: ${{ github.event_name == 'schedule' && 'true' || format('{0}', github.event.inputs.push_to_supabase) }}
         run: |
           python scripts/kaggle/train_meta_v2.py
 
       - name: Always save crawl checkpoint cache (even on 403/timeout)
-        if: always()
+        if: always() && steps.target.outputs.patch != '' && steps.target.outputs.patch != 'latest'
         uses: actions/cache/save@v4
         with:
-          path: tft_meta_v2
-          key: tft-meta-cache-${{ github.run_id }}
+          path: |
+            tft_meta_v2/matches_raw.jsonl
+            tft_meta_v2/skipped_match_ids.txt
+          key: tft-meta-v3-set${{ steps.target.outputs.set }}-patch${{ steps.target.outputs.patch }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload meta_insights_v2.json artifact
         if: always()
