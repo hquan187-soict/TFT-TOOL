@@ -625,12 +625,12 @@ export const CompCard: React.FC<CompCardProps> = ({
           setExpanded((prev) => !prev);
         }}
         className={cn(
-          'py-2.5 px-3 cursor-pointer flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors duration-100',
+          'reference-comp-summary py-2.5 px-3 cursor-pointer flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors duration-100',
           expanded ? 'hover:bg-surface-container' : 'hover:bg-surface-low'
         )}
       >
         {/* ── COL 1: Tier Stamp + Comp Title + Playstyle + Active Traits ── */}
-        <div className="flex items-start gap-3 min-w-0 xl:w-[296px] shrink-0">
+        <div className="reference-comp-heading flex items-start gap-3 min-w-0 xl:w-[296px] shrink-0">
           <TierCrest tier={crestTier} size="md" className="mt-0.5 shrink-0" />
 
           <div className="flex flex-col gap-1.5 min-w-0 flex-1">
@@ -730,7 +730,7 @@ export const CompCard: React.FC<CompCardProps> = ({
         </div>
 
         {/* ── COL 3: 4 Tabular Telemetry Columns + Minimal HUD Actions ─── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-2 sm:gap-4 xl:gap-5 pt-2 xl:pt-0 border-t xl:border-t-0 border-hairline shrink-0">
+        <div className="reference-comp-metrics flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-2 sm:gap-4 xl:gap-5 pt-2 xl:pt-0 border-t xl:border-t-0 border-hairline shrink-0">
           {/* 4 Tabular Telemetry Columns: Hạng TB | Top 4% | Thắng% | Chọn%/PBE* */}
           <div
             className="grid grid-cols-4 gap-1 sm:gap-4 text-left xl:text-right tabular-nums"

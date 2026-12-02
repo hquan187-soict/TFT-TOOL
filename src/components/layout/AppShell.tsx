@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { Navbar } from './Navbar';
@@ -9,6 +10,10 @@ import { CommandPalette } from './CommandPalette';
 import { UtilityDrawer } from './UtilityDrawer';
 import { EntityTooltipProvider } from '@/contexts/EntityTooltipContext';
 import { EntityTooltipPortal } from '@/components/tooltips/EntityTooltipPortal';
+import { FloatingToolLauncher, type FloatingTool } from './FloatingToolLauncher';
+import { FLOATING_TOOLS_DOCK_MIN_WIDTH, FLOATING_TOOLS_MIN_WIDTH, type FloatingToolsSide } from './floating-tools-bounds';
+
+const FloatingTools = dynamic(() => import('./FloatingTools'), { ssr: false });
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -30,6 +35,24 @@ export const AppShell: React.FC<AppShellProps> = ({
   const pathname = usePathname();
   const [searchOpen, setSearchOpen] = useState(false);
   const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
+  const [floatingTool, setFloatingTool] = useState<FloatingTool | null>(null);
+  const [dockSide, setDockSide] = useState<FloatingToolsSide | null>(null);
+  const floatingToolLauncher = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const floatingAllowed = window.matchMedia(`(min-width: ${FLOATING_TOOLS_MIN_WIDTH}px)`);
+    const dockingAllowed = window.matchMedia(`(min-width: ${FLOATING_TOOLS_DOCK_MIN_WIDTH}px)`);
+    function fitReferenceToScreen() {
+      if (!floatingAllowed.matches) setFloatingTool(null);
+      if (!dockingAllowed.matches) setDockSide(null);
+    }
+    floatingAllowed.addEventListener('change', fitReferenceToScreen);
+    dockingAllowed.addEventListener('change', fitReferenceToScreen);
+    return () => {
+      floatingAllowed.removeEventListener('change', fitReferenceToScreen);
+      dockingAllowed.removeEventListener('change', fitReferenceToScreen);
+    };
+  }, []);
 
   // Close drawer on route navigation
   useEffect(() => {
@@ -96,10 +119,21 @@ export const AppShell: React.FC<AppShellProps> = ({
           metaComps={metaComps}
         />
 
-        {/* Main Tactical Viewport (max-w-[1360px] with generous breathing room) */}
-        <main className="relative z-10 flex-1 w-full max-w-[1360px] mx-auto px-4 lg:px-6 pt-6 pb-16 min-w-0">
-          {children}
-        </main>
+        <div data-reference-page={dockSide ?? undefined} className="flex min-w-0 flex-1 flex-col">
+          <div className={`relative z-10 mx-auto grid w-full max-w-[1536px] flex-1 content-start gap-3 px-4 pb-16 pt-4 lg:pt-6 ${dockSide ? '' : 'lg:px-6 xl:grid-cols-[10rem_minmax(0,1fr)] xl:gap-4'}`}>
+            <FloatingToolLauncher
+              active={floatingTool}
+              compact={dockSide !== null}
+              onOpen={(tool, launcher) => {
+                if (window.innerWidth < FLOATING_TOOLS_MIN_WIDTH) return;
+                floatingToolLauncher.current = launcher;
+                setFloatingTool(tool);
+              }}
+            />
+            <main className="min-w-0">{children}</main>
+          </div>
+          <Footer setNumber={setNumber} cleanPatch={cleanPatch} />
+        </div>
 
         {/* Unified Slide-Over Quick Utilities Drawer */}
         <UtilityDrawer
@@ -108,10 +142,21 @@ export const AppShell: React.FC<AppShellProps> = ({
           staticEntities={staticEntities}
           entityTelemetry={entityTelemetry}
         />
-
-        {/* Compact Footer */}
-        <Footer setNumber={setNumber} cleanPatch={cleanPatch} />
       </div>
+
+      {floatingTool && (
+        <FloatingTools
+          active={floatingTool}
+          dockSide={dockSide}
+          onDockChange={setDockSide}
+          onSelect={setFloatingTool}
+          onClose={() => {
+            setFloatingTool(null);
+            setDockSide(null);
+            floatingToolLauncher.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
 
       {/* Singleton Global Rich Tooltip Portal */}
       <EntityTooltipPortal />

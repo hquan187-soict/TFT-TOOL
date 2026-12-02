@@ -17,6 +17,7 @@ type TraitReference = {
 const references = {
   TFT19: {
     version: 'PBE · 2026-12-01',
+    publishedThrough: Date.parse('2026-12-01T23:59:59.999+07:00'),
     units: new Map(units.map((unit) => [unit.id, unit])),
     traits: traits as TraitReference[],
     augments: augments as StaticEntity[],
@@ -51,6 +52,31 @@ export function applyDatabaseReference(activeSetId: string, data: {
   }
 
   const liveTraits = new Map(data.traits.map((trait) => [trait.id, trait]));
+  const catalogAugments = new Map(reference.augments.map((augment) => [augment.id.toLowerCase(), augment]));
+  for (const live of data.augments) {
+    const id = live.id.toLowerCase();
+    if (
+      live.entity_type !== 'augment' ||
+      live.set_id.toUpperCase() !== activeSetId.toUpperCase() ||
+      /^tft18_|_item$/.test(id) ||
+      !(Date.parse(live.updated_at ?? '') > reference.publishedThrough)
+    ) continue;
+
+    const previous = catalogAugments.get(id);
+    catalogAugments.set(id, previous ? {
+      ...previous,
+      ...live,
+      name_en: live.name_en || previous.name_en,
+      icon_url: previous.icon_url.startsWith('/') ? previous.icon_url : live.icon_url || previous.icon_url,
+      stats: { ...previous.stats, ...live.stats },
+      mechanics: {
+        ...previous.mechanics,
+        ...live.mechanics,
+        desc_en: live.mechanics.desc_en || live.stats.descriptionEn || previous.mechanics.desc_en,
+        desc_vi: live.mechanics.desc_vi || live.stats.descriptionVi || previous.mechanics.desc_vi,
+      },
+    } : live);
+  }
   return {
     referenceVersion: reference.version,
     champions: data.champions.map((champion) => {
@@ -113,6 +139,6 @@ export function applyDatabaseReference(activeSetId: string, data: {
       };
     }),
     catalogItems: equipmentForSet(activeSetId, data.items),
-    catalogAugments: reference.augments,
+    catalogAugments: Array.from(catalogAugments.values()),
   };
 }

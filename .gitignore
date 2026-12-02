@@ -37,6 +37,7 @@ public/data/*.json
 /.cache/
 /graphify-out/
 /src/graphify-out/
+/src/components/graphify-out/
 node_modules
 
 # python bytecode

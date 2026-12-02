@@ -1,5 +1,24 @@
 # Project Progress Log
 
+## Split-Screen Match Reference (2 Dec 2026)
+
+- Added an edge preview and left/right docking on pointer release at 1024 px and wider. The reference and page each take half of the usable width below the shared navigation. The composition list and Team Builder adapt to the width of the page pane.
+- Drag the title bar away, use the restore button, or press an arrow key on the title bar to return to a floating window. Home and End dock to either edge. Closing the reference restores the full page, and route changes preserve the dock and selected reference. The float stays available at 768–1023 px and closes below 768 px, where its launchers are hidden.
+- TypeScript and the regression suite passed. Playwright verified both docking edges, equal pane widths, route and selection persistence, the expanded composition at 1024 px, and the 900 px and 390 px behavior. The docked composition and Team Builder views had no document-level horizontal overflow.
+- Next step: include the split-screen controls in the next deployment and smoke-test both docking edges on the deployed app.
+
+## Floating Match Reference (2 Dec 2026)
+
+- Added a quick reference rail at the left of the app on desktop and next to the page content on narrow screens. Its four controls open one non-modal window for Collab Flex, trait rewards, augments and their reward odds, and recommended items by champion.
+- The window persists during app navigation. It supports pointer and keyboard movement and resizing, fits the viewport, and returns focus to its launcher when closed. The default limits are 320–760 px wide and 300–720 px high, with smaller dimensions available when the viewport requires them.
+- The floating endpoint shares the Collab and Database data loaders with their full pages. It reads current-set compositions and equipment, reuses the champion build engine, and recognizes newer augment records from Supabase. The reward odds use the same source-labeled reference tables as the Database.
+- Verified with `npm run typecheck`, `npm test`, `npm run build` (14/14 static pages), and desktop and mobile Playwright flows. With a cold cache and network access, both built endpoints read all 48 current-set compositions from Supabase. Desktop and mobile UI tests used the fallback catalogs in the sandbox. The local report at `src/components/graphify-out/GRAPH_REPORT.md` covers 103 code files, 1,222 nodes, and 3,489 edges.
+- Next step: include the feature in the next app deployment and smoke-test opening the floating window on the deployed site.
+
+### Blockers
+
+- No verified upstream endpoint for the trait and augment reward odds is wired into the project. The shared reference stays source-labeled until a verified update is available.
+
 ## Set 19 PDF Audit (1 Dec 2026)
 
 - Audited all 52 pages of the supplied MetaTFT printout with positioned text and image extraction. Starting and maximum mana matched on all 94 champion cards. Updated 28 ability records, 11 traits, 22 bilingual unlock conditions, and the augment catalog. Nasus, Renata Glasc, Galio, and Syndra no longer show stale unlocks. The guide now lists 32.

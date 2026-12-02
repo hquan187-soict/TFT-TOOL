@@ -1,5 +1,14 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Split-screen match reference (2 Dec 2026):** Dock the reference to either screen edge, reflow the page into the opposite half, and restore the full page on close.
+  - [x] Keep the active reference during navigation and undocking. Disable the floating window below 768 px and allow docking from 1024 px.
+  - [x] Verify edge detection, equal panes, responsive compositions and Team Builder, and mobile lockout.
+
+- [x] **Floating match reference (2 Dec 2026):** Add left-side launchers for Collab Flex, trait and augment reward odds, augment search, and per-champion builds.
+  - [x] Keep the non-modal window open across app navigation and preserve the current tool's selections. Support pointer and keyboard movement and resizing within the viewport.
+  - [x] Reuse the active-set Collab payload, Database catalog, reward tables, equipment icons, and champion build engine. Verify that a newer augment record supersedes the reference, while older rows retain the reference.
+  - [x] Verify resize boundaries and switching tools with automated checks, exercise desktop and mobile browser flows, and generate the Graphify report for `src/components`.
+
 - [x] **Set 19 PDF reference audit (1 Dec 2026):** Reconcile the MetaTFT printout with the current set catalog. Correct 32 unlocks, update champion abilities and trait effects, and fill empty augment artwork and Vietnamese descriptions.
   - [x] Extract and cross-check all 52 pages, verify 94 champion cards, and generate the PDF-only Graphify reports.
   - [x] Add transparent cropped icon PNGs and prepare the repeatable Supabase SQL correction.

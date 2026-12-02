@@ -613,3 +613,121 @@ body {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
+.floating-tool-content {
+  container: floating-tool / inline-size;
+}
+
+@media (max-width: 767px) {
+  .floating-tools-window {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-reference-page] {
+    width: 50%;
+  }
+
+  [data-reference-page] > div > main {
+    container: reference-page / inline-size;
+  }
+
+  [data-reference-page="left"] {
+    margin-inline-start: auto;
+  }
+
+  [data-reference-dock],
+  [data-reference-preview] {
+    inset-block: calc(3.5rem + 1px + env(safe-area-inset-top, 0px)) 0;
+    width: 50%;
+  }
+
+  [data-reference-dock="left"],
+  [data-reference-preview="left"] {
+    left: 0;
+    border-right-width: 1px;
+  }
+
+  [data-reference-dock="right"],
+  [data-reference-preview="right"] {
+    right: 0;
+    border-left-width: 1px;
+  }
+
+  [data-reference-preview] {
+    position: fixed;
+    z-index: 89;
+    pointer-events: none;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-subtle);
+  }
+}
+
+@container reference-page (max-width: 960px) {
+  [data-reference-page] .reference-comp-summary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  [data-reference-page] .reference-comp-heading {
+    width: auto;
+  }
+
+  [data-reference-page] .reference-comp-metrics {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-top-width: 1px;
+    padding-top: 0.5rem;
+  }
+
+  [data-reference-page] .reference-builder-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.floating-reward-picker,
+.floating-lookup-grid,
+.floating-reward-groups {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.floating-reward-wide {
+  grid-column: 1 / -1;
+}
+
+.floating-resize-mark {
+  width: 13px;
+  height: 13px;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 2px,
+    currentColor 2px 3px,
+    transparent 3px 5px
+  );
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+@container floating-tool (min-width: 410px) {
+  .floating-reward-picker,
+  .floating-lookup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container floating-tool (min-width: 580px) {
+  .floating-reward-picker,
+  .floating-lookup-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container floating-tool (min-width: 650px) {
+  .floating-reward-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .floating-collab-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
