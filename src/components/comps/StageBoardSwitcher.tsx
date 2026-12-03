@@ -4,7 +4,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SupportedLanguage } from '@/types/tft';
 import { CompStageBoard, CompStageId } from '@/lib/comps/stage-boards';
-import { cn } from '@/lib/utils';
+import { Tabs } from '@/components/ui/Tabs';
 
 export interface StageBoardSwitcherProps {
   stages: CompStageBoard[];
@@ -43,48 +43,20 @@ export const StageBoardSwitcher: React.FC<StageBoardSwitcherProps> = ({
   return (
     <div className="flex flex-col gap-2">
       {/* Crisp Horizontal Underline Phase Tabs */}
-      <div className="flex items-end justify-between gap-2 border-b border-hairline">
-        <div
-          role="tablist"
-          aria-label={
-            isEn ? 'Match stage boards' : 'Bàn cờ theo giai đoạn trận đấu'
-          }
-          className="flex items-center gap-4 overflow-x-auto scrollbar-none"
-        >
-          {stages.map((stage) => {
-            const isActive = stage.id === activeStage.id;
-            const stageLabel = isEn ? stage.labelEn : stage.labelVi;
-            const lvRange = isEn ? stage.levelRangeEn : stage.levelRangeVi;
-            return (
-              <button
-                key={stage.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => onChangeStage(stage.id)}
-                className={cn(
-                  'pb-2 px-0.5 -mb-px border-b-2 inline-flex items-center gap-1.5 font-label text-xs font-semibold transition-colors duration-100 whitespace-nowrap cursor-pointer tabular-nums',
-                  isActive
-                    ? 'border-primary text-on-surface'
-                    : 'border-transparent text-on-surface-muted hover:text-on-surface'
-                )}
-              >
-                <span>{stageLabel}</span>
-                <span
-                  className={cn(
-                    'font-mono text-[11px]',
-                    isActive ? 'text-primary-text' : 'text-on-surface-subtle'
-                  )}
-                >
-                  {lvRange}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex items-center justify-between gap-2 border-b border-hairline">
+        <Tabs
+          ariaLabel={isEn ? 'Match stage boards' : 'Bàn cờ theo giai đoạn trận đấu'}
+          items={stages.map((stage) => ({
+            value: stage.id,
+            label: isEn ? stage.labelEn : stage.labelVi,
+            meta: isEn ? stage.levelRangeEn : stage.levelRangeVi,
+          }))}
+          value={activeStage.id}
+          onChange={onChangeStage}
+        />
 
-        <div className="flex items-center gap-2 pb-1.5 shrink-0">
-          <span className="hidden sm:inline-flex items-center font-mono text-[11px] text-on-surface-subtle tabular-nums">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden sm:inline-flex items-center tabular-nums text-caption text-on-surface-subtle">
             {activeStage.units.length} {isEn ? 'units' : 'tướng'}
           </span>
 
@@ -113,7 +85,7 @@ export const StageBoardSwitcher: React.FC<StageBoardSwitcherProps> = ({
 
       {/* Stage Tactical Tip */}
       <div className="px-2.5 py-1.5 rounded-sm bg-surface-low border border-hairline flex items-start gap-2 text-xs leading-snug">
-        <span className="font-mono text-[11px] font-semibold text-primary-text shrink-0">
+        <span className="text-caption font-semibold text-on-surface shrink-0">
           {isEn ? activeStage.labelEn : activeStage.labelVi}:
         </span>
         <span className="text-on-surface-muted line-clamp-2">

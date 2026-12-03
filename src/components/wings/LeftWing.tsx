@@ -38,7 +38,7 @@ export const LeftWing: React.FC<LeftWingProps> = ({
     >
       {showCollapseButton && (
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
-          <span className="text-[11px] font-bold tracking-tight text-[var(--text-secondary)] truncate">
+          <span className="text-caption font-bold tracking-tight text-[var(--text-secondary)] truncate">
             {t('wing_left_title')}
           </span>
           <button

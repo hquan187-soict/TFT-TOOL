@@ -240,7 +240,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
               type="button"
               onClick={() => onSelect(id)}
               aria-pressed={id === active}
-              className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent px-0.5 py-1 text-center text-[10px] font-semibold leading-tight text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] aria-pressed:border-[var(--accent-primary)] aria-pressed:text-[var(--accent-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent px-0.5 py-1 text-center text-caption font-semibold leading-tight text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] aria-pressed:border-[var(--accent-primary)] aria-pressed:text-[var(--accent-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
             >
               <Icon size={14} aria-hidden />
               {labels[language]}
@@ -274,7 +274,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
             </button>}
             <div hidden={showAugmentOdds}><AugmentDirectoryTab augments={reference.augments} initialSearch="" embedded /></div>
             {showAugmentOdds && <>
-              <p className="mb-2 text-[11px] text-[var(--text-muted)]">{t('db_source_rewards')}</p>
+              <p className="mb-2 text-caption text-[var(--text-muted)]">{t('db_source_rewards')}</p>
               <Set19RewardsTab items={reference.items} champions={reference.champions} section="augments" />
             </>}
           </div>

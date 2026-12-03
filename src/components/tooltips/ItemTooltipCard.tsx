@@ -313,7 +313,7 @@ function ItemThumb({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-[9px] font-bold text-[var(--text-muted)] shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
         style={{ width: size, height: size }}
       >
         {alt.slice(0, 2).toUpperCase()}
@@ -364,13 +364,13 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {special ? (isEn ? special.nameEn : special.nameVi) : entityId}
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed">
+        <p className="mt-1 text-caption leading-relaxed">
           {special
             ? (isEn ? special.descriptionEn : special.descriptionVi)
             : (isEn ? 'Item details unavailable.' : 'Chưa có thông tin chi tiết trang bị.')}
         </p>
         {special && (
-          <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+          <p className="mt-1 text-caption text-[var(--text-muted)]">
             {isEn ? special.ownerEn : special.ownerVi}
           </p>
         )}
@@ -530,7 +530,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
               {resolved.name}
             </h4>
             <span
-              className={`px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold border shrink-0 ${categoryMeta.className}`}
+              className={`px-1.5 py-0.5 rounded-[6px] text-caption font-semibold border shrink-0 ${categoryMeta.className}`}
             >
               {language === 'en' ? categoryMeta.en : categoryMeta.vi}
             </span>
@@ -544,7 +544,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
                 return (
                   <span
                     key={`${stat}-${idx}`}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-semibold tabular-nums text-[var(--text-primary)] ${badgeMeta.pillClass}`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-caption font-semibold tabular-nums text-[var(--text-primary)] ${badgeMeta.pillClass}`}
                   >
                     <StatIcon
                       className={`w-2.5 h-2.5 shrink-0 ${badgeMeta.iconClass}`}
@@ -567,13 +567,13 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
       {(reworkLabel || bodyText) && (
         <div className="space-y-1.5">
           {reworkLabel && (
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-caption font-semibold text-sky-800 dark:text-sky-300">
               <RefreshCw className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>{reworkLabel}</span>
             </div>
           )}
           {bodyText && (
-            <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
               {renderHighlightedPercentages(bodyText)}
             </p>
           )}
@@ -582,7 +582,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
       {/* Craft Recipe Strip (directly above Holders box) */}
       {recipeComponents.length === 2 && (
-        <div className="flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] text-[var(--text-secondary)]">
+        <div className="flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption text-[var(--text-secondary)]">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
             <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center shrink-0">
               <ItemThumb
@@ -617,16 +617,16 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
       {(telemetry || holderRelations.length > 0) && (
         <div className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-slot)] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            <span className="text-caption font-bold uppercase text-[var(--accent-gold)]">
               {language === 'en' ? 'Recommended Holders' : 'Tướng Phù Hợp'}
             </span>
             {telemetry && (
               <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                <span className="text-caption font-medium text-[var(--text-muted)]">
                   {language === 'en' ? 'Avg' : 'Hạng TB'}
                 </span>
                 <span
-                  className={`font-mono text-[11px] font-bold tabular-nums ${getAvgPlaceColorClass(
+                  className={`tabular-nums text-caption font-bold ${getAvgPlaceColorClass(
                     telemetry.avg_placement
                   )}`}
                 >

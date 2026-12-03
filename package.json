@@ -15,7 +15,6 @@
     "seed:tft19": "tsx scripts/seed-tft19-comps.ts"
   },
   "dependencies": {
-    "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.49.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",

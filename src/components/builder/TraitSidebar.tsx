@@ -45,11 +45,11 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
       {/* Compact Telemetry Strip (Slots + Gold Value) */}
       <div className="grid grid-cols-2 gap-2 tabular-nums">
         <div className="px-2.5 py-2 bg-surface-low border border-hairline rounded-sm">
-          <div className="flex items-center gap-1 font-mono text-[10px] font-semibold text-on-surface-subtle uppercase tracking-wider">
-            <Users className="w-3 h-3 text-primary-text shrink-0" />
+          <div className="flex items-center gap-1 text-caption font-semibold text-on-surface-subtle">
+            <Users className="w-3 h-3 text-on-surface shrink-0" />
             <span className="truncate">{t('builder_slots')}</span>
           </div>
-          <div className={`mt-0.5 font-mono text-sm font-bold ${totalSlotsUsed > maxSlots ? 'text-delta-bad' : 'text-on-surface'}`}>
+          <div className={`mt-0.5 tabular-nums text-sm font-bold ${totalSlotsUsed > maxSlots ? 'text-delta-bad' : 'text-on-surface'}`}>
             {String(totalSlotsUsed).padStart(2, '0')}
             <span className="text-on-surface-subtle font-normal">
               {' '}
@@ -59,17 +59,17 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
           {(hasTwoSlot || tacticianBonus > 0 || objectSlots > 0) && (
             <div className="mt-0.5 flex flex-wrap gap-1">
               {hasTwoSlot && (
-                <span className="font-mono text-[9px] font-semibold text-cost-7 leading-tight">
+                <span className="tabular-nums text-caption font-semibold text-cost-7 leading-tight">
                   {t('builder_baron_slots')}
                 </span>
               )}
               {tacticianBonus > 0 && (
-                <span className="font-mono text-[9px] font-semibold text-primary-text leading-tight">
+                <span className="tabular-nums text-caption font-semibold text-on-surface leading-tight">
                   {t('builder_extra_slots', { count: tacticianBonus })}
                 </span>
               )}
               {objectSlots > 0 && (
-                <span className="font-mono text-[9px] font-semibold text-secondary leading-tight">
+                <span className="tabular-nums text-caption font-semibold text-secondary leading-tight">
                   +{objectSlots} {t('builder_objects_slot')}
                 </span>
               )}
@@ -78,18 +78,18 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
         </div>
 
         <div className="px-2.5 py-2 bg-surface-low border border-hairline rounded-sm">
-          <div className="flex items-center gap-1 font-mono text-[10px] font-semibold text-on-surface-subtle uppercase tracking-wider">
+          <div className="flex items-center gap-1 text-caption font-semibold text-on-surface-subtle">
             <Coins className="w-3 h-3 text-secondary shrink-0" />
             <span className="truncate">{t('builder_board_value')}</span>
           </div>
-          <div className="mt-0.5 font-mono text-sm font-bold text-secondary">
+          <div className="mt-0.5 tabular-nums text-sm font-bold text-secondary">
             {totalGoldValue}{' '}
-            <span className="text-[11px] text-on-surface-muted font-normal">
+            <span className="text-caption text-on-surface-muted font-normal">
               {t('builder_gold')}
             </span>
           </div>
           {hasFourStar && (
-            <div className="mt-0.5 font-mono text-[9px] font-semibold text-cost-7 leading-tight">
+            <div className="mt-0.5 tabular-nums text-caption font-semibold text-cost-7 leading-tight">
               {t('builder_four_star')}
             </div>
           )}
@@ -99,7 +99,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
       {/* Active Traits Section */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between border-b border-hairline pb-1.5">
-          <span className="font-mono text-[11px] font-semibold text-on-surface-muted uppercase tracking-wider tabular-nums">
+          <span className="text-label font-semibold text-on-surface">
             {t('builder_active_traits', { count: activeTraits.length })}
           </span>
         </div>
@@ -119,7 +119,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
         {/* Inactive Traits */}
         {inactiveTraits.length > 0 && (
           <div className="pt-2 border-t border-hairline flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] font-semibold text-on-surface-subtle uppercase tracking-wider tabular-nums">
+            <span className="text-caption font-semibold text-on-surface-subtle">
               {t('builder_inactive_traits', { count: inactiveTraits.length })}
             </span>
             <div className="flex flex-wrap gap-1 max-h-[112px] overflow-y-auto pr-0.5">
@@ -133,7 +133,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
                     id={tr.traitId || tr.traitName}
                     activeCount={tr.count}
                   >
-                    <div className="px-2 py-0.5 rounded-sm bg-surface-low border border-hairline hover:border-hairline-strong text-[11px] text-on-surface-muted font-medium inline-flex items-center gap-1.5 tabular-nums transition-colors duration-100">
+                    <div className="px-2 py-0.5 rounded-sm bg-surface-low border border-hairline hover:border-hairline-strong text-caption text-on-surface-muted font-medium inline-flex items-center gap-1.5 tabular-nums transition-colors duration-100">
                       {tr.iconUrl && (
                         <TraitIcon
                           iconUrl={tr.iconUrl}
@@ -144,7 +144,7 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
                           imgClassName="opacity-75"
                         />
                       )}
-                      <span className="font-mono text-[10px] text-on-surface-subtle">
+                      <span className="tabular-nums text-caption text-on-surface-subtle">
                         {tr.count}
                         {suffix}/{tr.tiers[0]}
                         {suffix}
@@ -204,7 +204,7 @@ const ActiveTraitRow: React.FC<{ trait: ExtendedTraitSynergy }> = ({ trait }) =>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className={`hex-cell w-6 h-7 font-mono text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0 ${hexBadgeClass}`}
+              className={`hex-cell w-6 h-7 tabular-nums text-caption font-bold inline-flex items-center justify-center shrink-0 ${hexBadgeClass}`}
             >
               {trait.count}
               {suffix}
@@ -223,14 +223,14 @@ const ActiveTraitRow: React.FC<{ trait: ExtendedTraitSynergy }> = ({ trait }) =>
               {trait.traitName}
             </span>
             {Boolean(trait.emblemBonusCount && trait.emblemBonusCount > 0) && (
-              <span className="font-mono text-[9px] font-semibold px-1 py-px rounded-sm bg-primary-container border border-primary text-primary-text shrink-0">
+              <span className="tabular-nums text-caption font-semibold px-1 py-px rounded-sm bg-[var(--bg-elevated)] border border-[var(--text-muted)] text-on-surface shrink-0">
                 {t('builder_emblem_bonus')}
               </span>
             )}
           </div>
 
           {/* Breakpoint steps */}
-          <div className="flex items-center gap-0.5 font-mono text-[11px] tabular-nums shrink-0 flex-wrap justify-end">
+          <div className="flex items-center gap-0.5 tabular-nums text-caption shrink-0 flex-wrap justify-end">
             {trait.tiers.map((tierCount, idx) => {
               const isReached = trait.count >= tierCount;
               const isExactTier = idx === trait.activeTierIndex;
@@ -256,7 +256,7 @@ const ActiveTraitRow: React.FC<{ trait: ExtendedTraitSynergy }> = ({ trait }) =>
 
         {/* K/DA Active Hit Song Pill */}
         {trait.activeSongLabel && (
-          <div className="flex items-center gap-1 pl-0.5 font-mono text-[10px] text-primary-text">
+          <div className="flex items-center gap-1 pl-0.5 tabular-nums text-caption text-on-surface">
             <Music2 className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span className="truncate font-semibold">{trait.activeSongLabel}</span>
           </div>

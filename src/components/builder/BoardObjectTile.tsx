@@ -61,7 +61,7 @@ export function BoardObjectTile({
       <div
         className={`absolute inset-0 overflow-hidden ${
           type === 'dummy_sacrificial'
-            ? 'bg-primary-container'
+            ? 'bg-[var(--bg-elevated)]'
             : 'bg-surface-lowest'
         }`}
         style={{
@@ -109,7 +109,7 @@ export function BoardObjectTile({
           strokeLinejoin="round"
         />
       </svg>
-      <span className="pointer-events-none absolute inset-x-1 bottom-2 z-10 bg-surface-lowest border-y border-hairline px-0.5 text-center font-mono text-[7px] font-bold leading-tight text-on-surface truncate">
+      <span className="pointer-events-none absolute inset-x-1 bottom-2 z-10 bg-surface-lowest border-y border-hairline px-0.5 text-center tabular-nums text-micro font-bold leading-tight text-on-surface truncate">
         {label}
       </span>
       {type === 'rakan_clone' && clone && clone.items.length > 0 && (

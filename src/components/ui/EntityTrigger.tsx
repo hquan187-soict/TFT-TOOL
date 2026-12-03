@@ -96,6 +96,7 @@ export const EntityTrigger: React.FC<EntityTriggerProps> = ({
         className
       )}
       tabIndex={focusable ? 0 : undefined}
+      role={ariaLabel ? 'group' : undefined}
       aria-label={ariaLabel}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}

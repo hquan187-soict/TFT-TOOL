@@ -40,6 +40,8 @@ import {
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { TraitBadge } from '@/components/ui/TraitBadge';
+import { Tabs } from '@/components/ui/Tabs';
+import { StatCell, avgPlacementTone } from '@/components/ui/StatCell';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import {
@@ -71,9 +73,8 @@ export interface UnitDetailClientProps {
 }
 
 function getAvgPlacementClass(avg: number): string {
-  if (avg <= 4.1) return 'text-emerald-700 dark:text-emerald-400';
-  if (avg <= 4.55) return 'text-amber-700 dark:text-amber-300';
-  return 'text-rose-700 dark:text-rose-400';
+  const tone = avgPlacementTone(avg);
+  return tone === 'good' ? 'text-[var(--delta-good)]' : tone === 'bad' ? 'text-[var(--delta-bad)]' : 'text-[var(--text-primary)]';
 }
 
 function formatDelta(delta: number): { label: string; className: string } {
@@ -81,13 +82,13 @@ function formatDelta(delta: number): { label: string; className: string } {
   if (delta <= -0.15) {
     return {
       label: `${sign}${delta.toFixed(2)}`,
-      className: 'text-emerald-700 dark:text-emerald-400',
+      className: 'text-[var(--delta-good)]',
     };
   }
   if (delta >= 0.15) {
     return {
       label: `${sign}${delta.toFixed(2)}`,
-      className: 'text-rose-700 dark:text-rose-400',
+      className: 'text-[var(--delta-bad)]',
     };
   }
   return {
@@ -106,26 +107,26 @@ function DamageTypeBadge({
   switch (type) {
     case 'physical':
       return (
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30 whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30 whitespace-nowrap">
           {label}
         </span>
       );
     case 'true':
       return (
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
           {label}
         </span>
       );
     case 'utility':
       return (
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
           {label}
         </span>
       );
     case 'magic':
     default:
       return (
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-500/30 whitespace-nowrap">
           {label}
         </span>
       );
@@ -224,9 +225,9 @@ function SortTh<K extends string>({
         type="button"
         onClick={() => onSort(k)}
         className={cn(
-          'inline-flex items-center gap-0.5 uppercase tracking-normal text-[10px] leading-tight transition-colors cursor-pointer',
+          'inline-flex items-center gap-0.5 tracking-normal text-caption leading-tight transition-colors cursor-pointer',
           active
-            ? 'text-[var(--accent-gold)]'
+            ? 'text-[var(--text-primary)]'
             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
         )}
       >
@@ -272,7 +273,7 @@ function DeltaCell({ delta }: { delta: number | null }) {
 const pct = (v: number | null, digits = 0) =>
   v === null ? '—' : `${(v * 100).toFixed(digits)}%`;
 
-const NUM_CELL = 'px-1 py-1.5 text-right font-mono tabular-nums text-[11px] sm:px-2 sm:text-xs';
+const NUM_CELL = 'px-1 py-1.5 text-right tabular-nums text-caption sm:px-2 sm:text-xs';
 
 function InsightCardShell({
   title,
@@ -289,7 +290,7 @@ function InsightCardShell({
         <h2 className="font-headline text-lg font-bold text-on-surface">
           {title}
         </h2>
-        <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+        <p className="text-caption text-[var(--text-secondary)] leading-snug mt-0.5">
           {insight}
         </p>
       </div>
@@ -413,6 +414,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
   const top4Rate = unitTelemetry?.top4_rate ?? tierRow?.top4Rate ?? null;
   const winRate = unitTelemetry?.win_rate ?? tierRow?.winRate ?? null;
   const gamesCount = unitTelemetry?.games_count ?? tierRow?.gamesCount ?? 0;
+  const hasRankedStats = gamesCount > 0;
   const deltaInfo =
     tierRow && typeof tierRow.delta === 'number'
       ? formatDelta(tierRow.delta)
@@ -475,7 +477,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
     return groups.flatMap(([section, rows]) =>
       rows.map((row) => {
         const avg = row.avgPlacement ?? null;
-        const delta = avg !== null && avgPlacement !== null ? avg - avgPlacement : null;
+        const delta = avg !== null && hasRankedStats && avgPlacement !== null ? avg - avgPlacement : null;
         const rates = row.items
           .map((i) => playByKey.get(itemKey(i.id)))
           .filter((v): v is number => typeof v === 'number');
@@ -557,17 +559,17 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
   const bestItem = itemRows[0];
 
   const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string }> = [
-    { id: 'builds', label: isEn ? 'Builds' : 'Bộ Đồ' },
-    { id: 'items', label: isEn ? 'Items' : 'Trang Bị' },
-    { id: 'positioning', label: isEn ? 'Positioning' : 'Vị Trí' },
-    { id: 'comps', label: isEn ? 'Comps' : 'Đội Hình' },
+    { id: 'builds', label: isEn ? 'Builds' : 'Bộ đồ' },
+    { id: 'items', label: isEn ? 'Items' : 'Trang bị' },
+    { id: 'positioning', label: isEn ? 'Positioning' : 'Vị trí' },
+    { id: 'comps', label: isEn ? 'Comps' : 'Đội hình' },
   ];
 
   const chipClass = (on: boolean) =>
     cn(
-      'px-2 py-1 rounded-md text-[11px] font-semibold font-mono border transition-colors cursor-pointer',
+      'px-2 py-1 rounded-md text-caption font-semibold tabular-nums border transition-colors cursor-pointer',
       on
-        ? 'bg-[var(--accent-gold)] text-[var(--accent-gold-text)] border-[var(--accent-gold)]'
+        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
         : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
     );
 
@@ -580,33 +582,33 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
       >
         <Link
           href="/tier-list?tab=units"
-          aria-label={isEn ? 'Back to Unit Tier List' : 'Quay lại Bảng Xếp Hạng Tướng'}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
+          aria-label={isEn ? 'Back to Unit Tier List' : 'Quay lại bảng xếp hạng tướng'}
+          className="inline-flex min-h-10 md:min-h-0 items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-          <span className="sm:hidden">{isEn ? 'Unit Tiers' : 'Xếp Hạng Tướng'}</span>
+          <span className="sm:hidden">{isEn ? 'Unit Tiers' : 'Xếp hạng tướng'}</span>
           <span className="hidden sm:inline">
-            {isEn ? 'Back to Unit Tier List' : 'Quay lại Bảng Xếp Hạng Tướng'}
+            {isEn ? 'Back to Unit Tier List' : 'Quay lại bảng xếp hạng tướng'}
           </span>
         </Link>
 
         <div className="flex items-center gap-2">
-          <span className="px-2 py-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+          <span className="px-2 py-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums text-[var(--text-muted)]">
             {isEn ? `Set ${setNumber}` : `Mùa ${setNumber}`} · {patchLabel}
           </span>
           <Link
             href="/database?tab=champions"
-            aria-label={isEn ? 'Champion Codex' : 'Bách Khoa Tướng'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label={isEn ? 'Champion Codex' : 'Bách khoa tướng'}
+            className="inline-flex min-h-10 min-w-10 md:min-h-0 md:min-w-0 items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
           >
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">{isEn ? 'Champion Codex' : 'Bách Khoa Tướng'}</span>
+            <span className="hidden sm:inline">{isEn ? 'Champion Codex' : 'Bách khoa tướng'}</span>
           </Link>
         </div>
       </nav>
 
       {/* Hero Header Card */}
-      <header className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4">
+      <header className="border-b border-hairline px-2 py-3 sm:px-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3.5 min-w-0">
             {/* 72x72px Avatar with Mandatory Cost Border + Unclipped 7g Pip */}
@@ -636,7 +638,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   />
                 ) : (
                   <span
-                    className="text-base font-black uppercase select-none"
+                    className="text-base font-bold select-none"
                     style={{ color: costBorderColor }}
                   >
                     {displayName.slice(0, 2).toUpperCase()}
@@ -646,7 +648,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
 
               {isCost7 && (
                 <span
-                  className="absolute -top-1.5 -right-1.5 z-10 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-[9px] font-black leading-none text-[var(--cost-7)] tabular-nums pointer-events-none"
+                  className="absolute -top-1.5 -right-1.5 z-10 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--cost-7)] text-micro font-bold leading-none text-[var(--cost-7)] tabular-nums pointer-events-none"
                   aria-label="7g"
                 >
                   <span
@@ -665,27 +667,27 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   <TierCrest tier={tierRow.tier} size="xs" isCurated={tierRow.isCurated} />
                 )}
 
-                <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface break-words min-w-0">
+                <h1 className="text-h1 font-headline font-bold text-on-surface break-words min-w-0">
                   {displayName}
                 </h1>
 
                 {secondaryName && (
-                  <span className="text-xs font-mono text-[var(--text-muted)]">
+                  <span className="text-xs tabular-nums text-[var(--text-muted)]">
                     ({secondaryName})
                   </span>
                 )}
 
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-mono font-bold border tabular-nums shrink-0"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-caption tabular-nums font-bold border shrink-0"
                   style={
                     isCost7
                       ? {
-                          color: 'var(--cost-7)',
+                          color: 'var(--text-primary)',
                           borderColor: 'var(--cost-7)',
                           backgroundColor: 'var(--cost-7-bg)',
                         }
                       : {
-                          color: costBorderColor,
+                          color: 'var(--text-primary)',
                           borderColor: `${costBorderColor}66`,
                           backgroundColor: `${costBorderColor}18`,
                         }
@@ -697,7 +699,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
 
                 {twoSlot && (
                   <span
-                    className="text-[10px] font-mono font-black px-2 py-0.5 rounded-sm border whitespace-nowrap"
+                    className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-sm border whitespace-nowrap"
                     style={{
                       color: 'var(--cost-7)',
                       borderColor:
@@ -709,7 +711,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   </span>
                 )}
 
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-sm bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] whitespace-nowrap">
+                <span className="text-caption font-semibold px-2 py-0.5 rounded-sm bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] whitespace-nowrap">
                   {isEn ? builds.archetypeLabelEn : builds.archetypeLabelVi}
                 </span>
               </div>
@@ -738,72 +740,25 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             </div>
           </div>
 
-          {/* Right-Side Compact Telemetry Summary Strip */}
-          {avgPlacement !== null && (
-            <div className="grid grid-cols-4 gap-px bg-hairline border border-hairline">
-              <div className="min-w-0 bg-surface-low px-1.5 py-1.5 sm:px-2.5">
-                <div className="text-[10px] font-semibold uppercase leading-tight text-on-surface-subtle">
-                  {isEn ? 'Avg Place' : 'Hạng TB'}
-                </div>
-                <div
-                  className={cn(
-                    'text-sm font-black font-mono tabular-nums mt-0.5',
-                    getAvgPlacementClass(avgPlacement)
-                  )}
-                >
-                  #{avgPlacement.toFixed(2)}
-                </div>
-              </div>
-
-              {deltaInfo && (
-                <div className="min-w-0 bg-surface-low px-1.5 py-1.5 sm:px-2.5">
-                  <div className="text-[10px] font-semibold uppercase leading-tight text-on-surface-subtle">
-                    Delta
-                  </div>
-                  <div
-                    className={cn(
-                      'text-sm font-bold font-mono tabular-nums mt-0.5',
-                      deltaInfo.className
-                    )}
-                  >
-                    {deltaInfo.label}
-                  </div>
-                </div>
-              )}
-
-              {top4Rate !== null && (
-                <div className="min-w-0 bg-surface-low px-1.5 py-1.5 sm:px-2.5">
-                  <div className="text-[10px] font-semibold uppercase leading-tight text-on-surface-subtle">
-                    Top 4%
-                  </div>
-                  <div className="text-sm font-bold font-mono tabular-nums text-[var(--text-primary)] mt-0.5">
-                    {top4Rate.toFixed(1)}%
-                  </div>
-                </div>
-              )}
-
-              <div className="min-w-0 bg-surface-low px-1.5 py-1.5 sm:px-2.5">
-                <div className="text-[10px] font-semibold uppercase leading-tight text-on-surface-subtle">
-                  {gamesCount > 0
-                    ? isEn
-                      ? 'Win / Games'
-                      : 'Top 1 / Trận'
-                    : isEn
-                    ? 'Source'
-                    : 'Nguồn'}
-                </div>
-                {gamesCount > 0 && winRate !== null ? (
-                  <div className="text-[11px] font-bold font-mono tabular-nums text-on-surface mt-0.5 sm:text-xs">
-                    {winRate.toFixed(1)}% · {gamesCount.toLocaleString('en-US')}
-                  </div>
-                ) : (
-                  <div className="text-[11px] font-bold text-primary-text mt-0.5 leading-tight">
-                    {isEn ? 'Reference rating' : 'Đánh giá tham khảo'}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {/* Ranked figures only: curated tier rows carry tier-derived numbers, so they show "—". */}
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+            <StatCell
+              label={isEn ? 'Avg place' : 'Hạng TB'}
+              value={hasRankedStats && avgPlacement !== null ? avgPlacement.toFixed(2) : null}
+              tone={hasRankedStats && avgPlacement !== null ? avgPlacementTone(avgPlacement) : 'neutral'}
+            />
+            <StatCell label="Delta" value={hasRankedStats && deltaInfo ? deltaInfo.label : null} />
+            <StatCell label="Top 4" value={hasRankedStats && top4Rate !== null ? `${top4Rate.toFixed(1)}%` : null} />
+            <StatCell
+              label={isEn ? 'Games' : 'Trận'}
+              value={hasRankedStats ? gamesCount.toLocaleString('en-US') : null}
+            />
+            {!hasRankedStats && (
+              <span className="pb-0.5 text-caption text-[var(--text-muted)]">
+                {isEn ? 'Guide · no ranked data yet' : 'Giáo án · chưa có dữ liệu rank'}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -814,14 +769,14 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
           {/* Set 19 Unlock Condition Callout */}
           {unlockable && (
             <section
-              aria-label={isEn ? 'Unlock Condition' : 'Điều Kiện Mở Khóa'}
+              aria-label={isEn ? 'Unlock Condition' : 'Điều kiện mở khóa'}
               className="bg-secondary-container text-on-secondary-container border border-hairline px-3 py-2 space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-on-secondary-container">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-on-secondary-container">
                   <LockKeyhole size={14} aria-hidden="true" />
                   <span>
-                    {isEn ? 'Unlock Condition' : 'Điều Kiện Mở Khóa'}
+                    {isEn ? 'Unlock Condition' : 'Điều kiện mở khóa'}
                   </span>
                 </div>
 
@@ -829,7 +784,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   {unlockCat && (
                     <span
                       className={cn(
-                        'text-[10px] font-bold px-2 py-0.5 rounded-sm border',
+                        'text-caption font-bold px-2 py-0.5 rounded-sm border',
                         unlockCatBadge.badgeClass
                       )}
                     >
@@ -866,10 +821,10 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
           {/* Non-truncated Base Telemetry Card */}
           <section className="surface-card rounded-sm p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <h2 className="text-caption font-bold text-[var(--text-muted)]">
                 {t('db_drawer_stats_title')}
               </h2>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+              <span className="text-caption tabular-nums text-[var(--text-muted)]">
                 {t('db_drawer_hp_scale')}
               </span>
             </div>
@@ -878,12 +833,11 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="p-2.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] min-w-0">
                 <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1 leading-tight"
-                  style={{ color: 'var(--tier-c)' }}
+                  className="text-caption font-semibold mb-1 leading-tight text-[var(--text-muted)]"
                 >
                   {t('db_drawer_max_hp')}
                 </div>
-                <div className="flex items-baseline gap-1 font-mono tabular-nums whitespace-nowrap">
+                <div className="flex items-baseline gap-1 tabular-nums whitespace-nowrap">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     {telemetry.hpByStar[0].toLocaleString('en-US')}
                   </span>
@@ -893,8 +847,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span
-                    className="text-sm font-black"
-                    style={{ color: 'var(--tier-b)' }}
+                    className="text-sm font-bold text-[var(--text-primary)]"
                   >
                     {telemetry.hpByStar[2].toLocaleString('en-US')}
                   </span>
@@ -903,12 +856,11 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
 
               <div className="p-2.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] min-w-0">
                 <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1 leading-tight"
-                  style={{ color: 'var(--tier-a)' }}
+                  className="text-caption font-semibold mb-1 leading-tight text-[var(--text-muted)]"
                 >
                   {t('db_drawer_ad')}
                 </div>
-                <div className="flex items-baseline gap-1 font-mono tabular-nums whitespace-nowrap">
+                <div className="flex items-baseline gap-1 tabular-nums whitespace-nowrap">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
                     {telemetry.adByStar[0]}
                   </span>
@@ -918,8 +870,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span
-                    className="text-sm font-black"
-                    style={{ color: 'var(--tier-b)' }}
+                    className="text-sm font-bold text-[var(--text-primary)]"
                   >
                     {telemetry.adByStar[2]}
                   </span>
@@ -930,55 +881,55 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             {/* Secondary Combat Telemetry Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <div className="p-2 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] min-w-0">
-                <div className="flex items-center justify-between gap-1 text-[9px] uppercase tracking-wider text-[var(--accent-primary)] font-bold">
+                <div className="flex items-center justify-between gap-1 text-caption text-[var(--text-primary)] font-bold">
                   <span className="truncate">{t('db_drawer_mana')}</span>
                   <Zap className="w-2.5 h-2.5 shrink-0" />
                 </div>
-                <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5 whitespace-nowrap">
+                <div className="text-xs tabular-nums font-bold text-[var(--text-primary)] mt-0.5 whitespace-nowrap">
                   {telemetry.manaStart} / {telemetry.manaMax}
                 </div>
                 <div className="w-full h-1 rounded-sm bg-[var(--bg-surface)] mt-1 overflow-hidden">
                   <div
-                    className="h-full bg-[var(--accent-primary)] rounded-sm"
+                    className="h-full bg-[var(--text-secondary)] rounded-sm"
                     style={{ width: `${manaPct}%` }}
                   />
                 </div>
               </div>
 
               <div className="p-2 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] min-w-0">
-                <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold truncate">
+                <div className="text-caption text-[var(--text-muted)] font-bold truncate">
                   {t('db_drawer_as')}
                 </div>
-                <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5 whitespace-nowrap">
+                <div className="text-xs tabular-nums font-bold text-[var(--text-primary)] mt-0.5 whitespace-nowrap">
                   {telemetry.attackSpeed.toFixed(2)}
                 </div>
               </div>
 
               <div className="p-2 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] min-w-0">
-                <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold truncate">
+                <div className="text-caption text-[var(--text-muted)] font-bold truncate">
                   {t('db_drawer_armor')}
                 </div>
-                <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5 whitespace-nowrap">
+                <div className="text-xs tabular-nums font-bold text-[var(--text-primary)] mt-0.5 whitespace-nowrap">
                   {telemetry.armor}
                 </div>
               </div>
 
               <div className="p-2 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] min-w-0">
-                <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold truncate">
+                <div className="text-caption text-[var(--text-muted)] font-bold truncate">
                   {t('db_drawer_mr')}
                 </div>
-                <div className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums mt-0.5 whitespace-nowrap">
+                <div className="text-xs tabular-nums font-bold text-[var(--text-primary)] mt-0.5 whitespace-nowrap">
                   {telemetry.magicResist}
                 </div>
               </div>
 
               <div className="p-2 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] col-span-2 sm:col-span-2 min-w-0">
-                <div className="flex items-center justify-between gap-1 text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-bold">
+                <div className="flex items-center justify-between gap-1 text-caption text-[var(--text-muted)] font-bold">
                   <span className="truncate">{t('db_drawer_range')}</span>
                   <Crosshair className="w-2.5 h-2.5 shrink-0" />
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
-                  <span className="text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums">
+                  <span className="text-xs tabular-nums font-bold text-[var(--text-primary)]">
                     {telemetry.range} {t('db_champ_range_unit')}
                   </span>
                   <div className="flex items-center gap-0.5">
@@ -988,7 +939,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                         className={cn(
                           'w-1.5 h-2 rounded-sm',
                           cell <= telemetry.range
-                            ? 'bg-[var(--accent-primary)]'
+                            ? 'bg-[var(--text-secondary)]'
                             : 'bg-[var(--border-strong)]'
                         )}
                       />
@@ -1015,14 +966,14 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                       onError={() => setAbilityImgErr(true)}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs font-black text-[var(--accent-primary)] bg-[var(--bg-slot)]">
+                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-[var(--text-primary)] bg-[var(--bg-slot)]">
                       {telemetry.ability.name.slice(0, 1).toUpperCase()}
                     </div>
                   )}
                 </div>
 
                 <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="text-caption font-bold text-[var(--text-muted)]">
                     {t('db_drawer_ability')}
                   </div>
                   <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -1036,7 +987,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   type={telemetry.ability.damageType}
                   label={dmgTypeLabel}
                 />
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-sm bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--border-strong)] tabular-nums whitespace-nowrap">
+                <span className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
                   {telemetry.manaStart}/{telemetry.manaMax}{' '}
                   {t('db_champ_mana_short')}
                 </span>
@@ -1044,7 +995,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             </div>
 
             <div className="p-4 space-y-3">
-              <p className="text-xs sm:text-[13px] text-[var(--text-primary)] leading-relaxed">
+              <p className="text-xs sm:text-body-sm text-[var(--text-primary)] leading-relaxed">
                 {telemetry.ability.description}
               </p>
 
@@ -1060,8 +1011,8 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                           {isEn ? row.label.replace(/Sát Thương/gi, 'Damage').replace(/Máu/gi, 'Health').replace(/Lá Chắn/gi, 'Shield') : row.label}
                         </span>
                         <span
-                          className="font-mono font-bold tabular-nums text-right"
-                          style={{ color: 'var(--tier-b)' }}
+                          className="tabular-nums font-bold text-right"
+                          style={{ color: 'var(--text-primary)' }}
                         >
                           {row.values}
                         </span>
@@ -1077,35 +1028,20 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
         <div className="lg:col-span-7 space-y-3 min-w-0">
           {/* Deep Explorer */}
           <section className="surface-card rounded-sm p-3.5 space-y-2 min-w-0">
-            <div
-              role="tablist"
-              aria-label={isEn ? 'Champion analytics' : 'Phân tích tướng'}
-              className="grid grid-cols-4 border-b border-hairline"
-            >
-              {EXPLORER_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={explorerTab === tab.id}
-                  onClick={() => setExplorerTab(tab.id)}
-                  className={cn(
-                    'min-h-9 px-1 py-1.5 border-b-2 text-xs font-semibold transition-colors cursor-pointer',
-                    explorerTab === tab.id
-                      ? 'bg-primary-container text-on-primary-container border-primary'
-                      : 'border-transparent text-on-surface-muted hover:bg-surface-container hover:text-on-surface'
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              ariaLabel={isEn ? 'Champion analytics' : 'Phân tích tướng'}
+              items={EXPLORER_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+              value={explorerTab}
+              onChange={setExplorerTab}
+              fill
+              className="border-b border-hairline"
+            />
 
             {explorerTab === 'builds' && (
               <div className="space-y-3">
                 <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                       <InsightCardShell
-                        title={isEn ? 'Recommended Builds' : 'Bộ Trang Bị Chuẩn'}
+                        title={isEn ? 'Recommended Builds' : 'Bộ trang bị chuẩn'}
                         insight={
                           builds.isCurated
                             ? builds.standard.threeItems.noteVi
@@ -1127,7 +1063,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                                   {index === 0 ? (isEn ? 'Core' : 'Đồ chuẩn') : (isEn ? 'Alternate' : 'Đồ thay thế')}
                                 </span>
                               ) : (
-                                <div className="flex items-center gap-2.5 font-mono tabular-nums text-[11px] shrink-0">
+                                <div className="flex items-center gap-2.5 tabular-nums text-caption shrink-0">
                                   <span className="text-[var(--text-primary)] font-bold">
                                     #{b.avg.toFixed(2)}
                                   </span>
@@ -1146,10 +1082,10 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   <section className="min-w-0 border border-hairline bg-surface-lowest px-3 py-2">
                     <button
                       type="button"
-                      className="font-headline text-lg font-bold text-on-surface hover:text-primary-text"
+                      className="font-headline text-lg font-bold text-on-surface hover:text-on-surface"
                       onClick={() => setExplorerTab('positioning')}
                     >
-                      {isEn ? 'Positioning Heatmap' : 'Bản Đồ Nhiệt Vị Trí'}
+                      {isEn ? 'Positioning Heatmap' : 'Bản đồ nhiệt vị trí'}
                     </button>
                     <div className="mx-auto max-w-[256px]">
                       <UnitPositioningMap heatmap={heatmap} isEn={isEn} />
@@ -1178,7 +1114,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                     onClick={() => setArtifactOnly((v) => !v)}
                     className={chipClass(artifactOnly)}
                   >
-                    {isEn ? 'Artifact' : 'Cổ Vật'}
+                    {isEn ? 'Artifact' : 'Cổ vật'}
                   </button>
                 </div>
 
@@ -1186,14 +1122,14 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   <table className="w-full text-left border-collapse">
                     <thead className="border-b border-[var(--border-subtle)]">
                       <tr>
-                        <th scope="col" className="px-2 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
-                          {isEn ? 'Build' : 'Bộ Đồ'}
+                        <th scope="col" className="px-2 py-1.5 text-caption font-semibold text-[var(--text-muted)]">
+                          {isEn ? 'Build' : 'Bộ đồ'}
                         </th>
                         <SortTh label={isEn ? 'Tier' : 'Hạng'} k="tier" sort={buildSort} onSort={toggleBuildSort} />
                         <SortTh label={isEn ? 'Avg' : 'Hạng TB'} k="avg" sort={buildSort} onSort={toggleBuildSort} />
-                        <SortTh label={isEn ? 'Delta' : 'Độ Lệch'} k="delta" sort={buildSort} onSort={toggleBuildSort} />
-                        <SortTh label={isEn ? 'Win %' : 'Tỉ Lệ Thắng'} k="win" sort={buildSort} onSort={toggleBuildSort} />
-                        <SortTh label={isEn ? 'Play %' : 'Tần Suất'} k="play" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Delta' : 'Độ lệch'} k="delta" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Win %' : 'Tỉ lệ thắng'} k="win" sort={buildSort} onSort={toggleBuildSort} />
+                        <SortTh label={isEn ? 'Play %' : 'Tần suất'} k="play" sort={buildSort} onSort={toggleBuildSort} />
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -1236,7 +1172,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             {explorerTab === 'items' && (
               <div className="space-y-3">
             <InsightCardShell
-              title={isEn ? 'Top Items' : 'Trang Bị Hàng Đầu'}
+              title={isEn ? 'Top Items' : 'Trang bị hàng đầu'}
               insight={
                 bestItem
                   ? isEn
@@ -1255,12 +1191,12 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                         <span className="block rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-0.5 shrink-0">
                           <ItemIcon item={it.itemId} name={it.name} size={24} showTooltip={false} />
                         </span>
-                        <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                        <span className="text-caption font-semibold text-[var(--text-primary)] truncate">
                           {it.name}
                         </span>
                       </span>
                     </EntityTrigger>
-                    <div className="flex items-center gap-2.5 font-mono tabular-nums text-[11px] shrink-0">
+                    <div className="flex items-center gap-2.5 tabular-nums text-caption shrink-0">
                       <span className="text-[var(--text-primary)] font-bold">
                         #{it.avgPlace.toFixed(2)}
                       </span>
@@ -1276,12 +1212,12 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                   <table className="w-full text-left border-collapse">
                     <thead className="border-b border-[var(--border-subtle)]">
                       <tr>
-                        <th scope="col" className="px-2 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-[var(--text-muted)]">
-                          {isEn ? 'Item' : 'Trang Bị'}
+                        <th scope="col" className="px-2 py-1.5 text-caption font-semibold text-[var(--text-muted)]">
+                          {isEn ? 'Item' : 'Trang bị'}
                         </th>
                         <SortTh label={isEn ? 'Avg' : 'Hạng TB'} k="avg" sort={itemSort} onSort={toggleItemSort} />
-                        <SortTh label={isEn ? 'Play %' : 'Tần Suất'} k="play" sort={itemSort} onSort={toggleItemSort} />
-                        <SortTh label={isEn ? 'Comps' : 'Đội Hình'} k="count" sort={itemSort} onSort={toggleItemSort} />
+                        <SortTh label={isEn ? 'Play %' : 'Tần suất'} k="play" sort={itemSort} onSort={toggleItemSort} />
+                        <SortTh label={isEn ? 'Comps' : 'Đội hình'} k="count" sort={itemSort} onSort={toggleItemSort} />
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -1348,16 +1284,16 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                             <div className="text-xs font-bold text-[var(--text-primary)] truncate">
                               {name}
                             </div>
-                            <div className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                            <div className="text-caption tabular-nums text-[var(--text-muted)]">
                               {c.games_count.toLocaleString('en-US')} {isEn ? 'games' : 'trận'}
                             </div>
                           </div>
                         </div>
-                        <div className="text-right shrink-0 font-mono tabular-nums">
+                        <div className="text-right shrink-0 tabular-nums">
                           <div className="text-xs font-bold" style={{ color: tc.color }}>
                             #{c.avg_placement.toFixed(2)}
                           </div>
-                          <div className="text-[10px] text-[var(--text-secondary)]">
+                          <div className="text-caption text-[var(--text-secondary)]">
                             {c.top4_rate.toFixed(1)}% Top 4
                           </div>
                         </div>
@@ -1368,7 +1304,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                 <div className="text-right">
                   <Link
                     href="/tier-list?tab=comps"
-                    className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline"
+                    className="text-caption font-semibold text-[var(--text-primary)] hover:underline"
                   >
                     {t('db_drawer_view_meta')}
                   </Link>

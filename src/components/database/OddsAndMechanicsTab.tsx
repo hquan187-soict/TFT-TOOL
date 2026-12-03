@@ -69,27 +69,27 @@ interface AugmentStageOddsRow {
 const AUGMENT_RARITY_STAGE_ODDS: AugmentStageOddsRow[] = [
   {
     stage: '2-1',
-    slotLabelVi: 'Lõi #1 (Đầu Trận)',
+    slotLabelVi: 'Lõi #1 (Đầu trận)',
     slotLabelEn: 'Augment #1 (Early)',
     silverPct: 26,
     goldPct: 64,
     prismaticPct: 10,
-    set19ScheduleVi: 'Xuất hiện 6 Lõi Anh Hùng (Vàng) & Nhiệm Vụ Kim Cương khởi đầu',
+    set19ScheduleVi: 'Xuất hiện 6 lõi anh hùng (Vàng) & nhiệm vụ Kim Cương khởi đầu',
     set19ScheduleEn: '6 Hero Augments (Gold) & opening Prismatic Quests can appear here',
   },
   {
     stage: '3-2',
-    slotLabelVi: 'Lõi #2 (Giữa Trận)',
+    slotLabelVi: 'Lõi #2 (Giữa trận)',
     slotLabelEn: 'Augment #2 (Mid)',
     silverPct: 32,
     goldPct: 48,
     prismaticPct: 20,
-    set19ScheduleVi: 'Điều chỉnh khung Tộc/Hệ; Nhiệm Vụ Kim Cương có thể xuất hiện',
+    set19ScheduleVi: 'Điều chỉnh khung tộc/hệ; nhiệm vụ Kim Cương có thể xuất hiện',
     set19ScheduleEn: 'Trait/direction pivot point; Prismatic Quests can still offer',
   },
   {
     stage: '4-2',
-    slotLabelVi: 'Lõi #3 (Cuối Trận)',
+    slotLabelVi: 'Lõi #3 (Cuối trận)',
     slotLabelEn: 'Augment #3 (Late)',
     silverPct: 6,
     goldPct: 74,
@@ -146,7 +146,7 @@ function AugmentCardIcon({ url, name }: { url: string; name: string }) {
           onError={() => setErr(true)}
         />
       ) : (
-        <Hexagon className="w-4 h-4 text-[var(--accent-primary)]" />
+        <Hexagon className="w-4 h-4 text-[var(--text-primary)]" />
       )}
     </div>
   );
@@ -201,7 +201,7 @@ function ExodiaUnitThumb({
             />
           ) : (
             <span
-              className="w-full h-full flex items-center justify-center text-[9px] font-black"
+              className="w-full h-full flex items-center justify-center text-micro font-bold"
               style={{ color: borderColor }}
             >
               {name.slice(0, 2)}
@@ -209,11 +209,11 @@ function ExodiaUnitThumb({
           )}
         </span>
         <span className="min-w-0 leading-tight block">
-          <span className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-primary)]">
+          <span className="flex items-center gap-1 text-caption font-bold text-[var(--text-primary)]">
             <UnlockCrestIcon size={11} />
             <span className="truncate">{name}</span>
           </span>
-          <span className="block text-[9px] font-mono tabular-nums text-[var(--cost-7)]">
+          <span className="block text-caption tabular-nums text-[var(--cost-7)]">
             7g{slotsRequired === 2 ? ` · [${slotLabel}]` : ''}
           </span>
         </span>
@@ -411,12 +411,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
         <div id="roll-calculator" className="xl:col-span-8 min-w-0 border border-hairline bg-surface-low overflow-hidden">
           <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <Percent className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <Percent className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
               <div>
                 <h2 className="font-headline text-lg font-bold text-on-surface">
                   {t('db_odds_title')}
                 </h2>
-                <p className="text-[11px] text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   {t('db_odds_subtitle')}
                 </p>
               </div>
@@ -427,9 +427,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setFocusedCost(0)}
-                className={`px-2 py-1 rounded-sm text-[10px] font-bold border transition-colors ${
+                className={`px-2 py-1 rounded-sm text-caption font-bold border transition-colors ${
                   focusedCost === 0
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                     : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -443,9 +443,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     key={cost}
                     type="button"
                     onClick={() => setFocusedCost(isSelected ? 0 : cost)}
-                    className={`flex items-center gap-1 px-2 py-1 rounded-sm text-[10px] font-bold border transition-colors tabular-nums ${
+                    className={`flex items-center gap-1 px-2 py-1 rounded-sm text-caption font-bold border transition-colors tabular-nums ${
                       isSelected
-                        ? 'bg-[var(--accent-subtle)] text-[var(--text-primary)] border-[var(--border-strong)]'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
                         : 'bg-transparent text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -467,9 +467,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 type="button"
                 aria-pressed={showProgression === progression}
                 onClick={() => setShowProgression(progression)}
-                className="min-h-9 flex-1 px-2 text-xs font-semibold text-on-surface-muted aria-pressed:bg-primary-container aria-pressed:text-on-primary-container"
+                className="min-h-9 flex-1 px-2 text-xs font-semibold text-on-surface-muted aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface"
               >
-                {progression ? (isEn ? 'XP & Roll Notes' : 'XP & Ghi Chú Roll') : (isEn ? 'Shop Odds' : 'Tỉ Lệ Cửa Hàng')}
+                {progression ? (isEn ? 'XP & Roll Notes' : 'XP & ghi chú roll') : (isEn ? 'Shop Odds' : 'Tỉ lệ cửa hàng')}
               </button>
             ))}
           </div>
@@ -477,7 +477,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left tabular-nums">
               <thead>
-                <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-caption font-bold text-[var(--text-muted)]">
                   <th className="py-2 px-1.5 whitespace-nowrap">{t('db_odds_col_level')}</th>
                   <th className={`px-1 py-2 text-right leading-tight ${progressionColumn}`}>{t('db_odds_col_next_xp')}</th>
                   <th className={`px-1 py-2 text-right leading-tight ${progressionColumn}`}>{t('db_odds_col_total_xp')}</th>
@@ -490,8 +490,8 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                             className="w-2 h-2 rounded-xs shrink-0"
                             style={{ backgroundColor: color }}
                           />
-                          <span className="font-mono text-on-surface 2xl:hidden">{cost}g</span>
-                          <span className="hidden font-mono text-on-surface 2xl:inline">
+                          <span className="tabular-nums text-on-surface 2xl:hidden">{cost}g</span>
+                          <span className="hidden tabular-nums text-on-surface 2xl:inline">
                             {t('db_odds_col_cost', { cost })}
                           </span>
                         </div>
@@ -515,18 +515,18 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       key={row.level}
                       className={`transition-colors ${
                         isLevel11
-                          ? 'bg-[var(--accent-subtle)]'
+                          ? 'bg-[var(--bg-elevated)]'
                           : isFocusedPeak
-                          ? 'bg-[var(--accent-subtle)]/70'
+                          ? 'bg-[var(--bg-elevated)]'
                           : 'hover:bg-[var(--bg-elevated)]'
                       }`}
                     >
                       <td className="py-2 px-1.5 whitespace-nowrap">
                         <div className="flex items-center gap-1">
                           <span
-                            className={`inline-flex items-center justify-center w-10 py-0.5 rounded-sm font-mono font-bold text-[11px] tabular-nums border ${
+                            className={`inline-flex items-center justify-center w-10 py-0.5 rounded-sm tabular-nums font-bold text-caption border ${
                               isLevel11
-                                ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
+                                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-muted)]'
                                 : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)]'
                             }`}
                           >
@@ -534,14 +534,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           </span>
                         </div>
                       </td>
-                      <td className={`px-1 py-2 text-right font-mono text-[11px] text-on-surface-muted ${progressionColumn}`}>
+                      <td className={`px-1 py-2 text-right tabular-nums text-caption text-on-surface-muted ${progressionColumn}`}>
                         {isLevel11
                           ? t('db_odds_scroll')
                           : row.xpToNext !== null
                           ? `${row.xpToNext} XP`
                           : '68 XP*'}
                       </td>
-                      <td className={`px-1 py-2 text-right font-mono text-[11px] text-on-surface-muted ${progressionColumn}`}>
+                      <td className={`px-1 py-2 text-right tabular-nums text-caption text-on-surface-muted ${progressionColumn}`}>
                         {row.cumulativeXp} XP
                       </td>
                       {row.rates.map((pct, idx) => {
@@ -561,11 +561,11 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                               <div className="space-y-1">
                                 <div className="flex items-center justify-end gap-0.5">
                                   <span
-                                    className="font-mono font-bold tabular-nums text-[11.5px]"
+                                    className="tabular-nums font-bold text-caption"
                                     style={{
                                       color:
                                         isLevel11 && tierCost === 5
-                                          ? 'var(--accent-primary)'
+                                          ? 'var(--text-primary)'
                                           : undefined,
                                     }}
                                   >
@@ -583,7 +583,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                                 </div>
                               </div>
                             ) : (
-                              <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                              <span className="tabular-nums text-caption text-[var(--text-muted)]">
                                 —
                               </span>
                             )}
@@ -593,11 +593,11 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       <td className={`px-2 py-2 whitespace-normal leading-snug sm:min-w-[96px] ${progressionColumn}`}>
                         {isLevel11 ? (
                           <span
-                            className="inline-block px-2 py-0.5 rounded-sm text-[10px] font-bold leading-snug border"
+                            className="inline-block px-2 py-0.5 rounded-sm text-caption font-bold leading-snug border"
                             style={{
-                              backgroundColor: 'var(--accent-primary)',
-                              color: 'var(--bg-page)',
-                              borderColor: 'var(--accent-primary)',
+                              backgroundColor: 'var(--bg-elevated)',
+                              color: 'var(--text-primary)',
+                              borderColor: 'var(--border-strong)',
                             }}
                           >
                             {t('db_odds_lv11_tag')}
@@ -605,7 +605,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         ) : (
                           rollTag && (
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-sm text-[10px] font-semibold leading-snug border ${
+                              className={`inline-block px-2 py-0.5 rounded-sm text-caption font-semibold leading-snug border ${
                                 row.highlightCost
                                   ? 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-strong)]'
                                   : 'text-[var(--text-muted)] border-transparent'
@@ -625,10 +625,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
           <div className="px-4 py-2.5 border-t border-[var(--divider-hairline)] bg-[var(--bg-slot)]/60 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
             <span className="leading-snug">
-              <strong className="text-[var(--accent-primary)]">{t('db_odds_lv11_tip_title')}</strong>{' '}
+              <strong className="text-[var(--text-primary)]">{t('db_odds_lv11_tip_title')}</strong>{' '}
               {t('db_odds_lv11_tip_body')}
             </span>
-            <span className="font-mono tabular-nums text-[10px] text-[var(--text-muted)]">
+            <span className="tabular-nums text-caption text-[var(--text-muted)]">
               {t('db_odds_7g_footnote')}
             </span>
           </div>
@@ -644,19 +644,19 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                   {t('db_pool_title', { set: setNumber })}
                 </h2>
               </div>
-              <span className="text-[10px] font-mono font-bold text-[var(--text-secondary)] uppercase px-1.5 py-0.5 rounded bg-[var(--bg-slot)] tabular-nums">
+              <span className="text-caption tabular-nums font-bold text-[var(--text-secondary)] px-1.5 py-0.5 rounded bg-[var(--bg-slot)]">
                 1g–7g
               </span>
             </div>
 
             {/* Crisp 1–2 Line 4-Cost Pool Dilution Callout */}
             <div className="px-4 pt-3 pb-2.5">
-              <div className="border-l-2 border-[var(--accent-primary)] bg-[var(--bg-slot)]/70 px-3 py-2 text-xs space-y-0.5">
+              <div className="border-l-2 border-[var(--text-muted)] bg-[var(--bg-slot)]/70 px-3 py-2 text-xs space-y-0.5">
                 <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" />
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[var(--text-primary)]" />
                   <span className="truncate">{t('db_pool_4g_warn_title', { set: setNumber })}</span>
                 </div>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2">
+                <p className="text-caption text-[var(--text-secondary)] leading-snug line-clamp-2">
                   {t('db_pool_4g_warn_body', { set: setNumber })}
                 </p>
               </div>
@@ -680,7 +680,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <span
-                          className="inline-flex items-center justify-center w-6 h-6 rounded-sm font-mono font-black text-[11px] bg-[var(--bg-slot)] tabular-nums shrink-0"
+                          className="inline-flex items-center justify-center w-6 h-6 rounded-sm tabular-nums font-bold text-caption bg-[var(--bg-slot)] shrink-0"
                           style={{
                             color,
                             border: `2px solid ${color}`,
@@ -692,7 +692,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           <div className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
                             {t('db_pool_tier_summary', { units: unitCount, copies: tier.poolSize })}
                           </div>
-                          <div className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+                          <div className="text-caption text-[var(--text-muted)] tabular-nums">
                             {unitCount}×{tier.poolSize} · {t('db_pool_tier_max3', { max: tier.maxThreeStarPlayers })}
                           </div>
                         </div>
@@ -700,19 +700,19 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
 
                       <div className="text-right">
                         <div
-                          className="text-xs font-black font-mono tabular-nums"
+                          className="text-xs font-bold tabular-nums"
                           style={{ color }}
                         >
                           {t('db_pool_per_unit', { copies: tier.poolSize })}
                         </div>
-                        <div className="text-[9px] text-[var(--text-muted)] font-mono uppercase tracking-wider tabular-nums">
+                        <div className="text-caption text-[var(--text-muted)] tabular-nums">
                           2★={tier.copiesFor2Star} · 3★={tier.copiesFor3Star}
                         </div>
                       </div>
                     </div>
 
                     {isFourOrFive && (
-                      <p className="text-[11px] text-[var(--text-muted)] leading-snug line-clamp-1 pl-8">
+                      <p className="text-caption text-[var(--text-muted)] leading-snug line-clamp-1 pl-8">
                         {tier.cost === 5
                           ? t('db_pool_note_5g')
                           : t('db_pool_note_4g')}
@@ -726,7 +726,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <div className="px-4 py-2.5 space-y-2">
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="inline-flex items-center justify-center w-6 h-6 rounded-sm font-mono font-black text-[11px] bg-[var(--bg-slot)] tabular-nums cost-7-prismatic shrink-0"
+                    className="inline-flex items-center justify-center w-6 h-6 rounded-sm tabular-nums font-bold text-caption bg-[var(--bg-slot)] cost-7-prismatic shrink-0"
                     style={{
                       color: 'var(--cost-7)',
                       border: '2px solid var(--cost-7)',
@@ -738,7 +738,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     <div className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
                       {t('db_pool_7g_title')}
                     </div>
-                    <div className="flex items-center gap-1 text-[10px] font-mono tabular-nums text-[var(--cost-7)]">
+                    <div className="flex items-center gap-1 text-caption tabular-nums text-[var(--cost-7)]">
                       <UnlockCrestIcon size={11} />
                       <span>{t('db_pool_7g_sub')}</span>
                     </div>
@@ -767,9 +767,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           </div>
 
           <div className="px-4 pb-3 pt-2 border-t border-[var(--divider-hairline)]">
-            <div className="border-l-2 border-[var(--accent-primary)] bg-[var(--bg-slot)]/70 px-3 py-2 text-xs flex items-start gap-2">
-              <Info className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5" />
-              <p className="text-[11px] text-[var(--text-secondary)] leading-snug line-clamp-2">
+            <div className="border-l-2 border-[var(--text-muted)] bg-[var(--bg-slot)]/70 px-3 py-2 text-xs flex items-start gap-2">
+              <Info className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0 mt-0.5" />
+              <p className="text-caption text-[var(--text-secondary)] leading-snug line-clamp-2">
                 {t('db_pool_return_note')}
               </p>
             </div>
@@ -787,7 +787,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               <h2 className="font-headline text-lg font-bold text-on-surface">
                 {t('db_econ_title')}
               </h2>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 {t('db_econ_subtitle')}
               </p>
             </div>
@@ -801,7 +801,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               className="block w-full"
               infoData={{
                 id: 'econ-passive',
-                title: isEn ? 'Passive Gold & XP Tempo' : 'Vàng Thụ Động & Nhịp Kinh Tế',
+                title: isEn ? 'Passive Gold & XP Tempo' : 'Vàng thụ động & nhịp kinh tế',
                 subtitle: isEn
                   ? 'Stage 1 – Stage 2+ base round income'
                   : 'Thu nhập cơ bản mỗi vòng Stage 1 – Stage 2+',
@@ -817,7 +817,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               }}
             >
               <div className="w-full">
-                <div className="px-4 py-2 bg-[var(--bg-slot)]/50 border-b border-[var(--divider-hairline)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="px-4 py-2 bg-[var(--bg-slot)]/50 border-b border-[var(--divider-hairline)] text-caption font-bold text-[var(--text-muted)]">
                   {t('db_econ_passive')}
                 </div>
                 <div className="divide-y divide-[var(--divider-hairline)]">
@@ -827,21 +827,21 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       className="px-4 py-2 flex items-center justify-between gap-2 text-xs surface-row-hover"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono font-bold text-[var(--text-primary)] tabular-nums">
+                        <span className="tabular-nums font-bold text-[var(--text-primary)]">
                           {isEn ? row.roundLabelEn : row.roundLabel}
                         </span>
-                        <span className="text-[11px] text-[var(--text-muted)] ml-2">
+                        <span className="text-caption text-[var(--text-muted)] ml-2">
                           {isEn ? row.notesEn : row.notesVi}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[11px]">
+                      <div className="flex items-center gap-2 shrink-0 tabular-nums text-caption">
                         <span
                           className="font-bold"
                           style={{ color: 'var(--tier-b)' }}
                         >
                           +{row.passiveGold}g
                         </span>
-                        <span className="text-[var(--accent-primary)] font-bold">
+                        <span className="text-[var(--text-primary)] font-bold">
                           +{row.passiveXp} XP
                         </span>
                       </div>
@@ -859,7 +859,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 className="block h-full w-full"
                 infoData={{
                   id: 'econ-interest',
-                  title: isEn ? 'Interest Cap & Breakpoints' : 'Quy Tắc Lợi Tức (Tối Đa 50g)',
+                  title: isEn ? 'Interest Cap & Breakpoints' : 'Quy tắc lợi tức (Tối đa 50g)',
                   subtitle: isEn
                     ? '+1g per 10g saved (max +5g)'
                     : 'Mỗi 10g dư cho +1g lãi (tối đa +5g)',
@@ -868,7 +868,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     { label: '10g / 20g / 30g', value: '+1g / +2g / +3g' },
                     { label: '40g / 50g+', value: '+4g / +5g' },
                     {
-                      label: isEn ? 'Early Sell Rule' : 'Mẹo Bán Giữ Mốc',
+                      label: isEn ? 'Early Sell Rule' : 'Mẹo bán giữ mốc',
                       value: isEn ? 'Sell 1g at x9g' : 'Bán 1g khi đang x9g',
                     },
                   ],
@@ -879,7 +879,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
               >
                 <div className="h-full w-full">
                   <div
-                    className="px-4 py-2 bg-[var(--bg-slot)]/50 border-b border-[var(--divider-hairline)] text-[10px] font-bold uppercase tracking-wider"
+                    className="px-4 py-2 bg-[var(--bg-slot)]/50 border-b border-[var(--divider-hairline)] text-caption font-bold"
                     style={{ color: 'var(--tier-c)' }}
                   >
                     {t('db_econ_interest')}
@@ -888,13 +888,13 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     {INTEREST_GOLD_TABLE.map((row) => (
                       <div
                         key={row.bankThreshold}
-                        className="px-4 py-1.5 flex items-center justify-between text-[11px] surface-row-hover"
+                        className="px-4 py-1.5 flex items-center justify-between text-caption surface-row-hover"
                       >
-                        <span className="font-mono text-[var(--text-secondary)] tabular-nums">
+                        <span className="tabular-nums text-[var(--text-secondary)]">
                           {isEn ? row.bankThresholdEn : row.bankThreshold}
                         </span>
                         <span
-                          className="font-mono font-bold tabular-nums"
+                          className="tabular-nums font-bold"
                           style={{ color: 'var(--tier-c)' }}
                         >
                           +{row.bonusGold}g
@@ -911,7 +911,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 className="block h-full w-full"
                 infoData={{
                   id: 'econ-streak',
-                  title: isEn ? 'Win / Loss Streak Cadence' : 'Nhịp Chuỗi Thắng & Chuỗi Thua',
+                  title: isEn ? 'Win / Loss Streak Cadence' : 'Nhịp chuỗi thắng & chuỗi thua',
                   subtitle: isEn
                     ? 'Payout scales up to +3g at 5+ rounds'
                     : 'Thưởng cộng dồn tối đa +3g từ chuỗi 5+',
@@ -927,24 +927,24 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 }}
               >
                 <div className="h-full w-full">
-                  <div className="px-4 py-2 bg-[var(--bg-slot)]/50 border-b border-[var(--divider-hairline)] text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                  <div className="px-4 py-2 bg-[var(--bg-slot)]/50 border-b border-[var(--divider-hairline)] text-caption font-bold text-[var(--text-primary)]">
                     {t('db_econ_streak')}
                   </div>
                   <div className="divide-y divide-[var(--divider-hairline)]">
                     {STREAK_GOLD_TABLE.map((row) => (
                       <div key={row.streakLength} className="px-4 py-1.5 space-y-0.5 surface-row-hover">
-                        <div className="flex items-center justify-between text-[11px]">
+                        <div className="flex items-center justify-between text-caption">
                           <span className="text-[var(--text-primary)] font-medium">
                             {isEn ? row.streakLengthEn : row.streakLength}
                           </span>
                           <span
-                            className="font-mono font-bold tabular-nums"
+                            className="tabular-nums font-bold"
                             style={{ color: 'var(--tier-b)' }}
                           >
                             +{row.bonusGold}g
                           </span>
                         </div>
-                        <div className="text-[10px] text-[var(--text-muted)]">
+                        <div className="text-caption text-[var(--text-muted)]">
                           {isEn ? row.notesEn : row.notesVi}
                         </div>
                       </div>
@@ -962,12 +962,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           <div className="surface-card overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
-                <Target className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                <Target className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
                 <div>
                   <h2 className="font-headline text-lg font-bold text-on-surface">
                     {t('db_aug_odds_title', { set: setNumber })}
                   </h2>
-                  <p className="text-[11px] text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     {t('db_aug_odds_subtitle')}
                   </p>
                 </div>
@@ -983,10 +983,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     className="p-3.5 space-y-2.5 surface-row-hover"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-xs text-[var(--accent-primary)] tabular-nums">
+                      <span className="tabular-nums font-bold text-xs text-[var(--text-primary)]">
                         {t('db_aug_stage_prefix', { stage: item.stage })}
                       </span>
-                      <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+                      <span className="text-caption font-semibold text-[var(--text-muted)]">
                         {isEn ? item.slotLabelEn : item.slotLabelVi}
                       </span>
                     </div>
@@ -1010,14 +1010,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                       <div
                         style={{
                           width: `${item.prismaticPct}%`,
-                          backgroundColor: 'var(--accent-primary)',
+                          backgroundColor: 'var(--trait-prism)',
                         }}
                         title={`${t('db_aug_prismatic')}: ${item.prismaticPct}%`}
                       />
                     </div>
 
                     {/* Exact Tabular Breakdown (Borderless) */}
-                    <div className="grid grid-cols-3 gap-1 text-center font-mono tabular-nums text-[10.5px]">
+                    <div className="grid grid-cols-3 gap-1 text-center tabular-nums text-caption">
                       <div>
                         <div className="text-[var(--text-muted)]">{t('db_aug_silver')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
@@ -1031,14 +1031,14 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         </div>
                       </div>
                       <div>
-                        <div className="text-[var(--accent-primary)]">{t('db_aug_prismatic_short')}</div>
+                        <div className="text-[var(--text-primary)]">{t('db_aug_prismatic_short')}</div>
                         <div className="font-bold text-[var(--text-primary)]">
                           {item.prismaticPct}%
                         </div>
                       </div>
                     </div>
 
-                    <p className="text-[10.5px] text-[var(--text-secondary)] leading-snug">
+                    <p className="text-caption text-[var(--text-secondary)] leading-snug">
                       {isEn ? item.set19ScheduleEn : item.set19ScheduleVi}
                     </p>
                   </div>
@@ -1050,10 +1050,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 {/* 6 Hero Augments at 2-1 */}
                 <div className="p-3.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--tier-b)' }}>
+                    <span className="text-caption font-bold" style={{ color: 'var(--tier-b)' }}>
                       {t('db_aug_hero_strip')}
                     </span>
-                    <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                    <span className="text-caption tabular-nums text-[var(--text-muted)]">
                       {t('db_aug_count_unit', { count: heroAugments.length })}
                     </span>
                   </div>
@@ -1071,7 +1071,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                               className="w-5 h-5 rounded-xs object-cover shrink-0"
                               unoptimized
                             />
-                            <span className="text-[10.5px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                            <span className="text-caption font-semibold text-[var(--text-primary)] whitespace-nowrap">
                               {augLabel}
                             </span>
                           </div>
@@ -1084,10 +1084,10 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 {/* 5 Prismatic Quests across 2-1 / 3-2 / 4-2 */}
                 <div className="p-3.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                    <span className="text-caption font-bold text-[var(--text-primary)]">
                       {t('db_aug_quest_strip')}
                     </span>
-                    <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                    <span className="text-caption tabular-nums text-[var(--text-muted)]">
                       {t('db_aug_count_unit', { count: prismaticQuestAugments.length })}
                     </span>
                   </div>
@@ -1105,7 +1105,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                               className="w-5 h-5 rounded-xs object-cover shrink-0"
                               unoptimized
                             />
-                            <span className="text-[10.5px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                            <span className="text-caption font-semibold text-[var(--text-primary)] whitespace-nowrap">
                               {questLabel}
                             </span>
                           </div>
@@ -1121,12 +1121,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           {/* Stage Structure Table */}
           <div className="surface-card overflow-hidden">
             <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <Calendar className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
               <div>
                 <h2 className="font-headline text-lg font-bold text-on-surface">
                   {t('db_stage_title')}
                 </h2>
-                <p className="text-[11px] text-[var(--text-secondary)]">
+                <p className="text-caption text-[var(--text-secondary)]">
                   {t('db_stage_subtitle')}
                 </p>
               </div>
@@ -1135,7 +1135,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[var(--bg-slot)]/60 border-b border-[var(--divider-hairline)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <tr className="bg-[var(--bg-slot)]/60 border-b border-[var(--divider-hairline)] text-caption font-bold text-[var(--text-muted)]">
                     <th className="py-2 px-3 whitespace-nowrap">{t('db_stage_col_stage')}</th>
                     <th className="py-2 px-3">{t('db_stage_col_rounds')}</th>
                     <th className="py-2 px-3 whitespace-nowrap">{t('db_stage_col_augment')}</th>
@@ -1152,28 +1152,28 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                         className="surface-row-hover align-middle"
                       >
                         <td className="py-2 px-3 whitespace-nowrap">
-                          <span className="font-mono font-bold text-[11px] text-[var(--text-primary)] tabular-nums">
+                          <span className="tabular-nums font-bold text-caption text-[var(--text-primary)]">
                             Stage {row.stage}
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-[11px] text-[var(--text-secondary)] leading-snug">
+                        <td className="py-2 px-3 text-caption text-[var(--text-secondary)] leading-snug">
                           {isEn ? row.roundsLayoutEn : row.roundsLayoutVi}
                         </td>
                         <td className="py-2 px-3 whitespace-nowrap">
                           {augRound !== '—' ? (
-                            <span className="px-2 py-0.5 rounded-sm bg-[var(--accent-subtle)] text-[10px] font-bold text-[var(--accent-primary)]">
+                            <span className="px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-caption font-bold text-[var(--text-primary)]">
                               {augRound}
                             </span>
                           ) : (
-                            <span className="text-[var(--text-muted)] font-mono text-[11px]">
+                            <span className="text-[var(--text-muted)] tabular-nums text-caption">
                               —
                             </span>
                           )}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap text-[11px] text-[var(--text-secondary)]">
+                        <td className="py-2 px-3 whitespace-nowrap text-caption text-[var(--text-secondary)]">
                           {isEn ? row.pveNeutralEn : row.pveNeutralVi}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap text-right font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
+                        <td className="py-2 px-3 whitespace-nowrap text-right tabular-nums text-caption text-[var(--text-muted)]">
                           #{row.riotLastRoundRange}
                         </td>
                       </tr>
@@ -1192,12 +1192,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
           <div className="px-4 py-3 border-b border-[var(--divider-hairline)] space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
-                <Hexagon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                <Hexagon className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
                 <div>
                   <h2 className="font-headline text-lg font-bold text-on-surface">
                     {t('db_aug_catalog_title', { set: setNumber, count: cleanAugments.length })}
                   </h2>
-                  <p className="text-[11px] text-[var(--text-secondary)]">
+                  <p className="text-caption text-[var(--text-secondary)]">
                     {t('db_aug_catalog_subtitle')}
                   </p>
                 </div>
@@ -1218,9 +1218,9 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                     key={pill.id}
                     type="button"
                     onClick={() => setAugFilter(pill.id)}
-                    className={`px-2 py-1 rounded-sm text-[11px] font-semibold border transition-colors ${
+                    className={`px-2 py-1 rounded-sm text-caption font-semibold border transition-colors ${
                       augFilter === pill.id
-                        ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                         : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -1237,7 +1237,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                 value={augSearch}
                 onChange={(e) => setAugSearch(e.target.value)}
                 placeholder={t('db_aug_search_placeholder', { set: setNumber })}
-                className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
+                className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)]"
               />
               {augSearch && (
                 <button
@@ -1285,7 +1285,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                                 {primaryTitle}
                               </div>
                               {secondaryTitle && (
-                                <div className="text-[10px] text-[var(--text-muted)] font-mono truncate">
+                                <div className="text-caption text-[var(--text-muted)] tabular-nums truncate">
                                   {secondaryTitle}
                                 </div>
                               )}
@@ -1293,12 +1293,12 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           </div>
 
                           {aug.isPrismaticQuest ? (
-                            <span className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-sm bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                            <span className="shrink-0 text-caption font-bold px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                               {t('db_aug_badge_quest')}
                             </span>
                           ) : aug.isHeroAugment ? (
                             <span
-                              className="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-sm"
+                              className="shrink-0 text-caption font-bold px-1.5 py-0.5 rounded-sm"
                               style={{
                                 color: 'var(--tier-b)',
                                 backgroundColor: 'var(--tier-b-bg)',
@@ -1309,7 +1309,7 @@ export const OddsAndMechanicsTab: React.FC<OddsAndMechanicsTabProps> = ({
                           ) : null}
                         </div>
                         {primaryDesc && (
-                          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                          <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
                             {primaryDesc}
                           </p>
                         )}

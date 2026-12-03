@@ -38,7 +38,7 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
     { id: 'tactical-hud', label: 'Google Sans Flex', short: 'Google' },
     { id: 'be-vietnam-pro', label: 'Be Vietnam Pro', short: 'BeVN' },
     { id: 'plus-jakarta-sans', label: 'Plus Jakarta Sans', short: 'Jakarta' },
-    { id: 'jetbrains-mono', label: 'Source / JetBrains Mono', short: 'Mono' },
+    { id: 'jetbrains-mono', label: 'JetBrains Mono', short: 'Mono' },
   ];
 
   const fontScales: Array<{ id: FontScale; label: string; px: string }> = [
@@ -51,22 +51,17 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
     <div
       role="dialog"
       aria-label={t('orb_title')}
-      className="w-[296px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-76px)] overflow-y-auto bg-[var(--dropdown-bg)] border border-[var(--border-strong)] rounded-sm overflow-x-hidden"
+      className="w-[296px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-76px)] overflow-y-auto bg-[var(--dropdown-bg)] border border-[var(--border-strong)] rounded-lg shadow-[var(--shadow-popover)] overflow-x-hidden"
     >
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between px-3.5 py-2.5 border-b border-[var(--divider-hairline)] bg-[var(--dropdown-bg)]">
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono text-[10px] font-semibold text-[var(--accent-primary)]">
-            CFG //
-          </span>
-          <span className="font-headline text-sm font-semibold text-[var(--text-primary)] tracking-tight">
-            {t('orb_title')}
-          </span>
-        </div>
+        <span className="text-body-sm font-semibold text-[var(--text-primary)]">
+          {t('orb_title')}
+        </span>
         <button
           type="button"
           onClick={resetPreferences}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)] border border-transparent hover:border-[var(--border-subtle)] transition-colors duration-100"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-caption tabular-nums font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)] border border-transparent hover:border-[var(--border-subtle)] transition-colors duration-100"
           title={t('btn_reset')}
         >
           <RotateCcw className="w-3 h-3" strokeWidth={1.75} />
@@ -78,16 +73,16 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
       <div className="p-3.5 space-y-3 text-xs">
         {/* 1. Theme Toggle */}
         <div className="space-y-1.5">
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-caption font-semibold text-[var(--text-muted)]">
             {t('theme_title')}
           </div>
           <div className="grid grid-cols-2 gap-1 p-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-[11px] font-semibold transition-colors duration-100 whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-caption font-semibold transition-colors duration-100 whitespace-nowrap ${
                 theme === 'dark'
-                  ? 'bg-[var(--bg-container)] text-[var(--text-primary)] border border-[var(--accent-border)]'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
               }`}
             >
@@ -97,9 +92,9 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-[11px] font-semibold transition-colors duration-100 whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-caption font-semibold transition-colors duration-100 whitespace-nowrap ${
                 theme === 'light'
-                  ? 'bg-[var(--bg-container)] text-[var(--text-primary)] border border-[var(--accent-border)]'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
               }`}
             >
@@ -111,7 +106,7 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
 
         {/* 2. Language Switch: VI / EN */}
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--divider-hairline)]">
-          <span className="text-[11px] font-semibold text-[var(--text-secondary)]">
+          <span className="text-caption font-semibold text-[var(--text-secondary)]">
             {t('orb_language')}
           </span>
           <div className="grid grid-cols-2 gap-1 p-0.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] w-[112px]">
@@ -122,9 +117,9 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
                   key={lang}
                   type="button"
                   onClick={() => setLanguage(lang)}
-                  className={`py-1 rounded-sm font-mono text-[11px] font-semibold uppercase transition-colors duration-100 ${
+                  className={`py-1 rounded-sm tabular-nums text-caption font-semibold uppercase transition-colors duration-100 ${
                     active
-                      ? 'bg-[var(--accent-solid)] text-white'
+                      ? 'bg-[var(--accent-solid)] text-[var(--on-accent)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -137,7 +132,7 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
 
         {/* 3. Font Family Selector */}
         <div className="space-y-1.5 pt-2 border-t border-[var(--divider-hairline)]">
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-caption font-semibold text-[var(--text-muted)]">
             {t('orb_font_family')}
           </div>
           <div className="grid grid-cols-1 gap-1 p-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
@@ -148,14 +143,14 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
                   key={font.id}
                   type="button"
                   onClick={() => setFontFamily(font.id)}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-sm border text-[11px] transition-colors duration-100 ${
+                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-sm border text-caption transition-colors duration-100 ${
                     active
-                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--text-primary)] font-semibold'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] font-semibold'
                       : 'bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)]'
                   }`}
                 >
                   <span className="truncate">{font.label}</span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                  <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
                     {font.short}
                   </span>
                 </button>
@@ -166,7 +161,7 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
 
         {/* 4. Font Scale Selector (sm, md, lg) */}
         <div className="space-y-1.5">
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-caption font-semibold text-[var(--text-muted)]">
             {t('orb_font_scale')}
           </div>
           <div className="grid grid-cols-3 gap-1 p-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)]">
@@ -177,14 +172,14 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
                   key={scale.id}
                   type="button"
                   onClick={() => setFontScale(scale.id)}
-                  className={`py-1 px-1.5 rounded-sm text-[11px] transition-colors duration-100 tabular-nums flex items-center justify-center gap-1 ${
+                  className={`py-1 px-1.5 rounded-sm text-caption transition-colors duration-100 tabular-nums flex items-center justify-center gap-1 ${
                     active
-                      ? 'bg-[var(--bg-container)] text-[var(--text-primary)] font-semibold border border-[var(--accent-border)]'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold border border-[var(--border-strong)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                   }`}
                 >
-                  <span className="font-mono">{scale.label}</span>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                  <span className="tabular-nums">{scale.label}</span>
+                  <span className="tabular-nums text-caption text-[var(--text-muted)]">
                     {scale.px}
                   </span>
                 </button>
@@ -196,14 +191,14 @@ const SettingsPanelContent: React.FC<SettingsPanelProps> = ({ onClose }) => {
 
       {/* Footer: Discreet /admin Lock Link */}
       <div className="px-3.5 py-2 border-t border-[var(--divider-hairline)] bg-[var(--bg-surface)] flex items-center justify-between">
-        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-          TFT.VN
+        <span className="text-caption text-[var(--text-muted)]">
+          TFT Tool
         </span>
         <Link
           href="/admin"
           prefetch={true}
           onClick={onClose}
-          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)] border border-transparent hover:border-[var(--border-subtle)] transition-colors duration-100"
+          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm text-caption font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)] border border-transparent hover:border-[var(--border-subtle)] transition-colors duration-100"
           title={t('orb_admin_link')}
         >
           <Lock className="w-3 h-3" strokeWidth={1.75} />
@@ -251,15 +246,15 @@ export const NavbarSettingsPopover: React.FC = () => {
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        aria-label={t('orb_title')}
+        aria-label={`${language.toUpperCase()} · ${t('orb_title')}`}
         title={t('orb_title')}
-        className={`h-9 sm:h-8 px-2.5 rounded-sm border inline-flex items-center justify-center gap-1.5 font-mono text-[11px] font-semibold transition-colors duration-100 shrink-0 ${
+        className={`h-10 lg:h-8 px-2.5 rounded-md border inline-flex items-center justify-center gap-1.5 tabular-nums text-caption font-semibold transition-colors duration-100 shrink-0 ${
           isOpen
-            ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--text-primary)]'
+            ? 'bg-[var(--bg-container)] border-[var(--border-strong)] text-[var(--text-primary)]'
             : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-container)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <span className="uppercase">{language}</span>
+        <span>{language.toUpperCase()}</span>
         <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
       </button>
 

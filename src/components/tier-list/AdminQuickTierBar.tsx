@@ -318,7 +318,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
           className="flex flex-wrap items-center justify-between gap-2.5"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-lowest border border-hairline text-primary-text shrink-0">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-lowest border border-hairline text-on-surface-muted shrink-0">
               <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} />
             </span>
             <span className="font-headline text-sm font-semibold text-on-surface whitespace-nowrap">
@@ -350,7 +350,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
             <button
               type="submit"
               disabled={isVerifying}
-              className="chamfer-sm inline-flex items-center justify-center min-w-[82px] h-8 px-3 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors duration-100 whitespace-nowrap"
+              className="rounded-md inline-flex items-center justify-center min-w-[82px] h-8 px-3 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors duration-100 whitespace-nowrap"
             >
               {isVerifying
                 ? language === 'vi'
@@ -376,14 +376,14 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Left: Unlocked status & selected entity */}
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-primary-container border border-primary text-on-primary-container font-mono text-[11px] font-semibold shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-hairline-strong text-on-surface tabular-nums text-caption font-semibold shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>ADMIN</span>
             </span>
 
             {selectedEntity ? (
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[10px] font-semibold text-on-surface-muted shrink-0 uppercase tracking-wide">
+                <span className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted shrink-0 uppercase">
                   {getEntityTypeLabel(selectedEntity.entityType, language)}
                 </span>
                 <span className="font-headline text-sm font-semibold text-on-surface truncate max-w-[180px] sm:max-w-[260px]">
@@ -391,7 +391,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                 </span>
                 <span
                   className={cn(
-                    'chamfer-sm inline-flex items-center justify-center w-6 h-6 font-mono text-xs font-bold tabular-nums shrink-0',
+                    'rounded-md inline-flex items-center justify-center w-6 h-6 tabular-nums text-xs font-bold shrink-0',
                     TIER_STAMP_CLASSES[selectedEntity.currentTier].active
                   )}
                 >
@@ -440,7 +440,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                     onClick={() => handleAssignTier(tier)}
                     aria-pressed={isCurrent}
                     className={cn(
-                      'chamfer-sm inline-flex items-center justify-center w-7 h-7 font-mono text-xs font-bold tabular-nums border transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
+                      'rounded-md inline-flex items-center justify-center w-7 h-7 tabular-nums text-xs font-bold border transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
                       isCurrent ? stampSpec.active : stampSpec.inactive
                     )}
                   >

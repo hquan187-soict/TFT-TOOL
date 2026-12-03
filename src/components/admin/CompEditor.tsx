@@ -73,7 +73,7 @@ const TIER_COLORS: Record<string, string> = {
   B: 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/35',
   C: 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border border-[var(--tier-c)]/35',
   D: 'bg-[var(--tier-d-bg)] text-[var(--tier-d)] border border-[var(--tier-d)]/35',
-  Spicy: 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40',
+  Spicy: 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)]',
 };
 
 type UnlockChainEntry = NonNullable<CompGuideNotes['unlock_chains']>[number];
@@ -328,7 +328,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
             <h3 className="text-sm font-bold text-[var(--text-primary)] truncate">
               {displayName}
             </h3>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[11px] text-[var(--text-muted)] tabular-nums">
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap text-caption text-[var(--text-muted)] tabular-nums">
               <span className="bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                 {comp.guide_notes?.playstyle ?? 'Standard'}
               </span>
@@ -391,14 +391,14 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                   />
                   {isLocked && (
                     <span
-                      className="absolute top-0 right-0 w-3.5 h-3.5 rounded-bl bg-[var(--bg-elevated)] border-l border-b border-[var(--border-strong)] flex items-center justify-center text-[7px] leading-none"
+                      className="absolute top-0 right-0 w-3.5 h-3.5 rounded-bl bg-[var(--bg-elevated)] border-l border-b border-[var(--border-strong)] flex items-center justify-center text-micro leading-none"
                       aria-label="Mở Khóa"
                     >
                       <LockKeyhole size={9} aria-hidden="true" />
                     </span>
                   )}
                   {twoSlots && (
-                    <span className="absolute bottom-0 right-0 px-0.5 bg-[var(--bg-elevated)] text-[7px] font-black leading-none text-[var(--cost-7)] tabular-nums">
+                    <span className="absolute bottom-0 right-0 px-0.5 bg-[var(--bg-elevated)] text-micro font-bold leading-none text-[var(--cost-7)] tabular-nums">
                       2Ô
                     </span>
                   )}
@@ -412,15 +412,15 @@ export const CompEditor: React.FC<CompEditorProps> = ({
         <div className="flex items-center gap-4 shrink-0 tabular-nums">
           <div className="flex items-center gap-3 text-center">
             <div>
-              <div className="text-[10px] uppercase font-semibold text-[var(--text-muted)]">TB</div>
+              <div className="text-caption uppercase font-semibold text-[var(--text-muted)]">TB</div>
               <div className="text-xs font-bold flex items-center gap-0.5" style={{ color: 'var(--tier-c)' }}>
                 <Trophy className="w-3 h-3" style={{ color: 'var(--tier-b)' }} />
                 #{Number(comp.avg_placement).toFixed(2)}
               </div>
             </div>
             <div>
-              <div className="text-[10px] uppercase font-semibold text-[var(--text-muted)]">Top4</div>
-              <div className="text-xs font-bold text-[var(--accent-primary)] flex items-center gap-0.5">
+              <div className="text-caption uppercase font-semibold text-[var(--text-muted)]">Top4</div>
+              <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-0.5">
                 <TrendingUp className="w-3 h-3" />
                 {Number(comp.top4_rate).toFixed(1)}%
               </div>
@@ -431,7 +431,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
             onClick={onToggleEdit}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold transition-colors border ${
               isEditing
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -465,9 +465,9 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={autoName}
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
               />
-              <p className="text-[11px] text-[var(--text-muted)] mt-1">
+              <p className="text-caption text-[var(--text-muted)] mt-1">
                 Ví dụ: &quot;Bài Dị Hàn - Reroll 2 Vàng&quot;
               </p>
             </div>
@@ -530,7 +530,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               <select
                 value={playstyle}
                 onChange={(e) => setPlaystyle(e.target.value as PlaystyleTag)}
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--text-muted)] transition-colors"
               >
                 {PLAYSTYLE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -550,7 +550,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={itemPriority}
                 onChange={(e) => setItemPriority(e.target.value)}
                 placeholder="Vô Cực Kiếm, Cung Xanh, Giáp Warmog"
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
               />
             </div>
 
@@ -564,7 +564,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={recommendedAugments}
                 onChange={(e) => setRecommendedAugments(e.target.value)}
                 placeholder="Huy Hiệu Thần Rừng, Mầm Sống Sinh Sôi"
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
               />
             </div>
           </div>
@@ -580,7 +580,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={earlyGame}
                 onChange={(e) => setEarlyGame(e.target.value)}
                 placeholder="Khởi đầu với khung 3 Thần Rừng và Tiên Linh giữ máu..."
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
               />
             </div>
 
@@ -593,7 +593,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 value={rollTiming}
                 onChange={(e) => setRollTiming(e.target.value)}
                 placeholder="Lên cấp 8 ở vòng 4-2, roll cạn tiền để nâng 2 sao carry..."
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
               />
             </div>
           </div>
@@ -609,7 +609,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 onChange={(e) => setVietnameseTips(e.target.value)}
                 placeholder="Ưu tiên giữ máu đầu trận và ghép đồ sớm cho chủ lực&#10;Lên cấp 8 ở vòng 4-2, hoàn thiện dàn chắn và 2★ chủ lực&#10;Điều chỉnh vị trí tránh khống chế và sát thủ đối phương"
                 rows={4}
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-y"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors resize-y"
               />
             </div>
 
@@ -617,7 +617,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] uppercase">
-                  <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <Lock className="w-3.5 h-3.5 text-[var(--text-primary)]" />
                   <span>Ghi Chú Mở Khóa Tướng (unlock_chains)</span>
                 </label>
                 {detectedUnlockUnits.length > 0 && (
@@ -629,7 +629,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                         .join('\n');
                       setUnlockChainsText(autoLines);
                     }}
-                    className="text-[11px] font-semibold text-[var(--accent-primary)] hover:underline shrink-0"
+                    className="text-caption font-semibold text-[var(--text-primary)] hover:underline shrink-0"
                   >
                     Tự điền ({detectedUnlockUnits.length} tướng 🔒)
                   </button>
@@ -640,7 +640,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 onChange={(e) => setUnlockChainsText(e.target.value)}
                 placeholder="Tên Tướng: Điều kiện mở khóa (mỗi dòng 1 bước)&#10;Ví dụ: Baron Nashor: Đạt Cấp 10 và kích hoạt 7 Hư Không"
                 rows={4}
-                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors resize-y"
+                className="w-full px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors resize-y"
               />
             </div>
           </div>
@@ -649,7 +649,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           {detectedUnlockUnits.length > 0 && (
             <div className="bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-lg p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                <span className="text-caption font-bold uppercase text-[var(--text-primary)]">
                   Tướng Mở Khóa / 7 Vàng Phát Hiện Trong Đội Hình ({detectedUnlockUnits.length})
                 </span>
               </div>
@@ -688,14 +688,14 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                           <span className="text-xs font-bold text-[var(--text-primary)]">
                             {u.name}
                           </span>
-                          <span className="text-[10px] font-bold text-[var(--text-muted)] tabular-nums">
+                          <span className="text-caption font-bold text-[var(--text-muted)] tabular-nums">
                             {u.cost}g
                           </span>
-                          <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-[var(--tier-b-bg)] text-[var(--tier-b)]">
+                          <span className="text-caption font-semibold px-1.5 py-0.2 rounded bg-[var(--tier-b-bg)] text-[var(--tier-b)]">
                             Mở Khóa
                           </span>
                         </div>
-                        <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+                        <p className="text-caption text-[var(--text-secondary)] leading-snug mt-0.5">
                           {u.conditionVi}
                         </p>
                       </div>
@@ -716,7 +716,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                 type="button"
                 aria-expanded={showBoardEditor}
                 onClick={() => setShowBoardEditor(!showBoardEditor)}
-                className="flex items-center gap-1.5 text-xs text-[var(--accent-primary)] hover:underline font-semibold transition-colors"
+                className="flex items-center gap-1.5 text-xs text-[var(--text-primary)] hover:underline font-semibold transition-colors"
               >
                 {showBoardEditor ? (
                   <>
@@ -755,7 +755,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 px-5 py-2 chamfer-sm bg-primary text-on-primary text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+              className="flex items-center gap-1.5 px-5 py-2 rounded-md bg-primary text-on-primary text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

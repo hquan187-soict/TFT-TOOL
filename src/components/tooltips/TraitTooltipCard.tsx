@@ -53,7 +53,7 @@ function UnitMiniAvatar({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-[9px] font-bold text-[var(--text-muted)] shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
         style={{ width: size, height: size }}
       >
         {alt.slice(0, 2).toUpperCase()}
@@ -93,7 +93,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
-        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+        <p className="mt-1 text-caption text-[var(--text-muted)]">
           {language === 'en'
             ? 'Trait details unavailable.'
             : 'Chưa có thông tin chi tiết tộc/hệ.'}
@@ -196,7 +196,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 {resolved.name}
               </h4>
               {typeof activeCount === 'number' && (
-                <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-[10px] font-bold tabular-nums shrink-0">
+                <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-caption font-bold tabular-nums shrink-0">
                   {activeCount}
                 </span>
               )}
@@ -206,7 +206,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
         {telemetry && (
           <div className="text-right shrink-0">
-            <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-caption uppercase text-[var(--text-muted)]">
               {language === 'en' ? 'Avg' : 'TB'}
             </div>
             <div
@@ -222,7 +222,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
       {/* Set 19 Special Mechanics Callouts */}
       {isKda && (
-        <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-[11px] flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-semibold">
+        <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-caption flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-semibold">
           <span>★</span>
           <span>
             {language === 'vi'
@@ -233,8 +233,8 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       )}
 
       {isPrismaticQuestTrait && (
-        <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] space-y-0.5">
-          <div className="font-bold text-cyan-700 dark:text-cyan-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+        <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-caption space-y-0.5">
+          <div className="font-bold text-cyan-700 dark:text-cyan-300 flex items-center gap-1 text-caption uppercase">
             <span>✦</span>
             <span>
               {language === 'vi'
@@ -242,7 +242,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 : 'Prismatic Quest Augment'}
             </span>
           </div>
-          <p className="text-[10px] text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             {language === 'vi'
               ? 'Mốc Kim Cương yêu cầu Lõi Nhiệm Vụ riêng tại 2-1/3-2/4-2 (không cộng dồn qua Ấn).'
               : 'Prismatic breakpoint requires dedicated Quest Augment at 2-1/3-2/4-2 (cannot stack via Emblems).'}
@@ -251,8 +251,8 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       )}
 
       {isGuFeng && (
-        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] space-y-0.5">
-          <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 text-[10px] uppercase tracking-wider">
+        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-caption space-y-0.5">
+          <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 text-caption uppercase">
             <ScrollText className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>
               {language === 'vi'
@@ -260,7 +260,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 : 'Level 11 Path Scroll'}
             </span>
           </div>
-          <p className="text-[10px] text-[var(--text-secondary)]">
+          <p className="text-caption text-[var(--text-secondary)]">
             {language === 'vi'
               ? 'Tại mốc 4, Cổ Phong ban Cuộn Chú cho phép người chơi thăng cấp lên Cấp 11.'
               : 'At breakpoint 4, Gu Feng grants a Scroll allowing player to ascend to Level 11.'}
@@ -270,7 +270,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
       {/* Trait Description */}
       {cleanDesc && (
-        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
           {cleanDesc}
         </p>
       )}
@@ -291,7 +291,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
             return (
               <div
                 key={tier.minUnits}
-                className={`flex items-start gap-2 px-2 py-1 rounded-sm text-[11px] leading-snug transition-colors ${
+                className={`flex items-start gap-2 px-2 py-1 rounded-sm text-caption leading-snug transition-colors ${
                   isTierActive
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] font-semibold'
                     : hasActiveContext
@@ -300,7 +300,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-sm font-mono text-[10px] font-bold tabular-nums shrink-0 ${
+                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-sm tabular-nums text-caption font-bold shrink-0 ${
                     isTierActive
                       ? 'bg-[var(--bg-container)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'

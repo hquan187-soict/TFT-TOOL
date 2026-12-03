@@ -82,8 +82,8 @@ export function SpecialBoardToolbar({
     >
       {/* Left: Deployable Board Objects */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted mr-0.5">
-          {isEn ? 'OBJECTS:' : 'VẬT THỂ:'}
+        <span className="text-caption font-semibold text-on-surface-muted mr-0.5">
+          {isEn ? 'Objects' : 'Vật thể'}
         </span>
         {BOARD_OBJECT_OPTIONS.map((option) => {
           const special = SET19_SPECIALS.find(
@@ -119,10 +119,10 @@ export function SpecialBoardToolbar({
                 onSelectTool(isActive ? null : option.type)
               }
               title={isEn ? special?.descriptionEn : special?.descriptionVi}
-              className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-sm border font-label text-[11px] font-semibold transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-sm border font-label text-caption font-semibold transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-40 ${
                 isActive
-                  ? 'bg-primary-container border-primary text-primary-text'
-                  : 'bg-surface-container border-hairline-strong text-on-surface hover:border-primary'
+                  ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
+                  : 'bg-surface-container border-hairline-strong text-on-surface hover:border-[var(--text-muted)]'
               }`}
             >
               {image ? (
@@ -136,11 +136,11 @@ export function SpecialBoardToolbar({
                   className="h-3.5 w-3.5 object-contain"
                 />
               ) : (
-                <option.icon className="h-3.5 w-3.5 text-primary-text" />
+                <option.icon className="h-3.5 w-3.5 text-on-surface" />
               )}
               <span>+ {isEn ? option.shortEn : option.shortVi}</span>
               {option.type === 'beach_instrument' && (
-                <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
+                <span className="tabular-nums text-caption text-on-surface-subtle">
                   {beachCount}/2
                 </span>
               )}
@@ -160,7 +160,7 @@ export function SpecialBoardToolbar({
               ? 'Here I Am: gold aura on hex (4,7)'
               : 'Là Ta Đây: hào quang vàng tại ô (4,7)'
           }
-          className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-sm border font-label text-[11px] font-semibold transition-colors duration-100 ${
+          className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-sm border font-label text-caption font-semibold transition-colors duration-100 ${
             hereIAmEnabled
               ? 'bg-secondary-container border-secondary text-on-secondary-container'
               : 'bg-surface-container border-hairline-strong text-on-surface-muted hover:text-on-surface hover:border-secondary'
@@ -178,9 +178,9 @@ export function SpecialBoardToolbar({
               onSelectTool(activeTool === 'spotlight' ? null : 'spotlight')
             }
             title={isEn ? spotlight?.descriptionEn : spotlight?.descriptionVi}
-            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-sm border font-label text-[11px] font-semibold transition-colors duration-100 ${
+            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-sm border font-label text-caption font-semibold transition-colors duration-100 ${
               activeTool === 'spotlight'
-                ? 'bg-primary-container border-primary text-primary-text'
+                ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                 : spotlightHex
                   ? 'bg-secondary-container border-secondary text-on-secondary-container'
                   : 'bg-surface-container border-hairline-strong text-on-surface-muted hover:text-on-surface hover:border-secondary'
@@ -202,9 +202,9 @@ export function SpecialBoardToolbar({
             <button
               type="button"
               onClick={onClearSpotlight}
-              title={isEn ? 'Remove Spotlight' : 'Xóa Ô Tâm Điểm'}
-              aria-label={isEn ? 'Remove Spotlight' : 'Xóa Ô Tâm Điểm'}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-sm bg-surface-container border border-hairline-strong text-on-surface-muted hover:text-delta-bad hover:border-delta-bad transition-colors duration-100"
+              title={isEn ? 'Remove Spotlight' : 'Xóa ô Tâm Điểm'}
+              aria-label={isEn ? 'Remove Spotlight' : 'Xóa ô Tâm Điểm'}
+              className="h-10 w-10 md:h-7 md:w-7 inline-flex items-center justify-center rounded-sm bg-surface-container border border-hairline-strong text-on-surface-muted hover:text-delta-bad hover:border-delta-bad transition-colors duration-100"
             >
               <X className="h-3.5 w-3.5" />
             </button>

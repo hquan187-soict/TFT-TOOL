@@ -9,7 +9,7 @@ import DatabaseLoading from './loading';
 import { getDatabaseReferencePayload } from '@/lib/data/catalog/database-payload';
 
 export const metadata: Metadata = {
-  title: `Thông Số & Bách Khoa Toàn Thư TFT Mùa ${ACTIVE_SET_DIGITS} | TFT Tool`,
+  title: `Dữ liệu Mùa ${ACTIVE_SET_DIGITS} | TFT Tool`,
   description:
     'Tra cứu tướng, trang bị, tộc hệ, nâng cấp, ma trận ghép đồ và tỉ lệ roll trong mùa giải TFT.',
 };

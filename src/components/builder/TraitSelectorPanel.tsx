@@ -109,7 +109,7 @@ export function TraitSelectorPanel({
       className="border-t border-hairline pt-3 flex flex-col gap-2"
       aria-label={t('board_trait_controls')}
     >
-      <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-secondary">
+      <h2 className="text-label font-semibold text-on-surface">
         {t('board_trait_controls')}
       </h2>
 
@@ -140,7 +140,7 @@ export function TraitSelectorPanel({
 
       {trueDamage && (
         <div className="bg-surface-low border border-hairline px-2.5 py-1.5 rounded-sm flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold text-on-surface-muted">
+          <span className="text-caption font-semibold text-on-surface-muted">
             True Damage · {en ? 'Vinyl Side' : 'Mặt Đĩa'}
           </span>
           <div
@@ -158,7 +158,7 @@ export function TraitSelectorPanel({
                   onClick={() =>
                     onChange({ ...traitConfig, trueDamageSide: side })
                   }
-                  className={`px-2 py-1 font-mono text-[10px] font-semibold transition-colors duration-100 ${
+                  className={`px-2 py-1 tabular-nums text-caption font-semibold transition-colors duration-100 ${
                     active
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-container text-on-surface-muted hover:text-on-surface'
@@ -176,9 +176,9 @@ export function TraitSelectorPanel({
 
       {illbeatsCount >= 2 && (
         <div className="bg-surface-low border border-hairline px-2.5 py-1.5 rounded-sm flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-on-surface-muted">
+          <div className="flex items-center justify-between text-caption font-semibold text-on-surface-muted">
             <span>Illbeats · Mixer</span>
-            <span className="font-mono tabular-nums text-primary-text">
+            <span className="tabular-nums text-on-surface">
               {mixerTotal}/{mixerTotal}
             </span>
           </div>
@@ -186,7 +186,7 @@ export function TraitSelectorPanel({
             {MIXER_KEYS.map((key) => (
               <div
                 key={key}
-                className="flex items-center justify-between gap-1.5 text-[11px]"
+                className="flex items-center justify-between gap-1.5 text-caption"
               >
                 <span className="text-on-surface-muted truncate">
                   {mixerLabels[key]}
@@ -202,11 +202,11 @@ export function TraitSelectorPanel({
                     }
                     disabled={mixer[key] === 0}
                     aria-label={`${en ? 'Decrease' : 'Giảm'} ${mixerLabels[key]}`}
-                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong font-mono text-xs text-on-surface hover:border-primary disabled:opacity-35"
+                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong tabular-nums text-xs text-on-surface hover:border-[var(--text-muted)] disabled:opacity-35"
                   >
                     −
                   </button>
-                  <span className="w-4 text-center font-mono text-[11px] font-bold text-on-surface">
+                  <span className="w-4 text-center tabular-nums text-caption font-bold text-on-surface">
                     {mixer[key]}
                   </span>
                   <button
@@ -219,7 +219,7 @@ export function TraitSelectorPanel({
                     }
                     disabled={mixer[key] === mixerTotal}
                     aria-label={`${en ? 'Increase' : 'Tăng'} ${mixerLabels[key]}`}
-                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong font-mono text-xs text-on-surface hover:border-primary disabled:opacity-35"
+                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong tabular-nums text-xs text-on-surface hover:border-[var(--text-muted)] disabled:opacity-35"
                   >
                     +
                   </button>

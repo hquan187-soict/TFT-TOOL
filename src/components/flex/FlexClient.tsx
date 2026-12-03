@@ -7,13 +7,15 @@ import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { buttonClass } from '@/components/ui/Button';
 import { FlexResultRow } from './FlexResultRow';
 import type { StaticEntity } from '@/types/tft';
 import type { FlexCatalog } from '@/lib/flex/catalog';
 import type { FlexOptions, FlexPlan, findFlexBoards } from '@/lib/flex/solver';
 
 const panel = 'rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)]';
-const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-sm hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-offset-2 aria-pressed:border-[var(--accent-border)] aria-pressed:bg-[var(--accent-subtle)] aria-pressed:text-[var(--accent-primary)] disabled:opacity-45';
+const button = 'inline-flex min-h-10 md:min-h-8 items-center justify-center gap-1.5 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-sm hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-offset-2 aria-pressed:border-[var(--text-muted)] aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-[var(--text-primary)] disabled:opacity-45';
+const switchClass = "relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--border-strong)] transition-colors duration-[120ms] before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-[var(--bg-page)] before:transition-transform before:duration-[120ms] before:content-[''] checked:bg-[var(--text-primary)] checked:before:translate-x-4 focus-visible:outline focus-visible:outline-offset-2";
 const disclosure = 'group flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-sm px-2 text-sm font-semibold hover:bg-[var(--bg-elevated)] focus-visible:outline [&::-webkit-details-marker]:hidden';
 const initial: FlexOptions = {
   level: 9, goals: { smeech: true, jazz: false }, collab: [], emblems: { count: 0 },
@@ -178,7 +180,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
           {!smeech && !jazz && <span className="text-xs text-[var(--text-secondary)]">Ưu tiên nhiều tộc/hệ</span>}
         </div>
 
-        <details className="py-1">
+        <details open className="py-1">
           <summary className={disclosure}>
             <span>Ấn <span className="ml-1 text-xs font-normal tabular-nums text-[var(--text-secondary)]">{selectedCount}/{maxEmblems}</span></span>
             <ChevronDown size={15} className="group-open:rotate-180" aria-hidden />
@@ -227,7 +229,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
 
         {sona && <div className="py-2">
           <label className="inline-flex min-h-8 items-center gap-2 px-2 text-sm font-semibold">
-            <input type="checkbox" checked={collabEnabled} onChange={(event) => { invalidate(); setCollabEnabled(event.target.checked); }} />
+            <input type="checkbox" role="switch" className={switchClass} checked={collabEnabled} onChange={(event) => { invalidate(); setCollabEnabled(event.target.checked); }} />
             Nhập pool Collab {collabEnabled && <span className="text-xs font-normal tabular-nums text-[var(--text-secondary)]">{pool.length}/6</span>}
           </label>
           {collabEnabled && <CollabPoolPicker champions={picker} sonaChampion={sona} selectedIds={pool}
@@ -236,7 +238,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
         </div>}
 
         <div className="py-1">
-          <details>
+          <details open>
             <summary className={disclosure}>
               <span>Chọn tướng {activeChampion && <span className="ml-1 font-normal text-[var(--text-secondary)]">{activeChampion.name}</span>}</span>
               <ChevronDown size={15} className="group-open:rotate-180" aria-hidden />
@@ -295,7 +297,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
         </div>
 
         <div className="flex flex-wrap items-center gap-2 py-2.5">
-          <button type="button" className={button + ' bg-[var(--accent-subtle)] font-semibold text-[var(--accent-primary)]'} onClick={search} disabled={searching}>
+          <button type="button" className={buttonClass({ variant: 'primary' })} onClick={search} disabled={searching}>
             <Search size={15} aria-hidden /> Tìm đội hình
           </button>
           {searching && <button type="button" className={button} onClick={cancel}>Hủy tìm</button>}

@@ -22,6 +22,8 @@ import { normalizeEntitySlug } from '@/lib/adapters/entity-resolver';
 import { getSet19EmblemVisual } from '@/lib/adapters/item-resolver';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
+import { iconButtonClass } from '@/components/ui/Button';
+import { avgPlacementTone } from '@/components/ui/StatCell';
 import {
   CuratedEntityType,
   TierAugmentRow,
@@ -82,43 +84,43 @@ interface ColumnDef {
 const TAB_COLUMNS: Record<TierListTabKey, readonly ColumnDef[]> = {
   comps: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Đội Hình', labelEn: 'Comp Name', widthClass: 'min-w-[180px]', align: 'left', defaultDir: 'asc' },
-    { key: 'coreUnits', labelVi: 'Đội Ngũ Chủ Lực', labelEn: 'Core Units', widthClass: 'w-[228px]', align: 'left', defaultDir: 'desc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
-    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
-    { key: 'winRate', labelVi: 'Thắng%', labelEn: 'Win%', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
-    { key: 'actions', labelVi: 'Thao Tác', labelEn: 'Actions', widthClass: 'w-[152px]', align: 'right', defaultDir: 'desc' },
+    { key: 'name', labelVi: 'Đội hình', labelEn: 'Comp', widthClass: 'min-w-[180px]', align: 'left', defaultDir: 'asc' },
+    { key: 'coreUnits', labelVi: 'Tướng chủ lực', labelEn: 'Core units', widthClass: 'w-[228px]', align: 'left', defaultDir: 'desc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
+    { key: 'top4Rate', labelVi: 'Top 4', labelEn: 'Top 4', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
+    { key: 'winRate', labelVi: 'Thắng', labelEn: 'Win', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
+    { key: 'actions', labelVi: 'Thao tác', labelEn: 'Actions', widthClass: 'w-[152px]', align: 'right', defaultDir: 'desc' },
   ],
   units: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
     { key: 'name', labelVi: 'Tướng', labelEn: 'Unit', widthClass: 'min-w-[200px]', align: 'left', defaultDir: 'asc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[84px]', align: 'right', defaultDir: 'asc' },
-    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
-    { key: 'winRate', labelVi: 'Thắng%', labelEn: 'Win%', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
+    { key: 'top4Rate', labelVi: 'Top 4', labelEn: 'Top 4', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
+    { key: 'winRate', labelVi: 'Thắng', labelEn: 'Win', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
     { key: 'topBisItems', labelVi: 'Top 3 BiS', labelEn: 'Top 3 BiS', widthClass: 'w-[116px]', align: 'left', defaultDir: 'desc' },
   ],
   items: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Trang Bị', labelEn: 'Item', widthClass: 'min-w-[200px]', align: 'left', defaultDir: 'asc' },
-    { key: 'category', labelVi: 'Phân Loại', labelEn: 'Category', widthClass: 'w-[136px]', align: 'left', defaultDir: 'asc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Trang bị', labelEn: 'Item', widthClass: 'min-w-[200px]', align: 'left', defaultDir: 'asc' },
+    { key: 'category', labelVi: 'Phân loại', labelEn: 'Category', widthClass: 'w-[136px]', align: 'left', defaultDir: 'asc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[84px]', align: 'right', defaultDir: 'asc' },
-    { key: 'topHolders', labelVi: 'Tướng Phù Hợp', labelEn: 'Top Holders', widthClass: 'w-[156px]', align: 'left', defaultDir: 'desc' },
+    { key: 'topHolders', labelVi: 'Tướng phù hợp', labelEn: 'Top holders', widthClass: 'w-[156px]', align: 'left', defaultDir: 'desc' },
   ],
   traits: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
     { key: 'name', labelVi: 'Tộc / Hệ', labelEn: 'Trait', widthClass: 'min-w-[220px]', align: 'left', defaultDir: 'asc' },
-    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg Place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
+    { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
-    { key: 'top4Rate', labelVi: 'Top 4%', labelEn: 'Top 4%', widthClass: 'w-[92px]', align: 'right', defaultDir: 'desc' },
+    { key: 'top4Rate', labelVi: 'Top 4', labelEn: 'Top 4', widthClass: 'w-[92px]', align: 'right', defaultDir: 'desc' },
   ],
   augments: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Lõi Nâng Cấp', labelEn: 'Augment', widthClass: 'w-[240px]', align: 'left', defaultDir: 'asc' },
-    { key: 'category', labelVi: 'Loại Lõi', labelEn: 'Type', widthClass: 'w-[136px]', align: 'left', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Lõi nâng cấp', labelEn: 'Augment', widthClass: 'w-[240px]', align: 'left', defaultDir: 'asc' },
+    { key: 'category', labelVi: 'Loại lõi', labelEn: 'Type', widthClass: 'w-[136px]', align: 'left', defaultDir: 'asc' },
     { key: 'stage', labelVi: 'Vòng', labelEn: 'Stage', widthClass: 'w-[116px]', align: 'left', defaultDir: 'asc' },
-    { key: 'effect', labelVi: 'Hiệu Ứng', labelEn: 'Short Effect', widthClass: 'min-w-[220px]', align: 'left', defaultDir: 'asc' },
+    { key: 'effect', labelVi: 'Hiệu ứng', labelEn: 'Effect', widthClass: 'min-w-[220px]', align: 'left', defaultDir: 'asc' },
   ],
 };
 
@@ -197,14 +199,8 @@ function isRenderableSrc(src?: string | null): src is string {
   );
 }
 
-function getPlacementToneClass(avgPlacement: number): string {
-  if (!Number.isFinite(avgPlacement) || avgPlacement <= 0) {
-    return 'text-on-surface-muted';
-  }
-  if (avgPlacement <= 3.85) return 'text-secondary';
-  if (avgPlacement <= 4.5) return 'text-on-surface';
-  return 'text-delta-bad';
-}
+const PLACEMENT_TONE_CLASS = { good: 'text-delta-good', bad: 'text-delta-bad', neutral: 'text-on-surface' } as const;
+const NO_DATA = <span className="font-normal text-on-surface-subtle">—</span>;
 
 function getCostTagStyle(cost: number): React.CSSProperties {
   if (cost === 7) {
@@ -229,23 +225,23 @@ function getItemCategoryMeta(
   switch (category) {
     case 'emblem':
       return {
-        label: language === 'en' ? 'Emblem' : 'Ấn Tộc Hệ',
-        className: 'bg-primary-container text-on-primary-container border-primary',
+        label: language === 'en' ? 'Emblem' : 'Ấn tộc hệ',
+        className: 'bg-surface-lowest text-on-surface border-hairline-strong',
       };
     case 'artifact':
       return {
-        label: language === 'en' ? 'Artifact' : 'Tạo Tác',
-        className: 'bg-secondary-container text-on-secondary-container border-tier-a',
+        label: language === 'en' ? 'Artifact' : 'Tạo tác',
+        className: 'bg-surface-lowest text-on-surface border-hairline-strong',
       };
     case 'radiant_special':
       return {
-        label: language === 'en' ? 'Radiant & Special' : 'Ánh Sáng & ĐB',
-        className: 'bg-secondary-container text-secondary border-secondary',
+        label: language === 'en' ? 'Radiant & special' : 'Ánh sáng & ĐB',
+        className: 'bg-surface-lowest text-on-surface-muted border-hairline-strong',
       };
     case 'craftable':
     default:
       return {
-        label: language === 'en' ? 'Craftable' : 'Trang Bị Ghép',
+        label: language === 'en' ? 'Craftable' : 'Trang bị ghép',
         className: 'bg-surface-lowest text-on-surface-muted border-hairline',
       };
   }
@@ -258,18 +254,18 @@ function getTraitTypeMeta(
   switch (traitType) {
     case 'band':
       return {
-        label: language === 'en' ? 'Band' : 'Ban Nhạc',
-        className: 'bg-primary-container text-on-primary-container border-primary',
+        label: language === 'en' ? 'Band' : 'Ban nhạc',
+        className: 'bg-surface-lowest text-on-surface border-hairline-strong',
       };
     case 'solo':
       return {
-        label: language === 'en' ? 'Solo' : 'Nghệ Sĩ Solo',
-        className: 'bg-secondary-container text-secondary border-secondary',
+        label: language === 'en' ? 'Solo' : 'Nghệ sĩ solo',
+        className: 'bg-surface-lowest text-on-surface-muted border-hairline-strong',
       };
     case 'class':
     default:
       return {
-        label: language === 'en' ? 'Class' : 'Hệ Bổ Trợ',
+        label: language === 'en' ? 'Class' : 'Hệ bổ trợ',
         className: 'bg-surface-lowest text-on-surface-muted border-hairline',
       };
   }
@@ -287,21 +283,21 @@ function getAugmentCategoryMeta(
   switch (category) {
     case 'prismatic_quest':
       return {
-        label: language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ KC',
-        badgeClass: 'bg-primary-container text-on-primary-container border-primary',
-        iconBorderClass: 'border-2 border-primary',
+        label: language === 'en' ? 'Prismatic quest' : 'Nhiệm vụ KC',
+        badgeClass: 'bg-surface-lowest text-on-surface border-trait-prismatic',
+        iconBorderClass: 'border-2 border-trait-prismatic',
         sortOrder: 0,
       };
     case 'hero_augment':
       return {
-        label: language === 'en' ? 'Hero Augment' : 'Lõi Anh Hùng',
+        label: language === 'en' ? 'Hero augment' : 'Lõi anh hùng',
         badgeClass: 'bg-secondary-container text-on-secondary-container border-tier-a',
         iconBorderClass: 'border-2 border-tier-a',
         sortOrder: 1,
       };
     case 'prismatic':
       return {
-        label: language === 'en' ? 'Prismatic' : 'Kim Cương',
+        label: language === 'en' ? 'Prismatic' : 'Kim cương',
         badgeClass: 'bg-surface-lowest text-cost-7 border-cost-7',
         iconBorderClass: 'border-2 border-trait-prismatic',
         sortOrder: 2,
@@ -378,7 +374,7 @@ const FallbackThumb: React.FC<FallbackThumbProps> = ({
     return (
       <span
         className={cn(
-          'w-full h-full flex items-center justify-center bg-surface-lowest font-headline text-[10px] font-bold text-on-surface-muted select-none leading-none',
+          'w-full h-full flex items-center justify-center bg-surface-lowest font-headline text-caption font-bold text-on-surface-muted select-none leading-none',
           className
         )}
         aria-hidden="true"
@@ -401,32 +397,29 @@ const FallbackThumb: React.FC<FallbackThumbProps> = ({
   );
 };
 
-const PlacementCell: React.FC<{ avgPlacement: number }> = ({ avgPlacement }) => (
-  <td className="px-2.5 py-2.5 align-middle text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap">
-    <span className={getPlacementToneClass(avgPlacement)}>
-      #{avgPlacement.toFixed(2)}
-    </span>
+// `real` is false when no ranked games back the row: its figures are the curated fallback, so show "—".
+const PlacementCell: React.FC<{ avgPlacement: number; real: boolean }> = ({ avgPlacement, real }) => (
+  <td className="px-2.5 py-2.5 align-middle text-right tabular-nums text-body-sm font-semibold whitespace-nowrap">
+    {real ? <span className={PLACEMENT_TONE_CLASS[avgPlacementTone(avgPlacement)]}>{avgPlacement.toFixed(2)}</span> : NO_DATA}
   </td>
 );
 
-const DeltaCell: React.FC<{ delta: number }> = ({ delta }) => (
+const DeltaCell: React.FC<{ delta: number; real: boolean }> = ({ delta, real }) => (
   <td className="px-2.5 py-2.5 align-middle text-right whitespace-nowrap">
     <div className="flex justify-end">
-      <DeltaBadge delta={delta} size="sm" />
+      {real ? <DeltaBadge delta={delta} size="sm" /> : NO_DATA}
     </div>
   </td>
 );
 
-const RateCell: React.FC<{ value: number; muted?: boolean }> = ({ value, muted }) => (
+const RateCell: React.FC<{ value: number; real: boolean; muted?: boolean }> = ({ value, real, muted }) => (
   <td
     className={cn(
-      'px-2.5 py-2.5 align-middle text-right font-mono text-[13px] tabular-nums whitespace-nowrap',
-      muted
-        ? 'font-semibold text-on-surface-muted'
-        : 'font-semibold text-on-surface'
+      'px-2.5 py-2.5 align-middle text-right tabular-nums text-body-sm font-semibold whitespace-nowrap',
+      muted ? 'text-on-surface-muted' : 'text-on-surface'
     )}
   >
-    {value.toFixed(1)}%
+    {real ? `${value.toFixed(1)}%` : NO_DATA}
   </td>
 );
 
@@ -465,7 +458,7 @@ const ChampionCostAvatar: React.FC<ChampionCostAvatarProps> = ({
       </div>
       {isLocked && (
         <span
-          className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong text-secondary flex items-center justify-center pointer-events-none"
+          className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong text-on-surface-muted flex items-center justify-center pointer-events-none"
           aria-hidden="true"
         >
           <Lock className="w-2 h-2" strokeWidth={2.25} />
@@ -473,7 +466,7 @@ const ChampionCostAvatar: React.FC<ChampionCostAvatarProps> = ({
       )}
       {isCarry && !isLocked && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-none bg-primary border border-surface-lowest pointer-events-none"
+          className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-none bg-[var(--text-primary)] border border-surface-lowest pointer-events-none"
           aria-hidden="true"
         />
       )}
@@ -506,7 +499,7 @@ const SortableTh: React.FC<SortableThProps> = ({
         isActive ? (activeSortDir === 'asc' ? 'ascending' : 'descending') : 'none'
       }
       className={cn(
-        'bg-surface-low px-2.5 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted select-none whitespace-nowrap',
+        'bg-surface-low px-2.5 py-2.5 text-label font-semibold text-on-surface-muted select-none whitespace-nowrap',
         column.align === 'right' && 'text-right',
         column.align === 'center' && 'text-center',
         column.widthClass
@@ -525,9 +518,9 @@ const SortableTh: React.FC<SortableThProps> = ({
         <span>{label}</span>
         {isActive ? (
           activeSortDir === 'asc' ? (
-            <ArrowUp className="w-3 h-3 shrink-0 text-primary-text" />
+            <ArrowUp className="w-3 h-3 shrink-0 text-on-surface" />
           ) : (
-            <ArrowDown className="w-3 h-3 shrink-0 text-primary-text" />
+            <ArrowDown className="w-3 h-3 shrink-0 text-on-surface" />
           )
         ) : (
           <ArrowUpDown className="w-3 h-3 shrink-0 text-on-surface-subtle opacity-60" />
@@ -775,7 +768,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       className: cn(
         'transition-colors duration-100 motion-reduce:transition-none',
         adminMode && 'cursor-pointer',
-        isSelected ? 'bg-primary-container' : 'hover:bg-surface-low'
+        isSelected ? 'bg-[var(--bg-elevated)] outline outline-2 -outline-offset-2 outline-[var(--text-primary)]' : 'hover:bg-surface-low'
       ),
     };
   };
@@ -860,7 +853,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         <div className="flex items-center gap-1.5 min-w-0">
                           {adminMode ? (
                             <span
-                              className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                              className="font-headline text-base font-semibold text-on-surface truncate"
                               title={compName}
                             >
                               {compName}
@@ -869,26 +862,26 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             <Link
                               href={`/?search=${encodeURIComponent(compName)}`}
                               prefetch={true}
-                              className="font-headline text-[15px] font-semibold text-on-surface hover:text-primary-text transition-colors duration-100 truncate"
+                              className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4 truncate"
                               title={compName}
                             >
                               {compName}
                             </Link>
                           )}
                           {isSpecialComp && (
-                            <span className="chamfer-sm px-1.5 py-0.5 bg-tier-special text-on-tier-special font-mono text-[10px] font-bold uppercase leading-none shrink-0 whitespace-nowrap">
-                              {language === 'en' ? 'SPICY' : 'DỊ'}
+                            <span className="rounded-md px-1.5 py-0.5 border border-hairline-strong text-caption font-semibold text-on-surface-muted leading-none shrink-0 whitespace-nowrap">
+                              {language === 'en' ? 'Off-meta' : 'Bài dị'}
                             </span>
                           )}
                         </div>
 
                         <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                          <span className="font-mono text-[11px] text-on-surface-muted truncate">
+                          <span className="tabular-nums text-caption text-on-surface-muted truncate">
                             {row.playstyle}
                           </span>
                           {(chainTag || row.unlockCount > 0) && (
                             <span
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[10px] font-semibold text-secondary truncate max-w-[190px] leading-none"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline text-caption font-semibold text-on-surface-muted truncate max-w-[190px] leading-none"
                               title={chainTag || undefined}
                             >
                               <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2} />
@@ -929,9 +922,9 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         </div>
                       </td>
 
-                      <PlacementCell avgPlacement={row.avgPlacement} />
-                      <RateCell value={row.top4Rate} />
-                      <RateCell value={row.winRate} muted />
+                      <PlacementCell avgPlacement={row.avgPlacement} real={row.gamesCount > 0} />
+                      <RateCell value={row.top4Rate} real={row.gamesCount > 0} />
+                      <RateCell value={row.winRate} real={row.gamesCount > 0} muted />
 
                       <td className="px-2.5 py-2.5 align-middle text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -939,76 +932,32 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             type="button"
                             onClick={(e) => handleTogglePin(e, row)}
                             aria-pressed={pinned}
+                            aria-label={pinned ? (language === 'en' ? 'Unpin comp' : 'Bỏ ghim') : (language === 'en' ? 'Pin comp' : 'Ghim đội hình')}
                             title={
                               isPinLimit
-                                ? language === 'en'
-                                  ? 'Max 3 pinned comps'
-                                  : 'Tối đa 3 bài ghim'
+                                ? language === 'en' ? 'Max 3 pinned comps' : 'Tối đa 3 bài ghim'
                                 : pinned
-                                ? language === 'en'
-                                  ? 'Unpin from W1'
-                                  : 'Bỏ ghim khỏi W1'
-                                : language === 'en'
-                                ? 'Pin to W1'
-                                : 'Ghim vào W1'
+                                ? language === 'en' ? 'Unpin comp' : 'Bỏ ghim'
+                                : language === 'en' ? 'Pin comp' : 'Ghim đội hình'
                             }
-                            className={cn(
-                              'inline-flex items-center justify-center gap-1 h-7 px-2 rounded-sm border font-label text-[11px] font-semibold transition-colors duration-100 whitespace-nowrap',
-                              pinned
-                                ? 'bg-primary-container text-on-primary-container border-primary'
-                                : isPinLimit
-                                ? 'bg-error-container text-on-error-container border-error'
-                                : 'bg-surface-lowest text-on-surface-muted border-hairline-strong hover:border-primary hover:text-on-surface'
-                            )}
+                            className={iconButtonClass(isPinLimit ? 'text-[var(--delta-bad)]' : undefined)}
                           >
-                            <Pin className="w-3 h-3 shrink-0" strokeWidth={1.75} />
-                            <span>
-                              {isPinLimit
-                                ? language === 'en'
-                                  ? 'Max 3'
-                                  : 'Tối đa 3'
-                                : pinned
-                                ? language === 'en'
-                                  ? 'Pinned'
-                                  : 'Đã ghim'
-                                : language === 'en'
-                                ? 'Pin'
-                                : 'Ghim'}
-                            </span>
+                            <Pin className="h-4 w-4" strokeWidth={1.75} fill={pinned ? 'currentColor' : 'none'} aria-hidden="true" />
                           </button>
 
                           <button
                             type="button"
                             disabled={!row.teamPlannerCode}
-                            onClick={(e) =>
-                              handleCopyCode(e, row.id, row.teamPlannerCode)
-                            }
-                            title={
-                              language === 'en'
-                                ? 'Copy Team Planner Code'
-                                : 'Sao chép mã Đội Hình'
-                            }
-                            className={cn(
-                              'chamfer-sm inline-flex items-center justify-center gap-1 h-7 px-2.5 font-label text-[11px] font-semibold transition-colors duration-100 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed',
-                              isCopied
-                                ? 'bg-secondary text-on-secondary'
-                                : 'bg-primary text-on-primary hover:opacity-90'
-                            )}
+                            onClick={(e) => handleCopyCode(e, row.id, row.teamPlannerCode)}
+                            aria-label={language === 'en' ? 'Copy Team Planner code' : 'Chép mã Team Planner'}
+                            title={isCopied ? (language === 'en' ? 'Copied' : 'Đã chép') : language === 'en' ? 'Copy Team Planner code' : 'Chép mã Team Planner'}
+                            className={iconButtonClass('disabled:opacity-40 disabled:pointer-events-none')}
                           >
                             {isCopied ? (
-                              <Check className="w-3 h-3 shrink-0" strokeWidth={2} />
+                              <Check className="h-4 w-4 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
                             ) : (
-                              <Copy className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+                              <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                             )}
-                            <span>
-                              {isCopied
-                                ? language === 'en'
-                                  ? 'Copied'
-                                  : 'Đã chép'
-                                : language === 'en'
-                                ? 'Code'
-                                : 'Mã'}
-                            </span>
                           </button>
                         </div>
                       </td>
@@ -1061,7 +1010,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             <div className="flex items-center gap-1.5 min-w-0">
                               {adminMode ? (
                                 <span
-                                  className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                                  className="font-headline text-base font-semibold text-on-surface truncate"
                                   title={unitName}
                                 >
                                   {unitName}
@@ -1070,21 +1019,21 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                 <Link
                                   href={`/units/${unitSlug}`}
                                   prefetch={true}
-                                  className="font-headline text-[15px] font-semibold text-on-surface hover:text-primary-text transition-colors duration-100 truncate"
+                                  className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4 truncate"
                                   title={unitName}
                                 >
                                   {unitName}
                                 </Link>
                               )}
                               <span
-                                className="px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-bold tabular-nums leading-none shrink-0"
+                                className="px-1.5 py-0.5 rounded-sm border tabular-nums text-caption font-bold leading-none shrink-0"
                                 style={getCostTagStyle(row.cost)}
                               >
                                 {language === 'en' ? `${row.cost}g` : `${row.cost}V`}
                               </span>
                               {row.isLocked && (
                                 <span
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest font-mono text-[10px] font-semibold text-secondary leading-none shrink-0"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest tabular-nums text-caption font-semibold text-on-surface-muted leading-none shrink-0"
                                   title={
                                     unlockCond ||
                                     (language === 'en'
@@ -1099,7 +1048,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                 </span>
                               )}
                               {row.slotsRequired > 1 && (
-                                <span className="px-1.5 py-0.5 rounded-sm border border-cost-7 bg-surface-lowest font-mono text-[10px] font-bold text-cost-7 leading-none shrink-0 tabular-nums">
+                                <span className="px-1.5 py-0.5 rounded-sm border border-cost-7 bg-surface-lowest tabular-nums text-caption font-bold text-cost-7 leading-none shrink-0">
                                   {language === 'en'
                                     ? `${row.slotsRequired}x`
                                     : `${row.slotsRequired}Ô`}
@@ -1108,7 +1057,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             </div>
 
                             {traitList.length > 0 && (
-                              <div className="font-mono text-[11px] text-on-surface-muted truncate mt-0.5">
+                              <div className="tabular-nums text-caption text-on-surface-muted truncate mt-0.5">
                                 {traitList.join(' / ')}
                               </div>
                             )}
@@ -1116,14 +1065,14 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         </div>
                       </td>
 
-                      <PlacementCell avgPlacement={row.avgPlacement} />
-                      <DeltaCell delta={row.delta} />
-                      <RateCell value={row.top4Rate} />
-                      <RateCell value={row.winRate} muted />
+                      <PlacementCell avgPlacement={row.avgPlacement} real={row.gamesCount > 0} />
+                      <DeltaCell delta={row.delta} real={row.gamesCount > 0} />
+                      <RateCell value={row.top4Rate} real={row.gamesCount > 0} />
+                      <RateCell value={row.winRate} real={row.gamesCount > 0} muted />
 
                       <td className="px-2.5 py-2.5 align-middle">
                         {row.topBisItems.length === 0 ? (
-                          <span className="text-xs text-on-surface-subtle font-mono">
+                          <span className="text-xs text-on-surface-subtle tabular-nums">
                             —
                           </span>
                         ) : (
@@ -1203,7 +1152,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                           <div className="min-w-0 flex-1">
                             <div
-                              className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                              className="font-headline text-base font-semibold text-on-surface truncate"
                               title={itemName}
                             >
                               {itemName}
@@ -1216,7 +1165,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                   return (
                                     <React.Fragment key={`${comp.id}-${idx}`}>
                                       {idx > 0 && (
-                                        <span className="font-mono text-[10px] text-on-surface-subtle leading-none">
+                                        <span className="tabular-nums text-caption text-on-surface-subtle leading-none">
                                           +
                                         </span>
                                       )}
@@ -1249,7 +1198,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex items-center px-2 py-0.5 rounded-sm border font-mono text-[11px] font-semibold leading-none whitespace-nowrap',
+                            'inline-flex items-center px-2 py-0.5 rounded-sm border tabular-nums text-caption font-semibold leading-none whitespace-nowrap',
                             catMeta.className
                           )}
                         >
@@ -1257,12 +1206,12 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         </span>
                       </td>
 
-                      <PlacementCell avgPlacement={row.avgPlacement} />
-                      <DeltaCell delta={row.delta} />
+                      <PlacementCell avgPlacement={row.avgPlacement} real={row.gamesCount > 0} />
+                      <DeltaCell delta={row.delta} real={row.gamesCount > 0} />
 
                       <td className="px-2.5 py-2.5 align-middle">
                         {row.topHolders.length === 0 ? (
-                          <span className="text-xs text-on-surface-subtle font-mono">
+                          <span className="text-xs text-on-surface-subtle tabular-nums">
                             —
                           </span>
                         ) : (
@@ -1328,21 +1277,21 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                               <span
-                                className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                                className="font-headline text-base font-semibold text-on-surface truncate"
                                 title={traitName}
                               >
                                 {traitName}
                               </span>
                               <span
                                 className={cn(
-                                  'inline-flex items-center px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-semibold leading-none shrink-0 whitespace-nowrap',
+                                  'inline-flex items-center px-1.5 py-0.5 rounded-sm border tabular-nums text-caption font-semibold leading-none shrink-0 whitespace-nowrap',
                                   typeMeta.className
                                 )}
                               >
                                 {typeMeta.label}
                               </span>
                               {row.breakpoints.length > 0 && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[10px] font-semibold text-on-surface-muted tabular-nums leading-none shrink-0">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted leading-none shrink-0">
                                   {row.breakpoints.join(' / ')}
                                 </span>
                               )}
@@ -1351,9 +1300,9 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                         </div>
                       </td>
 
-                      <PlacementCell avgPlacement={row.avgPlacement} />
-                      <DeltaCell delta={row.delta} />
-                      <RateCell value={row.top4Rate} />
+                      <PlacementCell avgPlacement={row.avgPlacement} real={row.gamesCount > 0} />
+                      <DeltaCell delta={row.delta} real={row.gamesCount > 0} />
+                      <RateCell value={row.top4Rate} real={row.gamesCount > 0} />
                     </tr>
                   );
                 }))}
@@ -1407,14 +1356,14 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                           <div className="min-w-0 flex-1">
                             <div
-                              className="font-headline text-[15px] font-semibold text-on-surface truncate"
+                              className="font-headline text-base font-semibold text-on-surface truncate"
                               title={augName}
                             >
                               {augName}
                             </div>
                             {secondaryName && (
                               <div
-                                className="font-mono text-[11px] text-on-surface-muted truncate"
+                                className="tabular-nums text-caption text-on-surface-muted truncate"
                                 title={secondaryName}
                               >
                                 {secondaryName}
@@ -1427,7 +1376,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex items-center px-2 py-0.5 rounded-sm border font-mono text-[11px] font-semibold leading-none whitespace-nowrap',
+                            'inline-flex items-center px-2 py-0.5 rounded-sm border tabular-nums text-caption font-semibold leading-none whitespace-nowrap',
                             catMeta.badgeClass
                           )}
                         >
@@ -1437,7 +1386,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                       <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                         {row.stages.length === 0 ? (
-                          <span className="text-xs text-on-surface-subtle font-mono">
+                          <span className="text-xs text-on-surface-subtle tabular-nums">
                             —
                           </span>
                         ) : (
@@ -1445,7 +1394,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             {row.stages.map((st) => (
                               <span
                                 key={st}
-                                className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline font-mono text-[11px] font-semibold text-on-surface-muted tabular-nums leading-none"
+                                className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted leading-none"
                               >
                                 {st}
                               </span>

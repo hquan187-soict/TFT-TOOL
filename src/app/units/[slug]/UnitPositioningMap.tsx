@@ -36,9 +36,9 @@ export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 flex-wrap text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-        <span>{isEn ? 'Frontline' : 'Hàng Trước'}</span>
-        <span className="font-mono normal-case tabular-nums text-[var(--text-secondary)] text-[11px]">
+      <div className="flex items-center justify-between gap-2 flex-wrap text-caption font-semibold text-[var(--text-muted)]">
+        <span>{isEn ? 'Frontline' : 'Hàng trước'}</span>
+        <span className="tabular-nums normal-case text-[var(--text-secondary)] text-caption">
           {active
             ? `${isEn ? 'Row' : 'Hàng'} ${active.row + 1} · ${isEn ? 'Col' : 'Cột'} ${active.col + 1} · ${(active.pickRate * 100).toFixed(1)}%`
             : '—'}
@@ -76,7 +76,7 @@ export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
                     onFocus={() => setHover(key)}
                     onBlur={() => setHover(null)}
                     aria-label={`${isEn ? 'Row' : 'Hàng'} ${r + 1}, ${isEn ? 'col' : 'cột'} ${c + 1}: ${cell ? (cell.pickRate * 100).toFixed(1) : '0'}%`}
-                    className="hex-cell aspect-[1/1.12] min-w-0 flex items-center justify-center text-[11px] font-mono font-bold tabular-nums hover:brightness-125 focus-visible:brightness-125 cursor-default"
+                    className="hex-cell aspect-[1/1.12] min-w-0 flex items-center justify-center text-caption tabular-nums font-bold hover:brightness-125 focus-visible:brightness-125 cursor-default"
                     style={{
                       backgroundColor: cell
                         ? `color-mix(in srgb, var(--accent-gold) ${pct}%, var(--bg-highest))`
@@ -97,8 +97,8 @@ export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-        <span>{isEn ? 'Backline' : 'Hàng Sau'}</span>
+      <div className="flex items-center justify-between gap-2 text-caption font-semibold text-[var(--text-muted)]">
+        <span>{isEn ? 'Backline' : 'Hàng sau'}</span>
         <span className="flex items-center gap-1.5 normal-case">
           <span>{isEn ? 'Rare' : 'Ít'}</span>
           <span

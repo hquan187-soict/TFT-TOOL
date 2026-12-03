@@ -1,5 +1,6 @@
 'use client';
 
+import { buttonClass } from '@/components/ui/Button';
 import { isCanonicalCollabEligibleId } from '@/data/tft19-collab-groups';
 import { Set19ItemPicker } from './Set19ItemPicker';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -216,7 +217,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     units: ExtendedBuilderUnit[];
     extras: BuilderSpecialState;
   } => {
-    const defaultCompTitle = isEn ? 'New Team Comp' : 'Đội Hình Mới';
+    const defaultCompTitle = isEn ? 'New Team Comp' : 'Đội hình mới';
     if (urlBoardOrCode) {
       const hydrated = hydrateUnitsFromUrlToken(
         urlBoardOrCode,
@@ -250,7 +251,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
               ? matchedComp.guide_notes?.custom_name_en
               : matchedComp.custom_name) ||
             matchedComp.custom_name ||
-            (isEn ? 'Meta Comp' : 'Đội Hình Meta'),
+            (isEn ? 'Meta Comp' : 'Đội hình meta'),
           units: buildUnitsFromMetaComp(matchedComp, allChampions),
           extras: {},
         };
@@ -757,7 +758,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         type: 'error',
         message: isEn
           ? 'Paste a valid Team Planner or Team Builder code.'
-          : 'Hãy dán mã Team Planner hoặc mã Xếp Cờ hợp lệ.',
+          : 'Hãy dán mã Team Planner hoặc mã Xếp đội hợp lệ.',
       });
       return;
     }
@@ -772,9 +773,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     setImportCodeInput('');
     if (imported.title) {
       setTitle(imported.title);
-    } else if (title === 'Đội Hình Mới' || title === 'New Team Comp') {
+    } else if (title === 'Đội hình mới' || title === 'New Team Comp') {
       const setLabel = raw.match(/TFTSet\d{1,3}$/i)?.[0] || activeSetId;
-      setTitle(isEn ? `Imported Comp (${setLabel})` : `Đội Hình Nhập (${setLabel})`);
+      setTitle(isEn ? `Imported Comp (${setLabel})` : `Đội hình nhập (${setLabel})`);
     }
     showToast({
       type: 'success',
@@ -934,7 +935,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-hairline"
       >
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-          <h1 className="font-headline text-lg sm:text-xl font-bold tracking-tight text-on-surface shrink-0">
+          <h1 className="text-h1 text-on-surface shrink-0">
             {t('builder_heading')}
           </h1>
 
@@ -954,7 +955,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 ? 'Đặt tên đội hình...'
                 : 'Name your team comp...'
             }
-            className="w-full sm:w-56 md:w-64 h-9 px-3 bg-surface-lowest border border-hairline-strong rounded-sm font-headline text-base font-semibold text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
+            className="w-full sm:w-56 md:w-64 h-9 px-3 bg-surface-lowest border border-hairline-strong rounded-md text-title text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
           />
 
 
@@ -967,14 +968,10 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={() => setShowImportPanel((prev) => !prev)}
             aria-expanded={showImportPanel}
-            className={`h-9 px-3 inline-flex items-center gap-1.5 rounded-sm border font-label text-xs font-semibold transition-colors duration-100 ${
-              showImportPanel
-                ? 'bg-primary-container text-primary-text border-primary'
-                : 'bg-surface-low hover:bg-surface-container text-on-surface border-hairline-strong'
-            }`}
+            className={buttonClass({ variant: 'secondary' }, showImportPanel ? 'bg-[var(--bg-elevated)]' : undefined)}
             title={t('builder_import')}
           >
-            <Download className="w-3.5 h-3.5 text-primary-text" />
+            <Download className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             <span>{t('builder_import')}</span>
           </button>
 
@@ -983,7 +980,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={handleExportPlannerCode}
             disabled={units.length === 0}
-            className="chamfer-sm h-9 px-4 inline-flex items-center gap-1.5 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 transition-opacity duration-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={buttonClass({ variant: 'primary' })}
             title={t('builder_export')}
           >
             {copiedExportFlag ? (
@@ -999,15 +996,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             )}
           </button>
 
-          {/* Sao Chép Link Base64 (Secondary) */}
+          {/* Sao chép link64 (Secondary) */}
           <button
             type="button"
             onClick={handleCopyBase64Link}
-            className={`h-9 px-3 inline-flex items-center gap-1.5 rounded-sm border font-label text-xs font-semibold transition-colors duration-100 ${
-              copiedLinkFlag
-                ? 'bg-surface-container border-delta-good text-delta-good'
-                : 'bg-surface-low hover:bg-surface-container text-on-surface border-hairline-strong hover:border-primary'
-            }`}
+            className={buttonClass({ variant: 'secondary' }, copiedLinkFlag ? 'text-delta-good' : undefined)}
             title={t('builder_copy_link')}
           >
             {copiedLinkFlag ? (
@@ -1017,18 +1010,18 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
               </>
             ) : (
               <>
-                <Share2 className="w-3.5 h-3.5 text-secondary" />
+                <Share2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t('builder_copy_link')}</span>
               </>
             )}
           </button>
 
-          {/* Xóa Bàn Cờ (Destructive Secondary) */}
+          {/* Xóa bàn cờ (Destructive Secondary) */}
           <button
             type="button"
             onClick={handleClearBoard}
             disabled={isBoardEmpty}
-            className="h-9 px-3 inline-flex items-center gap-1.5 rounded-sm bg-surface-low border border-hairline font-label text-xs font-semibold text-on-surface-muted hover:text-delta-bad hover:border-delta-bad transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={buttonClass({ variant: 'ghost' }, 'hover:text-delta-bad')}
             title={t('builder_clear')}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -1043,7 +1036,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           onSubmit={handleImportPlannerCode}
           className="p-2.5 bg-surface-low border border-hairline-strong rounded-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
         >
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-primary-text shrink-0">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface shrink-0">
             <Copy className="w-3.5 h-3.5" />
             <span>{t('builder_paste_code')}</span>
           </div>
@@ -1052,14 +1045,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             value={importCodeInput}
             aria-label={t('builder_paste_code')}
             onChange={(e) => setImportCodeInput(e.target.value)}
-            placeholder={isEn ? 'Team Planner or Team Builder code' : 'Mã Team Planner hoặc mã Xếp Cờ'}
-            className="flex-1 h-8 px-3 bg-surface-lowest border border-hairline-strong rounded-sm font-mono text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
+            placeholder={isEn ? 'Team Planner or Team Builder code' : 'Mã Team Planner hoặc mã Xếp đội'}
+            className="flex-1 h-8 px-3 bg-surface-lowest border border-hairline-strong rounded-sm tabular-nums text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
             autoFocus
           />
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="submit"
-              className="chamfer-sm h-8 px-3.5 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 transition-opacity duration-100"
+              className="rounded-md h-8 px-3.5 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 transition-opacity duration-100"
             >
               {t('builder_import_team')}
             </button>
@@ -1082,14 +1075,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           className={`flex items-center justify-between gap-3 px-3 py-2 rounded-sm border text-xs ${
             toast.type === 'error'
               ? 'bg-error-container border-error text-on-error-container'
-              : 'bg-primary-container border-primary text-on-surface'
+              : 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             {toast.type === 'error' ? (
               <AlertTriangle className="w-4 h-4 shrink-0 text-delta-bad" />
             ) : (
-              <Check className="w-4 h-4 text-primary-text shrink-0" />
+              <Check className="w-4 h-4 text-on-surface shrink-0" />
             )}
             <span className="truncate font-medium">{toast.message}</span>
           </div>
@@ -1099,7 +1092,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
               <button
                 type="button"
                 onClick={handleUndoClear}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline-strong text-[11px] font-semibold text-primary-text hover:border-primary"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline-strong text-caption font-semibold text-on-surface hover:border-[var(--text-muted)]"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{t('builder_undo')}</span>
@@ -1121,11 +1114,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         <section aria-label={isEn ? 'Champions and items armory' : 'Kho tướng và trang bị'} className="min-w-0 rounded-md border border-hairline bg-surface-low p-3">
           <div role="group" aria-label={isEn ? 'Armory tabs' : 'Chọn kho'} className="mb-3 flex gap-3 border-b border-hairline">
             <button type="button" aria-pressed={activeTab === 'roster'} onClick={() => setActiveTab('roster')}
-              className="inline-flex min-h-9 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-primary aria-pressed:text-on-surface">
+              className="inline-flex min-h-10 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-[var(--text-muted)] aria-pressed:text-on-surface">
               <Layers className="size-4" aria-hidden /> {isEn ? 'Champions' : 'Tướng'}
             </button>
             <button type="button" aria-pressed={activeTab === 'items'} onClick={() => setActiveTab('items')}
-              className="inline-flex min-h-9 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-primary aria-pressed:text-on-surface">
+              className="inline-flex min-h-10 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-[var(--text-muted)] aria-pressed:text-on-surface">
               <Sword className="size-4" aria-hidden /> {isEn ? 'Items & Emblems' : 'Trang bị & Ấn'}
             </button>
           </div>
@@ -1163,7 +1156,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           {missingObjects > 0 && (
             <p
               role="status"
-              className="px-2.5 py-1 bg-primary-container border border-primary rounded-sm font-mono text-[11px] text-primary-text"
+              className="px-2.5 py-1 bg-[var(--bg-elevated)] border border-[var(--text-muted)] rounded-sm tabular-nums text-caption text-on-surface"
             >
               {language === 'vi'
                 ? `Cần thêm ${missingObjects} ô trống để hiện đủ đơn vị triệu hồi.`
@@ -1201,6 +1194,12 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             onDropItem={handleDropItem}
           />
 
+          <TraitSidebar
+            activeTraits={sidebarTraits.activeTraits}
+            inactiveTraits={sidebarTraits.inactiveTraits}
+            units={boardUnits}
+            objectSlots={objectSlots}
+          />
         </section>
       </div>
 
@@ -1209,8 +1208,8 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           {selectedUnit && selectedHex ? (
             <div className="bg-surface-container border border-hairline-strong px-3 py-1.5 rounded-sm flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-mono text-[11px] font-semibold text-primary-text uppercase">
-                  {isEn ? 'SELECTED:' : 'ĐANG CHỌN:'}
+                <span className="text-caption font-semibold text-on-surface-muted">
+                  {isEn ? 'Selected:' : 'Đang chọn:'}
                 </span>
                 <span className="font-headline text-sm font-bold text-on-surface">
                   {selectedUnit.name}
@@ -1237,7 +1236,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                             star
                           )
                         }
-                        className={`px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums transition-colors duration-100 ${
+                        className={`px-2 py-0.5 tabular-nums text-caption font-semibold transition-colors duration-100 ${
                           active
                             ? 'bg-primary text-on-primary'
                             : 'text-on-surface-muted hover:text-on-surface'
@@ -1252,7 +1251,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
               {/* Equipped Items + Remove Unit */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-mono text-[11px] text-on-surface-muted tabular-nums">
+                <span className="tabular-nums text-caption text-on-surface-muted">
                   {isEn ? 'Items' : 'Trang bị'} ({selectedUnit.items?.length || 0}/3):
                 </span>
                 {(selectedUnit.items || []).map((itemId, idx) => {
@@ -1277,7 +1276,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                         handleRemoveItem(selectedHex.row, selectedHex.col, idx)
                       }
                       title={isEn ? 'Click to unequip' : 'Nhấp để gỡ'}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-surface-high border border-hairline-strong hover:border-delta-bad rounded-sm font-mono text-[11px] text-on-surface"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-surface-high border border-hairline-strong hover:border-delta-bad rounded-sm tabular-nums text-caption text-on-surface"
                     >
                       <ItemIcon
                         item={itemId}
@@ -1298,16 +1297,16 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                   onClick={() =>
                     handleRemoveUnit(selectedHex.row, selectedHex.col)
                   }
-                  className="h-6 px-2 rounded-sm bg-surface-low border border-hairline text-delta-bad font-label text-[11px] font-semibold hover:border-delta-bad transition-colors duration-100"
+                  className="h-6 px-2 rounded-sm bg-surface-low border border-hairline text-delta-bad font-label text-caption font-semibold hover:border-delta-bad transition-colors duration-100"
                 >
                   {isEn ? 'Remove unit' : 'Xóa khỏi ô'}
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-surface-low border border-hairline rounded-sm text-[11px] text-on-surface-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-surface-low border border-hairline rounded-sm text-caption text-on-surface-muted">
               <span className="truncate">{t('builder_share_desc')}</span>
-              <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums shrink-0">
+              <span className="tabular-nums text-caption text-on-surface-subtle shrink-0">
                 {t('builder_set_summary', {
                   set: activeSetId.replace(/\D/g, '') || '19',
                   champions: allChampions.length,
@@ -1317,16 +1316,9 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             </div>
           )}
         <aside
-          aria-label={isEn ? 'Trait synergies' : 'Hệ thống Tộc / Hệ'}
-          className="grid gap-4 lg:grid-cols-2 min-w-0"
+          aria-label={isEn ? 'Trait selectors' : 'Bộ chọn tộc / hệ'}
+          className="min-w-0"
         >
-          <TraitSidebar
-            activeTraits={sidebarTraits.activeTraits}
-            inactiveTraits={sidebarTraits.inactiveTraits}
-            units={boardUnits}
-            objectSlots={objectSlots}
-          />
-
           <TraitSelectorPanel
             units={boardUnits}
             activeTraits={activeTraits}

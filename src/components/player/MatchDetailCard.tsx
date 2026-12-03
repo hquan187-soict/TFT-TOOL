@@ -167,11 +167,11 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
       }
     : isTop4
     ? {
-        accentBorder: 'var(--accent-primary)',
+        accentBorder: 'var(--delta-good)',
         badgeStyle: {
-          backgroundColor: 'var(--accent-subtle)',
-          borderColor: 'color-mix(in srgb, var(--accent-primary) 40%, transparent)',
-          color: 'var(--accent-primary)',
+          backgroundColor: 'color-mix(in srgb, var(--delta-good) 12%, transparent)',
+          borderColor: 'color-mix(in srgb, var(--delta-good) 40%, transparent)',
+          color: 'var(--delta-good)',
         },
         badgeClass: '',
         label: 'TOP 4',
@@ -226,13 +226,13 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
           <div className="flex items-start sm:items-center gap-3 shrink-0 lg:w-[252px]">
             <div
               className={cn(
-                'w-12 h-12 rounded-sm flex flex-col items-center justify-center font-mono tabular-nums shrink-0',
+                'w-12 h-12 rounded-sm flex flex-col items-center justify-center tabular-nums shrink-0',
                 placementTheme.badgeClass
               )}
               style={placementTheme.badgeStyle}
             >
-              <span className="text-lg font-black leading-none">#{match.placement}</span>
-              <span className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
+              <span className="text-lg font-bold leading-none">#{match.placement}</span>
+              <span className="text-caption font-bold mt-0.5">
                 {placementTheme.label}
               </span>
             </div>
@@ -244,7 +244,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 </span>
                 {setBadgeLabel && (
                   <span
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[10px] font-mono font-semibold text-[var(--text-secondary)] tabular-nums shrink-0"
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-caption tabular-nums font-semibold text-[var(--text-secondary)] shrink-0"
                     title={getPlayerText(language, 'md_set_badge_title')}
                   >
                     {setBadgeLabel}
@@ -252,7 +252,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 )}
                 {match.isAbnormalEcon && (
                   <span
-                    className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-[9px] font-mono font-bold uppercase"
+                    className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-caption tabular-nums font-bold"
                     style={{ color: 'var(--tier-a)' }}
                     title={getPlayerText(language, 'md_afk_title')}
                   >
@@ -261,7 +261,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
+              <div className="flex items-center gap-1.5 text-caption text-[var(--text-muted)] mt-0.5 tabular-nums">
                 <span>
                   {formatTimeAgoLocalized(match.gameDatetime, isEn, isMounted)}
                 </span>
@@ -271,10 +271,10 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono tabular-nums flex-wrap">
+              <div className="flex items-center gap-1.5 mt-1 text-caption tabular-nums flex-wrap">
                 {match.stageFormatted && (
                   <span
-                    className="px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold"
+                    className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold"
                     title={getPlayerText(language, 'md_stage_title', {
                       lastRound: match.lastRound,
                     })}
@@ -353,7 +353,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
             {builderHref && (
               <Link
                 href={builderHref}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--accent-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] text-[11px] font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] text-caption font-semibold text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0"
                 title={getPlayerText(language, 'md_builder_title')}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -381,7 +381,7 @@ const MatchUnitAvatar: React.FC<{
     unit.tier >= 4 ? '★★★★' : unit.tier === 3 ? '★★★' : unit.tier === 2 ? '★★' : '★';
   const starColor =
     unit.tier >= 4
-      ? 'text-[var(--accent-primary)]'
+      ? 'text-[var(--text-primary)]'
       : unit.tier === 3
       ? 'text-amber-700 dark:text-amber-400'
       : unit.tier === 2
@@ -393,7 +393,7 @@ const MatchUnitAvatar: React.FC<{
 
   return (
     <div className="relative flex flex-col items-center shrink-0">
-      <span className={`text-[9px] font-black leading-none mb-0.5 tabular-nums ${starColor}`}>
+      <span className={`text-caption font-bold leading-none mb-0.5 tabular-nums ${starColor}`}>
         {starString}
       </span>
 
@@ -419,7 +419,7 @@ const MatchUnitAvatar: React.FC<{
             />
           ) : (
             <div
-              className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-[10px] font-black"
+              className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-caption font-bold"
               style={{ color: borderColor }}
             >
               {unitDisplayName.slice(0, 2).toUpperCase()}
@@ -452,7 +452,7 @@ const MatchUnitAvatar: React.FC<{
                   key={`${unitLookupId}-s18-emblem-${idx}-${itemMeta.id}`}
                   title={emblemName}
                   aria-label={emblemName}
-                  className="w-3.5 h-3.5 rounded-sm inline-flex items-center justify-center bg-[var(--bg-slot)] border border-[var(--accent-border)] shrink-0"
+                  className="w-3.5 h-3.5 rounded-sm inline-flex items-center justify-center bg-[var(--bg-slot)] border border-[var(--text-muted)] shrink-0"
                 >
                   {itemMeta.iconUrl ? (
                     <Image
@@ -464,7 +464,7 @@ const MatchUnitAvatar: React.FC<{
                       unoptimized
                     />
                   ) : (
-                    <span className="text-[7px] font-black text-[var(--accent-primary)] leading-none">
+                    <span className="text-caption font-bold text-[var(--text-primary)] leading-none">
                       {emblemName.slice(0, 1).toUpperCase()}
                     </span>
                   )}
@@ -541,7 +541,7 @@ const MatchTraitBadge: React.FC<{
       ariaLabel={`${trait.numUnits} ${traitDisplayName}`}
     >
       <span
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium border ${styleClasses} shrink-0`}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-caption font-medium border ${styleClasses} shrink-0`}
       >
         {trait.iconUrl && (
           <TraitIcon
@@ -553,7 +553,7 @@ const MatchTraitBadge: React.FC<{
             tone="adaptive"
           />
         )}
-        <span className="font-bold font-mono text-[10px] tabular-nums">
+        <span className="font-bold tabular-nums text-caption">
           {trait.numUnits}
         </span>
         <span className="truncate max-w-[85px]">{traitDisplayName}</span>

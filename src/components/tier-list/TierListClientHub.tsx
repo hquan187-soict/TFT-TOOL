@@ -9,12 +9,9 @@ import React, {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Info,
-  LayoutGrid,
   LockOpen,
   Search,
   SquarePen,
-  Table2,
-  Unlock,
   X,
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -36,7 +33,10 @@ import {
   TierUnitRow,
   TraitCategoryKey,
 } from '@/lib/tier-list/tier-data';
-import { cn } from '@/lib/utils';
+import { Tabs } from '@/components/ui/Tabs';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { buttonClass } from '@/components/ui/Button';
+import { CostFilter, type CostFilterValue, filterChipClass } from '@/components/ui/CostFilter';
 import { TierRowBoard } from './TierRowBoard';
 import { TierEntityTile } from './TierEntityTile';
 import { TierCompTile } from './TierCompTile';
@@ -51,7 +51,6 @@ export interface TierListClientHubProps {
 }
 
 type CompModeFilter = 'all' | 'spicy' | 'unlock';
-type UnitCostFilter = 'all' | 1 | 2 | 3 | 4 | 5 | 7;
 
 const VALID_TABS = new Set<TierListTabKey>([
   'comps',
@@ -61,12 +60,6 @@ const VALID_TABS = new Set<TierListTabKey>([
   'augments',
 ]);
 
-const ACTIVE_CHIP_CLASS =
-  'bg-primary-container border-primary text-on-primary-container';
-const INACTIVE_CHIP_CLASS =
-  'bg-surface-low border-hairline-strong text-on-surface-muted hover:text-on-surface hover:bg-surface-container';
-
-const UNIT_COST_PILLS: readonly UnitCostFilter[] = ['all', 1, 2, 3, 4, 5, 7];
 const AUGMENT_STAGE_PILLS: readonly ('all' | AugmentStageTag)[] = [
   'all',
   '2-1',
@@ -207,7 +200,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   // Search & per-tab sub-filters
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [compModeFilter, setCompModeFilter] = useState<CompModeFilter>('all');
-  const [unitCostFilter, setUnitCostFilter] = useState<UnitCostFilter>('all');
+  const [unitCostFilter, setUnitCostFilter] = useState<CostFilterValue>('all');
   const [unitUnlockOnly, setUnitUnlockOnly] = useState<boolean>(false);
   const [unitTraitFilter, setUnitTraitFilter] = useState<string>('all');
   const [itemCategoryFilter, setItemCategoryFilter] = useState<
@@ -565,7 +558,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     () => [
       {
         key: 'comps',
-        labelVi: 'Đội Hình',
+        labelVi: 'Đội hình',
         labelEn: 'Comps',
         count: effectiveComps.length,
       },
@@ -577,8 +570,8 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
       },
       {
         key: 'items',
-        labelVi: 'Trang Bị & Ấn',
-        labelEn: 'Items & Emblems',
+        labelVi: 'Trang bị & Ấn',
+        labelEn: 'Items & emblems',
         count: effectiveItems.length,
       },
       {
@@ -589,7 +582,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
       },
       {
         key: 'augments',
-        labelVi: 'Lõi Nâng Cấp',
+        labelVi: 'Lõi nâng cấp',
         labelEn: 'Augments',
         count: effectiveAugments.length,
       },
@@ -603,7 +596,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     ]
   );
 
-  const allLabel = language === 'vi' ? 'Tất Cả' : 'All';
+  const allLabel = language === 'vi' ? 'Tất cả' : 'All';
   const isLiveCrawlerActive =
     initialData.dataSource === 'live_crawler' &&
     isActiveTabLive &&
@@ -625,149 +618,43 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 1. Compact Editorial Header (h1 FIRST — zero eyebrow kicker above h1) */}
-      <header className="tactical-hatch border-b border-hairline pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <h1 className="font-headline text-[26px] sm:text-[32px] lg:text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-on-surface">
-            {language === 'vi'
-              ? `Trung Tâm Xếp Hạng Mùa ${initialData.setNumber}`
-              : `Set ${initialData.setNumber} Tier List Hub`}
-          </h1>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-on-surface-muted tabular-nums">
-            <span className="text-secondary font-bold">
-              SET.{initialData.setNumber}
-            </span>
-            <span className="text-hairline-strong" aria-hidden="true">
-              /
-            </span>
-            <span className="px-1.5 py-0.5 rounded-sm bg-surface-container border border-hairline text-on-surface font-semibold">
-              PATCH {initialData.patchLabel}
-            </span>
-            <span className="text-hairline-strong" aria-hidden="true">
-              /
-            </span>
-            <span
-              className={cn(
-                'px-1.5 py-0.5 rounded-sm border font-semibold',
-                isLiveCrawlerActive
-                  ? 'bg-primary-container border-primary text-on-primary-container'
-                  : 'bg-surface-lowest border-hairline text-on-surface-muted'
-              )}
-            >
-              {isLiveCrawlerActive ? (language === 'vi' ? 'DỮ LIỆU XẾP HẠNG' : 'RANKED DATA')
-                : (language === 'vi' ? 'XẾP HẠNG THAM KHẢO' : 'REFERENCE TIERS')}
-            </span>
-
-            {isLiveCrawlerActive ? (
-              <>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  <span className="text-on-surface font-semibold">
-                    {initialData.processedMatchesCount.toLocaleString('en-US')}
-                  </span>{' '}
-                  {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
-                </span>
-              </>
-            ) : activeTab === 'comps' ? (
-              <>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  <span className="text-on-surface font-semibold">
-                    {effectiveComps.length}
-                  </span>{' '}
-                  {language === 'vi' ? 'giáo án tuyển chọn' : 'curated comps'}
-                </span>
-              </>
-            ) : null}
-
-            {formattedUpdated && (
-              <>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  ·
-                </span>
-                <span>
-                  {language === 'vi' ? 'Cập nhật' : 'Updated'}{' '}
-                  <span className="text-on-surface font-semibold">
-                    {formattedUpdated}
-                  </span>
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Right Controls: Subtle Admin Toggle + Sharp 2-Segment View Switcher */}
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleToggleAdminMode}
-            aria-pressed={adminMode}
-            title={
-              language === 'vi'
-                ? 'Bật/tắt chế độ Admin sửa bậc S–D'
-                : 'Toggle Admin S–D tier curation'
-            }
-            className={cn(
-              'h-9 px-3 inline-flex items-center gap-1.5 rounded-sm border font-label text-xs font-semibold transition-colors duration-100 whitespace-nowrap',
-              adminMode
-                ? 'bg-primary-container border-primary text-on-primary-container'
-                : 'bg-surface-low border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong'
-            )}
-          >
-            {adminMode ? (
-              <Unlock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-            ) : (
-              <SquarePen className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-            )}
-            <span>
-              {language === 'vi' ? 'Sửa Tier Nhanh' : 'Quick Tier Edit'}
-            </span>
-          </button>
-
-          <div
-            role="group"
-            aria-label={
-              language === 'vi' ? 'Chế độ hiển thị' : 'Display mode'
-            }
-            className="inline-flex border border-hairline-strong bg-surface-lowest rounded-sm p-0.5"
-          >
+      <PageHeader
+        title={language === 'vi' ? `Tier list Mùa ${initialData.setNumber}` : `Set ${initialData.setNumber} tier list`}
+        meta={[
+          `${language === 'vi' ? 'Bản' : 'Patch'} ${initialData.patchLabel}`,
+          isLiveCrawlerActive
+            ? `${initialData.processedMatchesCount.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')} ${language === 'vi' ? 'trận rank' : 'ranked games'}`
+            : language === 'vi' ? 'Xếp hạng tham khảo' : 'Reference tiers',
+          !isLiveCrawlerActive && activeTab === 'comps'
+            ? `${effectiveComps.length} ${language === 'vi' ? 'giáo án' : 'curated comps'}`
+            : null,
+          formattedUpdated && `${language === 'vi' ? 'Cập nhật' : 'Updated'} ${formattedUpdated}`,
+        ].filter(Boolean).join(' · ')}
+        actions={
+          <>
             <button
               type="button"
-              aria-pressed={viewMode === 'grid'}
-              onClick={() => handleViewChange('grid')}
-              className={cn(
-                'h-8 px-3 inline-flex items-center gap-1.5 rounded-sm font-label text-[13px] font-semibold transition-colors duration-100 whitespace-nowrap',
-                viewMode === 'grid'
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-transparent text-on-surface-muted hover:text-on-surface'
-              )}
+              onClick={handleToggleAdminMode}
+              aria-pressed={adminMode}
+              title={language === 'vi' ? 'Bật/tắt chế độ Admin sửa bậc S–D' : 'Toggle Admin S–D tier curation'}
+              className={buttonClass({ variant: adminMode ? 'secondary' : 'ghost' })}
             >
-              <LayoutGrid className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span>{language === 'vi' ? 'Lưới S–D' : 'S–D Grid'}</span>
+              <SquarePen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              {language === 'vi' ? 'Sửa tier nhanh' : 'Quick tier edit'}
             </button>
-
-            <button
-              type="button"
-              aria-pressed={viewMode === 'table'}
-              onClick={() => handleViewChange('table')}
-              className={cn(
-                'h-8 px-3 inline-flex items-center gap-1.5 rounded-sm font-label text-[13px] font-semibold transition-colors duration-100 whitespace-nowrap',
-                viewMode === 'table'
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-transparent text-on-surface-muted hover:text-on-surface'
-              )}
-            >
-              <Table2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span>{language === 'vi' ? 'Bảng Số Liệu' : 'Data Table'}</span>
-            </button>
-          </div>
-        </div>
-      </header>
+            <Tabs
+              variant="segmented"
+              ariaLabel={language === 'vi' ? 'Chế độ hiển thị' : 'Display mode'}
+              items={[
+                { value: 'grid', label: language === 'vi' ? 'Lưới' : 'Grid' },
+                { value: 'table', label: language === 'vi' ? 'Bảng số liệu' : 'Table' },
+              ]}
+              value={viewMode}
+              onChange={handleViewChange}
+            />
+          </>
+        }
+      />
 
       {/* Discreet Admin Quick Curation Bar */}
       {adminMode && (
@@ -793,52 +680,24 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
         }
         className="flex flex-col gap-3"
       >
-        {/* 5 Clean Underline Tabs */}
-        <div
-          role="tablist"
-          aria-label={
-            language === 'vi' ? '5 hạng mục xếp hạng' : '5 tier categories'
-          }
-          className="flex items-center border-b border-hairline gap-5 sm:gap-7 overflow-x-auto scrollbar-none"
-        >
-          {tabItems.map((tab) => {
-            const isActive = activeTab === tab.key;
-            const label = language === 'vi' ? tab.labelVi : tab.labelEn;
-
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleTabChange(tab.key)}
-                className={cn(
-                  'pb-2.5 border-b-2 font-label text-[13px] sm:text-sm font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors duration-100',
-                  isActive
-                    ? 'border-primary text-on-surface'
-                    : 'border-transparent text-on-surface-muted hover:text-on-surface'
-                )}
-              >
-                <span>{label}</span>
-                <span
-                  className={cn(
-                    'font-mono text-[11px] tabular-nums',
-                    isActive ? 'text-secondary font-bold' : 'text-on-surface-subtle'
-                  )}
-                >
-                  ({tab.count})
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Tabs
+          ariaLabel={language === 'vi' ? '5 hạng mục xếp hạng' : '5 tier categories'}
+          items={tabItems.map((tab) => ({
+            value: tab.key,
+            label: language === 'vi' ? tab.labelVi : tab.labelEn,
+            meta: tab.count,
+          }))}
+          value={activeTab}
+          onChange={handleTabChange}
+          className="border-b border-hairline"
+        />
 
         {/* Streamlined Contextual Filter Strip */}
         <div className="flex flex-col gap-2 pb-3 border-b border-hairline">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
               {/* Bilingual Instant Search */}
-              <div className="relative flex items-center w-full sm:w-60 h-9 bg-surface-lowest border border-hairline-strong rounded-sm px-2.5 focus-within:border-primary transition-colors duration-100">
+              <div className="relative flex items-center w-full sm:w-60 h-9 md:h-8 bg-surface-lowest border border-hairline-strong rounded-md px-2.5 focus-within:border-[var(--text-muted)] transition-colors duration-100">
                 <Search
                   className="w-3.5 h-3.5 text-on-surface-muted mr-2 shrink-0 pointer-events-none"
                   strokeWidth={1.75}
@@ -894,13 +753,13 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                       },
                       {
                         key: 'spicy',
-                        labelVi: 'Bài Dị',
+                        labelVi: 'Bài dị',
                         labelEn: 'Spicy',
                         hasLock: false,
                       },
                       {
                         key: 'unlock',
-                        labelVi: 'Mở Khóa',
+                        labelVi: 'Mở khóa',
                         labelEn: 'Unlockables',
                         hasLock: true,
                       },
@@ -913,10 +772,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setCompModeFilter(pill.key)}
-                        className={cn(
-                          'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-100 whitespace-nowrap',
-                          active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
-                        )}
+                        className={filterChipClass(active)}
                       >
                         {pill.hasLock && (
                           <LockOpen
@@ -943,42 +799,13 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     language === 'vi' ? 'Lọc tướng' : 'Filter champions'
                   }
                 >
-                  {UNIT_COST_PILLS.map((cost) => {
-                    const active = unitCostFilter === cost;
-                    const isCost7 = cost === 7;
-                    return (
-                      <button
-                        key={String(cost)}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setUnitCostFilter(cost)}
-                        className={cn(
-                          'h-9 rounded-sm border font-mono text-xs font-semibold tabular-nums inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
-                          cost === 'all' ? 'px-3' : 'px-2.5 min-w-[38px]',
-                          active
-                            ? ACTIVE_CHIP_CLASS
-                            : isCost7
-                            ? 'bg-surface-low border-cost-7 text-cost-7 hover:bg-surface-container'
-                            : INACTIVE_CHIP_CLASS
-                        )}
-                      >
-                        {cost === 'all'
-                          ? allLabel
-                          : language === 'vi'
-                          ? `${cost}V`
-                          : `${cost}g`}
-                      </button>
-                    );
-                  })}
+                  <CostFilter value={unitCostFilter} onChange={setUnitCostFilter} language={language} />
 
                   <button
                     type="button"
                     aria-pressed={unitUnlockOnly}
                     onClick={() => setUnitUnlockOnly((prev) => !prev)}
-                    className={cn(
-                      'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-100 whitespace-nowrap',
-                      unitUnlockOnly ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
-                    )}
+                    className={filterChipClass(unitUnlockOnly)}
                   >
                     <LockOpen
                       className="w-3.5 h-3.5 shrink-0"
@@ -986,7 +813,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                       aria-hidden="true"
                     />
                     <span>
-                      {language === 'vi' ? 'Mở Khóa' : 'Unlockables'}
+                      {language === 'vi' ? 'Mở khóa' : 'Unlockables'}
                     </span>
                   </button>
 
@@ -1031,28 +858,28 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     [
                       {
                         key: 'craftable',
-                        labelVi: 'Trang Bị Ghép',
+                        labelVi: 'Trang bị ghép',
                         labelEn: 'Craftable',
                       },
                       {
                         key: 'all',
-                        labelVi: 'Tất Cả',
+                        labelVi: 'Tất cả',
                         labelEn: 'All',
                       },
                       {
                         key: 'emblem',
                         labelVi: `Ấn Mùa ${initialData.setNumber}`,
-                        labelEn: `Set ${initialData.setNumber} Emblems`,
+                        labelEn: `Set ${initialData.setNumber} emblems`,
                       },
                       {
                         key: 'artifact',
-                        labelVi: 'Tạo Tác',
+                        labelVi: 'Tạo tác',
                         labelEn: 'Artifacts',
                       },
                       {
                         key: 'radiant_special',
-                        labelVi: 'Ánh Sáng & Đặc Biệt',
-                        labelEn: 'Radiant & Special',
+                        labelVi: 'Ánh sáng & đặc biệt',
+                        labelEn: 'Radiant & special',
                       },
                     ] as const
                   ).map((pill) => {
@@ -1063,10 +890,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setItemCategoryFilter(pill.key)}
-                        className={cn(
-                          'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
-                          active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
-                        )}
+                        className={filterChipClass(active)}
                       >
                         <span>
                           {language === 'vi' ? pill.labelVi : pill.labelEn}
@@ -1092,23 +916,23 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     [
                       {
                         key: 'all',
-                        labelVi: 'Tất Cả',
+                        labelVi: 'Tất cả',
                         labelEn: 'All',
                       },
                       {
                         key: 'band',
-                        labelVi: '14 Ban Nhạc',
-                        labelEn: '14 Bands',
+                        labelVi: '14 ban nhạc',
+                        labelEn: '14 bands',
                       },
                       {
                         key: 'solo',
-                        labelVi: 'Nghệ Sĩ Solo',
-                        labelEn: 'Solo Artists',
+                        labelVi: 'Nghệ sĩ solo',
+                        labelEn: 'Solo artists',
                       },
                       {
                         key: 'class',
-                        labelVi: '14 Hệ Bổ Trợ',
-                        labelEn: '14 Classes',
+                        labelVi: '14 hệ bổ trợ',
+                        labelEn: '14 classes',
                       },
                     ] as const
                   ).map((pill) => {
@@ -1119,10 +943,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setTraitTypeFilter(pill.key)}
-                        className={cn(
-                          'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
-                          active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
-                        )}
+                        className={filterChipClass(active)}
                       >
                         <span>
                           {language === 'vi' ? pill.labelVi : pill.labelEn}
@@ -1153,10 +974,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setAugmentStageFilter(stage)}
-                          className={cn(
-                            'h-9 px-2.5 rounded-sm border font-mono text-xs font-semibold tabular-nums inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
-                            active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
-                          )}
+                          className={filterChipClass(active, 'tabular-nums')}
                         >
                           {stage === 'all' ? allLabel : stage}
                         </button>
@@ -1165,7 +983,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   </div>
 
                   <span
-                    className="text-hairline-strong font-mono text-xs px-0.5 select-none"
+                    className="text-hairline-strong tabular-nums text-xs px-0.5 select-none"
                     aria-hidden="true"
                   >
                     /
@@ -1184,7 +1002,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                       [
                         {
                           key: 'all',
-                          labelVi: 'Tất Cả',
+                          labelVi: 'Tất cả',
                           labelEn: 'All',
                         },
                         {
@@ -1199,17 +1017,17 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                         },
                         {
                           key: 'prismatic',
-                          labelVi: 'Kim Cương',
+                          labelVi: 'Kim cương',
                           labelEn: 'Prismatic',
                         },
                         {
                           key: 'prismatic_quest',
-                          labelVi: 'Nhiệm Vụ KC',
-                          labelEn: 'Prismatic Quest',
+                          labelVi: 'Nhiệm vụ KC',
+                          labelEn: 'Prismatic quest',
                         },
                         {
                           key: 'hero_augment',
-                          labelVi: 'Anh Hùng',
+                          labelVi: 'Anh hùng',
                           labelEn: 'Hero',
                         },
                       ] as const
@@ -1221,10 +1039,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setAugmentCategoryFilter(pill.key)}
-                          className={cn(
-                            'h-9 px-3 rounded-sm border font-label text-xs font-semibold inline-flex items-center justify-center transition-colors duration-100 whitespace-nowrap',
-                            active ? ACTIVE_CHIP_CLASS : INACTIVE_CHIP_CLASS
-                          )}
+                          className={filterChipClass(active)}
                         >
                           <span>
                             {language === 'vi' ? pill.labelVi : pill.labelEn}
@@ -1239,7 +1054,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
 
             {/* Live Filtered Counter */}
             <span
-              className="font-mono text-xs font-semibold text-on-surface-muted tabular-nums shrink-0 ml-auto"
+              className="tabular-nums text-xs font-semibold text-on-surface-muted shrink-0 ml-auto"
               aria-live="polite"
             >
               {filteredCount} / {totalCount}{' '}
@@ -1251,12 +1066,12 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'augments' && (
             <p className="flex items-center gap-1.5 text-xs text-on-surface-muted leading-snug max-w-[75ch]">
               <Info
-                className="w-3.5 h-3.5 text-primary-text shrink-0"
+                className="w-3.5 h-3.5 text-on-surface-subtle shrink-0"
                 strokeWidth={1.75}
               />
               <span>
                 {language === 'vi'
-                  ? 'Riot Match-v1 không công khai tỉ lệ thắng Lõi Nâng Cấp; bậc S–D được tuyển chọn & đồng bộ trực tiếp với Tiện Ích Nhanh.'
+                  ? 'Riot Match-v1 không công khai tỉ lệ thắng của lõi nâng cấp; bậc S–D do admin tuyển chọn và đồng bộ với Tiện ích.'
                   : 'Riot Match-v1 omits public augment stats; S–D tiers are curated & synced directly with Quick Utilities.'}
               </span>
             </p>
@@ -1275,7 +1090,6 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               language={language}
               emptyMessageVi="Không có đội hình nào phù hợp với bộ lọc hiện tại."
               emptyMessageEn="No compositions match the active filters."
-              trackClassName="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 content-start"
               renderItem={(comp) => {
                 const displayName =
                   language === 'en' ? comp.nameEn : comp.nameVi;

@@ -17,16 +17,16 @@ const RANKS: Array<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8> = [1, 2, 3, 4, 5, 6, 7, 8];
 
 function getBarColor(placement: number): string {
   if (placement === 1) return 'var(--tier-b)'; // Warm Gold / Amber
-  if (placement <= 4) return 'var(--accent-primary)'; // Muted Jade
+  if (placement <= 4) return 'var(--delta-good)';
   return 'var(--tier-d)'; // Desaturated Slate
 }
 
 function getPlacementPillClass(placement: number): string {
   if (placement === 1) {
-    return 'bg-[var(--tier-b-bg)] text-amber-800 dark:text-amber-300 font-black';
+    return 'bg-[var(--tier-b-bg)] text-amber-800 dark:text-amber-300 font-bold';
   }
   if (placement <= 4) {
-    return 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-bold';
+    return 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold';
   }
   return 'bg-[var(--bg-slot)] text-[var(--text-secondary)] font-medium';
 }
@@ -75,18 +75,18 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
 
   return (
     <section
-      aria-label={isEn ? 'Placement Distribution' : 'Phân Bố Thứ Hạng'}
+      aria-label={isEn ? 'Placement Distribution' : 'Phân bố thứ hạng'}
       className="surface-card-flat min-w-0 p-3 flex flex-col gap-3 sm:p-4"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          <BarChart3 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+        <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--text-muted)]">
+          <BarChart3 className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
           <span>
-            {isEn ? 'Placement Histogram' : 'Phân Bố Thứ Hạng'}
+            {isEn ? 'Placement Histogram' : 'Phân bố thứ hạng'}
           </span>
         </div>
-        <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+        <span className="text-caption tabular-nums text-[var(--text-muted)]">
           {summary.totalGames} {isEn ? 'games' : 'trận'} ·{' '}
           {isEn ? 'Avg Lvl' : 'Cấp TB'} {hasData ? summary.avgLevel.toFixed(1) : '--'}
         </span>
@@ -95,24 +95,24 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
       {/* 4 Summary KPIs (Horizontal strip separated by 1px vertical hairline dividers) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-[var(--divider-hairline)] py-2.5 gap-y-3 sm:gap-y-0 sm:hairline-divide-x">
         <div className="px-2 sm:px-3 sm:first:pl-0">
-          <div className="text-[11px] font-semibold leading-tight text-on-surface-muted">
+          <div className="text-caption font-semibold leading-tight text-on-surface-muted">
             {isEn ? 'Avg Place' : 'Hạng TB'}
           </div>
-          <div className="mt-0.5 text-lg font-black font-mono tabular-nums text-[var(--text-primary)]">
+          <div className="mt-0.5 text-lg font-bold tabular-nums text-[var(--text-primary)]">
             {hasData ? `#${summary.avgPlacement.toFixed(2)}` : '--'}
           </div>
         </div>
 
         <div className="px-2 sm:px-3 border-l border-[var(--divider-hairline)] sm:border-l-0">
-          <div className="text-[11px] font-semibold leading-tight text-on-surface-muted">
-            {isEn ? 'Top 4%' : 'Tỉ Lệ Top 4'}
+          <div className="text-caption font-semibold leading-tight text-on-surface-muted">
+            {isEn ? 'Top 4%' : 'Tỉ lệ Top 4'}
           </div>
-          <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
-            <span className="text-lg font-black text-[var(--accent-primary)]">
+          <div className="mt-0.5 flex items-baseline gap-1 tabular-nums">
+            <span className="text-lg font-bold text-[var(--text-primary)]">
               {hasData ? `${summary.top4Rate.toFixed(1)}%` : '--'}
             </span>
             {hasData && (
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-caption text-[var(--text-muted)]">
                 ({summary.top4Count})
               </span>
             )}
@@ -120,18 +120,18 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
         </div>
 
         <div className="px-2 sm:px-3">
-          <div className="text-[11px] font-semibold leading-tight text-on-surface-muted">
-            {isEn ? 'Win%' : 'Tỉ Lệ Top 1'}
+          <div className="text-caption font-semibold leading-tight text-on-surface-muted">
+            {isEn ? 'Win%' : 'Tỉ lệ Top 1'}
           </div>
-          <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
+          <div className="mt-0.5 flex items-baseline gap-1 tabular-nums">
             <span
-              className="text-lg font-black"
+              className="text-lg font-bold"
               style={{ color: 'var(--tier-b)' }}
             >
               {hasData ? `${summary.winRate.toFixed(1)}%` : '--'}
             </span>
             {hasData && (
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-caption text-[var(--text-muted)]">
                 ({summary.winCount})
               </span>
             )}
@@ -140,15 +140,15 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
 
         {hasCombatTelemetry || !hasData ? (
           <div className="px-2 sm:px-3 sm:last:pr-0 border-l border-[var(--divider-hairline)] sm:border-l-0">
-            <div className="text-[11px] font-semibold leading-tight text-on-surface-muted">
-              {isEn ? 'Avg Damage' : 'Sát Thương TB'}
+            <div className="text-caption font-semibold leading-tight text-on-surface-muted">
+              {isEn ? 'Avg Damage' : 'Sát thương TB'}
             </div>
-            <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
-              <span className="text-lg font-black text-[var(--text-primary)]">
+            <div className="mt-0.5 flex items-baseline gap-1 tabular-nums">
+              <span className="text-lg font-bold text-[var(--text-primary)]">
                 {hasData ? summary.avgDamage.toFixed(1) : '--'}
               </span>
               {hasData && (
-                <span className="text-[10px] text-[var(--text-muted)]">
+                <span className="text-caption text-[var(--text-muted)]">
                   · {summary.avgEliminations.toFixed(1)} KO
                 </span>
               )}
@@ -163,14 +163,14 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
                 : 'Vòng sinh tồn trung bình và số trang bị mỗi trận (Riot API hiện trả về 0 cho chỉ số sát thương và hạ gục ở mùa này)'
             }
           >
-            <div className="text-[11px] font-semibold leading-tight text-on-surface-muted">
+            <div className="text-caption font-semibold leading-tight text-on-surface-muted">
               {isEn ? 'Avg Stage' : 'Vòng TB'}
             </div>
-            <div className="mt-0.5 flex items-baseline gap-1 font-mono tabular-nums">
-              <span className="text-lg font-black text-[var(--text-primary)]">
+            <div className="mt-0.5 flex items-baseline gap-1 tabular-nums">
+              <span className="text-lg font-bold text-[var(--text-primary)]">
                 {avgStageDisplay}
               </span>
-              <span className="text-[10px] text-[var(--text-muted)]">
+              <span className="text-caption text-[var(--text-muted)]">
                 · {avgItemsDisplay} {isEn ? 'items' : 'đồ'}
               </span>
             </div>
@@ -195,7 +195,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
                 title={`#${bin.placement}: ${bin.count} ${isEn ? 'games' : 'trận'} (${bin.rate.toFixed(1)}%)`}
               >
                 {/* Count above bar */}
-                <span className="text-[11px] font-mono font-bold tabular-nums text-[var(--text-primary)] leading-none">
+                <span className="text-caption tabular-nums font-bold text-[var(--text-primary)] leading-none">
                   {hasData ? bin.count : 0}
                 </span>
 
@@ -214,11 +214,11 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
                 {/* Rank Label */}
                 <span
                   className={cn(
-                    'text-[11px] font-mono font-bold tabular-nums leading-none',
+                    'text-caption tabular-nums font-bold leading-none',
                     bin.placement === 1
                       ? 'text-amber-700 dark:text-amber-300'
                       : bin.placement <= 4
-                      ? 'text-[var(--accent-primary)]'
+                      ? 'text-[var(--text-primary)]'
                       : 'text-[var(--text-muted)]'
                   )}
                 >
@@ -226,7 +226,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
                 </span>
 
                 {/* Percentage */}
-                <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] leading-none">
+                <span className="text-caption tabular-nums text-[var(--text-muted)] leading-none">
                   {hasData ? `${bin.rate.toFixed(0)}%` : '0%'}
                 </span>
               </div>
@@ -237,9 +237,9 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
 
       {/* Compact Recent Placement Trend Chips (flat, hairline-separated) */}
       <div className="hairline-divider pt-3 space-y-2">
-        <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="flex items-center justify-between text-caption font-semibold text-[var(--text-muted)]">
           <span>
-            {isEn ? 'Recent Form' : 'Chuỗi Thứ Hạng Gần Nhất'}
+            {isEn ? 'Recent Form' : 'Chuỗi thứ hạng gần nhất'}
           </span>
           <span>{isEn ? 'Newest → Oldest' : 'Mới nhất → Cũ hơn'}</span>
         </div>
@@ -254,7 +254,7 @@ export const PlacementHistogramCard: React.FC<PlacementHistogramCardProps> = ({
               <div
                 key={index}
                 className={cn(
-                  'h-7 rounded-sm flex items-center justify-center text-[11px] font-mono tabular-nums',
+                  'h-7 rounded-sm flex items-center justify-center text-caption tabular-nums',
                   getPlacementPillClass(placement)
                 )}
                 title={`${isEn ? 'Match' : 'Trận'} ${index + 1}: #${placement}`}

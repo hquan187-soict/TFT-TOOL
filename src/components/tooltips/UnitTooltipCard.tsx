@@ -57,7 +57,7 @@ function MiniIcon({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-[9px] font-bold text-[var(--text-muted)] shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
         style={{ width: size, height: size }}
       >
         {fallbackLabel ?? alt.slice(0, 2).toUpperCase()}
@@ -169,7 +169,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
-        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+        <p className="mt-1 text-caption text-[var(--text-muted)]">
           {language === 'en'
             ? 'Champion details unavailable.'
             : 'Chưa có thông tin chi tiết tướng.'}
@@ -266,7 +266,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
               {unit.name}
             </h4>
             <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm font-mono text-[11px] font-bold tabular-nums border shrink-0 ${
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm tabular-nums text-caption font-bold border shrink-0 ${
                 isCost7 ? '' : 'bg-[var(--bg-slot)] text-[var(--text-primary)]'
               }`}
               style={
@@ -295,7 +295,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
               {resolvedTraits.map((tr) => (
                 <span
                   key={tr.key}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-secondary)]"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-medium text-[var(--text-secondary)]"
                 >
                   {isUsableImageUrl(tr.iconUrl) && (
                     <TraitIcon
@@ -322,10 +322,10 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
         <div className="grid grid-cols-2 gap-2">
           {primaryStats.map((stat) => (
             <div key={stat.label} className="min-w-0">
-              <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-medium whitespace-nowrap">
+              <div className="text-caption uppercase text-[var(--text-muted)] font-medium whitespace-nowrap">
                 {stat.label}
               </div>
-              <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+              <div className="tabular-nums text-caption font-semibold text-[var(--text-primary)] whitespace-nowrap">
                 {stat.value}
               </div>
             </div>
@@ -335,10 +335,10 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
         <div className="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]">
           {secondaryStats.map((stat) => (
             <div key={stat.label} className="min-w-0">
-              <div className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-medium whitespace-nowrap">
+              <div className="text-caption uppercase text-[var(--text-muted)] font-medium whitespace-nowrap">
                 {stat.label}
               </div>
-              <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+              <div className="tabular-nums text-caption font-semibold text-[var(--text-primary)] whitespace-nowrap">
                 {stat.value}
               </div>
             </div>
@@ -350,27 +350,27 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
       {unit.entity?.mechanics &&
         'isLocked' in unit.entity.mechanics &&
         unit.entity.mechanics.isLocked && (
-          <div className="p-2.5 rounded-sm bg-[var(--secondary-container)] border border-[var(--border-strong)] text-[11px] space-y-1">
+          <div className="p-2.5 rounded-sm bg-[var(--secondary-container)] border border-[var(--border-strong)] text-caption space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-[var(--accent-gold)] flex items-center gap-1 text-[10px] uppercase tracking-wider">
+              <span className="font-bold text-[var(--accent-gold)] flex items-center gap-1 text-caption uppercase">
                 <Lock className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>
                   {language === 'vi' ? 'Điều Kiện Mở Khóa' : 'Unlock Condition'}
                 </span>
               </span>
               {unit.entity.mechanics.unlockCategory && (
-                <span className="text-[9px] font-mono font-semibold uppercase px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)] text-[var(--accent-gold)] border border-[var(--border-subtle)]">
+                <span className="text-caption tabular-nums font-semibold uppercase px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)] text-[var(--accent-gold)] border border-[var(--border-subtle)]">
                   {unit.entity.mechanics.unlockCategory}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
               {language === 'vi'
                 ? unit.entity.mechanics.unlockCondition_vi || unit.entity.mechanics.unlockConditionVi || 'Yêu cầu mở khóa trong trận đấu.'
                 : unit.entity.mechanics.unlockCondition_en || unit.entity.mechanics.unlockCondition || 'In-game unlock requirement.'}
             </p>
             {unit.entity.mechanics.slotsRequired === 2 && (
-              <div className="text-[10px] font-mono font-bold text-[var(--cost-7)]">
+              <div className="text-caption tabular-nums font-bold text-[var(--cost-7)]">
                 {language === 'vi' ? '[2Ô] Chiếm 2 ô bàn cờ' : '[2-SLOT] Requires 2 Board Hex Slots'}
               </div>
             )}
@@ -406,7 +406,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
           </div>
 
           {abilityDesc && (
-            <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+            <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
               {abilityDesc}
             </p>
           )}
@@ -417,17 +417,17 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
       {(bisItems.length > 0 || telemetry) && (
         <div className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-slot)] p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            <span className="text-caption font-bold uppercase text-[var(--accent-gold)]">
               {language === 'en' ? 'Recommended BiS' : 'Trang Bị Khuyên Dùng'}
             </span>
 
             {telemetry && (
               <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                <span className="text-caption font-medium text-[var(--text-muted)]">
                   {language === 'en' ? 'Avg Place' : 'Hạng TB'}
                 </span>
                 <span
-                  className={`text-[11px] font-bold tabular-nums ${getAvgPlaceColorClass(
+                  className={`text-caption font-bold tabular-nums ${getAvgPlaceColorClass(
                     telemetry.avg_placement
                   )}`}
                 >
@@ -462,7 +462,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
                         className="rounded-md"
                       />
                     )}
-                    <span className="text-[10px] font-medium leading-tight text-[var(--text-primary)] line-clamp-2 min-w-0">
+                    <span className="text-caption font-medium leading-tight text-[var(--text-primary)] line-clamp-2 min-w-0">
                       {item.name}
                     </span>
                   </div>
@@ -473,7 +473,7 @@ export const UnitTooltipCard: React.FC<UnitTooltipCardProps> = ({ entityId, reco
         </div>
       )}
 
-      <div className="text-[10px] text-right text-[var(--text-muted)]">
+      <div className="text-caption text-right text-[var(--text-muted)]">
         {language === 'en' ? 'Click for details →' : 'Nhấp để xem chi tiết →'}
       </div>
     </div>

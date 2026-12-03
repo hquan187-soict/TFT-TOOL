@@ -315,7 +315,7 @@ function getGroupBadgeStyle(group: Exclude<CodexItemGroup, 'all'>, subLabel: str
     case 'component':
       return 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-strong)]';
     case 'combined':
-      return 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35';
+      return 'bg-sky-500/15 text-sky-800 dark:text-sky-300 border-sky-500/35';
     case 'emblem':
       return subLabel.includes('Xẻng') || subLabel.includes('Chảo') || subLabel.includes('Chiến Thuật')
         ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'
@@ -778,7 +778,7 @@ function HolderMiniAvatar({
             />
           ) : (
             <span
-              className="w-full h-full flex items-center justify-center text-[8px] font-bold bg-[var(--bg-slot)]"
+              className="w-full h-full flex items-center justify-center text-micro font-bold bg-[var(--bg-slot)]"
               style={{ color: borderColor }}
             >
               {displayName.slice(0, 2)}
@@ -1098,12 +1098,12 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
       <div className="surface-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <Grid3X3 className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+            <Grid3X3 className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
             <div>
               <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
                 {t('db_matrix_title', { set: setNumber })}
               </h2>
-              <p className="text-[11px] text-[var(--text-secondary)]">
+              <p className="text-caption text-[var(--text-secondary)]">
                 {t('db_matrix_subtitle')}
               </p>
             </div>
@@ -1111,7 +1111,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
           <div className="flex items-center gap-2 flex-wrap">
             {/* Live Equation Readout (Fixed height to prevent layout jump) */}
-            <div className="h-7 px-2.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center gap-1.5 text-[11px] font-mono tabular-nums min-w-[230px]">
+            <div className="h-7 px-2.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center gap-1.5 text-caption tabular-nums min-w-[230px]">
               {hoveredPreview ? (
                 <>
                   <span className="text-[var(--text-secondary)] truncate max-w-[90px]">
@@ -1122,7 +1122,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     {getComponentLabel(hoveredPreview.compC, true)}
                   </span>
                   <span className="text-[var(--text-muted)]">=</span>
-                  <span className="font-bold text-[var(--accent-primary)] truncate">
+                  <span className="font-bold text-[var(--text-primary)] truncate">
                     {isEn ? hoveredPreview.result.nameEn : hoveredPreview.result.nameVi}
                   </span>
                 </>
@@ -1133,8 +1133,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-[10px] font-semibold">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35">
+            <div className="flex items-center gap-2 text-caption font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)]">
                 {t('db_matrix_rework_badge', { set: setNumber })}
               </span>
               <span
@@ -1158,7 +1158,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
             onMouseLeave={() => setHoveredCell(null)}
           >
             {/* Top-left Corner */}
-            <div className="h-8 sm:h-10 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-[8px] sm:text-[10px] font-mono font-bold text-[var(--text-muted)]">
+            <div className="h-8 sm:h-10 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center text-caption sm:text-caption tabular-nums font-bold text-[var(--text-muted)]">
               10×10
             </div>
 
@@ -1184,7 +1184,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                   }}
                   className={`h-8 sm:h-10 rounded-sm flex items-center justify-center border surface-interactive cursor-pointer ${
                     isColHighlighted || isSelectedComp
-                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]'
                       : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
                   }`}
                 >
@@ -1231,7 +1231,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     }}
                     className={`h-8 sm:h-10 rounded-sm flex items-center justify-center border surface-interactive cursor-pointer ${
                       isRowHighlighted || isSelectedComp
-                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
+                        ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]'
                         : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
                     }`}
                   >
@@ -1262,11 +1262,11 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                     const cellName = isEn ? cell.nameEn : cell.nameVi;
 
                     const cellClasses = isActive
-                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]'
                       : isCrosshair
-                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/40'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]'
                       : isFocused
-                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)]/60'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]'
                       : cell.isEmblemOrTactician
                       ? 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/60'
                       : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]';
@@ -1306,11 +1306,11 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
                         {cell.isReworkedM19 && (
                           <span
-                            className="absolute right-0 top-0 rounded border px-px text-[8px] font-mono font-bold leading-none pointer-events-none max-sm:px-0"
+                            className="absolute right-0 top-0 rounded border px-px text-micro tabular-nums font-bold leading-none pointer-events-none max-sm:px-0"
                             style={{
                               backgroundColor: 'var(--bg-surface)',
-                              color: 'var(--accent-primary)',
-                              borderColor: 'var(--accent-primary)',
+                              color: 'var(--text-secondary)',
+                              borderColor: 'var(--border-strong)',
                             }}
                           >
                             M19
@@ -1340,7 +1340,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                 setFocusedCodexKey('');
               }}
               placeholder={t('db_item_search_placeholder')}
-              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
+              className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
             />
             {search && (
               <button
@@ -1353,7 +1353,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
             )}
           </div>
 
-          <span className="font-mono font-bold text-xs text-[var(--text-primary)] tabular-nums px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
+          <span className="tabular-nums font-bold text-xs text-[var(--text-primary)] px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] self-start sm:self-auto">
             {t('db_item_count', { filtered: filteredItems.length, total: allCodexItems.length })}
           </span>
         </div>
@@ -1367,13 +1367,13 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               onClick={() => setGroupFilter(tab.id)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
                 groupFilter === tab.id
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               {tab.icon}
               <span>{tab.label}</span>
-              <span className="text-[10px] font-mono opacity-75 tabular-nums">
+              <span className="text-caption tabular-nums opacity-75">
                 ({tab.count})
               </span>
             </button>
@@ -1382,8 +1382,8 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
 
         {/* Interactive 10-Piece Base Component Recipe Filter */}
         <div className="pt-2 border-t border-[var(--border-subtle)] space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-            <span className="font-bold uppercase tracking-wider">
+          <div className="flex items-center justify-between text-caption text-[var(--text-muted)]">
+            <span className="font-bold">
               {t('db_item_comp_filter_title')}
             </span>
             {(selectedComponentId || focusedCodexKey) && (
@@ -1424,7 +1424,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                   }}
                   className={`p-1.5 rounded-sm border surface-interactive cursor-pointer ${
                     active
-                      ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-[var(--text-primary)]'
                       : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -1440,7 +1440,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       size={22}
                       showTooltip={false}
                     />
-                    <span className="text-[9px] font-semibold truncate max-w-full">
+                    <span className="text-caption font-semibold truncate max-w-full">
                       {compShort}
                     </span>
                   </EntityTrigger>
@@ -1465,7 +1465,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
               setSearch('');
               setFocusedCodexKey('');
             }}
-            className="px-3 py-1.5 rounded-sm bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-xs font-semibold"
+            className="px-3 py-1.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)] text-xs font-semibold"
           >
             {t('db_item_reset')}
           </button>
@@ -1496,7 +1496,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                 data-codex-item-key={itemNormKey}
                 className={`surface-card surface-interactive p-3.5 flex flex-col justify-between gap-2.5 ${
                   isHighlighted
-                    ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40 bg-[var(--accent-subtle)]/25'
+                    ? 'border-[var(--text-muted)] bg-[var(--bg-elevated)]'
                     : ''
                 }`}
               >
@@ -1519,18 +1519,18 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                             {primaryName}
                           </h3>
                           {secondaryName && (
-                            <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                            <span className="text-caption tabular-nums text-[var(--text-muted)] truncate">
                               ({secondaryName})
                             </span>
                           )}
                           {isReworked && (
-                            <span className="text-[9px] font-mono font-black px-1.5 py-0.2 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40">
+                            <span className="text-caption tabular-nums font-bold px-1.5 py-0.2 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)]">
                               M19
                             </span>
                           )}
                         </div>
                         <span
-                          className={`inline-block mt-0.5 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${getGroupBadgeStyle(
+                          className={`inline-block mt-0.5 text-caption font-bold px-1.5 py-0.5 rounded border ${getGroupBadgeStyle(
                             item.group,
                             item.subLabelVi
                           )}`}
@@ -1554,7 +1554,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                             showTooltip={false}
                           />
                         </EntityTrigger>
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">+</span>
+                        <span className="text-caption tabular-nums text-[var(--text-muted)]">+</span>
                         <EntityTrigger
                           type="item"
                           id={getComponentEntityId(item.recipe[1])}
@@ -1573,7 +1573,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                   {/* Recipe Text Label */}
                   {displayRecipe && (
                     <div
-                      className="text-[10px] font-medium bg-[var(--tier-a-bg)] border border-[var(--border-subtle)] rounded px-2 py-0.5 inline-block"
+                      className="text-caption font-medium bg-[var(--tier-a-bg)] border border-[var(--border-subtle)] rounded px-2 py-0.5 inline-block"
                       style={{ color: 'var(--tier-a)' }}
                     >
                       {t('db_item_recipe_prefix')} {displayRecipe[0]} + {displayRecipe[1]}
@@ -1586,7 +1586,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                       {displayPills.map((pill, idx) => (
                         <span
                           key={idx}
-                          className="text-[10px] font-mono font-bold text-[var(--accent-primary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded tabular-nums"
+                          className="text-caption tabular-nums font-bold text-[var(--text-primary)] bg-[var(--bg-slot)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded"
                         >
                           {pill}
                         </span>
@@ -1603,7 +1603,7 @@ export const ItemCodexTab: React.FC<ItemCodexTabProps> = ({
                 {/* Optional Meta Holders Row */}
                 {holders.length > 0 && (
                   <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+                    <span className="text-caption font-semibold text-[var(--text-muted)]">
                       {t('db_item_holders_label')}
                     </span>
                     <div className="flex items-center gap-1">

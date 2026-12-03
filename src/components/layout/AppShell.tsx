@@ -4,10 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
-import { Navbar } from './Navbar';
+import { Navbar, SectionNav } from './Navbar';
 import { Footer } from './Footer';
 import { CommandPalette } from './CommandPalette';
 import { UtilityDrawer } from './UtilityDrawer';
+import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { EntityTooltipProvider } from '@/contexts/EntityTooltipContext';
 import { EntityTooltipPortal } from '@/components/tooltips/EntityTooltipPortal';
 import { FloatingToolLauncher, type FloatingTool } from './FloatingToolLauncher';
@@ -36,6 +37,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [floatingTool, setFloatingTool] = useState<FloatingTool | null>(null);
   const [dockSide, setDockSide] = useState<FloatingToolsSide | null>(null);
   const floatingToolLauncher = useRef<HTMLButtonElement | null>(null);
+  const { pinnedComps, isMounted: pinnedMounted } = usePinnedComps();
 
   useEffect(() => {
     const floatingAllowed = window.matchMedia(`(min-width: ${FLOATING_TOOLS_MIN_WIDTH}px)`);
@@ -98,12 +100,11 @@ export const AppShell: React.FC<AppShellProps> = ({
       metaComps={metaComps}
       activeSetId={activeSetId}
     >
-      <div className="relative min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
-        {/* 56px Opaque Global Header */}
+      {/* Bottom padding clears the fixed mobile tab bar (below lg). */}
+      <div className="relative min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
         <Navbar
           patchLabel={cleanPatch}
-          staticEntities={staticEntities}
-          metaComps={metaComps}
+          setNumber={setNumber}
           onOpenSearch={handleToggleSearch}
           isUtilityDrawerOpen={utilityDrawerOpen}
           onToggleUtilityDrawer={handleToggleUtilityDrawer}
@@ -118,15 +119,18 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
 
         <div data-reference-page={dockSide ?? undefined} className="flex min-w-0 flex-1 flex-col">
-          <div className={`relative z-10 mx-auto grid w-full max-w-[1536px] flex-1 content-start gap-3 px-4 pb-16 pt-4 lg:pt-6 ${dockSide ? '' : 'lg:px-6 xl:grid-cols-[10rem_minmax(0,1fr)] xl:gap-4'}`}>
+          <SectionNav />
+          <div className={`relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 content-start gap-3 px-4 pb-16 pt-4 md:grid-cols-[2.75rem_minmax(0,1fr)] md:gap-4 lg:pt-6 ${dockSide ? '' : 'lg:px-6'}`}>
             <FloatingToolLauncher
               active={floatingTool}
-              compact={dockSide !== null}
               onOpen={(tool, launcher) => {
                 if (window.innerWidth < FLOATING_TOOLS_MIN_WIDTH) return;
                 floatingToolLauncher.current = launcher;
                 setFloatingTool(tool);
               }}
+              utilityOpen={utilityDrawerOpen}
+              onToggleUtility={handleToggleUtilityDrawer}
+              pinnedCount={pinnedMounted ? pinnedComps.length : 0}
             />
             <main className="min-w-0">{children}</main>
           </div>

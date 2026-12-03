@@ -12,7 +12,8 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
-import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
+import { TraitBadge } from '@/components/ui/TraitBadge';
+import { buttonClass } from '@/components/ui/Button';
 import {
   CollabMetaMatchPartition,
   CollabMetaMatchResult,
@@ -113,7 +114,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
     return (
       <article
         key={`meta-match-${comp.comp_signature}`}
-        className="surface-card hairline-divide-y hover:border-[var(--accent-border)] transition-colors"
+        className="surface-card hairline-divide-y hover:border-[var(--text-muted)] transition-colors"
       >
         {/* Card Header */}
         <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -127,12 +128,12 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
 
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h3 className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] tracking-tight leading-snug">
+                <h3 className="text-body-sm sm:text-sm font-bold text-[var(--text-primary)] tracking-tight leading-snug">
                   {compTitle}
                 </h3>
 
                 {/* Compatibility Score Pill */}
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-[var(--bg-slot)] text-[var(--text-primary)] border border-[var(--border-subtle)] leading-none tabular-nums whitespace-nowrap">
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--bg-slot)] text-[var(--text-primary)] border border-[var(--border-subtle)] leading-none tabular-nums whitespace-nowrap">
                   {t('collab_match_score')} {match.score}
                   {isEn ? 'pt' : 'đ'}
                 </span>
@@ -140,10 +141,10 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                 {/* Play Mode Label (Direct Collab Frame vs Sona Tax -> Fast 10) */}
                 <span
                   className={cn(
-                    'inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold border leading-none whitespace-nowrap',
+                    'inline-flex items-center px-1.5 py-0.5 rounded-sm text-caption font-bold border leading-none whitespace-nowrap',
                     match.playMode === 'direct_collab_frame'
                       ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/35'
-                      : 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                   )}
                 >
                   {match.playModeLabel[language]}
@@ -151,21 +152,21 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
 
                 {/* Producer Band Hint */}
                 {match.producerBandHint && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-[var(--cost-7-bg)] text-[var(--cost-7)] border border-[var(--cost-7)]/35 leading-none whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--cost-7-bg)] text-[var(--cost-7)] border border-[var(--cost-7)]/35 leading-none whitespace-nowrap">
                     {t('collab_producer_label')} → {match.producerBandHint}
                   </span>
                 )}
 
                 {/* Avg Placement */}
-                {typeof comp.avg_placement === 'number' && comp.avg_placement > 0 && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none tabular-nums whitespace-nowrap">
+                {comp.games_count > 0 && comp.avg_placement > 0 && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-caption font-semibold bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none tabular-nums whitespace-nowrap">
                     {isEn ? 'Avg' : 'Hạng TB'} {comp.avg_placement.toFixed(2)}
                   </span>
                 )}
 
                 {/* Warning badge when Sona toggle is OFF */}
                 {match.isLowSonaViability && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35 leading-none whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35 leading-none whitespace-nowrap">
                     <AlertTriangle className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
                     {isEn ? 'Low Lv10 Odds' : 'Khó lên 10'}
                   </span>
@@ -177,7 +178,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           {flexBoard && (
             <Link
               href={flexBoard.builderUrl}
-              className="btn-gold-solid inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap shrink-0 self-start sm:self-auto"
+              className={buttonClass({ variant: 'primary' }, 'self-start sm:self-auto')}
             >
               <span>{t('collab_open_builder')}</span>
               <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
@@ -190,11 +191,10 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           {comp.core_traits && comp.core_traits.length > 0 && (
             <div className="flex items-center gap-1 flex-wrap">
               {comp.core_traits.map((trait) => (
-                <TraitBadgeHex
+                <TraitBadge
                   key={`${comp.comp_signature}-${trait.trait_id || trait.name}`}
                   trait={trait}
                   activeCount={trait.count}
-                  compact
                 />
               ))}
             </div>
@@ -252,7 +252,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                               : t('collab_unit_badge')
                           }
                           className={cn(
-                            'mt-0.5 px-1.5 py-[1px] rounded text-[8px] font-black uppercase tracking-tight leading-none whitespace-nowrap',
+                            'mt-0.5 px-1.5 py-[1px] rounded text-caption font-bold tracking-tight leading-none whitespace-nowrap',
                             isSona
                               ? 'bg-[var(--cost-7)] text-on-cost-7'
                               : 'bg-secondary text-on-secondary'
@@ -270,13 +270,13 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
         </div>
 
         {/* Card Footer */}
-        <div className="px-4 py-2.5 space-y-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
+        <div className="px-4 py-2.5 space-y-1 text-caption text-[var(--text-secondary)] leading-relaxed">
           {displayOverlap.length > 0 && (
             <div className="flex flex-wrap items-baseline gap-1.5">
               <span className="font-semibold text-[var(--text-primary)]">
                 {t('collab_overlap_label')}
               </span>
-              <span className="text-[var(--accent-primary)] font-semibold">
+              <span className="text-[var(--text-primary)] font-semibold">
                 {displayOverlap.join(', ')}
               </span>
               {flexBoard?.flexSwapNote && (
@@ -290,7 +290,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           {tipText && (
             <div className="flex items-start gap-1.5 text-[var(--text-secondary)]">
               <Target
-                className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5"
+                className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0 mt-0.5"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
@@ -331,7 +331,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
     return (
       <article
         key={comp.id}
-        className="surface-card hairline-divide-y hover:border-[var(--accent-border)] transition-colors"
+        className="surface-card hairline-divide-y hover:border-[var(--text-muted)] transition-colors"
       >
         <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-1">
@@ -343,15 +343,15 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                   className="shrink-0"
                 />
               )}
-              <h3 className="text-[13px] sm:text-sm font-bold text-[var(--text-primary)] tracking-tight leading-snug">
+              <h3 className="text-body-sm sm:text-sm font-bold text-[var(--text-primary)] tracking-tight leading-snug">
                 {comp.title[language]}
               </h3>
 
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold border leading-none whitespace-nowrap',
+                  'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption font-bold border leading-none whitespace-nowrap',
                   isCapSona
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                     : isMetaFlex
                     ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/35'
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -360,16 +360,16 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                 {t(badgeKey)}
               </span>
 
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-[var(--bg-slot)] text-[var(--text-primary)] border border-[var(--border-subtle)] leading-none tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--bg-slot)] text-[var(--text-primary)] border border-[var(--border-subtle)] leading-none tabular-nums whitespace-nowrap">
                 Lv {comp.targetLevel}
               </span>
 
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] leading-none tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none tabular-nums whitespace-nowrap">
                 ({comp.collabCount}) {isEn ? 'Collab' : 'Hợp Tác'}
               </span>
 
               {comp.producerBand && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-[var(--cost-7-bg)] text-[var(--cost-7)] border border-[var(--cost-7)]/35 leading-none whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--cost-7-bg)] text-[var(--cost-7)] border border-[var(--cost-7)]/35 leading-none whitespace-nowrap">
                   {t('collab_producer_label')} → {comp.producerBand}
                 </span>
               )}
@@ -378,7 +378,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
 
           <Link
             href={comp.builderUrl}
-            className="btn-gold-solid inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 self-start sm:self-auto"
+            className={buttonClass({ variant: 'primary' }, 'self-start sm:self-auto')}
           >
             <span>{t('collab_open_builder')}</span>
             <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
@@ -389,11 +389,10 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           {comp.activeTraits.length > 0 && (
             <div className="flex items-center gap-1 flex-wrap">
               {comp.activeTraits.map((trait) => (
-                <TraitBadgeHex
+                <TraitBadge
                   key={`${comp.id}-${trait.id}`}
                   trait={trait}
                   activeCount={trait.count}
-                  compact
                 />
               ))}
             </div>
@@ -438,7 +437,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                         <span
                           aria-label={u.isSona ? 'Sona' : t('collab_unit_badge')}
                           className={cn(
-                            'mt-0.5 px-1.5 py-[1px] rounded text-[8px] font-black uppercase tracking-tight leading-none whitespace-nowrap',
+                            'mt-0.5 px-1.5 py-[1px] rounded text-caption font-bold tracking-tight leading-none whitespace-nowrap',
                             u.isSona
                               ? 'bg-[var(--cost-7)] text-on-cost-7'
                               : 'bg-secondary text-on-secondary'
@@ -455,7 +454,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           </div>
         </div>
 
-        <div className="px-4 py-2.5 space-y-1 text-[11px] text-[var(--text-secondary)] leading-relaxed">
+        <div className="px-4 py-2.5 space-y-1 text-caption text-[var(--text-secondary)] leading-relaxed">
           {isMetaFlex &&
             displayOverlap &&
             displayOverlap.length > 0 && (
@@ -463,7 +462,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                 <span className="font-semibold text-[var(--text-primary)]">
                   {t('collab_overlap_label')}
                 </span>
-                <span className="text-[var(--accent-primary)] font-semibold">
+                <span className="text-[var(--text-primary)] font-semibold">
                   {displayOverlap.join(', ')}
                 </span>
                 {comp.flexSwapNote && (
@@ -487,7 +486,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
 
           <div className="flex items-start gap-1.5 text-[var(--text-secondary)]">
             <Target
-              className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5"
+              className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0 mt-0.5"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -495,7 +494,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           </div>
 
           {comp.tacticalNote && (
-            <div className="flex items-start gap-1.5 text-[var(--accent-primary)] font-medium">
+            <div className="flex items-start gap-1.5 text-[var(--text-primary)] font-medium">
               <span aria-hidden="true" className="font-bold">•</span>
               <span>{comp.tacticalNote[language]}</span>
             </div>
@@ -516,7 +515,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           <h2 className="font-headline text-lg font-bold text-on-surface">
             {t('collab_suggestions_title')}
           </h2>
-          <span className="px-2 py-0.5 rounded-sm text-[11px] font-bold tabular-nums bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+          <span className="px-2 py-0.5 rounded-sm text-caption font-bold tabular-nums bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
             {totalCount}
           </span>
         </div>
@@ -529,9 +528,9 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
               aria-checked={prioritizeSonaUnlock}
               onClick={() => onTogglePrioritizeSonaUnlock(!prioritizeSonaUnlock)}
               className={cn(
-                'h-7 px-2.5 rounded-sm border text-[11px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap',
+                'h-10 md:h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap',
                 prioritizeSonaUnlock
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
               )}
             >
@@ -551,7 +550,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
           )}
 
           {/* Warm Gold Collab unit legend */}
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+          <span className="inline-flex items-center gap-1.5 text-caption text-[var(--text-muted)] whitespace-nowrap">
             <span
               aria-hidden="true"
               className="w-2 h-2 rounded-sm bg-secondary ring-2 ring-secondary"
@@ -591,7 +590,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
               <span className="text-xs font-bold text-[var(--text-primary)] truncate">
                 {t('collab_low_sona_collapse_title')}
               </span>
-              <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold tabular-nums bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35 shrink-0">
+              <span className="px-1.5 py-0.5 rounded-sm text-caption font-bold tabular-nums bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35 shrink-0">
                 {collapsedLowSona.length}
               </span>
             </div>
@@ -630,20 +629,20 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                           {compTitle}
                         </span>
                         {comp.guide_notes?.playstyle && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                          <span className="px-1.5 py-0.5 rounded text-caption font-semibold bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
                             {comp.guide_notes.playstyle}
                           </span>
                         )}
                       </div>
 
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-caption font-bold bg-[var(--tier-s-bg)] text-[var(--tier-s)] border border-[var(--tier-s)]/35 whitespace-nowrap">
                         <AlertTriangle className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
                         {isEn ? 'Low Sona Lv10 Odds' : 'Xác suất Sona Lv10 thấp'}
                       </span>
                     </div>
 
                     {match.matchedUnitNames.length > 0 && (
-                      <p className="text-[11px] text-[var(--text-secondary)]">
+                      <p className="text-caption text-[var(--text-secondary)]">
                         <span className="font-semibold text-[var(--text-primary)]">
                           {t('collab_overlap_label')}{' '}
                         </span>
@@ -652,7 +651,7 @@ export const CollabCompSuggestions: React.FC<CollabCompSuggestionsProps> = ({
                     )}
 
                     {reasonText && (
-                      <p className="text-[11px] text-[var(--tier-s)] leading-snug">
+                      <p className="text-caption text-[var(--tier-s)] leading-snug">
                         {reasonText}
                       </p>
                     )}

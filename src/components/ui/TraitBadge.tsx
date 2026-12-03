@@ -31,81 +31,31 @@ export interface TraitBadgeProps {
   activeCount?: number;
   size?: TraitBadgeSize;
   showCount?: boolean;
+  /** Hide the name for dense rows; the tooltip and aria-label still carry it. */
+  showName?: boolean;
   interactive?: boolean;
   focusable?: boolean;
   tone?: TraitIconTone;
   className?: string;
 }
 
-interface BadgeStyleTokens {
-  pill: string;
-  countText: string;
-}
-
-function getBadgeStyleTokens(style?: TraitVisualStyle): BadgeStyleTokens {
-  switch (style) {
-    case 'prismatic':
-      return {
-        pill: 'bg-[#4FD1C5] border-[#4FD1C5] text-[#161310]',
-        countText: 'text-[#161310]',
-      };
-    case 'gold':
-      return {
-        pill: 'bg-[#D9A441] border-[#D9A441] text-[#161310]',
-        countText: 'text-[#161310]',
-      };
-    case 'silver':
-      return {
-        pill: 'bg-[#8E969D] border-[#8E969D] text-[#161310]',
-        countText: 'text-[#161310]',
-      };
-    case 'bronze':
-      return {
-        pill: 'bg-[#9E6B47] border-[#9E6B47] text-white',
-        countText: 'text-white',
-      };
-    case 'unique':
-      return {
-        pill: 'bg-[#38290C] border-[#D9A441] text-[#FFDEAA]',
-        countText: 'text-[#FFDEAA]',
-      };
-    case 'neutral':
-    default:
-      return {
-        pill: 'bg-[var(--bg-container)] border-[var(--border-strong)] text-[var(--text-primary)]',
-        countText: 'text-[var(--text-secondary)]',
-      };
-  }
-}
-
-const SIZE_CONFIG: Record<
-  TraitBadgeSize,
-  { iconPx: number; pillClasses: string }
-> = {
-  compact: {
-    iconPx: 18,
-    pillClasses: 'gap-1 px-1.5 py-0.5 text-[11px]',
-  },
-  md: {
-    iconPx: 20,
-    pillClasses: 'gap-1.5 px-2 py-0.5 text-xs',
-  },
-  lg: {
-    iconPx: 24,
-    pillClasses: 'gap-2 px-2.5 py-1 text-xs',
-  },
+const SIZE_CONFIG: Record<TraitBadgeSize, { hexPx: number; chipClasses: string }> = {
+  compact: { hexPx: 18, chipClasses: 'h-6 gap-1 pl-0.5 pr-1.5 text-label' },
+  md: { hexPx: 20, chipClasses: 'h-7 gap-1.5 pl-1 pr-2 text-label' },
+  lg: { hexPx: 24, chipClasses: 'h-8 gap-1.5 pl-1 pr-2.5 text-body-sm' },
 };
 
 /**
- * Unified single-border trait pill badge.
- * Uses `<TraitIcon variant="bare" />` so there is at most 1 outer border
- * (zero nested boxes) and crisp 28px–34px telemetry icon sizing.
+ * Trait chip: a hexagon tinted by the activation tier (bronze / silver / gold /
+ * prismatic, grey when inactive), then the unit count and the name, on a quiet
+ * neutral chip. Color sits only on the hexagon, where it carries meaning.
  */
 export const TraitBadge: React.FC<TraitBadgeProps> = ({
   trait,
   activeCount,
   size = 'compact',
   showCount = true,
+  showName = true,
   interactive = true,
   focusable = true,
   tone = 'adaptive',
@@ -133,43 +83,54 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
   const triggerId = resolved?.id || trait.trait_id || trait.name;
   const effectiveStyle: TraitVisualStyle =
     trait.style ?? (hasCount ? 'bronze' : 'neutral');
-  const tokens = getBadgeStyleTokens(effectiveStyle);
   const sizeCfg = SIZE_CONFIG[size];
+  const isActive = effectiveStyle !== 'neutral';
 
+  // White silhouettes: dark glyph on the light metals, white on bronze, theme-aware when inactive.
   const iconTone: TraitIconTone =
     effectiveStyle === 'bronze'
       ? 'light'
-      : effectiveStyle === 'silver' ||
-          effectiveStyle === 'gold' ||
-          effectiveStyle === 'prismatic'
-        ? 'dark'
-        : tone;
+      : effectiveStyle === 'neutral'
+        ? tone
+        : 'dark';
 
   const badgePill = (
     <span
       className={cn(
-        'inline-flex items-center rounded-sm border font-mono select-none transition-colors duration-100',
-        sizeCfg.pillClasses,
-        tokens.pill,
+        'inline-flex items-center rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-container)] select-none whitespace-nowrap',
+        sizeCfg.chipClasses,
+        !showName && !hasCount && 'pr-0.5',
         !interactive && className
       )}
     >
       <TraitIcon
         iconUrl={iconUrl}
         name={displayName}
-        size={sizeCfg.iconPx}
+        size={sizeCfg.hexPx}
         style={effectiveStyle}
-        variant="bare"
+        variant="hex"
         tone={iconTone}
       />
       {hasCount && (
-        <span className={cn('font-bold tabular-nums leading-none', tokens.countText)}>
+        <span
+          className={cn(
+            'font-semibold tabular-nums leading-none',
+            isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+          )}
+        >
           {count}
         </span>
       )}
-      <span className="font-semibold leading-none whitespace-nowrap">
-        {displayName}
-      </span>
+      {showName && (
+        <span
+          className={cn(
+            'font-medium leading-none',
+            isActive ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]'
+          )}
+        >
+          {displayName}
+        </span>
+      )}
     </span>
   );
 

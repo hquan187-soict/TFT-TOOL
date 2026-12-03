@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { buttonClass } from '@/components/ui/Button';
 import { Check, Link2, RotateCcw, Shuffle } from 'lucide-react';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -312,13 +313,13 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   return (
     <div className="space-y-4" data-set-id={activeSetId}>
       {/* ── Header Strip ────────────────────────────────────────────────────── */}
-      <div className={embedded ? 'border-b border-hairline pb-2' : 'tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 space-y-3'}>
+      <div className={embedded ? 'border-b border-hairline pb-2' : ' border-b border-hairline px-2 py-3 sm:px-4 space-y-3'}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {!embedded && <div className="min-w-0">
-            <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface">
+            <h1 className="text-h1 text-on-surface">
               {t('collab_title')}
             </h1>
-            <p className="text-xs leading-relaxed text-on-surface-muted">
+            <p className="mt-1 text-label text-on-surface-muted">
               {t('collab_subtitle')}
             </p>
           </div>}
@@ -328,7 +329,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <button
               type="button"
               onClick={handleRandomize}
-              className="chamfer-sm bg-primary text-on-primary font-bold hover:bg-accent-hover h-9 px-3.5 text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className={buttonClass({ variant: 'primary' })}
             >
               <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
               <span>{t('collab_btn_random')}</span>
@@ -337,12 +338,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <button
               type="button"
               onClick={handleCopyLink}
-              className={cn(
-                'h-8 px-3 rounded-sm border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap',
-                copiedLink
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-border)]'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)]'
-              )}
+              className={buttonClass({ variant: 'secondary' }, copiedLink ? 'text-delta-good' : undefined)}
             >
               {copiedLink ? (
                 <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
@@ -358,18 +354,13 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
 
             {selectedIds.length > 0 && <Link
               href={`/flex-toc-he?units=${encodeURIComponent(selectedIds.join(','))}`}
-              className="inline-flex h-8 items-center rounded-sm border border-[var(--border-subtle)] px-3 text-xs font-semibold hover:border-[var(--accent-border)]"
-            >{language === 'en' ? 'Use pool in Trait Flex' : 'Dùng pool cho Flex Tộc Hệ'}</Link>}
+              className={buttonClass({ variant: 'secondary' })}
+            >{language === 'en' ? 'Use pool in Trait Flex' : 'Dùng pool cho Flex tộc hệ'}</Link>}
             <button
               type="button"
               onClick={handleReset}
               disabled={selectedIds.length === 0}
-              className={cn(
-                'h-8 px-3 rounded-sm border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap',
-                selectedIds.length === 0
-                  ? 'bg-[var(--bg-slot)]/50 text-[var(--text-muted)] border-[var(--border-subtle)] opacity-50 cursor-not-allowed'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] cursor-pointer'
-              )}
+              className={buttonClass({ variant: 'ghost' })}
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
               <span>{t('collab_btn_reset')}</span>
@@ -388,7 +379,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <span
               key={`rule-${idx}`}
               className={cn(
-                'inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold border tabular-nums',
+                'inline-flex items-center px-2 py-0.5 rounded-sm text-caption font-semibold border tabular-nums',
                 idx === 3
                   ? 'bg-[var(--cost-7-bg)] text-[var(--cost-7)] border-[var(--cost-7)]/35'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'

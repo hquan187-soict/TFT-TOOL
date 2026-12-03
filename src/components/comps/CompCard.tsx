@@ -2,14 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowSquareOut,
-  CaretDown,
-  CaretUp,
-  Check,
-  CopySimple,
-  PushPin,
-} from '@phosphor-icons/react';
+import { Check, Copy, ExternalLink, Pin } from 'lucide-react';
 import {
   MetaComp,
   PlaystyleTag,
@@ -31,8 +24,11 @@ import { buildBuilderHref } from '@/lib/adapters/comp-board';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { usePreferences } from '@/context/PreferencesContext';
-import { TierCrest } from '@/components/ui/TierCrest';
-import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
+import { iconButtonClass } from '@/components/ui/Button';
+import { avgPlacementTone } from '@/components/ui/StatCell';
+import { Toast } from '@/components/ui/Toast';
+import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+import { CompRow, type CompRowStat } from '@/components/comps/CompRow';
 import { CompUnitPortrait } from '@/components/comps/CompUnitPortrait';
 import { CompExpandedPanel } from '@/components/comps/CompExpandedPanel';
 
@@ -116,36 +112,32 @@ export function resolveEarnedStatusPill(params: {
   if (userPinned) {
     return {
       kind: 'pinned',
-      label: isEn ? 'Pinned' : 'Đã Ghim',
-      className:
-        'bg-primary-container border-[var(--accent-border)] text-on-primary-container',
+      label: isEn ? 'Pinned' : 'Đã ghim',
+      className: 'border-[var(--border-strong)] text-[var(--text-primary)]',
     };
   }
 
   if (isSpicy) {
     return {
       kind: 'spicy',
-      label: isEn ? 'Off-Meta' : 'Bài Dị',
-      className:
-        'bg-surface-container border-tier-special text-tier-special',
+      label: isEn ? 'Off-meta' : 'Bài dị',
+      className: 'border-[var(--tier-special)] text-[var(--tier-special)]',
     };
   }
 
   if (isHotMeta && avgPlacement <= 3.85) {
     return {
       kind: 'trending',
-      label: isEn ? 'Hot' : 'Thịnh Hành',
-      className:
-        'bg-primary-container border-[var(--accent-border)] text-primary-text',
+      label: isEn ? 'Hot' : 'Thịnh hành',
+      className: 'border-[var(--border-strong)] text-[var(--text-primary)]',
     };
   }
 
   if (isEditorialFeatured) {
     return {
       kind: 'featured',
-      label: isEn ? 'Featured' : 'Đề Xuất',
-      className:
-        'bg-secondary-container border-hairline-strong text-on-secondary-container',
+      label: isEn ? 'Featured' : 'Đề xuất',
+      className: 'border-[var(--border-subtle)] text-[var(--text-secondary)]',
     };
   }
 
@@ -219,12 +211,6 @@ export function localizePlaystyle(
 
 export { buildBuilderBoardUnits, buildBuilderHref } from '@/lib/adapters/comp-board';
 
-function getAvgPlacementColorClass(avg: number): string {
-  if (avg <= 3.85) return 'text-secondary';
-  if (avg <= 4.25) return 'text-on-surface';
-  return 'text-delta-bad';
-}
-
 export const CompCard: React.FC<CompCardProps> = ({
   comp,
   defaultExpanded = false,
@@ -235,29 +221,11 @@ export const CompCard: React.FC<CompCardProps> = ({
   dataSource,
 }) => {
   const panelId = useId();
-  const unitRailRef = useRef<HTMLDivElement | null>(null);
   const copyToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copiedCodeToast, setCopiedCodeToast] = useState(false);
   const [pinLimitToast, setPinLimitToast] = useState(false);
-  const [isRailScrolledEnd, setIsRailScrolledEnd] = useState(false);
-  const [hasUnitOverflow, setHasUnitOverflow] = useState(false);
-
-  useEffect(() => {
-    const el = unitRailRef.current;
-    if (!el) return;
-    const measure = () => {
-      const overflows = el.scrollWidth > el.clientWidth + 4;
-      setHasUnitOverflow(overflows);
-      setIsRailScrolledEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 6);
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [comp.core_units]);
 
   useEffect(() => {
     return () => {
@@ -362,12 +330,23 @@ export const CompCard: React.FC<CompCardProps> = ({
     return enrichResolvedTraits(rawTraits, { index: resolverIndex, lang: language });
   }, [comp.core_traits, comp.core_units, resolverIndex, language]);
 
+  // Icon + count chips need less room than named chips, so the row shows up to six.
   const topTraits = useMemo(() => {
     const activeOnly = visibleTraits.filter(
       (tr) => tr.count >= 2 || tr.style === 'gold' || tr.style === 'prismatic'
     );
-    return (activeOnly.length > 0 ? activeOnly : visibleTraits).slice(0, 3);
+    return (activeOnly.length > 0 ? activeOnly : visibleTraits).slice(0, 6);
   }, [visibleTraits]);
+
+  const splashUrl = useMemo(() => {
+    const units = comp.core_units ?? [];
+    const carry =
+      units.find((unit) => unit.is_carry) ??
+      [...units].sort((a, b) => (b.bis_items?.length ?? 0) - (a.bis_items?.length ?? 0))[0];
+    if (!carry) return undefined;
+    const id = resolveUnit(carry.champion_id, { index: resolverIndex })?.id ?? carry.champion_id;
+    return getSet19UnitArt(id, 'background');
+  }, [comp.core_units, resolverIndex]);
 
   // Team Planner code & /builder URL
   const teamPlannerCode = useMemo(
@@ -427,11 +406,6 @@ export const CompCard: React.FC<CompCardProps> = ({
     }
   };
 
-  const handleToggleExpand = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setExpanded((prev) => !prev);
-  };
-
   const avgNum = Number(comp.avg_placement);
   const winRateNum = Number(comp.win_rate);
   const top4Num = Number(comp.top4_rate);
@@ -448,344 +422,90 @@ export const CompCard: React.FC<CompCardProps> = ({
       ? `${(comp.games_count / 1000).toFixed(1)}k`
       : String(comp.games_count);
 
+  // Honest stats: curated guides carry placeholder numbers, so they show "—" until ranked data exists.
+  const rank = !isPbeCurated;
+  const stats: CompRowStat[] = [
+    { label: isEn ? 'Avg place' : 'Hạng TB', value: rank ? avgNum.toFixed(2) : null, tone: avgPlacementTone(avgNum) },
+    { label: 'Top 4', value: rank ? `${top4Num.toFixed(1)}%` : null },
+    { label: isEn ? 'Win' : 'Thắng', value: rank ? `${winRateNum.toFixed(1)}%` : null, extra: true },
+    {
+      label: hasTotalGames ? (isEn ? 'Pick' : 'Tỉ lệ chọn') : (isEn ? 'Games' : 'Trận'),
+      value: rank ? pickRateStr : null,
+      extra: true,
+    },
+  ];
+
+  const pinLabel = isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title');
+  const copyLabel = isEn ? 'Copy Team Planner code' : 'Chép mã Team Planner';
+  const builderLabel = isEn ? 'Open in Team Builder' : 'Mở trong Xếp đội';
+
   return (
-    <article
-      className={cn(
-        'w-full border-b border-hairline transition-colors duration-100',
-        expanded ? 'bg-surface-low' : 'bg-transparent'
-      )}
-    >
-      {/* Inline Copy Confirmation Banner */}
-      {copiedCodeToast && (
-        <div
-          role="status"
-          className="bg-primary-container border-b border-hairline px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs text-on-primary-container"
-        >
-          <div className="flex items-center gap-2 font-semibold">
-            <Check className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
-            <span>{t('copied_team_planner')}</span>
-          </div>
-          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-sm bg-surface-lowest border border-hairline text-on-surface tabular-nums truncate max-w-[220px]">
-            {teamPlannerCode}
-          </span>
-        </div>
-      )}
-
-      {/* Inline Pin Limit Feedback Banner */}
-      {pinLimitToast && (
-        <div
-          role="status"
-          className="bg-secondary-container border-b border-hairline px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs text-on-secondary-container"
-        >
-          <div className="flex items-center gap-2 font-semibold">
-            <PushPin className="w-3.5 h-3.5 shrink-0" weight="fill" aria-hidden="true" />
-            <span>
-              {isEn
-                ? `Maximum ${maxPinnedComps} pinned comps reached. Open Quick Utilities to unpin one first.`
-                : `Chỉ ghim tối đa ${maxPinnedComps} đội hình. Mở ngăn Tiện Ích để bỏ ghim 1 bài trước.`}
+    <>
+      <CompRow
+        tier={crestTier}
+        title={displayTitle}
+        meta={[playstyleLabel, isPbeCurated ? (isEn ? 'Guide' : 'Giáo án') : regionLabel]}
+        badge={
+          statusPill && (
+            <span className={cn('whitespace-nowrap rounded-sm border px-1.5 text-caption font-semibold', statusPill.className)}>
+              {statusPill.label}
             </span>
-          </div>
-          <span className="font-mono text-[11px] font-bold tabular-nums shrink-0">
-            {t('wing_pinned_count', {
-              count: maxPinnedComps,
-              max: maxPinnedComps,
-            })}
-          </span>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* COLLAPSED TELEMETRY ROW (~80–86px on desktop)                     */}
-      {/* ================================================================= */}
-      <div
-        onClick={(e) => {
-          const target = e.target as HTMLElement | null;
-          if (target?.closest('button, a, input, select, textarea')) return;
-          setExpanded((prev) => !prev);
-        }}
-        className={cn(
-          'reference-comp-summary py-2.5 px-3 cursor-pointer flex flex-col xl:flex-row xl:items-center justify-between gap-3 transition-colors duration-100',
-          expanded ? 'hover:bg-surface-container' : 'hover:bg-surface-low'
-        )}
-      >
-        {/* ── COL 1: Tier Stamp + Comp Title + Playstyle + Active Traits ── */}
-        <div className="reference-comp-heading flex items-start gap-3 min-w-0 xl:w-[296px] shrink-0">
-          <TierCrest tier={crestTier} size="md" className="mt-0.5 shrink-0" />
-
-          <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h3 title={displayTitle} className="font-headline text-[17px] font-semibold text-on-surface leading-tight truncate max-w-full">
-                {displayTitle}
-              </h3>
-              <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 bg-surface-container border border-hairline-strong text-on-surface-muted rounded-sm leading-none whitespace-nowrap">
-                {playstyleLabel}
-              </span>
-              {statusPill && (
-                <span
-                  className={cn(
-                    'font-mono text-[11px] font-semibold px-1.5 py-0.5 border rounded-sm leading-none whitespace-nowrap',
-                    statusPill.className
-                  )}
-                >
-                  {statusPill.label}
-                </span>
-              )}
-              {!isPbeCurated && (
-                <span
-                  className="font-mono text-[10px] font-semibold px-1 py-0.5 bg-surface-lowest border border-hairline text-on-surface-subtle rounded-sm leading-none whitespace-nowrap"
-                  title={regions.map((r) => r.toUpperCase()).join(', ')}
-                >
-                  {regionLabel}
-                </span>
-              )}
-            </div>
-
-            {topTraits.length > 0 && (
-              <div className="flex items-center gap-1 flex-wrap">
-                {topTraits.map((trait) => (
-                  <TraitBadgeHex
-                    key={trait.trait_id || trait.name}
-                    trait={trait}
-                    activeCount={trait.count}
-                    compact
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── COL 2: Square Cost-Framed Champion Lineup ────────────────── */}
-        <div className="relative flex items-center gap-1.5 min-w-0 flex-1">
-          <div
-            ref={unitRailRef}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              setIsRailScrolledEnd(
-                el.scrollLeft + el.clientWidth >= el.scrollWidth - 6
-              );
-            }}
-            className="w-full overflow-x-auto scrollbar-none"
-          >
-            <div className="flex flex-nowrap items-start justify-start gap-1">
-              {(comp.core_units ?? []).map((unit, idx) => (
-                <CompUnitPortrait
-                  key={`${unit.champion_id}-${idx}`}
-                  unit={unit}
-                  index={resolverIndex}
-                  language={language}
-                  resolveByIconUrl={resolveByIconUrl}
-                />
-              ))}
-            </div>
-          </div>
-
-          {hasUnitOverflow && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                unitRailRef.current?.scrollBy({
-                  left: isRailScrolledEnd ? -240 : 240,
-                  behavior: 'smooth',
-                });
-              }}
-              aria-label={
-                isRailScrolledEnd
-                  ? isEn
-                    ? 'Scroll to start of units'
-                    : 'Cuộn về đầu hàng tướng'
-                  : isEn
-                    ? 'Scroll to view more units'
-                    : 'Xem thêm tướng cuối hàng'
-              }
-              className="shrink-0 h-8 px-2 inline-flex items-center justify-center rounded-sm bg-surface-container border border-hairline-strong text-xs font-mono font-bold text-primary-text tabular-nums cursor-pointer"
-            >
-              {isRailScrolledEnd
-                ? '‹'
-                : '›'}
-            </button>
-          )}
-        </div>
-
-        {/* ── COL 3: 4 Tabular Telemetry Columns + Minimal HUD Actions ─── */}
-        <div className="reference-comp-metrics flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-2 sm:gap-4 xl:gap-5 pt-2 xl:pt-0 border-t xl:border-t-0 border-hairline shrink-0">
-          {/* 4 Tabular Telemetry Columns: Hạng TB | Top 4% | Thắng% | Chọn%/PBE* */}
-          <div
-            className="grid grid-cols-4 gap-1 sm:gap-4 text-left xl:text-right tabular-nums"
-            title={
-              isPbeCurated
-                ? isEn
-                  ? 'Pre-release estimate. Ranked stats for this patch are pending.'
-                  : 'Chỉ số ước tính trước ngày ra mắt. Đang chờ dữ liệu xếp hạng của bản hiện tại.'
-                : undefined
-            }
-          >
-            {/* Avg Place */}
-            <div className="flex flex-col">
-              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
-                {t('avg_place')}
-              </span>
-              <span
-                className={cn(
-                  'font-mono text-[15px] font-bold tabular-nums leading-tight mt-0.5',
-                  getAvgPlacementColorClass(avgNum)
-                )}
-              >
-                {avgNum.toFixed(2)}
-              </span>
-            </div>
-
-            {/* Top 4 Rate */}
-            <div className="flex flex-col">
-              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
-                {t('top4_rate')}
-              </span>
-              <span className="font-mono text-[13px] font-semibold text-on-surface tabular-nums leading-tight mt-0.5">
-                {top4Num.toFixed(1)}%
-              </span>
-            </div>
-
-            {/* Win Rate */}
-            <div className="flex flex-col">
-              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
-                {t('win_rate')}
-              </span>
-              <span className="font-mono text-[13px] font-semibold text-delta-good tabular-nums leading-tight mt-0.5">
-                {winRateNum.toFixed(1)}%
-              </span>
-            </div>
-
-            {/* Pick Rate / PBE Source */}
-            <div className="flex flex-col">
-              <span className="font-label text-[11px] font-semibold text-on-surface-subtle whitespace-nowrap">
-                {isPbeCurated
-                  ? isEn
-                    ? 'Source'
-                    : 'Nguồn'
-                  : hasTotalGames
-                    ? t('pick_rate')
-                    : t('games_count')}
-              </span>
-              <span className="font-mono text-[13px] font-semibold text-on-surface-muted tabular-nums leading-tight mt-0.5">
-                {isPbeCurated ? (language === 'vi' ? 'Ước tính*' : 'Estimate*') : pickRateStr}
-              </span>
-            </div>
-          </div>
-
-          {/* Crisp HUD Action Strip */}
-          <div className="flex items-center justify-end gap-1 shrink-0">
-            {/* Pin Toggle */}
-            <button
-              type="button"
-              onClick={handleTogglePin}
-              className={cn(
-                'w-8 h-8 inline-flex items-center justify-center rounded-sm border transition-colors duration-100 cursor-pointer',
-                isUserPinned
-                  ? 'bg-primary-container text-on-primary-container border-[var(--accent-solid)] hover:bg-primary hover:text-on-primary'
-                  : 'bg-surface-low text-on-surface-muted border-hairline hover:text-on-surface hover:border-hairline-strong'
-              )}
-              title={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
-              aria-label={isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title')}
-              aria-pressed={isUserPinned}
-            >
-              <PushPin
-                className="w-3.5 h-3.5"
-                weight={isUserPinned ? 'fill' : 'regular'}
-                aria-hidden="true"
-              />
-            </button>
-
-            {/* Primary Chamfered Copy Team Planner Code CTA */}
-            <button
-              type="button"
-              onClick={handleCopyTeamPlanner}
-              className={cn(
-                'chamfer-sm h-8 px-3 inline-flex items-center justify-center gap-1.5 font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
-                copiedCodeToast
-                  ? 'bg-surface-high text-delta-good border border-hairline-strong'
-                  : 'bg-primary text-on-primary hover:opacity-90'
-              )}
-              title={t('copy_team_planner')}
-              aria-label={t('copy_team_planner')}
-            >
+          )
+        }
+        traits={topTraits}
+        units={(comp.core_units ?? []).map((unit, idx) => (
+          <CompUnitPortrait
+            key={`${unit.champion_id}-${idx}`}
+            unit={unit}
+            index={resolverIndex}
+            language={language}
+            resolveByIconUrl={resolveByIconUrl}
+          />
+        ))}
+        splashUrl={splashUrl}
+        stats={stats}
+        statsTitle={rank ? undefined : isEn ? 'No ranked data for this patch yet' : 'Chưa có dữ liệu rank cho bản này'}
+        actions={
+          <>
+            <button type="button" onClick={handleCopyTeamPlanner} aria-label={copyLabel} title={copyLabel} className={iconButtonClass()}>
               {copiedCodeToast ? (
-                <Check className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+                <Check className="h-4 w-4 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
               ) : (
-                <CopySimple className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+                <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>
-                {copiedCodeToast
-                  ? isEn
-                    ? 'Copied'
-                    : 'Đã Chép'
-                  : isEn
-                    ? 'Copy Code'
-                    : 'Copy Mã'}
-              </span>
             </button>
-
-            {/* Open in /builder */}
-            <Link
-              href={builderHref}
-              onClick={(e) => e.stopPropagation()}
-              className="w-8 h-8 inline-flex items-center justify-center rounded-sm bg-surface-low text-on-surface-muted border border-hairline hover:text-on-surface hover:border-hairline-strong transition-colors duration-100"
-              title={isEn ? 'Open in Team Builder' : 'Mở trong Team Builder'}
-              aria-label={isEn ? 'Open in Team Builder' : 'Mở trong Team Builder'}
-            >
-              <ArrowSquareOut className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+            <button type="button" onClick={handleTogglePin} aria-pressed={isUserPinned} aria-label={pinLabel} title={pinLabel} className={iconButtonClass()}>
+              <Pin className="h-4 w-4" strokeWidth={1.75} fill={isUserPinned ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
+            <Link href={builderHref} onClick={(e) => e.stopPropagation()} aria-label={builderLabel} title={builderLabel} className={iconButtonClass()}>
+              <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Link>
+          </>
+        }
+        expanded={expanded}
+        onToggle={() => setExpanded((prev) => !prev)}
+        panelId={panelId}
+        language={language}
+      >
+        <CompExpandedPanel comp={comp} />
+      </CompRow>
 
-            {/* Expand / Collapse Chevron */}
-            <button
-              type="button"
-              onClick={handleToggleExpand}
-              aria-expanded={expanded}
-              aria-controls={panelId}
-              title={
-                expanded
-                  ? isEn
-                    ? 'Collapse comp details'
-                    : 'Thu gọn chi tiết'
-                  : isEn
-                    ? 'Expand comp details'
-                    : 'Xem chi tiết đội hình'
-              }
-              aria-label={
-                expanded
-                  ? isEn
-                    ? 'Collapse comp details'
-                    : 'Thu gọn chi tiết'
-                  : isEn
-                    ? 'Expand comp details'
-                    : 'Xem chi tiết đội hình'
-              }
-              className={cn(
-                'w-8 h-8 inline-flex items-center justify-center rounded-sm border transition-colors duration-100 cursor-pointer',
-                expanded
-                  ? 'bg-surface-container text-on-surface border-hairline-strong hover:border-primary'
-                  : 'bg-surface-low text-on-surface-muted border-hairline hover:text-on-surface hover:border-hairline-strong'
-              )}
-            >
-              {expanded ? (
-                <CaretUp className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
-              ) : (
-                <CaretDown className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ================================================================= */}
-      {/* EXPANDED TACTICAL PANEL                                           */}
-      {/* ================================================================= */}
-      {expanded && (
-        <div id={panelId}>
-          <CompExpandedPanel comp={comp} />
-        </div>
-      )}
-    </article>
+      <Toast open={copiedCodeToast}>
+        <Check className="h-4 w-4 shrink-0 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
+        <span>{t('copied_team_planner')}</span>
+        <code className="truncate rounded-sm bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
+          {teamPlannerCode}
+        </code>
+      </Toast>
+      <Toast open={pinLimitToast}>
+        <Pin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <span>
+          {isEn
+            ? `You can pin up to ${maxPinnedComps} comps. Unpin one in Quick utilities first.`
+            : `Chỉ ghim tối đa ${maxPinnedComps} đội hình. Bỏ ghim bớt trong Tiện ích nhanh trước.`}
+        </span>
+      </Toast>
+    </>
   );
 };
 

@@ -291,7 +291,7 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
   return (
     <div className="w-full select-none">
       {/* Flat Sumi-Ink Board Surface with Tactical Reticle Corners */}
-      <div className="reticle-frame bg-surface-low border border-hairline px-3 py-3 overflow-x-auto">
+      <div className="bg-surface-low border border-hairline px-3 py-3 overflow-x-auto">
         <div className="flex flex-col items-center [--hex-width:min(8.4vw,54px)] [--hex-gap:3px] sm:[--hex-width:54px] sm:[--hex-gap:5px] [--hex-offset:calc((var(--hex-width)+var(--hex-gap))/2)]">
           {/* Vertical Zone Margin Rail + 4×7 Staggered Honeycomb Matrix */}
           <div className="flex items-stretch justify-center gap-1 sm:gap-3">
@@ -299,15 +299,15 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
             <div className="w-9 sm:w-[66px] shrink-0 flex flex-col justify-between py-1">
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-tier-c">
-                    {isEn ? 'Frontline' : 'Tiền Tuyến'}
+                  <span className="text-caption font-semibold text-on-surface-muted">
+                    {isEn ? 'Frontline' : 'Tiền tuyến'}
                   </span>
-                  <span className="font-mono text-[9px] tabular-nums text-on-surface-subtle mt-0.5">
+                  <span className="tabular-nums text-caption text-on-surface-subtle mt-0.5">
                     {isEn ? 'R1–2' : 'H1–2'}
                   </span>
                 </div>
                 <div
-                  className="w-[2px] self-stretch my-0.5 bg-tier-c"
+                  className="w-[2px] self-stretch my-0.5 bg-hairline-strong"
                   aria-hidden="true"
                 />
               </div>
@@ -318,15 +318,15 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
 
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-primary-text">
-                    {isEn ? 'Backline' : 'Hậu Phương'}
+                  <span className="text-caption font-semibold text-on-surface-muted">
+                    {isEn ? 'Backline' : 'Hậu phương'}
                   </span>
-                  <span className="font-mono text-[9px] tabular-nums text-on-surface-subtle mt-0.5">
+                  <span className="tabular-nums text-caption text-on-surface-subtle mt-0.5">
                     {isEn ? 'R3–4' : 'H3–4'}
                   </span>
                 </div>
                 <div
-                  className="w-[2px] self-stretch my-0.5 bg-primary"
+                  className="w-[2px] self-stretch my-0.5 bg-hairline-strong"
                   aria-hidden="true"
                 />
               </div>
@@ -350,8 +350,8 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
           </div>
 
           {/* Slim Cost Legend + Interaction Hint Strip */}
-          <div className="w-full flex flex-wrap items-center justify-between gap-2 text-[10px] text-on-surface-subtle mt-2.5 pt-2 border-t border-hairline">
-            <div className="flex items-center flex-wrap gap-2.5 font-mono tabular-nums">
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 text-caption text-on-surface-subtle mt-2.5 pt-2 border-t border-hairline">
+            <div className="flex items-center flex-wrap gap-2.5 tabular-nums">
               {COST_LEGEND.map(({ cost, label }) => {
                 const isCost7 = cost === 7;
                 return (
@@ -376,14 +376,14 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
               })}
             </div>
 
-            <span className="text-[11px] text-on-surface-muted">
+            <span className="text-caption text-on-surface-muted">
               {isEn ? (
                 <>
-                  Click stars <span className="font-mono text-secondary">1★→4★</span> · Right-click to remove
+                  Click stars <span className="tabular-nums text-on-surface">1★→4★</span> · Right-click to remove
                 </>
               ) : (
                 <>
-                  Nhấp sao <span className="font-mono text-secondary">1★→4★</span> · Chuột phải để gỡ nhanh
+                  Nhấp sao <span className="tabular-nums text-on-surface">1★→4★</span> · Chuột phải để gỡ nhanh
                 </>
               )}
             </span>
@@ -474,8 +474,7 @@ const HexCell: React.FC<HexCellProps> = ({
           ? '★★'
           : '★';
 
-  const zonePipColor =
-    zone === 'frontline' ? 'var(--tier-c)' : 'var(--accent-solid)';
+  const zonePipColor = 'var(--text-muted)';
   const objectOption = BOARD_OBJECT_OPTIONS.find(
     (option) => option.type === objectType
   );
@@ -545,8 +544,8 @@ const HexCell: React.FC<HexCellProps> = ({
           />
           <polygon
             points={INNER_BEVEL_POINTS}
-            fill="var(--bg-slot)"
-            fillOpacity="0.45"
+            fill="var(--bg-elevated)"
+            fillOpacity="0.5"
             stroke="var(--border-subtle)"
             strokeWidth="0.75"
             strokeLinejoin="round"
@@ -628,7 +627,7 @@ const HexCell: React.FC<HexCellProps> = ({
               e.stopPropagation();
               onCycleStar();
             }}
-            className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest font-mono text-[8px] font-bold leading-none cursor-pointer hover:border-primary z-20 tabular-nums whitespace-nowrap"
+            className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest tabular-nums text-micro font-bold leading-none cursor-pointer hover:border-[var(--text-muted)] z-20 whitespace-nowrap"
             style={{
               color:
                 starLevel === 4
@@ -649,8 +648,8 @@ const HexCell: React.FC<HexCellProps> = ({
           {/* Corner Lock Micro-Stamp */}
           {isLocked && (
             <span
-              className={cn('absolute top-1.5 z-20 flex size-3.5 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-primary-text pointer-events-none', unit.bias ? '-right-1' : '-left-1')}
-              aria-label={isEn ? 'Unlockable Unit' : 'Tướng Mở Khóa'}
+              className={cn('absolute top-1.5 z-20 flex size-3.5 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-on-surface pointer-events-none', unit.bias ? '-right-1' : '-left-1')}
+              aria-label={isEn ? 'Unlockable Unit' : 'Tướng Mở khóa'}
             >
               <Lock className="w-2 h-2" aria-hidden="true" />
             </span>
@@ -660,7 +659,7 @@ const HexCell: React.FC<HexCellProps> = ({
             <button type="button"
               onClick={(event) => { event.stopPropagation(); onRemoveBias(); }}
               onPointerDown={(event) => event.stopPropagation()}
-              className="absolute top-0 -left-1 z-30 rounded-sm ring-1 ring-primary"
+              className="absolute top-0 -left-1 z-30 rounded-sm ring-1 ring-[var(--text-muted)]"
               aria-label={isEn ? `Remove Bias ${unit.bias}` : `Gỡ Bias ${unit.bias}`}>
               <ItemIcon item={unit.bias === 1 ? SET19_EQUIPMENT.bias1 : SET19_EQUIPMENT.bias2}
                 name={`Bias ${unit.bias}`} size={16} showTooltip={false} />
@@ -669,7 +668,7 @@ const HexCell: React.FC<HexCellProps> = ({
 
           {/* Baron Nashor / 2-Slot Stamp */}
           {twoSlots && (
-            <span className="absolute top-[11px] -right-[4px] z-20 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 font-mono text-[7px] font-bold leading-none text-cost-7 tabular-nums whitespace-nowrap pointer-events-none">
+            <span className="absolute top-[11px] -right-[4px] z-20 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-cost-7 whitespace-nowrap pointer-events-none">
               2 Ô
             </span>
           )}
@@ -722,7 +721,7 @@ const HexCell: React.FC<HexCellProps> = ({
                           showTooltip={false}
                         />
                       ) : (
-                        <span className="flex h-[15px] w-[15px] items-center justify-center rounded-sm border border-primary bg-surface-lowest text-primary-text">
+                        <span className="flex h-[15px] w-[15px] items-center justify-center rounded-sm border border-[var(--text-muted)] bg-surface-lowest text-on-surface">
                           <ScrollText
                             className="h-[10px] w-[10px]"
                             aria-hidden="true"
@@ -807,13 +806,13 @@ const HexCell: React.FC<HexCellProps> = ({
       )}
 
       {isSpotlight && (
-        <span className="pointer-events-none absolute bottom-1 left-1 z-20 rounded-sm bg-surface-lowest border border-secondary px-0.5 font-mono text-[7px] font-bold text-secondary">
+        <span className="pointer-events-none absolute bottom-1 left-1 z-20 rounded-sm bg-surface-lowest border border-secondary px-0.5 tabular-nums text-micro font-bold text-secondary">
           {isEn ? 'Spotlight' : 'Tâm Điểm'}
         </span>
       )}
 
       {isHereIAm && (
-        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-secondary px-1 font-mono text-[8px] font-bold text-secondary">
+        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-secondary px-1 tabular-nums text-micro font-bold text-secondary">
           +15% {isEn ? 'DMG/AS' : 'ST/AS'}
         </span>
       )}

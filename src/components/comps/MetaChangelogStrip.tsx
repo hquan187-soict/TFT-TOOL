@@ -104,7 +104,7 @@ const BalanceTagBadge: React.FC<{
   return (
     <span
       className={cn(
-        'inline-flex items-center px-1.5 py-0.5 rounded-sm border font-mono text-[10px] font-bold uppercase tracking-wider shrink-0 tabular-nums leading-none',
+        'inline-flex items-center px-1.5 py-0.5 rounded-sm border tabular-nums text-caption font-bold uppercase shrink-0 leading-none',
         spec.className
       )}
     >
@@ -181,7 +181,7 @@ const BalanceEntityChip: React.FC<EntityMiniThumbProps> = ({
               onError={() => setImgErr(true)}
             />
           ) : (
-            <span className="font-mono text-[10px] font-bold text-on-surface-muted">
+            <span className="tabular-nums text-caption font-bold text-on-surface-muted">
               {resolved.name.slice(0, 2).toUpperCase()}
             </span>
           )}
@@ -229,10 +229,10 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
       {/* Slim Single-Line Meta Changelog Ticker */}
       <div className="min-h-[38px] px-3 py-1 flex items-center justify-between gap-2 flex-nowrap">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
-          <span className="font-mono text-[11px] font-semibold text-secondary shrink-0 whitespace-nowrap">
+          <span className="text-caption font-semibold text-on-surface-muted shrink-0 whitespace-nowrap">
             <span className="sm:hidden">{isEn ? 'Patch:' : 'Meta:'}</span>
             <span className="hidden sm:inline">
-              {isEn ? 'Patch Shifts:' : 'Biến động Patch:'}
+              {isEn ? 'Patch Shifts:' : 'Biến động bản:'}
             </span>
           </span>
 
@@ -261,9 +261,9 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                       : idx === 1
                         ? 'hidden md:inline-flex'
                         : 'hidden lg:inline-flex',
-                    'items-center gap-1.5 h-7 px-2 rounded-sm border text-xs transition-colors duration-100 shrink-0 cursor-pointer',
+                    'items-center gap-1.5 h-10 md:h-7 px-2 rounded-sm border text-xs transition-colors duration-100 shrink-0 cursor-pointer',
                     isActive
-                      ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                       : 'bg-surface-lowest border-hairline text-on-surface hover:bg-surface-container hover:border-hairline-strong'
                   )}
                   title={
@@ -289,9 +289,9 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                   </span>
                   <span
                     className={cn(
-                      'font-mono text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0',
+                      'tabular-nums text-caption font-bold whitespace-nowrap shrink-0',
                       isActive
-                        ? 'text-primary-text'
+                        ? 'text-on-surface'
                         : isUp
                           ? 'text-delta-good'
                           : 'text-delta-bad'
@@ -328,7 +328,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                   id={unitOrItem?.id ?? chg.entityId}
                   ariaLabel={label}
                 >
-                  <span className="hidden xl:inline-flex items-center gap-1.5 h-7 px-2 rounded-sm bg-surface-lowest border border-hairline hover:border-hairline-strong text-xs transition-colors duration-100 shrink-0 cursor-help">
+                  <span className="hidden xl:inline-flex items-center gap-1.5 h-10 md:h-7 px-2 rounded-sm bg-surface-lowest border border-hairline hover:border-hairline-strong text-xs transition-colors duration-100 shrink-0 cursor-help">
                     <BalanceTagBadge type={chg.changeType} isEn={isEn} />
                     <span className="font-medium text-on-surface-muted truncate max-w-[96px]">
                       {label}
@@ -345,7 +345,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
           <Link
             href="/ai-meta"
             prefetch={true}
-            className="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-sm bg-surface-lowest hover:bg-surface-container border border-hairline hover:border-hairline-strong text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-1.5 h-10 md:h-7 px-2.5 rounded-sm bg-surface-lowest hover:bg-surface-container border border-hairline hover:border-hairline-strong text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap"
             title={
               isEn
                 ? 'Open AI Meta Insights (LightGBM)'
@@ -353,7 +353,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
             }
           >
             <span>AI Meta</span>
-            <span className="font-mono text-[10px] font-bold text-primary-text">
+            <span className="text-caption font-semibold text-on-surface-subtle">
               BETA
             </span>
           </Link>
@@ -361,7 +361,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
             aria-expanded={isOpen}
-            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong text-xs font-semibold text-on-surface transition-colors duration-100 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1 h-10 md:h-7 px-2.5 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong text-xs font-semibold text-on-surface transition-colors duration-100 whitespace-nowrap cursor-pointer"
           >
             <span className="sm:hidden">
               {isOpen ? (isEn ? 'Hide' : 'Ẩn') : isEn ? 'Details' : 'Chi tiết'}
@@ -378,7 +378,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
             <ChevronDown
               className={cn(
                 'w-3.5 h-3.5 text-on-surface-muted transition-transform duration-100',
-                isOpen && 'rotate-180 text-primary-text'
+                isOpen && 'rotate-180'
               )}
               aria-hidden="true"
             />
@@ -395,7 +395,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
               <span className="font-label text-xs font-semibold text-on-surface-muted">
                 {isEn ? 'Composition tier shifts' : 'Thay đổi hạng đội hình'}
               </span>
-              <span className="font-mono text-[11px] text-on-surface-subtle tabular-nums">
+              <span className="tabular-nums text-caption text-on-surface-subtle">
                 {changelog.dateIso}
               </span>
             </div>
@@ -418,8 +418,8 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                         className={cn(
                           'text-xs font-semibold transition-colors duration-100 text-left truncate block max-w-full cursor-pointer',
                           isActive
-                            ? 'text-primary-text underline underline-offset-4'
-                            : 'text-on-surface hover:text-primary-text'
+                            ? 'text-on-surface underline underline-offset-4'
+                            : 'text-on-surface hover:underline underline-offset-4'
                         )}
                       >
                         {displayName}
@@ -459,12 +459,12 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                 <Link
                   href="/ai-meta"
                   prefetch={true}
-                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline text-xs font-semibold text-primary-text"
+                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline text-xs font-semibold text-on-surface"
                 >
                   <span>AI Meta</span>
                   <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                 </Link>
-                <span className="hidden sm:inline text-[11px] text-on-surface-subtle">
+                <span className="hidden sm:inline text-caption text-on-surface-subtle">
                   {isEn
                     ? 'Hover or tap entity for stats'
                     : 'Rê chuột / chạm xem chỉ số'}

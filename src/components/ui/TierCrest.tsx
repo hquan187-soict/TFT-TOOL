@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 export type TierCrestTier = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -11,7 +10,7 @@ export type TierCrestSize = 'xs' | 'sm' | 'md' | 'lg';
 export interface TierCrestProps {
   /** Tier grade ('S' | 'A' | 'B' | 'C' | 'D' | 'SPECIAL' or 'Spicy'/'PEAK'/'NEW'/'DI'/'DỊ'; case-insensitive) */
   tier: TierCrestTier | 'SPECIAL' | 'Spicy' | 'PEAK' | 'NEW' | 'DI' | 'DỊ' | string;
-  /** Preset size ('xs'=24px, 'sm'=30px, 'md'=40px, 'lg'=48px) or explicit px number */
+  /** Preset size ('xs'=24px, 'sm'=30px, 'md'=40px, 'lg'=48px) or explicit px number; renders a tier-token cell. */
   size?: TierCrestSize | number;
   className?: string;
   /** Optional inline text label rendered beside the crest */
@@ -72,7 +71,7 @@ export const TierCrest: React.FC<TierCrestProps> = ({
   title,
 }) => {
   const normalized = normalizeTierCrestTier(tier);
-  const assetKey = normalized.toLowerCase();
+  const key = normalized.toLowerCase();
   const px = resolvePixelSize(size);
 
   const defaultLabel =
@@ -92,26 +91,31 @@ export const TierCrest: React.FC<TierCrestProps> = ({
       title={resolvedTitle}
       data-tier-crest={normalized}
     >
-      <Image
-        src={`/brand/tier-${assetKey}.png`}
-        alt=""
-        width={px}
-        height={px}
-        className="shrink-0 object-contain"
-        style={{ width: px, height: px }}
-      />
+      <span
+        aria-hidden="true"
+        className="flex shrink-0 items-center justify-center rounded-md font-bold leading-none"
+        style={{
+          width: px,
+          height: px,
+          fontSize: Math.max(11, Math.round(px * 0.46)),
+          background: `var(--tier-${key})`,
+          color: `var(--tier-${key}-text)`,
+        }}
+      >
+        {normalized === 'SPECIAL' ? 'Dị' : normalized}
+      </span>
 
       {isCurated && (
         <span
-          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-sm bg-[var(--accent-gold)] border border-[var(--bg-page)] pointer-events-none"
+          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-sm bg-[var(--text-primary)] border border-[var(--bg-page)] pointer-events-none"
           aria-hidden="true"
         />
       )}
 
       {showLabel && (
         <span
-          className="font-mono text-xs font-bold tracking-tight leading-none whitespace-nowrap"
-          style={{ color: `var(--tier-${assetKey})` }}
+          className="tabular-nums text-xs font-bold tracking-tight leading-none whitespace-nowrap"
+          style={{ color: `var(--tier-${key})` }}
         >
           {label ?? defaultLabel}
         </span>

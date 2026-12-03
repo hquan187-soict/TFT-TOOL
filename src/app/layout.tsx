@@ -5,9 +5,11 @@ import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
 import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
+import { OPTIONAL_FONT_LINK_ID, OPTIONAL_FONT_SPECS } from '@/lib/fonts';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
+import { referenceAugments } from '@/lib/data/catalog/database-reference';
 import {
   compactMetaCompForShell,
   compactStaticEntityForShell,
@@ -19,6 +21,13 @@ interface ShellData {
   metaComps: MetaComp[];
   entityTelemetry: EntityTelemetry[];
   patchLabel: string;
+}
+
+/** Adds catalog augments that comps recommend but the entity list lacks, so guides show names, not raw ids. */
+function withReferencedAugments(activeSetId: string, entities: StaticEntity[], comps: MetaComp[]): StaticEntity[] {
+  const known = new Set(entities.map((entity) => entity.id.toLowerCase()));
+  const refs = comps.flatMap((comp) => comp.guide_notes?.recommended_augments ?? []);
+  return [...entities, ...referenceAugments(activeSetId, refs).filter((augment) => !known.has(augment.id.toLowerCase()))];
 }
 
 const OUTDATED_MOCK_SIGNATURES = new Set([
@@ -33,7 +42,7 @@ const getCachedShellData = unstable_cache(
     const supabase = getSupabaseClient();
     if (!supabase) {
       return {
-        staticEntities: equipmentForSet(activeSetId, []).map(compactStaticEntityForShell),
+        staticEntities: withReferencedAugments(activeSetId, equipmentForSet(activeSetId, []), fallbackComps).map(compactStaticEntityForShell),
         metaComps: fallbackComps,
         entityTelemetry: [],
         patchLabel,
@@ -105,16 +114,16 @@ const getCachedShellData = unstable_cache(
     }
 
     return {
-      staticEntities: [
+      staticEntities: withReferencedAugments(activeSetId, [
         ...staticEntities.filter((entity) => entity.entity_type !== 'item'),
         ...equipmentForSet(activeSetId, staticEntities),
-      ].map(compactStaticEntityForShell),
+      ], metaComps).map(compactStaticEntityForShell),
       metaComps: metaComps.map((comp) => compactMetaCompForShell(enrichSet19CompSpecialItems(comp, staticEntities))),
       entityTelemetry,
       patchLabel,
     };
   },
-  ['app-shell-data-v4'],
+  ['app-shell-data-v5'],
   { revalidate: 300, tags: ['shell-data', 'meta-comps', 'curated-tiers'] }
 );
 
@@ -126,10 +135,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://tft.vn'),
-  title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
+  title: 'TFT Tool — Phân tích meta ĐTCL',
   description:
     'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
-  keywords: ['TFT', 'TFT.VN', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT'],
+  keywords: ['TFT', 'TFT Tool', 'Đấu Trường Chân Lý', 'Meta TFT', 'DTCL', 'Đội hình TFT'],
   icons: {
     icon: [
       { url: '/brand/logo-mark.png', type: 'image/png' },
@@ -139,7 +148,7 @@ export const metadata: Metadata = {
     apple: '/apple-icon.png',
   },
   openGraph: {
-    title: 'TFT.VN — Phân Tích Meta & Telemetry ĐTCL',
+    title: 'TFT Tool — Phân tích meta ĐTCL',
     description:
       'Hệ thống phân tích meta Đấu Trường Chân Lý (TFT) từ rank Thách Đấu các máy chủ VN2, KR, NA1, EUW1. Gom cụm tự động, xếp bài chuẩn xác, cập nhật liên tục.',
     images: ['/brand/logo-mark.png'],
@@ -161,15 +170,10 @@ export default async function RootLayout({
       data-theme="dark"
       data-font-scale="md"
       data-font-family="tactical-hud"
+      data-set={ACTIVE_SET_ID.toUpperCase()}
       suppressHydrationWarning
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -193,6 +197,14 @@ export default async function RootLayout({
                       }
                       if (p.fontFamily === 'tactical-hud' || p.fontFamily === 'be-vietnam-pro' || p.fontFamily === 'plus-jakarta-sans' || p.fontFamily === 'jetbrains-mono') {
                         document.documentElement.setAttribute('data-font-family', p.fontFamily);
+                        var fonts = ${JSON.stringify(OPTIONAL_FONT_SPECS)};
+                        if (fonts[p.fontFamily]) {
+                          var l = document.createElement('link');
+                          l.id = '${OPTIONAL_FONT_LINK_ID}';
+                          l.rel = 'stylesheet';
+                          l.href = 'https://fonts.googleapis.com/css2?family=' + fonts[p.fontFamily] + '&display=swap';
+                          document.head.appendChild(l);
+                        }
                       }
                     }
                   }
@@ -203,7 +215,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-solid)] selection:text-white transition-colors duration-150"
+        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--season-accent)] selection:text-white transition-colors duration-150"
       >
         <PreferencesProvider>
           <PinnedCompsProvider>

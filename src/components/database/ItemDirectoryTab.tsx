@@ -134,7 +134,7 @@ export function ItemDirectoryTab({
           ).map((group) => (
             <button key={group.id} type="button" aria-pressed={category === group.id}
               onClick={() => setCategory(group.id)}
-              className="min-h-8 rounded-sm border border-transparent px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:border-hairline aria-pressed:bg-primary-container aria-pressed:text-on-primary-container">
+              className="min-h-8 rounded-sm border border-transparent px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:border-hairline aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface">
               {group[language]}
             </button>
           ))}
@@ -159,7 +159,7 @@ export function ItemDirectoryTab({
                         setSelected(item);
                         dialogRef.current?.showModal();
                       }}
-                      className={`size-10 overflow-hidden rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:size-11 ${BORDER[group.id] ?? 'border-hairline'} ${inspected.id === item.id ? 'ring-2 ring-primary' : ''}`}>
+                      className={`size-10 overflow-hidden rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:size-11 ${BORDER[group.id] ?? 'border-hairline'} ${inspected.id === item.id ? 'ring-2 ring-[var(--text-muted)]' : ''}`}>
                       <EquipmentImage item={item} className="size-full" />
                     </button>
                   ))}

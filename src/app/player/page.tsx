@@ -8,9 +8,9 @@ import { PlayerProfileData } from '@/lib/riot/types';
 import PlayerLoading from './loading';
 
 export const metadata: Metadata = {
-  title: 'Tra Cứu Lịch Sử Đấu, Lối Chơi & Cao Thủ TFT | TFT Tool',
+  title: 'Tra cứu người chơi | TFT Tool',
   description:
-    'Tra cứu hồ sơ xếp hạng TFT, biểu đồ radar lối chơi 5 trục, Bảng Xếp Hạng Cao Thủ Top 25 và lịch sử 20 trận gần nhất trên cụm máy chủ VN2, KR, NA1, EUW1.',
+    'Tra cứu hồ sơ xếp hạng TFT, biểu đồ radar lối chơi 5 trục, bảng xếp hạng cao thủ Top 25 và lịch sử 20 trận gần nhất trên cụm máy chủ VN2, KR, NA1, EUW1.',
 };
 
 interface PlayerPageProps {

@@ -8,9 +8,9 @@ import { StaticEntity, SupportedLanguage } from '@/types/tft';
 import { matchesCatalogSearch } from './catalog-search';
 
 const TIERS = [
-  { id: 'silver', vi: 'Bạc', en: 'Silver', color: 'border-t-slate-400' },
-  { id: 'gold', vi: 'Vàng', en: 'Gold', color: 'border-t-amber-400' },
-  { id: 'prismatic', vi: 'Kim cương', en: 'Prismatic', color: 'border-t-violet-400' },
+  { id: 'silver', vi: 'Bạc', en: 'Silver', color: 'bg-slate-400' },
+  { id: 'gold', vi: 'Vàng', en: 'Gold', color: 'bg-amber-400' },
+  { id: 'prismatic', vi: 'Kim cương', en: 'Prismatic', color: 'bg-violet-400' },
 ] as const;
 const ROUNDS = ['2-1', '3-2', '4-2'] as const;
 const CATEGORIES = [
@@ -35,7 +35,7 @@ function FilterGroup({ label, options, value, onChange, language }: {
       {options.map((option) => (
         <button key={option.id} type="button" aria-pressed={value === option.id}
           onClick={() => onChange(value === option.id ? '' : option.id)}
-          className="min-h-8 rounded-sm border border-transparent px-2 text-xs font-medium text-on-surface-muted hover:bg-surface-container aria-pressed:border-hairline aria-pressed:bg-primary-container aria-pressed:text-on-primary-container">
+          className="min-h-8 rounded-sm border border-transparent px-2 text-xs font-medium text-on-surface-muted hover:bg-surface-container aria-pressed:border-hairline aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface">
           {option[language]}
         </button>
       ))}
@@ -108,7 +108,7 @@ export function AugmentDirectoryTab({ augments, initialSearch, embedded = false 
               ? data.desc_en || augment.stats.descriptionEn || data.desc_vi
               : data.desc_vi || augment.stats.descriptionVi || data.desc_en || augment.stats.descriptionEn;
             return (
-              <article key={augment.id} className={`flex flex-col rounded-md border border-hairline border-t-2 bg-surface-low p-3 ${entryTier?.color ?? ''}`}>
+              <article key={augment.id} className="flex flex-col rounded-md border border-hairline bg-surface-low p-3">
                 <div className="flex items-start gap-2.5">
                   <AugmentArt src={augment.icon_url} />
                   <div className="min-w-0">
@@ -117,7 +117,7 @@ export function AugmentDirectoryTab({ augments, initialSearch, embedded = false 
                   </div>
                 </div>
                 <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3 text-xs text-on-surface-muted">
-                  {entryTier && <span className="font-semibold">{entryTier[language]}</span>}
+                  {entryTier && <span className="inline-flex items-center gap-1 font-semibold"><span aria-hidden="true" className={`size-2 rounded-full ${entryTier.color}`} />{entryTier[language]}</span>}
                   {rounds.map((stage) => <span className="rounded-sm border border-hairline px-1 tabular-nums" key={stage}>{stage}</span>)}
                   {categories.length > 0 && <span className="ml-auto">{categories.map((option) => option[language]).join(' · ')}</span>}
                 </div>

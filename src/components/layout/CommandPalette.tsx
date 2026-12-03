@@ -147,48 +147,6 @@ function getEffectiveTier(comp: MetaComp): TierRating {
   return 'D';
 }
 
-function getTierStyles(tier: TierRating): { color: string; backgroundColor: string; borderColor: string } {
-  switch (tier) {
-    case 'S':
-      return {
-        color: 'var(--tier-s)',
-        backgroundColor: 'var(--tier-s-bg)',
-        borderColor: 'rgba(217, 92, 92, 0.35)',
-      };
-    case 'A':
-      return {
-        color: 'var(--tier-a)',
-        backgroundColor: 'var(--tier-a-bg)',
-        borderColor: 'rgba(217, 138, 70, 0.35)',
-      };
-    case 'B':
-      return {
-        color: 'var(--tier-b)',
-        backgroundColor: 'var(--tier-b-bg)',
-        borderColor: 'rgba(201, 172, 71, 0.35)',
-      };
-    case 'C':
-      return {
-        color: 'var(--tier-c)',
-        backgroundColor: 'var(--tier-c-bg)',
-        borderColor: 'rgba(79, 168, 134, 0.35)',
-      };
-    case 'D':
-      return {
-        color: 'var(--tier-d)',
-        backgroundColor: 'var(--tier-d-bg)',
-        borderColor: 'rgba(120, 128, 140, 0.35)',
-      };
-    case 'Spicy':
-    default:
-      return {
-        color: 'var(--accent-primary)',
-        backgroundColor: 'var(--accent-subtle)',
-        borderColor: 'var(--border-strong)',
-      };
-  }
-}
-
 const GROUP_ORDER: SearchResultGroup[] = ['player', 'tools', 'champions', 'items', 'traits', 'comps'];
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
@@ -468,9 +426,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           group: 'comps',
           href: `/?search=${encodeURIComponent(displayName)}`,
           label: displayName,
-          sublabel: `${comp.guide_notes?.playstyle || 'Meta'} · ${comp.games_count} ${t('matches')}`,
+          // Curated guides have no ranked games; show their figures only when real.
+          sublabel: comp.games_count > 0
+            ? `${comp.guide_notes?.playstyle || 'Meta'} · ${comp.games_count} ${t('matches')}`
+            : comp.guide_notes?.playstyle || 'Meta',
           tier,
-          avgPlacement: Number(comp.avg_placement),
+          avgPlacement: comp.games_count > 0 ? Number(comp.avg_placement) : undefined,
         });
       }
       if (matchedComps.length >= (folded ? 5 : 4)) break;
@@ -648,12 +609,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     >
       <div
         ref={modalRef}
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-sm overflow-hidden flex flex-col max-h-[75vh]"
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-lg shadow-[var(--shadow-popover)] overflow-hidden flex flex-col max-h-[75vh]"
       >
         {/* Search Input Header */}
         <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
           <Search
-            className="w-4 h-4 shrink-0 text-[var(--accent-primary)]"
+            className="w-4 h-4 shrink-0 text-[var(--text-muted)]"
             strokeWidth={1.75}
           />
           <input
@@ -665,7 +626,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setActiveIndex(0);
             }}
             placeholder={t('search_placeholder')}
-            className="flex-1 min-w-0 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-body text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             autoComplete="off"
             spellCheck={false}
           />
@@ -686,7 +647,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-mono font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
             ESC
           </button>
@@ -706,7 +667,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               return (
                 <div key={groupKey} className="space-y-1">
                   {groupKey !== 'player' && (
-                    <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-0.5 text-caption font-semibold text-[var(--text-muted)]">
                       {groupIcons[groupKey]}
                       <span>{groupLabels[groupKey]}</span>
                     </div>
@@ -725,22 +686,22 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         type="button"
                         onMouseEnter={() => setActiveIndex(flatIndex)}
                         onClick={() => navigateToResult(item)}
-                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-sm text-left transition-colors duration-100 border ${
+                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left transition-colors duration-100 border ${
                           isSelected
-                            ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
+                            ? 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
                             : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)]'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           {/* Icon / Avatar / Badge */}
                           {item.group === 'player' && (
-                            <div className="w-7 h-7 rounded-sm bg-[var(--accent-subtle)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                            <div className="w-7 h-7 rounded-md bg-[var(--bg-container)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
                               <UserSearch className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'tools' && (
-                            <div className="w-7 h-7 rounded-sm bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+                            <div className="w-7 h-7 rounded-md bg-[var(--bg-container)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
                               <Wrench className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
@@ -764,7 +725,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                                   unoptimized
                                 />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">
+                                <div className="w-full h-full flex items-center justify-center text-caption font-bold text-[var(--text-secondary)]">
                                   {item.label.slice(0, 2)}
                                 </div>
                               )}
@@ -798,11 +759,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                           {/* Text */}
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                            <div className="text-body-sm font-semibold text-[var(--text-primary)] truncate">
                               {item.label}
                             </div>
                             {item.sublabel && (
-                              <div className="text-[11px] text-[var(--text-muted)] truncate">
+                              <div className="text-caption text-[var(--text-muted)] truncate">
                                 {item.sublabel}
                               </div>
                             )}
@@ -812,14 +773,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         {/* Right Meta */}
                         <div className="flex items-center gap-2 shrink-0">
                           {item.group === 'tools' && item.badge && (
-                            <span className="px-1.5 py-0.5 rounded-[5px] bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[10px] font-bold text-[var(--accent-primary)]">
+                            <span className="px-1.5 py-0.5 rounded-sm border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)]">
                               {item.badge}
                             </span>
                           )}
 
                           {item.group === 'champions' && item.cost !== undefined && (
                             <span
-                              className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-bold tabular-nums"
+                              className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-bold tabular-nums"
                               style={{ color: getCostBorderColor(item.cost) }}
                             >
                               {item.cost}g
@@ -828,14 +789,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                           {item.group === 'comps' && item.avgPlacement !== undefined && (
                             <span className="text-xs font-bold text-[var(--text-primary)] tabular-nums">
-                              #{item.avgPlacement.toFixed(2)}
+                              {item.avgPlacement.toFixed(2)}
                             </span>
                           )}
 
                           <ArrowUpRight
                             className={`w-3.5 h-3.5 transition-opacity ${
                               isSelected
-                                ? 'text-[var(--accent-primary)] opacity-100'
+                                ? 'text-[var(--text-primary)] opacity-100'
                                 : 'text-[var(--text-muted)] opacity-40'
                             }`}
                             strokeWidth={1.75}
@@ -851,7 +812,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Footer Hints */}
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[10px] text-[var(--text-muted)]">
+        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-caption text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <CornerDownLeft className="w-3 h-3" strokeWidth={1.75} />

@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Compass } from 'lucide-react';
+import { buttonClass } from '@/components/ui/Button';
 import { usePreferences } from '@/context/PreferencesContext';
 
 export default function NotFoundPage() {
@@ -21,7 +22,7 @@ export default function NotFoundPage() {
             />
           </div>
           <div className="min-w-0 space-y-1">
-            <h1 className="text-base font-bold text-[var(--text-primary)] tracking-tight tabular-nums">
+            <h1 className="text-base font-bold text-[var(--text-primary)] tabular-nums">
               {isEn ? '404 · Page Not Found' : '404 · Không tìm thấy trang'}
             </h1>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -35,7 +36,7 @@ export default function NotFoundPage() {
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--divider-hairline)]">
           <Link
             href="/"
-            className="h-10 lg:h-9 px-3.5 rounded-lg bg-[var(--accent-subtle)] hover:bg-[var(--accent-primary)]/20 border border-[var(--accent-border)] text-xs font-bold text-[var(--accent-primary)] inline-flex items-center gap-1.5 transition-colors"
+            className={buttonClass({ variant: 'primary', size: 'lg' })}
           >
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
             <span>{isEn ? 'Back to Meta Comps' : 'Quay lại Đội Hình Meta'}</span>
@@ -43,7 +44,7 @@ export default function NotFoundPage() {
 
           <Link
             href="/tier-list"
-            className="h-10 lg:h-9 px-3.5 rounded-lg bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+            className={buttonClass({ variant: 'secondary', size: 'lg' })}
           >
             <span>{isEn ? 'Tier List' : 'Bảng Xếp Hạng'}</span>
           </Link>

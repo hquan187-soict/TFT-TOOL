@@ -15,7 +15,7 @@ const categories: Array<{ id: ItemCategory; vi: string; en: string }> = [
   { id: 'craftable', vi: 'Hoàn chỉnh', en: 'Completed' },
   { id: 'emblem', vi: 'Ấn tộc hệ', en: 'Emblems' },
   { id: 'artifact', vi: 'Tạo tác', en: 'Artifacts' },
-  { id: 'radiant', vi: 'Ánh Sáng', en: 'Radiant' },
+  { id: 'radiant', vi: 'Ánh sáng', en: 'Radiant' },
   { id: 'support', vi: 'Hỗ trợ', en: 'Support' },
   { id: 'special', vi: 'Đặc biệt', en: 'Special' },
   { id: 'component', vi: 'Mảnh đồ', en: 'Components' },
@@ -58,7 +58,7 @@ export function Set19ItemPicker({ selectedUnit, allItems, units, activeSetId, tr
         {groups.map((group) => (
           <button key={group.id} type="button" aria-pressed={groupId === group.id && !search}
             onClick={() => { setSearch(''); setRole('all'); setCategory(group.id); }}
-            className="min-h-8 rounded-sm border border-hairline px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:bg-primary-container aria-pressed:text-primary-text">
+            className="min-h-8 rounded-sm border border-hairline px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface">
             {group[language]}
           </button>
         ))}
@@ -90,11 +90,11 @@ export function Set19ItemPicker({ selectedUnit, allItems, units, activeSetId, tr
                 draggable onDragStart={(event) => {
                   event.dataTransfer.setData('text/plain', JSON.stringify({ type: 'item', itemId: item.id }));
                 }}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md border border-hairline bg-surface-container p-1 text-on-surface hover:border-primary aria-disabled:opacity-60">
+                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md border border-hairline bg-surface-container p-1 text-on-surface hover:border-[var(--text-muted)] aria-disabled:opacity-60">
                 <EntityTrigger type="item" id={item.id} focusable={false}>
                   <ItemIcon item={item.id} iconUrl={item.icon_url} name={name} size={28} showTooltip={false} />
                 </EntityTrigger>
-                <span className="w-full truncate text-center text-[10px]">{name}</span>
+                <span className="w-full truncate text-center text-caption">{name}</span>
               </button>
             );
           })}

@@ -16,6 +16,8 @@ import {
   TierFilter,
 } from './MetaFilterToolbar';
 import { MetaChangelogStrip } from './MetaChangelogStrip';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { buttonClass } from '@/components/ui/Button';
 import { getMetaChangelog, MetaTierShift } from '@/data/meta-changelog';
 import { ChevronDown, ChevronUp, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -735,91 +737,30 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* ── Compact Editorial Header + Slim Changelog Strip (NO Eyebrow Above h1) ── */}
-      <section
-        aria-label={language === 'vi' ? 'Tổng quan meta' : 'Meta overview'}
-        className="tactical-hatch border-b border-hairline pb-4 flex flex-col gap-3"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
-          <div className="flex flex-wrap items-baseline gap-2.5 min-w-0">
-            <h1 className="font-headline text-[28px] leading-[32px] lg:text-[34px] lg:leading-[38px] font-bold tracking-[-0.02em] text-on-surface">
-              {language === 'vi'
-                ? `Đội Hình Meta Mùa ${setNumber}`
-                : `Set ${setNumber} Meta Comps`}
-            </h1>
-            <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 bg-surface-container border border-hairline-strong text-secondary rounded-sm tabular-nums whitespace-nowrap">
-              {`PATCH ${cleanPatch.toUpperCase()}`}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-on-surface-muted tabular-nums">
-            {isLiveCrawler ? (
-              <>
-                <span className="inline-flex items-center gap-1.5 text-on-surface whitespace-nowrap">
-                  <span
-                    role="status"
-                    aria-label="Live telemetry active"
-                    className="inline-block w-1.5 h-1.5 bg-delta-good rounded-none shrink-0"
-                  />
-                  <span>
-                    {formattedGames}{' '}
-                    {language === 'vi' ? 'trận phân tích' : 'games analyzed'}
-                  </span>
-                </span>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  /
-                </span>
-                <span className="whitespace-nowrap">
-                  VN2 · KR · NA1 · EUW1
-                </span>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  /
-                </span>
-                <span className="text-on-surface-subtle whitespace-nowrap">
-                  {language === 'vi'
-                    ? `Cập nhật ${formattedUpdated}`
-                    : `Updated ${formattedUpdated}`}
-                </span>
-              </>
+    <div className="flex flex-col gap-4">
+      <section aria-label={language === 'vi' ? 'Tổng quan meta' : 'Meta overview'} className="flex flex-col gap-3">
+        <PageHeader
+          title={language === 'vi' ? `Đội hình meta Mùa ${setNumber}` : `Set ${setNumber} meta comps`}
+          meta={
+            isLiveCrawler ? (
+              [
+                `${formattedGames} ${language === 'vi' ? 'trận' : 'games'}`,
+                'VN2 · KR · NA1 · EUW1',
+                `${language === 'vi' ? 'Cập nhật' : 'Updated'} ${formattedUpdated}`,
+                `${language === 'vi' ? 'Bản' : 'Patch'} ${cleanPatch}`,
+              ].join(' · ')
             ) : (
-              <>
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-container border border-hairline-strong text-on-surface font-semibold whitespace-nowrap">
-                  {language === 'vi' ? 'Giáo án tham khảo' : 'Reference Comps'}
-                </span>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  /
-                </span>
-                <span
-                  tabIndex={0}
-                  title={referenceTooltip}
-                  aria-describedby="reference-sync-tooltip"
-                  className="relative inline-flex items-center gap-1 whitespace-nowrap group cursor-help rounded-sm"
-                >
-                  <span className="text-on-surface-subtle">
-                    {language === 'vi' ? 'Cập nhật' : 'Updated'}
-                  </span>
-                  <span className="font-semibold text-on-surface underline decoration-dotted decoration-hairline-strong underline-offset-4">
-                    {formattedUpdated}
-                  </span>
-                  <span
-                    id="reference-sync-tooltip"
-                    role="tooltip"
-                    className="pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-visible:opacity-100 group-focus-visible:visible transition-opacity duration-100 absolute right-0 top-full mt-2 z-50 w-64 sm:w-72 max-w-[calc(100vw-2rem)] whitespace-normal rounded-sm bg-surface-high border border-hairline-strong px-3 py-2 font-body text-xs leading-relaxed text-on-surface-muted"
-                  >
-                    {referenceTooltip}
-                  </span>
-                </span>
-                <span className="text-hairline-strong" aria-hidden="true">
-                  /
-                </span>
-                <span className="text-on-surface-subtle whitespace-nowrap">
-                  {language === 'vi' ? '*Chỉ số ước tính' : '*Estimated stats'}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
+              <span title={referenceTooltip}>
+                {[
+                  language === 'vi' ? 'Giáo án tham khảo' : 'Reference comps',
+                  language === 'vi' ? 'chưa có dữ liệu rank' : 'no ranked data yet',
+                  `${language === 'vi' ? 'cập nhật' : 'updated'} ${formattedUpdated}`,
+                  `${language === 'vi' ? 'bản' : 'patch'} ${cleanPatch}`,
+                ].join(' · ')}
+              </span>
+            )
+          }
+        />
 
         <MetaChangelogStrip
           changelog={activeChangelog}
@@ -882,18 +823,16 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             : 'Meta Compositions List'}
         </h2>
         {filteredAndSorted.length === 0 ? (
-          <div className="bg-surface-low border border-hairline rounded-sm flex flex-col items-center justify-center py-12 px-6 text-center">
-            <div className="w-9 h-9 rounded-sm bg-surface-container border border-hairline-strong flex items-center justify-center text-on-surface-muted mb-3">
-              <SearchX className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <div className="text-sm font-bold text-on-surface">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] px-6 py-12 text-center">
+            <SearchX className="mb-3 h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
+            <div className="text-title text-[var(--text-primary)]">
               {filters.search.trim()
                 ? language === 'vi'
                   ? `Không tìm thấy đội hình khớp "${filters.search.trim()}"`
                   : `No compositions matching "${filters.search.trim()}"`
                 : t('no_results')}
             </div>
-            <p className="text-xs mt-1 text-on-surface-muted max-w-md">
+            <p className="mt-1 max-w-md text-body-sm text-[var(--text-muted)]">
               {language === 'vi'
                 ? 'Hãy nới rộng bộ lọc hạng, lối chơi hoặc xóa từ khóa tìm kiếm để xem lại toàn bộ meta.'
                 : 'Relax your tier or playstyle filters, or clear the search query to view all meta compositions.'}
@@ -901,16 +840,16 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-4 h-8 px-3 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong hover:border-primary inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface transition-colors duration-100 cursor-pointer"
+              className={buttonClass({ variant: 'secondary' }, 'mt-4')}
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {language === 'vi' ? 'Đặt lại bộ lọc' : 'Reset filters'}
               </span>
             </button>
           </div>
         ) : (
-          <div className="flex flex-col border-t border-hairline">
+          <div className="comp-list border-t border-[var(--border-subtle)]">
             {displayedComps.map((comp, idx) => (
               <CompCard
                 key={comp.comp_signature}
@@ -929,11 +868,11 @@ export const CompListClient: React.FC<CompListClientProps> = ({
 
       {/* ── Pagination Bar ── */}
       {filteredAndSorted.length > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-4 tabular-nums">
-          <span className="font-mono text-xs text-on-surface-subtle">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 tabular-nums">
+          <span className="text-label text-[var(--text-muted)]">
             {language === 'vi'
-              ? `Đang hiển thị ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} đội hình chuẩn Patch ${cleanPatch}`
-              : `Showing ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} comps on Patch ${cleanPatch}`}
+              ? `Đang hiển thị ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} đội hình`
+              : `Showing ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} comps`}
           </span>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -945,12 +884,9 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                     Math.min(prev + PAGE_SIZE, filteredAndSorted.length)
                   )
                 }
-                className="h-8 px-3 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong hover:border-primary inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface transition-colors duration-100 cursor-pointer"
+                className={buttonClass({ variant: 'secondary' })}
               >
-                <ChevronDown
-                  className="w-3.5 h-3.5 text-primary-text"
-                  aria-hidden="true"
-                />
+                <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>
                   {t('pagination_show_more', {
                     current: Math.min(visibleCount, filteredAndSorted.length),
@@ -970,9 +906,9 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                     block: 'start',
                   });
                 }}
-                className="h-8 px-3 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline hover:border-hairline-strong inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 cursor-pointer"
+                className={buttonClass({ variant: 'ghost' })}
               >
-                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{t('pagination_collapse', { count: PAGE_SIZE })}</span>
               </button>
             )}
@@ -981,7 +917,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredAndSorted.length)}
-                className="h-8 px-3 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline hover:border-hairline-strong text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 cursor-pointer"
+                className={buttonClass({ variant: 'ghost' })}
                 title={
                   language === 'vi'
                     ? 'Hiển thị toàn bộ đội hình'
@@ -993,7 +929,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             )}
 
             {!hasMore && (
-              <span className="font-mono text-[11px] text-on-surface-subtle px-2 py-1">
+              <span className="px-2 py-1 text-caption text-[var(--text-muted)]">
                 {t('pagination_all_shown', { total: filteredAndSorted.length })}
               </span>
             )}

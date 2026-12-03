@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/EmblemCompositeIcon';
 import { CompHexBoard } from '@/components/comps/CompHexBoard';
 import { StageBoardSwitcher } from '@/components/comps/StageBoardSwitcher';
-import { TraitBadgeHex } from '@/components/comps/TraitBadgeHex';
+import { TraitBadge } from '@/components/ui/TraitBadge';
 import {
   CompStageId,
   resolveCompStageBoards,
@@ -339,7 +339,7 @@ const MiniThumb: React.FC<MiniThumbProps> = ({
   }
 
   return (
-    <span className="w-full h-full flex items-center justify-center bg-surface-lowest font-mono text-[10px] font-bold text-on-surface-muted">
+    <span className="w-full h-full flex items-center justify-center bg-surface-lowest tabular-nums text-caption font-bold text-on-surface-muted">
       {fallbackText}
     </span>
   );
@@ -455,24 +455,10 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
   // Recommended Augments resolved to EntityTrigger where possible
   const resolvedAugments = useMemo(() => {
     const rawAugs = comp.guide_notes?.recommended_augments ?? [];
-    return rawAugs.map((raw) => {
+    // Unresolvable IDs (e.g. a raw `DA_…`) are hidden rather than printed.
+    return rawAugs.flatMap((raw) => {
       const resolved = resolveAugment(raw, { index: resolverIndex, lang: language });
-      if (resolved) {
-        return {
-          raw,
-          id: resolved.id,
-          name: resolved.name,
-          iconUrl: resolved.iconUrl,
-          isEntity: true as const,
-        };
-      }
-      return {
-        raw,
-        id: raw,
-        name: raw,
-        iconUrl: '',
-        isEntity: false as const,
-      };
+      return resolved ? [{ id: resolved.id, name: resolved.name, iconUrl: resolved.iconUrl }] : [];
     });
   }, [comp.guide_notes?.recommended_augments, resolverIndex, language]);
 
@@ -480,17 +466,20 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
     <div className="border-t border-hairline bg-surface-lowest px-3.5 py-4 sm:px-5 sm:py-5 flex flex-col gap-4">
       {/* Full Active Synergies Row */}
       {visibleTraits.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-3.5 border-b border-hairline">
-          <span className="font-mono text-[11px] font-semibold text-on-surface-subtle mr-1">
-            {isEn ? 'Synergies:' : 'Tộc / Hệ:'}
+        <div className="flex flex-col gap-2 pb-3.5 border-b border-hairline">
+          <span className="text-label font-semibold text-on-surface-muted">
+            {isEn ? 'Traits' : 'Tộc / Hệ'}
           </span>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5">
           {visibleTraits.map((trait) => (
-            <TraitBadgeHex
+            <TraitBadge
               key={trait.trait_id || trait.name}
               trait={trait}
               activeCount={trait.count}
+              size="md"
             />
           ))}
+          </div>
         </div>
       )}
 
@@ -549,7 +538,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                       ariaLabel={compItem.name}
                     >
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline-strong transition-colors duration-100">
-                        <span className="font-mono text-[11px] font-bold text-secondary tabular-nums">
+                        <span className="tabular-nums text-caption font-semibold text-on-surface-muted">
                           {idx + 1}.
                         </span>
                         <span className="w-4 h-4 rounded-sm overflow-hidden bg-surface-lowest border border-hairline shrink-0">
@@ -587,7 +576,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                 {t('roll_timing')}
               </span>
               {comp.guide_notes?.playstyle && (
-                <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-sm bg-surface-low border border-hairline text-secondary">
+                <span className="text-caption font-semibold px-1.5 py-0.5 rounded-sm border border-hairline text-on-surface-muted">
                   {comp.guide_notes.playstyle}
                 </span>
               )}
@@ -600,30 +589,30 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                   <div
                     key={step.stage}
                     className={cn(
-                      'p-2.5 rounded-sm border flex flex-col gap-0.5',
+                      'p-2.5 rounded-md border flex flex-col gap-0.5',
                       isPowerSpike
-                        ? 'bg-primary-container border-[var(--accent-solid)]'
+                        ? 'bg-surface-container border-hairline-strong'
                         : 'bg-surface-low border-hairline'
                     )}
                   >
                     <span
                       className={cn(
-                        'font-mono text-[11px] font-bold tabular-nums',
+                        'tabular-nums text-caption font-bold',
                         isPowerSpike
-                          ? 'text-on-primary-container'
-                          : 'text-secondary'
+                          ? 'text-on-surface'
+                          : 'text-on-surface-muted'
                       )}
                     >
                       {step.stage}
                     </span>
-                    <span className="font-mono text-xs font-bold text-on-surface tabular-nums leading-tight">
+                    <span className="tabular-nums text-xs font-bold text-on-surface leading-tight">
                       {step.levelLabel}
                     </span>
                     <span
                       className={cn(
                         'text-xs leading-snug',
                         isPowerSpike
-                          ? 'text-on-primary-container'
+                          ? 'text-on-surface'
                           : 'text-on-surface-muted'
                       )}
                     >
@@ -698,7 +687,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                         id={emblem.id}
                         ariaLabel={emblem.name}
                       >
-                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-secondary-container border border-hairline-strong text-xs font-semibold text-on-secondary-container">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-surface-low border border-hairline-strong text-xs font-semibold text-on-surface">
                           {resolveEmblemCrestVisual(emblem.id, emblem.name) ? (
                             <EmblemCompositeIcon
                               emblemIdOrName={emblem.id}
@@ -732,48 +721,25 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                     {t('recommended_augments')}
                   </span>
                   <div className="flex flex-col gap-1.5">
-                    {resolvedAugments.map((aug, idx) =>
-                      aug.isEntity ? (
-                        <EntityTrigger
-                          key={`${aug.id}-${idx}`}
-                          type="augment"
-                          id={aug.id}
-                          ariaLabel={aug.name}
-                        >
-                          <span className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline text-xs font-medium text-on-surface transition-colors duration-100">
-                            {aug.iconUrl ? (
-                              <span className="w-4 h-4 rounded-sm overflow-hidden shrink-0">
-                                <MiniThumb
-                                  src={aug.iconUrl}
-                                  alt={aug.name}
-                                  size={16}
-                                  fallbackText="A"
-                                />
-                              </span>
-                            ) : (
-                              <Hexagon
-                                className="w-3.5 h-3.5 text-primary-text shrink-0"
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="truncate">{aug.name}</span>
-                          </span>
-                        </EntityTrigger>
-                      ) : (
-                        <span
-                          key={`${aug.raw}-${idx}`}
-                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-surface-low border border-hairline text-xs font-medium text-on-surface-muted"
-                        >
-                          <Hexagon
-                            className="w-3.5 h-3.5 text-primary-text shrink-0"
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
+                    {resolvedAugments.map((aug, idx) => (
+                      <EntityTrigger
+                        key={`${aug.id}-${idx}`}
+                        type="augment"
+                        id={aug.id}
+                        ariaLabel={aug.name}
+                      >
+                        <span className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-surface-low hover:bg-surface-container border border-hairline text-body-sm font-medium text-on-surface transition-colors duration-100">
+                          {aug.iconUrl ? (
+                            <span className="w-5 h-5 rounded-sm overflow-hidden shrink-0">
+                              <MiniThumb src={aug.iconUrl} alt={aug.name} size={20} fallbackText="A" />
+                            </span>
+                          ) : (
+                            <Hexagon className="w-4 h-4 text-on-surface-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          )}
                           <span className="truncate">{aug.name}</span>
                         </span>
-                      )
-                    )}
+                      </EntityTrigger>
+                    ))}
                   </div>
                 </div>
               )}
@@ -792,13 +758,11 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
                       <Lock
-                        className="w-3.5 h-3.5 text-secondary shrink-0"
+                        className="w-3.5 h-3.5 text-on-surface-muted shrink-0"
                         aria-hidden="true"
                       />
-                      <span className="font-label text-xs font-semibold text-secondary">
-                        {language === 'vi'
-                          ? 'Chuỗi mở khóa tướng Mùa 19'
-                          : 'Set 19 unlock progression'}
+                      <span className="font-label text-xs font-semibold text-on-surface-muted">
+                        {language === 'vi' ? 'Chuỗi mở khóa tướng' : 'Unlock progression'}
                       </span>
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -807,8 +771,8 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                           key={idx}
                           className="flex items-start gap-2 px-2.5 py-1.5 bg-surface-low border border-hairline rounded-sm text-xs leading-relaxed"
                         >
-                          <span className="font-mono text-[11px] font-bold text-secondary shrink-0 tabular-nums">
-                            {String(idx + 1).padStart(2, '0')}
+                          <span className="tabular-nums text-caption font-semibold text-on-surface-muted shrink-0">
+                            {idx + 1}.
                           </span>
                           <span className="text-on-surface-muted">
                             {typeof step === 'string' ? (
@@ -856,7 +820,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                             className="flex items-start gap-2 leading-relaxed"
                           >
                             <span
-                              className="w-1 h-1 bg-primary rounded-none shrink-0 mt-2"
+                              className="w-1 h-1 bg-[var(--text-muted)] rounded-full shrink-0 mt-2"
                               aria-hidden="true"
                             />
                             <span>{tip}</span>

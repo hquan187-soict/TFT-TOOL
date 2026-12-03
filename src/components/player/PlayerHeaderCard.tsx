@@ -71,7 +71,7 @@ function getRankAccent(tier?: string): {
       return {
         badgeCls:
           'bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/40',
-        textCls: 'text-sky-700 dark:text-sky-300',
+        textCls: 'text-sky-800 dark:text-sky-300',
         barCls: 'bg-sky-500 dark:bg-sky-400',
       };
     case 'EMERALD':
@@ -117,15 +117,15 @@ const RankedStatusRow: React.FC<{
         <div className="flex items-center gap-2.5">
           <RankCrest tier="UNRANKED" size="md" />
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {isEn ? 'Ranked TFT' : 'Xếp Hạng TFT'}
+            <span className="text-caption font-semibold text-[var(--text-muted)]">
+              {isEn ? 'Ranked TFT' : 'Xếp hạng TFT'}
             </span>
             <span className="px-2 py-0.5 rounded bg-[var(--bg-slot)] text-xs font-bold text-[var(--text-secondary)]">
-              {isEn ? 'Unranked' : 'Chưa Xếp Hạng'}
+              {isEn ? 'Unranked' : 'Chưa xếp hạng'}
             </span>
           </div>
         </div>
-        <span className="text-[11px] text-[var(--text-muted)]">
+        <span className="text-caption text-[var(--text-muted)]">
           {isEn
             ? 'No ranked placements recorded this season'
             : 'Chưa có dữ liệu xếp hạng mùa hiện tại'}
@@ -145,7 +145,7 @@ const RankedStatusRow: React.FC<{
 
         <span
           className={cn(
-            'px-2 py-0.5 rounded border text-xs font-bold uppercase tracking-wide',
+            'px-2 py-0.5 rounded border text-xs font-bold ',
             accent.badgeCls
           )}
         >
@@ -154,7 +154,7 @@ const RankedStatusRow: React.FC<{
 
         <span
           className={cn(
-            'text-base font-extrabold font-mono tabular-nums',
+            'text-base font-bold tabular-nums',
             accent.textCls
           )}
         >
@@ -163,17 +163,17 @@ const RankedStatusRow: React.FC<{
 
         {ranked.hotStreak && (
           <span
-            className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-[10px] font-mono font-bold uppercase tracking-wider"
+            className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-caption tabular-nums font-bold"
             style={{ color: 'var(--tier-a)' }}
           >
-            {isEn ? 'HOT STREAK' : 'Chuỗi Thắng'}
+            {isEn ? 'HOT STREAK' : 'Chuỗi thắng'}
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-xs font-mono tabular-nums">
+      <div className="flex items-center gap-4 text-xs tabular-nums">
         <div className="flex items-center gap-1.5">
-          <span className="font-sans text-[11px] text-[var(--text-muted)]">
+          <span className="font-sans text-caption text-[var(--text-muted)]">
             {isEn ? 'W/L' : 'Thắng/Thua'}:
           </span>
           <span className="font-bold" style={{ color: 'var(--tier-c)' }}>
@@ -183,13 +183,13 @@ const RankedStatusRow: React.FC<{
           <span className="font-semibold text-[var(--text-secondary)]">
             {ranked.losses}L
           </span>
-          <span className="text-[11px] text-[var(--text-muted)]">
+          <span className="text-caption text-[var(--text-muted)]">
             ({ranked.totalGames})
           </span>
         </div>
 
         <div className="flex items-center gap-2 pl-3 border-l border-[var(--divider-hairline)]">
-          <span className="font-sans text-[11px] text-[var(--text-muted)]">
+          <span className="font-sans text-caption text-[var(--text-muted)]">
             {isEn ? 'Top 4%' : 'Top 4'}:
           </span>
           <span className="font-bold" style={{ color: 'var(--tier-c)' }}>
@@ -301,24 +301,24 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
     profile.cacheSource === 'live'
       ? isEn
         ? 'Live Riot API'
-        : 'Riot API Trực Tiếp'
+        : 'Riot API trực tiếp'
       : profile.cacheSource === 'supabase'
       ? isEn
         ? 'Server Cache (5m)'
-        : 'Cache Máy Chủ (5p)'
+        : 'Cache máy chủ (5p)'
       : isEn
       ? 'Memory Cache (5m)'
-      : 'Cache Tạm (5p)';
+      : 'Cache tạm (5p)';
 
   const isRefreshDisabled = isRefreshing || cooldownSeconds > 0;
 
   return (
     <section
-      aria-label={isEn ? 'Player Profile Header' : 'Thông Tin Người Chơi'}
+      aria-label={isEn ? 'Player Profile Header' : 'Thông tin người chơi'}
       className="surface-card-flat overflow-hidden"
     >
       {/* Top Row: Identity + Actions */}
-      <div className="tactical-hatch p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Left: Summoner Icon + Level + Riot ID + Region */}
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="relative shrink-0">
@@ -334,13 +334,13 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
                   onError={() => setAvatarErr(true)}
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-sm font-black text-[var(--accent-primary)] bg-[var(--bg-slot)]">
+                <div className="w-full h-full flex items-center justify-center text-sm font-bold text-[var(--text-primary)] bg-[var(--bg-slot)]">
                   {profile.gameName.slice(0, 2).toUpperCase()}
                 </div>
               )}
             </div>
             <span
-              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[10px] font-mono font-bold text-[var(--text-primary)] tabular-nums leading-none"
+              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-caption tabular-nums font-bold text-[var(--text-primary)] leading-none"
               title={isEn ? 'Summoner Level' : 'Cấp độ tài khoản'}
             >
               {profile.summonerLevel}
@@ -352,22 +352,22 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
               <h2 className="min-w-0 break-words font-headline text-2xl font-bold leading-none text-on-surface sm:text-3xl">
                 {profile.gameName}
               </h2>
-              <span className="text-sm font-mono font-semibold text-[var(--text-muted)] shrink-0">
+              <span className="text-sm tabular-nums font-semibold text-[var(--text-muted)] shrink-0">
                 #{profile.tagLine}
               </span>
-              <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-[10px] font-mono font-bold text-[var(--accent-primary)] uppercase tracking-wider shrink-0">
+              <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-caption tabular-nums font-bold text-[var(--text-primary)] shrink-0">
                 {profile.region.toUpperCase()}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 mt-1.5 text-[11px] text-[var(--text-muted)] flex-wrap">
+            <div className="flex items-center gap-3 mt-1.5 text-caption text-[var(--text-muted)] flex-wrap">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck
-                  className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]"
+                  className="w-3.5 h-3.5 shrink-0 text-[var(--text-primary)]"
                 />
                 <span>{cacheSourceLabel}</span>
               </span>
-              <span className="inline-flex items-center gap-1 tabular-nums font-mono">
+              <span className="inline-flex items-center gap-1 tabular-nums">
                 <Clock className="w-3 h-3 shrink-0" />
                 <span>
                   {isEn ? 'TTL' : 'Hết hạn'}:{' '}
@@ -387,7 +387,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
               className={cn(
                 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap',
                 isSavedFriend
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40 hover:opacity-90'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)] hover:opacity-90'
                   : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--bg-slot)]'
               )}
               aria-pressed={isSavedFriend}
@@ -395,16 +395,16 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
               {isSavedFriend ? (
                 <BookmarkCheck className="w-3.5 h-3.5 shrink-0" />
               ) : (
-                <BookmarkPlus className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" />
+                <BookmarkPlus className="w-3.5 h-3.5 shrink-0 text-[var(--text-primary)]" />
               )}
               <span>
                 {isSavedFriend
                   ? isEn
                     ? 'Saved in Watchlist'
-                    : 'Đã Theo Dõi'
+                    : 'Đã theo dõi'
                   : isEn
                   ? 'Save to Watchlist'
-                  : 'Theo Dõi'}
+                  : 'Theo dõi'}
               </span>
             </button>
 
@@ -423,7 +423,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
                 className={cn(
                   'w-3.5 h-3.5 shrink-0',
                   isRefreshing
-                    ? 'animate-spin text-[var(--accent-primary)]'
+                    ? 'animate-spin text-[var(--text-primary)]'
                     : 'text-[var(--text-muted)]'
                 )}
               />
@@ -431,18 +431,18 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
                 {isRefreshing
                   ? isEn
                     ? 'Updating...'
-                    : 'Đang Cập Nhật...'
+                    : 'Đang cập nhật...'
                   : cooldownSeconds > 0
-                  ? `${isEn ? 'Refresh' : 'Làm Mới'} (${cooldownSeconds}s)`
+                  ? `${isEn ? 'Refresh' : 'Làm mới'} (${cooldownSeconds}s)`
                   : isEn
                   ? 'Refresh'
-                  : 'Làm Mới'}
+                  : 'Làm mới'}
               </span>
             </button>
           </div>
 
           {watchlistNotice && (
-            <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+            <span className="text-caption font-medium text-rose-600 dark:text-rose-400">
               {watchlistNotice}
             </span>
           )}

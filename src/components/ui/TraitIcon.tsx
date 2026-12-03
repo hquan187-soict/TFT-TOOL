@@ -38,33 +38,31 @@ function isUsableTraitUrl(url?: string): url is string {
 function getHexSurfaceClasses(style?: TraitVisualStyle | null): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-[#4FD1C5] text-[#161310]';
+      return 'bg-[var(--trait-prism)] text-[#0E1015]';
     case 'gold':
-      return 'bg-[#D9A441] text-[#161310]';
-    case 'silver':
-      return 'bg-[#8E969D] text-[#161310]';
-    case 'bronze':
-      return 'bg-[#9E6B47] text-white';
     case 'unique':
-      return 'bg-[#38290C] text-[#FFDEAA]';
+      return 'bg-[var(--trait-gold)] text-[#0E1015]';
+    case 'silver':
+      return 'bg-[var(--trait-silver)] text-[#0E1015]';
+    case 'bronze':
+      return 'bg-[var(--trait-bronze)] text-white';
     case 'neutral':
     default:
-      return 'bg-[var(--bg-slot)] text-[var(--text-primary)]';
+      return 'bg-[var(--trait-inactive)] text-[var(--text-primary)]';
   }
 }
 
 function getFallbackDotColor(style?: TraitVisualStyle | null): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-[#4FD1C5]';
+      return 'bg-[var(--trait-prism)]';
     case 'gold':
-      return 'bg-[#D9A441]';
-    case 'silver':
-      return 'bg-[#8E969D]';
-    case 'bronze':
-      return 'bg-[#9E6B47]';
     case 'unique':
-      return 'bg-[#FFDEAA]';
+      return 'bg-[var(--trait-gold)]';
+    case 'silver':
+      return 'bg-[var(--trait-silver)]';
+    case 'bronze':
+      return 'bg-[var(--trait-bronze)]';
     case 'neutral':
     default:
       return 'bg-[var(--text-muted)]';

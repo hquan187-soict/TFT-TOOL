@@ -15,28 +15,28 @@ interface SwimlaneSpec {
 
 const SWIMLANE_SPECS: Record<SwimlaneKey, SwimlaneSpec> = {
   S: {
-    subtitleVi: 'TOP META',
-    subtitleEn: 'TOP META',
+    subtitleVi: 'Top meta',
+    subtitleEn: 'Top meta',
   },
   A: {
-    subtitleVi: 'MẠNH',
-    subtitleEn: 'STRONG',
+    subtitleVi: 'Mạnh',
+    subtitleEn: 'Strong',
   },
   B: {
-    subtitleVi: 'ỔN ĐỊNH',
-    subtitleEn: 'SOLID',
+    subtitleVi: 'Ổn định',
+    subtitleEn: 'Solid',
   },
   C: {
-    subtitleVi: 'TÌNH HUỐNG',
-    subtitleEn: 'SITUATIONAL',
+    subtitleVi: 'Tình huống',
+    subtitleEn: 'Situational',
   },
   D: {
-    subtitleVi: 'YẾU',
-    subtitleEn: 'NICHE',
+    subtitleVi: 'Yếu',
+    subtitleEn: 'Niche',
   },
   SPECIAL: {
-    subtitleVi: 'BÀI DỊ',
-    subtitleEn: 'SPECIAL',
+    subtitleVi: 'Bài dị',
+    subtitleEn: 'Special',
   },
 };
 
@@ -88,7 +88,7 @@ export function TierRowBoard<T>({
     return (
       <div
         className={cn(
-          'border border-hairline bg-surface-low rounded-sm px-4 py-10 text-center text-xs text-on-surface-muted',
+          'border border-hairline bg-surface-low rounded-lg px-4 py-10 text-center text-body-sm text-on-surface-muted',
           className
         )}
       >
@@ -136,34 +136,30 @@ export function TierRowBoard<T>({
             key={key}
             role="region"
             aria-label={laneAriaLabel}
-            className="flex flex-col items-stretch bg-surface-low sm:flex-row"
+            className="relative flex flex-col items-stretch sm:flex-row"
           >
-            {/* Tier crest rail */}
-            <div className="w-full sm:w-24 shrink-0 bg-surface-lowest border-b sm:border-b-0 sm:border-r border-hairline px-3 py-2.5 sm:p-3 flex sm:flex-col items-center justify-between sm:justify-start gap-1.5">
-              <div className="flex sm:flex-col items-center gap-2 sm:gap-1.5">
-                <TierCrest tier={key} size="lg" />
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-on-surface-muted text-center leading-tight">
-                  {subtitle}
-                </span>
-              </div>
-
-              <span className="px-1.5 py-0.5 rounded-sm bg-surface-container border border-hairline font-mono text-[10px] font-semibold text-on-surface-subtle tabular-nums leading-none">
-                {items.length}
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ background: `var(--tier-${key.toLowerCase()})` }} />
+            {/* Tier rail: token cell, label, count */}
+            <div className="w-full sm:w-24 shrink-0 border-b sm:border-b-0 sm:border-r border-hairline py-2 pl-4 pr-3 sm:py-3 flex sm:flex-col items-center sm:items-start gap-2">
+              <TierCrest tier={key} size="md" />
+              <span className="flex sm:flex-col gap-x-1.5 text-label leading-tight">
+                <span className="font-semibold text-on-surface">{subtitle}</span>
+                <span className="tabular-nums text-on-surface-subtle">{items.length}</span>
               </span>
             </div>
 
             {/* Right Swimlane Tray */}
             <div
               className={cn(
-                'flex-1 min-w-0 p-3 sm:p-4',
+                'flex-1 min-w-0 p-3',
                 items.length === 0
                   ? 'flex items-center'
                   : trackClassName ||
-                      'flex flex-wrap gap-2.5 items-start content-start'
+                      'flex flex-wrap gap-1 items-start content-start'
               )}
             >
               {items.length === 0 ? (
-                <div className="w-full min-h-[44px] flex items-center text-xs text-on-surface-subtle px-1">
+                <div className="w-full min-h-[44px] flex items-center text-body-sm text-on-surface-subtle px-1">
                   {emptyText}
                 </div>
               ) : (

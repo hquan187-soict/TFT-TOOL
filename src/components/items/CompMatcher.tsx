@@ -74,12 +74,10 @@ function ScoreBadge({ score, isEn }: { score: number; isEn: boolean }) {
   const style =
     score >= 70
       ? {
-          color: 'var(--accent-primary)',
-          backgroundColor: 'var(--accent-subtle)',
-          borderColor: 'color-mix(in srgb, var(--accent-primary) 35%, transparent)',
+          color: 'var(--delta-good)',
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'color-mix(in srgb, var(--delta-good) 40%, transparent)',
         }
-      : score >= 40
-      ? getTierBadgeStyle('A')
       : {
           color: 'var(--text-secondary)',
           backgroundColor: 'var(--bg-surface)',
@@ -91,8 +89,8 @@ function ScoreBadge({ score, isEn }: { score: number; isEn: boolean }) {
       className="inline-flex flex-col items-end gap-0.5 border px-2 py-1 leading-none shrink-0"
       style={style}
     >
-      <span className="font-mono text-base font-bold tabular-nums">{score}%</span>
-      <span className="text-[11px] font-semibold">{isEn ? 'Match' : 'Khớp Đồ'}</span>
+      <span className="tabular-nums text-base font-bold">{score}%</span>
+      <span className="text-caption font-semibold">{isEn ? 'Match' : 'Khớp đồ'}</span>
     </span>
   );
 }
@@ -107,11 +105,11 @@ function MatchKindTag({
   if (kind === 'bis') {
     return (
       <span
-        className="text-[8px] font-black uppercase px-1 py-px rounded border leading-none shrink-0"
+        className="text-caption font-bold px-1 py-px rounded border leading-none shrink-0"
         style={{
-          color: 'var(--accent-primary)',
-          backgroundColor: 'var(--accent-subtle)',
-          borderColor: 'color-mix(in srgb, var(--accent-primary) 35%, transparent)',
+          color: 'var(--text-primary)',
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-strong)',
         }}
       >
         BiS
@@ -121,8 +119,8 @@ function MatchKindTag({
   if (kind === 'emblem') {
     return (
       <span
-        className="text-[8px] font-black uppercase px-1 py-px rounded border leading-none shrink-0"
-        style={getTierBadgeStyle('A')}
+        className="text-caption font-bold px-1 py-px rounded border leading-none shrink-0"
+        style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
       >
         {isEn ? 'Emb' : 'Ấn'}
       </span>
@@ -130,8 +128,8 @@ function MatchKindTag({
   }
   return (
     <span
-      className="text-[8px] font-bold uppercase px-1 py-px rounded border leading-none shrink-0"
-      style={getTierBadgeStyle('C')}
+      className="text-caption font-bold px-1 py-px rounded border leading-none shrink-0"
+      style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
     >
       Flex
     </span>
@@ -206,15 +204,14 @@ export function CompMatcher({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Crosshair size={14} style={{ color: 'var(--tier-a)' }} />
-          <h2 className="font-headline text-lg font-bold text-on-surface tabular-nums">
+          <h2 className="text-title text-on-surface tabular-nums">
             {isEn
-              ? `Top Matched Comps (${topComps.length})`
-              : `Đội Hình Phù Hợp (${topComps.length})`}
+              ? `Top matched comps (${topComps.length})`
+              : `Đội hình phù hợp (${topComps.length})`}
           </h2>
         </div>
         {topComps.length > 0 && (
-          <span className="text-[10px] text-[var(--text-muted)] font-medium">
+          <span className="text-caption text-[var(--text-muted)] font-medium">
             {isEn
               ? 'Ranked by BiS/Flex slam, item tier & avg placement'
               : 'Xếp hạng theo khớp BiS/Flex, hạng trang bị & hạng TB'}
@@ -226,7 +223,7 @@ export function CompMatcher({
       {benchLength === 0 ? (
         <div className="flex flex-col items-center justify-center h-32 text-center">
           <Crosshair size={22} className="text-[var(--text-muted)] opacity-50 mb-2" />
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             {isEn
               ? 'Select components on the bench to match Set 19 meta comps'
               : 'Chọn các mảnh đồ trên băng ghế để hệ thống đề xuất đội hình tối ưu'}
@@ -234,12 +231,12 @@ export function CompMatcher({
         </div>
       ) : topComps.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-32 text-center">
-          <p className="text-[11px] text-[var(--text-secondary)] font-medium">
+          <p className="text-caption text-[var(--text-secondary)] font-medium">
             {isEn
               ? 'No matching comps found for current bench'
               : 'Chưa tìm thấy đội hình khớp với mảnh đồ hiện tại'}
           </p>
-          <p className="text-[10px] text-[var(--text-muted)] mt-1">
+          <p className="text-caption text-[var(--text-muted)] mt-1">
             {isEn
               ? 'Add or swap components on your bench'
               : 'Thêm hoặc thay đổi các mảnh đồ trên băng ghế'}
@@ -300,36 +297,37 @@ export function CompMatcher({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-black text-[var(--text-muted)] tabular-nums shrink-0">
+                        <span className="text-caption font-bold text-[var(--text-muted)] tabular-nums shrink-0">
                           #{rank + 1}
                         </span>
                         <TierCrest
                           tier={tierInfo.isSpicy ? 'Spicy' : tierInfo.rank}
                           size="sm"
                         />
-                        <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">
+                        <span className="text-body-sm font-bold text-[var(--text-primary)] truncate">
                           {compName}
                         </span>
                         {comp.guide_notes?.playstyle && (
-                          <span className="hidden sm:inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none">
+                          <span className="hidden sm:inline-block text-caption font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none">
                             {comp.guide_notes.playstyle}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3 text-[10px] text-[var(--text-muted)] tabular-nums">
+                      <div className="flex items-center gap-3 text-caption text-[var(--text-muted)] tabular-nums">
                         <span>
                           {isEn ? 'Avg' : 'Hạng TB'}:{' '}
-                          <strong className="text-[var(--text-primary)] font-mono">
-                            #{comp.avg_placement.toFixed(2)}
+                          <strong className="text-[var(--text-primary)] tabular-nums">
+                            {comp.games_count > 0 ? comp.avg_placement.toFixed(2) : '—'}
                           </strong>
                         </span>
                         <span>
                           Top 4:{' '}
-                          <strong className="text-[var(--text-secondary)] font-mono">
-                            {comp.top4_rate.toFixed(1)}%
+                          <strong className="text-[var(--text-secondary)] tabular-nums">
+                            {comp.games_count > 0 ? `${comp.top4_rate.toFixed(1)}%` : '—'}
                           </strong>
                         </span>
+                        {comp.games_count === 0 && <span>{isEn ? 'Guide' : 'Giáo án'}</span>}
                       </div>
                     </div>
 
@@ -419,9 +417,9 @@ export function CompMatcher({
                     })}
                   </div>
 
-                  {/* Row 3: Actionable Insights (Slam Ngay & Ưu Tiên Đi Chợ) */}
-                  <div className="space-y-2 pt-2 text-[11px]">
-                    {/* Slam Ngay (displays ALL matched craftable BiS / Emblem / Flex items) */}
+                  {/* Row 3: Actionable Insights (Slam ngay & ưu tiên đi chợ) */}
+                  <div className="space-y-2 pt-2 text-caption">
+                    {/* Slam now (displays ALL matched craftable BiS / Emblem / Flex items) */}
                     <div className="flex items-start gap-1.5 min-w-0 flex-wrap border border-hairline bg-secondary-container px-2 py-1.5">
                       <span className="inline-flex items-center gap-1 pt-0.5 shrink-0">
                         <Zap
@@ -431,7 +429,7 @@ export function CompMatcher({
                         <span
                           className="font-bold text-on-secondary-container"
                         >
-                          {isEn ? 'Slam Now' : 'Slam Ngay'}
+                          {isEn ? 'Slam now' : 'Slam ngay'}
                         </span>
                       </span>
 
@@ -483,13 +481,13 @@ export function CompMatcher({
                     </div>
 
                     {/* Carousel Priority (ONLY exact single missing component for uncrafted BiS) */}
-                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap border border-hairline bg-primary-container px-2 py-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap border border-hairline bg-[var(--bg-elevated)] px-2 py-1.5">
                       <Compass
                         size={12}
-                        className="text-[var(--accent-primary)] shrink-0"
+                        className="text-[var(--text-primary)] shrink-0"
                       />
-                      <span className="text-[var(--accent-primary)] font-semibold shrink-0">
-                        {isEn ? 'Carousel Priority' : 'Ưu Tiên Đi Chợ'}
+                      <span className="text-[var(--text-primary)] font-semibold shrink-0">
+                        {isEn ? 'Carousel Priority' : 'Ưu tiên đi chợ'}
                       </span>
                       {carouselPriority ? (
                         (() => {
@@ -520,7 +518,7 @@ export function CompMatcher({
                                   </span>
                                 </span>
                               </EntityTrigger>
-                              <span className="text-[var(--text-muted)] text-[10px]">
+                              <span className="text-[var(--text-muted)] text-caption">
                                 →
                               </span>
                               <EntityTrigger
@@ -528,7 +526,7 @@ export function CompMatcher({
                                 id={targetEntityId}
                                 ariaLabel={targetResolved.name}
                               >
-                                <span className="inline-flex items-center gap-1 text-[10px] text-[var(--text-secondary)]">
+                                <span className="inline-flex items-center gap-1 text-caption text-[var(--text-secondary)]">
                                   <ItemIcon
                                     item={targetEntityId}
                                     name={targetResolved.name}
@@ -562,7 +560,7 @@ export function CompMatcher({
 
                   {/* Row 4: Additional Craftable Flex/BiS Options (when >3 slam options match) */}
                   {extraSlams.length > 0 && (
-                    <div className="flex items-center gap-1.5 pt-0.5 text-[10px] flex-wrap">
+                    <div className="flex items-center gap-1.5 pt-0.5 text-caption flex-wrap">
                       <span className="text-[var(--text-muted)] flex items-center gap-1 tabular-nums">
                         <CheckCircle2
                           size={10}
@@ -595,12 +593,12 @@ export function CompMatcher({
                                   size={14}
                                   showTooltip={false}
                                 />
-                                <span className="text-[var(--text-secondary)] text-[9px] font-medium">
+                                <span className="text-[var(--text-secondary)] text-caption font-medium">
                                   {label}
                                 </span>
                                 {tel && tel.isLive && tel.delta !== null && (
                                   <span
-                                    className="text-[9px] font-mono tabular-nums"
+                                    className="text-caption tabular-nums"
                                     style={getDeltaTextStyle(tel.delta)}
                                   >
                                     {formatSignedDelta(tel.delta)}
@@ -614,23 +612,22 @@ export function CompMatcher({
                     </div>
                   )}
 
-                  {/* Row 5: Ghim, Copy Mã & Mở Builder */}
+                  {/* Row 5: Ghim, Chép mã & mở Xếp đội */}
                   <div className="flex items-center justify-between gap-2 pt-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => handleTogglePin(comp)}
                         aria-pressed={pinned}
-                        className="h-7 px-2.5 rounded-sm border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isLimitToast
                             ? getTierBadgeStyle('S')
                             : pinned
                             ? {
-                                color: 'var(--accent-primary)',
-                                backgroundColor: 'var(--accent-subtle)',
-                                borderColor:
-                                  'color-mix(in srgb, var(--accent-primary) 40%, transparent)',
+                                color: 'var(--text-primary)',
+                                backgroundColor: 'var(--bg-elevated)',
+                                borderColor: 'var(--text-muted)',
                               }
                             : {
                                 color: 'var(--text-secondary)',
@@ -658,14 +655,13 @@ export function CompMatcher({
                       <button
                         type="button"
                         onClick={() => void handleCopyPlannerCode(comp)}
-                        className="h-7 px-2.5 rounded-sm border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isCopied
                             ? {
-                                color: 'var(--accent-primary)',
-                                backgroundColor: 'var(--accent-subtle)',
-                                borderColor:
-                                  'color-mix(in srgb, var(--accent-primary) 40%, transparent)',
+                                color: 'var(--text-primary)',
+                                backgroundColor: 'var(--bg-elevated)',
+                                borderColor: 'var(--text-muted)',
                               }
                             : {
                                 color: 'var(--text-secondary)',
@@ -682,7 +678,7 @@ export function CompMatcher({
                               : 'Đã chép'
                             : isEn
                             ? 'Copy Code'
-                            : 'Copy Mã'}
+                            : 'Chép mã'}
                         </span>
                       </button>
                     </div>
@@ -691,7 +687,7 @@ export function CompMatcher({
                       href={`/builder?comp=${encodeURIComponent(
                         comp.comp_signature
                       )}`}
-                      className="h-7 px-2.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)] text-[11px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
+                      className="h-7 px-2.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] text-caption font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
                     >
                       <span>{isEn ? 'Open Builder' : 'Mở Builder'}</span>
                       <ExternalLink size={11} />

@@ -9,7 +9,7 @@ export interface BrandLogoProps {
   /** 'md' = 28x28px geometric mark (Navbar), 'sm' = 20x20px geometric mark (Footer) */
   size?: BrandLogoSize;
   className?: string;
-  /** Whether to render the TFT.VN wordmark beside the geometric emblem */
+  /** Whether to render the TFT Tool wordmark beside the geometric emblem */
   showWordmark?: boolean;
 }
 
@@ -33,7 +33,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         isSm ? 'gap-1.5' : 'gap-2',
         className
       )}
-      aria-label={showWordmark ? undefined : 'TFT.VN'}
+      aria-label={showWordmark ? undefined : 'TFT Tool'}
     >
       <svg
         width={px}
@@ -59,12 +59,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {showWordmark && (
         <span
           className={cn(
-            'inline-flex items-baseline font-headline font-bold tracking-tight leading-none whitespace-nowrap text-[var(--text-primary)]',
-            isSm ? 'text-xs' : 'text-[18px]'
+            'font-bold leading-none whitespace-nowrap text-[var(--text-primary)]',
+            isSm ? 'text-label' : 'text-title'
           )}
         >
-          <span>TFT</span>
-          <span className="text-[var(--accent-primary)]">.VN</span>
+          TFT Tool
         </span>
       )}
     </span>
