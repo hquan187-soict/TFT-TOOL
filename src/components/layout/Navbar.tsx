@@ -1,100 +1,147 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Layers, Search } from 'lucide-react';
-import { MetaComp, StaticEntity } from '@/types/tft';
-import { ACTIVE_SET_DIGITS, IS_SET_19 } from '@/lib/config/set';
+import { BookOpen, ChevronDown, Layers, ListOrdered, Rows3, Search, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { IS_SET_19 } from '@/lib/config/set';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { TranslationKey } from '@/lib/i18n';
-import { CommandPalette } from './CommandPalette';
+import { cn } from '@/lib/utils';
 import { NavbarSettingsPopover } from './FloatingSettingsOrb';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export interface NavbarProps {
-  patchLabel?: string;
-  staticEntities?: StaticEntity[];
-  metaComps?: MetaComp[];
-  onOpenSearch?: () => void;
-  isUtilityDrawerOpen?: boolean;
-  onToggleUtilityDrawer?: () => void;
-  // Legacy optional props kept for signature compatibility
-  activeDrawer?: 'left' | 'right' | null;
-  onToggleLeftWing?: () => void;
-  onToggleRightWing?: () => void;
-  isLeftWingInlineOpen?: boolean;
-  isRightWingInlineOpen?: boolean;
-  isFullWidthRoute?: boolean;
+  /** e.g. "19.1" */
+  patchLabel: string;
+  setNumber: string;
+  onOpenSearch: () => void;
+  isUtilityDrawerOpen: boolean;
+  onToggleUtilityDrawer: () => void;
 }
 
-const PRIMARY_LINKS: Array<{ href: string; labelKey: TranslationKey }> = [
-  { href: '/', labelKey: 'nav_comps' },
-  { href: '/tier-list', labelKey: 'nav_tier_list' },
-  { href: '/builder', labelKey: 'nav_builder' },
-  { href: '/collab', labelKey: 'nav_collab' },
-  { href: '/database', labelKey: 'nav_set19' },
-  { href: '/ai-meta', labelKey: 'nav_ai_meta' },
-  ...(IS_SET_19 ? [{ href: '/flex-toc-he', labelKey: 'nav_flex_traits' as const }] : []),
+interface NavGroup {
+  labelKey: TranslationKey;
+  icon: LucideIcon;
+  links: Array<{ href: string; labelKey: TranslationKey }>;
+  /** Extra route prefixes that belong to the group without a link of their own. */
+  prefixes?: string[];
+  /** Desktop shows the links as a dropdown instead of linking to the first one. */
+  menu?: boolean;
+}
+
+/** Five groups; every route keeps its URL. Groups with 2+ links get the section bar. */
+const NAV_GROUPS: NavGroup[] = [
+  {
+    labelKey: 'nav_comps',
+    icon: Rows3,
+    links: [
+      { href: '/', labelKey: 'nav_meta_comps' },
+      { href: '/ai-meta', labelKey: 'nav_ai_meta' },
+    ],
+  },
+  { labelKey: 'nav_tier_list', icon: ListOrdered, links: [{ href: '/tier-list', labelKey: 'nav_tier_list' }] },
+  {
+    labelKey: 'nav_tools',
+    icon: Wrench,
+    menu: true,
+    links: [
+      { href: '/builder', labelKey: 'nav_builder' },
+      ...(IS_SET_19 ? [{ href: '/flex-toc-he', labelKey: 'nav_flex_traits' as const }] : []),
+      { href: '/collab', labelKey: 'nav_collab' },
+      { href: '/items', labelKey: 'nav_items' },
+    ],
+  },
+  { labelKey: 'nav_database', icon: BookOpen, links: [{ href: '/database', labelKey: 'nav_database' }], prefixes: ['/units'] },
+  { labelKey: 'nav_player', icon: UserRound, links: [{ href: '/player', labelKey: 'nav_player' }] },
 ];
 
-const PLAYER_LINK = { href: '/player', labelKey: 'nav_player' } as const;
+const isActivePath = (pathname: string | null, href: string) =>
+  href === '/' ? pathname === '/' : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
-const TOOL_LINKS = [
-  { href: '/items', labelKey: 'nav_items' },
-] as const;
+const isGroupActive = (pathname: string | null, group: NavGroup) =>
+  [...group.links.map((link) => link.href), ...(group.prefixes ?? [])].some((href) => isActivePath(pathname, href));
 
-const MOBILE_NAV_TABS = [...PRIMARY_LINKS, ...TOOL_LINKS, PLAYER_LINK];
+/** In-page sibling links for the current group (Giáo án / AI Meta, the four tools). Scrolls away with the page. */
+export const SectionNav: React.FC = () => {
+  const pathname = usePathname();
+  const { t } = usePreferences();
+  const navRef = useRef<HTMLElement | null>(null);
+  const group = NAV_GROUPS.find((g) => isGroupActive(pathname, g));
+
+  // On narrow screens the current link can sit past the right edge; scroll the bar (never the page) to it.
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && current && current.offsetLeft + current.offsetWidth > nav.clientWidth) {
+      nav.scrollLeft = current.offsetLeft - 16;
+    }
+  }, [pathname]);
+
+  if (!group || group.links.length < 2) return null;
+
+  return (
+    <div className="border-b border-[var(--border-subtle)] bg-[var(--header-bg)]">
+      <nav
+        ref={navRef}
+        aria-label={t(group.labelKey)}
+        className="relative mx-auto flex h-10 w-full max-w-[1440px] items-stretch gap-5 overflow-x-auto px-4 scrollbar-none sm:gap-6 lg:px-6"
+      >
+        {group.links.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            prefetch={true}
+            aria-current={isActivePath(pathname, link.href) ? 'page' : undefined}
+            className="-mb-px inline-flex shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0.5 text-body-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[120ms] hover:text-[var(--text-primary)] aria-[current=page]:border-[var(--season-accent)] aria-[current=page]:text-[var(--text-primary)]"
+          >
+            {t(link.labelKey)}
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+};
 
 export const Navbar: React.FC<NavbarProps> = ({
   patchLabel,
-  staticEntities,
-  metaComps,
+  setNumber,
   onOpenSearch,
-  isUtilityDrawerOpen = false,
+  isUtilityDrawerOpen,
   onToggleUtilityDrawer,
-  onToggleLeftWing,
-  onToggleRightWing,
 }) => {
   const pathname = usePathname();
   const { t, language } = usePreferences();
   const { pinnedComps, isMounted: pinnedMounted } = usePinnedComps();
 
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [shortcutLabel, setShortcutLabel] = useState<'Ctrl+K' | '⌘K'>('⌘K');
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const toolsRef = useRef<HTMLDivElement | null>(null);
+  const [shortcutLabel, setShortcutLabel] = useState<'Ctrl K' | '⌘K'>('⌘K');
+  const [openMenu, setOpenMenu] = useState<TranslationKey | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const pinnedCount = pinnedMounted ? pinnedComps.length : 0;
-
-  const setNumber = ACTIVE_SET_DIGITS;
-  const patchParts = patchLabel?.split('.') ?? [];
-  const cleanPatch =
-    (patchParts[0] || setNumber) === setNumber
-      ? patchLabel || `${setNumber}.1`
-      : `${setNumber}.${patchParts[1] || '1'}`;
+  const utilitiesLabel = language === 'en' ? 'Quick utilities' : 'Tiện ích nhanh';
 
   useEffect(() => {
     if (typeof navigator !== 'undefined' && !/mac|iphone|ipad/i.test(navigator.platform)) {
-      setShortcutLabel('Ctrl+K');
+      setShortcutLabel('Ctrl K');
     }
   }, []);
 
   useEffect(() => {
-    setToolsOpen(false);
+    setOpenMenu(null);
   }, [pathname]);
 
   useEffect(() => {
-    if (!toolsOpen) return;
+    if (!openMenu) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
-        setToolsOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setToolsOpen(false);
+        setOpenMenu(null);
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
@@ -103,213 +150,188 @@ export const Navbar: React.FC<NavbarProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [toolsOpen]);
-
-  const triggerSearch = useCallback(() => {
-    if (onOpenSearch) {
-      onOpenSearch();
-    } else {
-      setIsSearchOpen(true);
-    }
-  }, [onOpenSearch]);
+  }, [openMenu]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (onOpenSearch) {
-          onOpenSearch();
-        } else {
-          setIsSearchOpen((prev) => !prev);
-        }
+        onOpenSearch();
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [onOpenSearch]);
 
-  const handleUtilityTrigger = onToggleUtilityDrawer ?? onToggleLeftWing ?? onToggleRightWing;
+  const groupItemClass = (active: boolean) =>
+    cn(
+      'inline-flex h-full items-center gap-1 whitespace-nowrap rounded-none border-b-2 px-0.5 text-body-sm font-semibold transition-colors duration-[120ms]',
+      active
+        ? 'border-[var(--season-accent)] text-[var(--text-primary)]'
+        : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+    );
 
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
-  const isToolsActive = TOOL_LINKS.some(({ href }) => isActive(href));
-
-  const renderPrimaryLink = ({ href, labelKey }: (typeof PRIMARY_LINKS)[number]) => (
-    <Link
-      key={href}
-      href={href}
-      prefetch={true}
-      aria-current={isActive(href) ? 'page' : undefined}
-      className="inline-flex h-full items-center whitespace-nowrap border-b-2 border-transparent px-1 text-[13px] font-semibold text-on-surface-muted transition-colors hover:text-on-surface aria-[current=page]:border-primary aria-[current=page]:text-on-surface"
-    >
-      {t(labelKey)}
-    </Link>
-  );
+  const iconButtonClass =
+    'relative inline-flex h-10 w-10 lg:h-8 lg:w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors duration-[120ms] hover:border-[var(--border-strong)] hover:bg-[var(--bg-container)] hover:text-[var(--text-primary)]';
 
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] border-b border-[var(--border-subtle)] safe-area-header">
-        <div className="max-w-[1360px] w-full mx-auto px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
-          {/* Left: Angular Geometric TFT.VN Emblem + S19 Stamp */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              href="/"
-              prefetch={true}
-              className="flex items-center gap-2 rounded-sm py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-solid)]"
-            >
+        <div className="max-w-[1440px] w-full mx-auto px-4 lg:px-6 h-12 lg:h-14 flex items-center gap-4">
+          <div className="flex items-center gap-2 shrink-0">
+            <Link href="/" prefetch={true} className="flex items-center rounded-sm py-0.5">
               <BrandLogo size="md" />
             </Link>
             <span
-              title={cleanPatch}
-              className="font-mono text-[11px] font-semibold px-1.5 py-0.5 bg-[var(--bg-container)] border border-[var(--border-strong)] text-[var(--accent-gold)] rounded-sm tabular-nums"
+              title={t('nav_set_patch', { set: setNumber, patch: patchLabel })}
+              className="hidden sm:inline-flex h-5 items-center rounded-sm border border-[var(--border-strong)] px-1.5 text-caption font-semibold tabular-nums text-[var(--text-secondary)]"
             >
-              S{setNumber}
+              {patchLabel}
             </span>
           </div>
 
-          {/* Primary navigation */}
           <nav
-            aria-label={language === 'en' ? 'Primary Navigation' : 'Điều hướng chính'}
-            className="hidden lg:flex items-center h-full gap-2 xl:gap-4"
+            aria-label={language === 'en' ? 'Primary navigation' : 'Điều hướng chính'}
+            className="hidden lg:flex items-stretch self-stretch gap-6 ml-4"
           >
-            {PRIMARY_LINKS.map(renderPrimaryLink)}
+            {NAV_GROUPS.map((group) => {
+              const active = isGroupActive(pathname, group);
+              if (!group.menu) {
+                const href = group.links[0].href;
+                return (
+                  <Link
+                    key={group.labelKey}
+                    href={href}
+                    prefetch={true}
+                    aria-current={isActivePath(pathname, href) ? 'page' : undefined}
+                    className={groupItemClass(active)}
+                  >
+                    {t(group.labelKey)}
+                  </Link>
+                );
+              }
 
-            <div ref={toolsRef} className="relative h-full flex items-center">
-              <button
-                type="button"
-                aria-expanded={toolsOpen}
-                aria-haspopup="menu"
-                onClick={() => setToolsOpen((prev) => !prev)}
-                className={`h-full inline-flex items-center gap-1 border-b-2 px-1 text-[13px] font-semibold tracking-[0.25px] whitespace-nowrap transition-colors duration-100 ${
-                  isToolsActive || toolsOpen
-                    ? 'border-[var(--accent-solid)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>{t('nav_tools')}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-100 ${
-                    toolsOpen ? 'rotate-180' : ''
-                  }`}
-                  strokeWidth={2}
-                />
-              </button>
+              const open = openMenu === group.labelKey;
+              return (
+                <div key={group.labelKey} ref={open ? menuRef : undefined} className="relative flex">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-haspopup="menu"
+                    onClick={() => setOpenMenu(open ? null : group.labelKey)}
+                    className={groupItemClass(active || open)}
+                  >
+                    {t(group.labelKey)}
+                    <ChevronDown
+                      className={cn('w-3.5 h-3.5 transition-transform duration-[120ms]', open && 'rotate-180')}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  </button>
 
-              {toolsOpen && (
-                <div
-                  role="menu"
-                  aria-label={t('nav_tools')}
-                  className="absolute top-full left-0 mt-px w-56 bg-[var(--dropdown-bg)] border border-[var(--border-strong)] rounded-lg z-50 p-1 flex flex-col"
-                >
-                  {TOOL_LINKS.map((tool) => {
-                    const active = isActive(tool.href);
-                    return (
-                      <Link
-                        key={tool.href}
-                        href={tool.href}
-                        prefetch={true}
-                        role="menuitem"
-                        onClick={() => setToolsOpen(false)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`rounded px-3 py-2 text-[13px] font-medium flex items-center justify-between transition-colors duration-100 ${
-                          active
-                            ? 'bg-[var(--accent-subtle)] text-[var(--text-primary)] font-semibold'
-                            : 'text-[var(--text-primary)] hover:bg-[var(--bg-container)]'
-                        }`}
-                      >
-                        <span>{t(tool.labelKey)}</span>
-                      </Link>
-                    );
-                  })}
+                  {open && (
+                    <div
+                      role="menu"
+                      aria-label={t(group.labelKey)}
+                      className="absolute top-full left-0 z-50 mt-px flex w-52 flex-col rounded-lg border border-[var(--border-strong)] bg-[var(--dropdown-bg)] p-1 shadow-[var(--shadow-popover)]"
+                    >
+                      {group.links.map((link) => {
+                        const current = isActivePath(pathname, link.href);
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            prefetch={true}
+                            role="menuitem"
+                            onClick={() => setOpenMenu(null)}
+                            aria-current={current ? 'page' : undefined}
+                            className={cn(
+                              'rounded-md px-2.5 py-2 text-body-sm transition-colors duration-[120ms]',
+                              current
+                                ? 'bg-[var(--bg-container)] font-semibold text-[var(--text-primary)]'
+                                : 'font-medium text-[var(--text-primary)] hover:bg-[var(--bg-container)]'
+                            )}
+                          >
+                            {t(link.labelKey)}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            {renderPrimaryLink(PLAYER_LINK)}
+              );
+            })}
           </nav>
 
-          {/* Right Utility Cluster: Search ⌘K, Unified Tiện Ích Drawer, VI/Settings */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             <button
               type="button"
-              onClick={triggerSearch}
+              onClick={onOpenSearch}
               aria-label={t('search_trigger')}
-              title={t('search_trigger')}
-              className="inline-flex items-center justify-center gap-1.5 h-9 sm:h-8 w-9 sm:w-auto sm:px-2.5 bg-[var(--bg-surface)] hover:bg-[var(--bg-container)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-100"
+              className={cn(
+                iconButtonClass,
+                'lg:w-56 lg:justify-between lg:gap-2 lg:px-2.5 lg:bg-[var(--bg-surface)]'
+              )}
             >
-              <Search className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="font-mono text-[11px] font-semibold hidden sm:inline tabular-nums">
-                {shortcutLabel}
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Search className="w-4 h-4 lg:w-3.5 lg:h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="hidden lg:inline truncate text-body-sm text-[var(--text-muted)]">
+                  {t('search_trigger')}
+                </span>
               </span>
+              <kbd className="hidden lg:inline-flex h-5 items-center rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 font-sans text-caption font-semibold tabular-nums text-[var(--text-muted)]">
+                {shortcutLabel}
+              </kbd>
             </button>
 
-            {handleUtilityTrigger && (
-              <button
-                type="button"
-                onClick={handleUtilityTrigger}
-                aria-expanded={isUtilityDrawerOpen}
-                aria-label={language === 'en' ? 'Quick Utilities' : 'Tiện Ích'}
-                className={`inline-flex items-center gap-1.5 h-9 sm:h-8 px-2.5 sm:px-3 border rounded-sm text-[13px] font-semibold transition-colors duration-100 whitespace-nowrap ${
-                  isUtilityDrawerOpen
-                    ? 'bg-[var(--accent-subtle)] border-[var(--accent-solid)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-container)] border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent-solid)]'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-                <span className="hidden sm:inline">
-                  {language === 'en' ? 'Utilities' : 'Tiện Ích'}
-                </span>
-                <span className="inline-flex items-center justify-center px-1 min-w-[16px] h-4 bg-[var(--accent-solid)] text-white font-mono text-[10px] font-semibold tabular-nums rounded-sm">
+            {/* From md up the utilities live in the reference dock. */}
+            <button
+              type="button"
+              onClick={onToggleUtilityDrawer}
+              aria-expanded={isUtilityDrawerOpen}
+              aria-label={utilitiesLabel}
+              className={cn(iconButtonClass, 'md:hidden')}
+            >
+              <Layers className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              {pinnedCount > 0 && (
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-[var(--accent-solid)] px-1 text-micro font-semibold tabular-nums text-[var(--on-accent)]">
                   {pinnedCount}
                 </span>
-              </button>
-            )}
+              )}
+            </button>
 
             <NavbarSettingsPopover />
           </div>
         </div>
-
-        {/* Mobile Horizontal Navigation Strip */}
-        <div className="lg:hidden relative border-t border-[var(--divider-hairline)] bg-[var(--header-bg)]">
-          <nav
-            aria-label="Mobile Navigation"
-            className="flex items-center gap-1 px-2 py-1 pr-5 overflow-x-auto scrollbar-none"
-          >
-            {MOBILE_NAV_TABS.map((tab) => {
-              const active = isActive(tab.href);
-
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  prefetch={true}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative shrink-0 min-h-[38px] inline-flex items-center justify-center px-2 py-1 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors duration-100 ${
-                    active
-                      ? 'border-[var(--accent-solid)] text-[var(--text-primary)]'
-                      : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span>{t(tab.labelKey)}</span>
-                </Link>
-              );
-            })}
-          </nav>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-[var(--header-bg)] to-transparent"
-          />
-        </div>
       </header>
 
-      {!onOpenSearch && (
-        <CommandPalette
-          isOpen={isSearchOpen}
-          onClose={() => setIsSearchOpen(false)}
-          staticEntities={staticEntities}
-          metaComps={metaComps}
-        />
-      )}
+      <nav
+        aria-label={language === 'en' ? 'Primary navigation' : 'Điều hướng chính'}
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--header-bg)] pb-[env(safe-area-inset-bottom,0px)]"
+      >
+        {NAV_GROUPS.map((group) => {
+          const active = isGroupActive(pathname, group);
+          const Icon = group.icon;
+          const href = group.links[0].href;
+          return (
+            <Link
+              key={group.labelKey}
+              href={href}
+              prefetch={true}
+              aria-current={isActivePath(pathname, href) ? 'page' : undefined}
+              className={cn(
+                'flex h-14 min-w-0 flex-col items-center justify-center gap-1 border-t-2 -mt-px px-1 text-caption font-semibold transition-colors duration-[120ms]',
+                active
+                  ? 'border-[var(--season-accent)] text-[var(--text-primary)]'
+                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <Icon className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="max-w-full truncate">{t(group.labelKey)}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </>
   );
 };

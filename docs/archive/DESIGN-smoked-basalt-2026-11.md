@@ -1,3 +1,5 @@
+> **ARCHIVED 3 Dec 2026. Do not use for new UI work.** This spec ("Cream Stone & Smoked Basalt") was never matched by the shipped code, which followed the Stitch "Sumi-Ink" tokens. The active direction is `docs/UI-REDESIGN-PLAN.md` §4 and §10, plus the direction contract in `.impeccable/surfaces/src-components-layout-appshell-tsx.md`. The root `DESIGN.md` is written in Phase 9 from the built system.
+
 # Design System & UI/UX Specifications (Cream Stone & Smoked Basalt)
 
 ## 1. Aesthetic Foundations & Dual-Theme Palette

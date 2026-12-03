@@ -131,12 +131,11 @@ export function CraftableItems({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Layers size={14} className="text-[var(--accent-primary)]" />
-          <h2 className="font-headline text-lg font-bold text-on-surface">
-            {isEn ? 'Craftable Items' : 'Đồ Có Thể Ghép'}
+          <h2 className="text-title text-on-surface">
+            {isEn ? 'Craftable items' : 'Đồ có thể ghép'}
           </h2>
           {rankedItems.length > 0 && (
-            <span className="text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)]">
+            <span className="text-caption tabular-nums text-[var(--text-primary)] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)]">
               {isEn ? `${rankedItems.length} items` : `${rankedItems.length} món`}
             </span>
           )}
@@ -144,13 +143,13 @@ export function CraftableItems({
 
         {/* Category Filter Pills */}
         {rankedItems.length > 0 && (
-          <div className="flex items-center gap-1 bg-[var(--bg-slot)] rounded-sm p-0.5 text-[10px] tabular-nums">
+          <div className="flex items-center gap-1 bg-[var(--bg-slot)] rounded-sm p-0.5 text-caption tabular-nums">
             <button
               type="button"
               onClick={() => setFilter('all')}
               className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
                 filter === 'all'
-                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] font-bold'
+                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -162,7 +161,7 @@ export function CraftableItems({
                 onClick={() => setFilter('standard')}
                 className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
                   filter === 'standard'
-                    ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] font-bold'
+                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -178,9 +177,8 @@ export function CraftableItems({
                     ? 'bg-[var(--bg-surface)] font-bold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
-                style={filter === 'emblem' ? { color: 'var(--tier-a)' } : undefined}
               >
-                {isEn ? `Emblems (${emblemItems.length})` : `Ấn Tộc/Hệ (${emblemItems.length})`}
+                {isEn ? `Emblems (${emblemItems.length})` : `Ấn tộc/hệ (${emblemItems.length})`}
               </button>
             )}
           </div>
@@ -191,7 +189,7 @@ export function CraftableItems({
       {benchLength === 0 ? (
         <div className="flex flex-col items-center justify-center h-32 text-center">
           <Layers size={22} className="text-[var(--text-muted)] opacity-50 mb-2" />
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-caption text-[var(--text-muted)]">
             {isEn
               ? 'Select components on the bench to see craftable items ranked by Tier & Delta'
               : 'Chọn các mảnh đồ trên băng ghế để xếp hạng đồ ghép theo Tier & Delta'}
@@ -199,12 +197,12 @@ export function CraftableItems({
         </div>
       ) : rankedItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-32 text-center">
-          <p className="text-[11px] text-[var(--text-secondary)] font-medium">
+          <p className="text-caption text-[var(--text-secondary)] font-medium">
             {isEn
               ? 'Need at least 2 components to craft a completed item'
               : 'Chưa đủ cặp mảnh đồ để ghép thành trang bị hoàn chỉnh'}
           </p>
-          <p className="text-[10px] text-[var(--text-muted)] mt-1">
+          <p className="text-caption text-[var(--text-muted)] mt-1">
             {isEn ? 'Add another component to the bench' : 'Chọn thêm mảnh đồ vào băng ghế'}
           </p>
         </div>
@@ -266,24 +264,24 @@ export function CraftableItems({
                       </span>
                       {isEmblem && (
                         <span
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded leading-none"
+                          className="text-caption font-bold px-1.5 py-0.5 rounded leading-none"
                           style={{
-                            color: 'var(--tier-a)',
-                            backgroundColor: 'var(--tier-a-bg)',
+                            color: 'var(--text-secondary)',
+                            backgroundColor: 'var(--bg-elevated)',
                           }}
                         >
                           {isEn ? 'Emblem' : 'Ấn'}
                         </span>
                       )}
                       {reworkedDef && (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)] leading-none">
+                        <span className="inline-flex items-center gap-0.5 text-caption font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] leading-none">
                           {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
                         </span>
                       )}
                     </div>
 
                     {item.recipe && (
-                      <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      <div className="text-caption text-[var(--text-muted)] truncate">
                         {shortenComponentLabel(item.recipe[0], isEn)} + {shortenComponentLabel(item.recipe[1], isEn)}
                       </div>
                     )}
@@ -293,7 +291,7 @@ export function CraftableItems({
                     <div className="flex items-center gap-2 shrink-0 tabular-nums">
                       {telemetry.isLive && telemetry.delta !== null && (
                         <span
-                          className="text-[11px] font-mono font-bold leading-none"
+                          className="text-caption tabular-nums font-bold leading-none"
                           style={getDeltaTextStyle(telemetry.delta)}
                         >
                           {formatSignedDelta(telemetry.delta)}
@@ -322,19 +320,19 @@ export function CraftableItems({
             craftableReworked.length > 0 && (
               <div className="hairline-divider pt-3">
                 <div className="rounded-sm bg-[var(--bg-slot)] p-2.5 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+                  <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--text-primary)]">
                     <Target size={11} />
                     <span>
                       {isEn
-                        ? 'Set 19 Reworked Core Items Available'
-                        : 'Trang Bị Làm Lại Mùa 19 Có Thể Ghép'}
+                        ? 'Reworked core items available'
+                        : 'Trang bị làm lại có thể ghép'}
                     </span>
                   </div>
                   <div className="space-y-1">
                     {craftableReworked.map(({ item, reworked }) => (
                       <div
                         key={item.id}
-                        className="text-[11px] text-[var(--text-secondary)] leading-snug"
+                        className="text-caption text-[var(--text-secondary)] leading-snug"
                       >
                         <span className="font-bold text-[var(--text-primary)]">
                           {isEn ? reworked.nameEn : reworked.nameVi}:
@@ -395,7 +393,7 @@ function ItemDetailPanel({
                   {item.name}
                 </span>
                 {reworkedDef && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                  <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                     {isEn ? 'Set 19 Rework' : 'Làm lại Mùa 19'}
                   </span>
                 )}
@@ -403,7 +401,7 @@ function ItemDetailPanel({
                   <span className="inline-flex items-center gap-1.5">
                     <TierCrest tier={telemetry.tier} size="sm" />
                     {telemetry.isLive && telemetry.avgPlacement !== null && telemetry.delta !== null && (
-                      <span className="text-[10px] font-mono font-bold tabular-nums text-[var(--text-secondary)]">
+                      <span className="text-caption tabular-nums font-bold text-[var(--text-secondary)]">
                         #{telemetry.avgPlacement.toFixed(2)} ({formatSignedDelta(telemetry.delta)})
                       </span>
                     )}
@@ -412,7 +410,7 @@ function ItemDetailPanel({
               </div>
 
               {item.recipe && (
-                <div className="flex items-center gap-1.5 mt-1 text-[10px] text-[var(--text-secondary)]">
+                <div className="flex items-center gap-1.5 mt-1 text-caption text-[var(--text-secondary)]">
                   {item.recipe.map((compName, idx) => {
                     const compId = COMPONENT_NAME_TO_ID[compName];
                     const compMeta = compId ? COMP_META_BY_ID.get(compId) : undefined;
@@ -451,14 +449,14 @@ function ItemDetailPanel({
 
         {reworkedDef ? (
           <div className="space-y-1.5 pt-1">
-            <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
+            <p className="text-caption text-[var(--text-primary)] leading-relaxed">
               {isEn ? reworkedDef.descriptionEn : reworkedDef.descriptionVi}
             </p>
             <div className="flex flex-wrap gap-1">
               {reworkedDef.statBonusesVi.map((bonus) => (
                 <span
                   key={bonus}
-                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--accent-primary)] tabular-nums"
+                  className="text-caption font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--text-primary)] tabular-nums"
                 >
                   {formatReworkStatBonus(bonus, isEn)}
                 </span>
@@ -467,7 +465,7 @@ function ItemDetailPanel({
           </div>
         ) : (
           item.description && (
-            <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
               {item.description}
             </p>
           )

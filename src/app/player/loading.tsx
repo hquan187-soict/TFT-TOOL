@@ -17,7 +17,7 @@ export default function PlayerLoading() {
         <div className="flex flex-col sm:flex-row items-center gap-2.5">
           <div className="h-9 w-32 bg-[var(--bg-slot)] rounded border border-[var(--border-subtle)]" />
           <div className="h-9 flex-1 w-full bg-[var(--bg-slot)] rounded border border-[var(--border-subtle)]" />
-          <div className="h-9 w-28 bg-[var(--accent-subtle)] rounded border border-[var(--border-strong)]" />
+          <div className="h-9 w-28 bg-[var(--bg-elevated)] rounded border border-[var(--border-strong)]" />
         </div>
       </div>
 

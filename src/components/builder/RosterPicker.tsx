@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { CostFilter, filterChipClass } from '@/components/ui/CostFilter';
 import Image from 'next/image';
 import { StaticEntity, ChampionCost } from '@/types/tft';
 import { getCostBorderColor } from '@/lib/utils';
@@ -20,7 +21,6 @@ interface RosterPickerProps {
   onSelectChampion: (champion: StaticEntity) => void;
 }
 
-const COSTS: ChampionCost[] = [1, 2, 3, 4, 5, 7];
 
 function foldSearchText(value: string): string {
   return value
@@ -143,7 +143,7 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
           <h2 className="font-headline text-base font-bold text-on-surface">
             {t('builder_roster', { count: playableChampions.length })}
           </h2>
-          <span className="font-mono text-[11px] text-on-surface-subtle tabular-nums">
+          <span className="tabular-nums text-caption text-on-surface-subtle">
             {filteredChampions.length}/{playableChampions.length}
           </span>
         </div>
@@ -172,68 +172,30 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               aria-label={isEn ? 'Search champions' : 'Tìm tướng'}
               placeholder={isEn ? 'Search units...' : 'Tìm tướng...'}
-              className="w-full h-[30px] pl-7 pr-2 bg-surface-lowest border border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
+              className="w-full h-[30px] pl-7 pr-2 bg-surface-lowest border border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
             />
           </div>
         </div>
       </div>
 
-      {/* Cost Filter Strip (All, 1g–7g, Unlockable) */}
+      {/* Cost filter + unlockables */}
       <div className="flex items-center gap-1 flex-wrap">
-        <button
-          type="button"
-          onClick={() => setSelectedCost(0)}
-          className={`h-7 px-2.5 rounded-sm font-mono text-[11px] font-semibold transition-colors duration-100 shrink-0 border ${
-            selectedCost === 0
-              ? 'bg-primary-container text-primary-text border-primary'
-              : 'bg-surface-low text-on-surface-muted hover:text-on-surface border-hairline hover:border-hairline-strong'
-          }`}
-        >
-          {isEn ? 'All' : 'Tất Cả'}
-        </button>
-
-        {COSTS.map((cost) => {
-          const isCost7 = cost === 7;
-          const swatchColor = isCost7
-            ? 'var(--cost-7)'
-            : getCostBorderColor(cost);
-          const isActive = selectedCost === cost;
-          return (
-            <button
-              key={cost}
-              type="button"
-              onClick={() => setSelectedCost(isActive ? 0 : cost)}
-              className={`h-7 px-2 rounded-sm font-mono text-[11px] font-semibold transition-colors duration-100 shrink-0 inline-flex items-center gap-1.5 tabular-nums border ${
-                isActive
-                  ? 'bg-primary-container text-primary-text border-primary'
-                  : isCost7
-                    ? 'bg-surface-low text-cost-7 border-cost-7 hover:bg-surface-container'
-                    : 'bg-surface-low text-on-surface-muted hover:text-on-surface border-hairline hover:border-hairline-strong'
-              }`}
-            >
-              <span
-                className="w-2 h-2 rounded-none shrink-0"
-                style={{ backgroundColor: swatchColor }}
-              />
-              <span>{cost}g</span>
-            </button>
-          );
-        })}
+        <CostFilter
+          value={selectedCost === 0 ? 'all' : selectedCost}
+          onChange={(value) => setSelectedCost(value === 'all' || value === selectedCost ? 0 : value)}
+          language={isEn ? 'en' : 'vi'}
+        />
 
         <button
           type="button"
           onClick={() => setOnlyLocked((prev) => !prev)}
           aria-pressed={onlyLocked}
-          className={`h-7 px-2.5 rounded-sm text-[11px] font-semibold transition-colors duration-100 shrink-0 inline-flex items-center gap-1 tabular-nums border ${
-            onlyLocked
-              ? 'bg-primary-container text-primary-text border-primary'
-              : 'bg-surface-low text-on-surface-muted hover:text-on-surface border-hairline hover:border-hairline-strong'
-          }`}
-          title={isEn ? 'Show unlockable champions' : 'Lọc các tướng Mở Khóa'}
+className={filterChipClass(onlyLocked)}
+          title={isEn ? 'Show unlockable champions' : 'Lọc các tướng Mở khóa'}
         >
           <UnlockCrestIcon size={12} />
-          <span>{isEn ? 'Unlockable' : 'Mở Khóa'}</span>
-          <span className="font-mono text-[10px] text-on-surface-subtle">
+          <span>{isEn ? 'Unlockable' : 'Mở khóa'}</span>
+          <span className="tabular-nums text-caption text-on-surface-subtle">
             ({lockedCount})
           </span>
         </button>
@@ -321,7 +283,7 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
                 onError={() => setImgError(true)}
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-surface-lowest font-headline text-[10px] font-bold text-on-surface">
+              <div className="w-full h-full flex items-center justify-center bg-surface-lowest font-headline text-caption font-bold text-on-surface">
                 {champion.name.slice(0, 2).toUpperCase()}
               </div>
             )}
@@ -330,8 +292,8 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
           {/* Corner Lock Stamp for Unlockable Champions */}
           {locked && (
             <span
-              className="absolute -top-1 -left-1 z-10 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong flex items-center justify-center text-primary-text"
-              aria-label={isEn ? 'Unlockable champion' : 'Tướng Mở Khóa'}
+              className="absolute -top-1 -left-1 z-10 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong flex items-center justify-center text-on-surface"
+              aria-label={isEn ? 'Unlockable champion' : 'Tướng Mở khóa'}
             >
               <Lock className="w-2 h-2" aria-hidden="true" />
             </span>
@@ -339,14 +301,14 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
 
           {/* 2-Slot Stamp (Baron Nashor) */}
           {twoSlots && (
-            <span className="absolute -bottom-1 -right-1 z-10 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 font-mono text-[8px] font-bold leading-none text-cost-7 tabular-nums">
+            <span className="absolute -bottom-1 -right-1 z-10 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-cost-7">
               {isEn ? '2x' : '2 Ô'}
             </span>
           )}
         </div>
       </EntityTrigger>
 
-      <span className="text-[10px] font-medium text-on-surface-muted group-hover:text-on-surface truncate max-w-full text-center mt-1 leading-tight">
+      <span className="text-caption font-medium text-on-surface-muted group-hover:text-on-surface truncate max-w-full text-center mt-1 leading-tight">
         {isEn ? champion.name_en || champion.name : champion.name}
       </span>
     </button>

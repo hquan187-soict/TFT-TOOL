@@ -104,12 +104,11 @@ function main() {
   }
   console.log('PASS [2/6]: 49/49 public/traits/*.png are 64x64 RGBA (ct=6) with 49/49 raw RGB backups (ct=2)');
 
-  // 3. Shared components & TraitBadgeHex compatibility API exist
+  // 3. Shared trait components exist (TraitBadgeHex was merged into TraitBadge)
   const traitIconPath = path.join(REPO_ROOT, 'src', 'components', 'ui', 'TraitIcon.tsx');
   const traitBadgePath = path.join(REPO_ROOT, 'src', 'components', 'ui', 'TraitBadge.tsx');
-  const traitBadgeHexPath = path.join(REPO_ROOT, 'src', 'components', 'comps', 'TraitBadgeHex.tsx');
 
-  for (const p of [traitIconPath, traitBadgePath, traitBadgeHexPath]) {
+  for (const p of [traitIconPath, traitBadgePath]) {
     assert.ok(fs.existsSync(p), `Missing required component: ${p}`);
   }
 
@@ -121,26 +120,10 @@ function main() {
   const traitBadgeSrc = fs.readFileSync(traitBadgePath, 'utf8');
   assert.match(traitBadgeSrc, /export const TraitBadge/, 'TraitBadge.tsx must export TraitBadge');
 
-  const traitBadgeHexSrc = fs.readFileSync(traitBadgeHexPath, 'utf8');
-  assert.match(
-    traitBadgeHexSrc,
-    /export interface TraitBadgeHexProps/,
-    'TraitBadgeHex.tsx must export TraitBadgeHexProps'
-  );
-  assert.match(
-    traitBadgeHexSrc,
-    /export const TraitBadgeHex/,
-    'TraitBadgeHex.tsx must export TraitBadgeHex'
-  );
-  assert.match(
-    traitBadgeHexSrc,
-    /<TraitBadge\b/,
-    'TraitBadgeHex.tsx must delegate to shared <TraitBadge />'
-  );
-  console.log('PASS [3/6]: TraitIcon, TraitBadge, and TraitBadgeHex compatibility exports verified');
+  console.log('PASS [3/6]: TraitIcon and TraitBadge exports verified');
 
   // 4. Zero stale local duplicate wrappers in src/
-  const stalePattern = /\b(TraitIconBox|TraitPillIcon|TraitBadgeIcon|TraitThumb)\b/;
+  const stalePattern = /\b(TraitIconBox|TraitPillIcon|TraitBadgeIcon|TraitThumb|TraitBadgeHex)\b/;
   const srcFiles = walkSourceFiles(path.join(REPO_ROOT, 'src'));
   const staleHits: string[] = [];
   for (const file of srcFiles) {

@@ -15,6 +15,12 @@
         "value": "instrument sans",
         "createdAt": "2026-12-01T07:27:31.698Z",
         "reason": "pinned in _stitch_templates/DESIGN_TOKENS.md and 00-shell-and-tokens.html as body typeface"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "${spec}",
+        "createdAt": "2026-12-03T12:28:33.526Z",
+        "reason": "Optional Settings fonts (Be Vietnam Pro, Plus Jakarta Sans, JetBrains Mono) load from Google Fonts only when the user picks one; owner decision in docs/UI-REDESIGN-PLAN.md §10.2. Default UI is Google Sans Flex only."
       }
     ]
   }

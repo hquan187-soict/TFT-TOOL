@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00+07:00",
+  "title": "Design System: TFT Tool",
+  "extensions": {
+    "colorMeta": {
+      "bg-page": { "role": "neutral", "displayName": "Page Night", "canonical": "#0E1015", "tonalRamp": ["#0A0C10", "#0E1015", "#151821", "#1C202B", "#232836", "#2B3140", "#A3A9B8", "#E8EAF0"] },
+      "bg-surface": { "role": "neutral", "displayName": "Row Slate", "canonical": "#151821" },
+      "bg-container": { "role": "neutral", "displayName": "Container", "canonical": "#1C202B" },
+      "bg-elevated": { "role": "neutral", "displayName": "Raised", "canonical": "#232836" },
+      "bg-slot": { "role": "neutral", "displayName": "Slot Black", "canonical": "#0A0C10" },
+      "text-primary": { "role": "neutral", "displayName": "Bone Text", "canonical": "#E8EAF0" },
+      "text-secondary": { "role": "neutral", "displayName": "Ash Text", "canonical": "#A3A9B8" },
+      "text-muted": { "role": "neutral", "displayName": "Muted Text", "canonical": "#8A91A2" },
+      "accent-solid": { "role": "primary", "displayName": "Bone Primary", "canonical": "#E8EAF0" },
+      "season-accent-set19": { "role": "secondary", "displayName": "Stage Magenta (Set 19 season accent)", "canonical": "#EC6AAE" },
+      "season-shell-set19": { "role": "secondary", "displayName": "Stage Indigo (Set 19 header band)", "canonical": "#17142A" },
+      "delta-good": { "role": "tertiary", "displayName": "Good Jade", "canonical": "#3FC98A" },
+      "delta-bad": { "role": "tertiary", "displayName": "Bad Coral", "canonical": "#F0616B" },
+      "cost-1": { "role": "tertiary", "displayName": "1g Slate", "canonical": "#64748b" },
+      "cost-2": { "role": "tertiary", "displayName": "2g Green", "canonical": "#22c55e" },
+      "cost-3": { "role": "tertiary", "displayName": "3g Blue", "canonical": "#3b82f6" },
+      "cost-4": { "role": "tertiary", "displayName": "4g Violet", "canonical": "#a855f7" },
+      "cost-5": { "role": "tertiary", "displayName": "5g Gold", "canonical": "#eab308" },
+      "cost-7": { "role": "tertiary", "displayName": "7g Teal", "canonical": "#2dd4bf" },
+      "tier-s": { "role": "tertiary", "displayName": "Tier S Coral", "canonical": "#F2695C" },
+      "tier-a": { "role": "tertiary", "displayName": "Tier A Orange", "canonical": "#F59A4A" },
+      "tier-b": { "role": "tertiary", "displayName": "Tier B Yellow", "canonical": "#F2C94C" },
+      "tier-c": { "role": "tertiary", "displayName": "Tier C Lime", "canonical": "#A3D65C" },
+      "tier-d": { "role": "tertiary", "displayName": "Tier D Grey", "canonical": "#7D8495" },
+      "tier-special": { "role": "tertiary", "displayName": "Special Cyan (Bài dị)", "canonical": "#4CC9E0" },
+      "trait-bronze": { "role": "tertiary", "displayName": "Trait Bronze", "canonical": "#A0714F" },
+      "trait-silver": { "role": "tertiary", "displayName": "Trait Silver", "canonical": "#A7B1BC" },
+      "trait-gold": { "role": "tertiary", "displayName": "Trait Gold", "canonical": "#E2B23C" },
+      "trait-prism": { "role": "tertiary", "displayName": "Trait Prism", "canonical": "#6FE3D6" },
+      "trait-inactive": { "role": "neutral", "displayName": "Trait Inactive", "canonical": "#3A3F4C" },
+      "light-bg-page": { "role": "neutral", "displayName": "Light Page", "canonical": "#F4F5F8", "tonalRamp": ["#12141B", "#4A5060", "#5E6576", "#DCE0E8", "#E6E9EF", "#E9ECF1", "#EEF0F4", "#FFFFFF"] },
+      "light-text-muted": { "role": "neutral", "displayName": "Light Muted Text", "canonical": "#5E6576" }
+    },
+    "typographyMeta": {
+      "h1": { "displayName": "H1", "purpose": "Page titles, identical on every route." },
+      "h2": { "displayName": "H2", "purpose": "Block titles." },
+      "title": { "displayName": "Title", "purpose": "Comp names and section titles." },
+      "stat": { "displayName": "Stat", "purpose": "Tabular figures in rows and headers." },
+      "body": { "displayName": "Body", "purpose": "Descriptions and guides." },
+      "body-sm": { "displayName": "Body small", "purpose": "Row descriptions." },
+      "label": { "displayName": "Label", "purpose": "Chips, filters, buttons, meta lines." },
+      "caption": { "displayName": "Caption", "purpose": "Names under portraits and labels under stats; the 11 px floor." }
+    },
+    "shadows": [
+      { "name": "popover-dark", "value": "0 8px 24px rgb(0 0 0 / 0.4)", "purpose": "Menus, tooltips, toast in the dark theme. The only shadow." },
+      { "name": "popover-light", "value": "0 8px 24px rgb(14 16 21 / 0.12)", "purpose": "Menus, tooltips, toast in the light theme." }
+    ],
+    "motion": [
+      { "name": "hover", "value": "120ms", "purpose": "Color changes on hover and active states." },
+      { "name": "expand", "value": "180ms", "purpose": "Opening and closing a comp row." },
+      { "name": "toast", "value": "200ms", "purpose": "Toast enter and exit. All motion respects prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px", "note": "Touch targets drop from 40px to 32px; docked reference mode unlocks." },
+      { "name": "lg", "value": "1024px", "note": "Header grows from 48px to 56px." },
+      { "name": "comp-list two-tier", "value": "560px container" },
+      { "name": "comp-list one-line", "value": "1200px container" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Light neutral solid button for the one main action in an area.",
+      "html": "<button class=\"ds-btn-primary\">Xuất mã in-game</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--accent-solid, #E8EAF0); color: var(--on-accent, #0E1015); font: 600 12px/16px 'Google Sans Flex', sans-serif; cursor: pointer; transition: background-color 120ms; } .ds-btn-primary:hover { background: color-mix(in srgb, var(--accent-solid, #E8EAF0) 86%, #0E1015); } .ds-btn-primary:focus-visible { outline: 2px solid var(--season-accent, #EC6AAE); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Bordered button for supporting actions.",
+      "html": "<button class=\"ds-btn-secondary\">Sao chép link</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--border-strong, rgba(255,255,255,0.12)); border-radius: 6px; background: var(--bg-container, #1C202B); color: var(--text-primary, #E8EAF0); font: 600 12px/16px 'Google Sans Flex', sans-serif; cursor: pointer; transition: background-color 120ms; } .ds-btn-secondary:hover { background: var(--bg-elevated, #232836); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--season-accent, #EC6AAE); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Toggle chip for filters; active state is neutral, never a hue.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Tất cả</button><button class=\"ds-chip\" aria-pressed=\"false\"><span class=\"ds-dot\" style=\"background:#a855f7\"></span>4</button><button class=\"ds-chip\" aria-pressed=\"false\"><span class=\"ds-dot\" style=\"background:#eab308\"></span>5</button></div>",
+      "css": ".ds-chips { display: flex; gap: 6px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--border-subtle, rgba(255,255,255,0.07)); border-radius: 6px; background: var(--bg-slot, #0A0C10); color: var(--text-secondary, #A3A9B8); font: 600 12px/16px 'Google Sans Flex', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 120ms, color 120ms; } .ds-chip:hover { color: var(--text-primary, #E8EAF0); } .ds-chip[aria-pressed=\"true\"] { background: var(--bg-elevated, #232836); border-color: var(--text-muted, #8A91A2); color: var(--text-primary, #E8EAF0); } .ds-dot { width: 8px; height: 8px; border-radius: 999px; }"
+    },
+    {
+      "name": "Underline Tabs",
+      "kind": "nav",
+      "refersTo": "tabs-underline",
+      "description": "Page section tabs with the season-accent underline.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Tướng</button><button class=\"ds-tab\" aria-selected=\"false\">Trang bị</button><button class=\"ds-tab\" aria-selected=\"false\">Tộc hệ</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.07)); } .ds-tab { height: 40px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-secondary, #A3A9B8); font: 600 13px/18px 'Google Sans Flex', sans-serif; cursor: pointer; transition: color 120ms; } .ds-tab:hover { color: var(--text-primary, #E8EAF0); } .ds-tab[aria-selected=\"true\"] { color: var(--text-primary, #E8EAF0); border-bottom-color: var(--season-accent, #EC6AAE); }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Slot-filled search field with a leading icon.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><input placeholder=\"Tìm đội hình, tướng\" /></label>",
+      "css": ".ds-search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border-subtle, rgba(255,255,255,0.07)); border-radius: 6px; background: var(--bg-slot, #0A0C10); color: var(--text-muted, #8A91A2); } .ds-search:focus-within { border-color: var(--text-muted, #8A91A2); } .ds-search input { flex: 1; border: 0; background: transparent; color: var(--text-primary, #E8EAF0); font: 400 13px/18px 'Google Sans Flex', sans-serif; outline: none; }"
+    },
+    {
+      "name": "Stat Cell",
+      "kind": "custom",
+      "refersTo": "stat-cell",
+      "description": "A figure over its label; toned by threshold, or an em dash when there is no ranked data.",
+      "html": "<div class=\"ds-stats\"><div class=\"ds-stat\"><span class=\"ds-stat-v ds-good\">3.92</span><span class=\"ds-stat-l\">Hạng TB</span></div><div class=\"ds-stat\"><span class=\"ds-stat-v\">58.4%</span><span class=\"ds-stat-l\">Top 4</span></div><div class=\"ds-stat\"><span class=\"ds-stat-v ds-none\">—</span><span class=\"ds-stat-l\">Thắng</span></div></div>",
+      "css": ".ds-stats { display: flex; gap: 24px; } .ds-stat { display: flex; flex-direction: column; align-items: flex-end; } .ds-stat-v { font: 650 16px/20px 'Google Sans Flex', sans-serif; font-variant-numeric: tabular-nums; color: var(--text-primary, #E8EAF0); } .ds-good { color: var(--delta-good, #3FC98A); } .ds-none { color: var(--text-muted, #8A91A2); } .ds-stat-l { font: 500 11px/16px 'Google Sans Flex', sans-serif; color: var(--text-muted, #8A91A2); }"
+    },
+    {
+      "name": "Comp Row",
+      "kind": "card",
+      "refersTo": "comp-row",
+      "description": "Signature row: tier rail and cell, comp name over faded splash, portraits with cost borders, stats.",
+      "html": "<article class=\"ds-row\"><span class=\"ds-rail\"></span><span class=\"ds-tier\">S</span><div class=\"ds-name\"><strong>Goth Baddie</strong><span>Lên 9 nhanh · Giáo án</span></div><div class=\"ds-board\"><i style=\"border-color:#64748b\"></i><i style=\"border-color:#22c55e\"></i><i style=\"border-color:#3b82f6\"></i><i style=\"border-color:#a855f7\"></i><i style=\"border-color:#a855f7\"></i><i style=\"border-color:#eab308\"></i><i style=\"border-color:#eab308\"></i><i style=\"border-color:#2dd4bf\"></i></div><div class=\"ds-rowstat\"><b>—</b><span>Hạng TB</span></div></article>",
+      "css": ".ds-row { position: relative; display: flex; align-items: center; gap: 12px; height: 84px; padding: 0 16px 0 19px; background: var(--bg-surface, #151821); border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.07)); transition: background-color 120ms; } .ds-row:hover { background: var(--bg-container, #1C202B); } .ds-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tier-s, #F2695C); } .ds-tier { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--tier-s, #F2695C); color: #0E1015; font: 700 13px 'Google Sans Flex', sans-serif; } .ds-name { display: flex; flex-direction: column; min-width: 150px; } .ds-name strong { font: 600 16px/22px 'Google Sans Flex', sans-serif; color: var(--text-primary, #E8EAF0); } .ds-name span { font: 500 12px/16px 'Google Sans Flex', sans-serif; color: var(--text-muted, #8A91A2); } .ds-board { display: flex; gap: 6px; flex: 1; } .ds-board i { width: 40px; height: 40px; border: 2px solid; border-radius: 6px; background: var(--bg-slot, #0A0C10); } .ds-rowstat { display: flex; flex-direction: column; align-items: flex-end; } .ds-rowstat b { font: 650 16px/20px 'Google Sans Flex', sans-serif; color: var(--text-muted, #8A91A2); } .ds-rowstat span { font: 500 11px/16px 'Google Sans Flex', sans-serif; color: var(--text-muted, #8A91A2); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Match Scoreboard",
+    "overview": "The app reads like a scoreboard taped next to the game client. Numbers and champion portraits carry every page; the interface itself recedes into cool near-black surfaces and hairlines. Color is never decoration: it appears only where it encodes cost, tier, trait level, or stat quality, so a player who Alt-Tabs out of a match can read which comps are strong in about three seconds.\n\nDensity is high on purpose. A comp row is about 84 px tall and still shows the tier, trait icons, the full 8–10 unit board with stars and items, four honest stats, and the row actions; at 1440×800 the homepage shows at least five comps above the fold. The only expressive gestures are the carry's faded splash art behind each comp name and a header band tinted with the active set's `--season-accent`. The voice is the Vietnamese TFT community's (\"Giáo án\", \"Bài dị\", \"Lên 8 nhanh\"), in sentence case.\n\nThe system rejects the category's red call-to-action on every row, pill chips, glowing gradients, and monospace \"HUD\" styling. It never shows a number it does not have: curated guides without ranked games render \"—\" with a \"Giáo án\" label.",
+    "keyCharacteristics": [
+      "Dark by default (`#0E1015`), light theme kept as an equal alternative.",
+      "One typeface, Google Sans Flex, with tabular figures and a fixed 11–28 px role scale.",
+      "Data palette only: cost borders, tier cells, trait hexes, good/bad deltas.",
+      "Light neutral primary buttons; the season accent never fills a button.",
+      "Flat surfaces separated by hairlines; the popover is the only thing with a shadow."
+    ],
+    "rules": [
+      { "name": "The Meaning-Only Rule", "body": "A color that does not encode cost, tier, trait level, or stat quality does not appear. Active states are neutral (raised surface plus a muted border), not tinted.", "section": "colors" },
+      { "name": "The Season Thread Rule", "body": "The season accent touches only navigation underlines, the header band, and focus rings. It is never a button fill, chip fill, or text color.", "section": "colors" },
+      { "name": "The Honest Number Rule", "body": "A stat renders only when ranked games exist (`games_count > 0`); otherwise it renders \"—\". Never color a placeholder.", "section": "colors" },
+      { "name": "The 11 px Floor Rule", "body": "No text is smaller than 11 px. The 10 px `micro` size exists only for badges sitting on icons.", "section": "typography" },
+      { "name": "The No-Tracking Rule", "body": "Vietnamese text is never letter-spaced or uppercased; diacritics collide. Uppercase is allowed only for tier letters and codes of three characters or fewer.", "section": "typography" },
+      { "name": "The One Shadow Rule", "body": "If it does not float above the page (popover, menu, tooltip, toast), it has no shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do render every champion portrait with its cost border (1g #64748b, 2g #22c55e, 3g #3b82f6, 4g #a855f7, 5g #eab308, 7g `--cost-7`).",
+      "Do use `buttonClass`, `Tabs`, `CostFilter`/`filterChipClass`, `PageHeader`, and `StatCell` instead of local button, tab, or stat styles.",
+      "Do show \"—\" plus \"Giáo án\" when a comp or unit has no ranked games.",
+      "Do write Vietnamese UI copy in sentence case, keeping proper names (Mùa, trait, item, and champion names) capitalized.",
+      "Do define every new token for both themes and check it at 4.5:1 against the surface it sits on."
+    ],
+    "donts": [
+      "Don't fill buttons, chips, or active states with the season accent or any hue.",
+      "Don't use text below 11 px outside icon badges, or uppercase/letter-spaced Vietnamese.",
+      "Don't add gradients, glows, emoji in headers or stats, or `rounded-2xl` cards.",
+      "Don't add a second typeface or monospace in the UI.",
+      "Don't hardcode set numbers or champion names in UI logic; read the active set from config."
+    ]
+  }
+}

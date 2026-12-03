@@ -142,3 +142,12 @@ export function applyDatabaseReference(activeSetId: string, data: {
     catalogAugments: Array.from(catalogAugments.values()),
   };
 }
+
+/** Catalog augments matching the given ids or English names, for refs the live DB does not carry. */
+export function referenceAugments(activeSetId: string, refs: string[]): StaticEntity[] {
+  const reference = references[activeSetId.toUpperCase() as keyof typeof references];
+  if (!reference || refs.length === 0) return [];
+  const wanted = new Set(refs.map((ref) => ref.trim().toLowerCase()));
+  return reference.augments.filter((augment) =>
+    wanted.has(augment.id.toLowerCase()) || wanted.has((augment.name_en ?? '').toLowerCase()));
+}

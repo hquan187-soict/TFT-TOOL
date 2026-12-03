@@ -246,7 +246,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
               <button
                 type="button"
                 onClick={() => setChampionFilter(null)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--accent-subtle)] text-[11px] font-semibold text-[var(--accent-primary)] hover:opacity-85 transition-opacity"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-caption font-semibold text-[var(--text-primary)] hover:opacity-85 transition-opacity"
                 title={getPlayerText(language, 'mh_clear_champ_title')}
               >
                 <span>
@@ -280,14 +280,14 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                     type="button"
                     onClick={() => setPlacementFilter(pill.id)}
                     className={cn(
-                      'px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors tabular-nums whitespace-nowrap',
+                      'px-2.5 py-1 rounded-sm text-caption font-semibold transition-colors tabular-nums whitespace-nowrap',
                       active
-                        ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)]'
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     {pill.label}{' '}
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                    <span className="text-caption tabular-nums text-[var(--text-muted)]">
                       ({pill.count})
                     </span>
                   </button>
@@ -326,7 +326,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
         {setMismatchContext && (
           <div
             role="note"
-            className="hairline-divider pt-2 flex items-center gap-2 text-[11px] text-[var(--text-secondary)] leading-snug"
+            className="hairline-divider pt-2 flex items-center gap-2 text-caption text-[var(--text-secondary)] leading-snug"
           >
             <Info className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
             <span>
@@ -341,7 +341,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
         {/* Quick Champion Chips Row (Top 8 most played in sample) */}
         {playedChampions.length > 0 && (
           <div className="hairline-divider pt-2 flex items-center gap-1.5 flex-wrap pb-0.5">
-            <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider shrink-0 mr-0.5">
+            <span className="text-caption font-semibold text-[var(--text-muted)] shrink-0 mr-0.5">
               {getPlayerText(language, 'mh_frequent')}
             </span>
             {playedChampions.slice(0, 8).map((champ) => {
@@ -356,9 +356,9 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                     setChampionFilter(isSelected ? null : champ.key)
                   }
                   className={cn(
-                    'inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-sm text-[11px] transition-colors shrink-0',
+                    'inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-sm text-caption transition-colors shrink-0',
                     isSelected
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-semibold ring-1 ring-[var(--accent-border)]'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold ring-1 ring-[var(--accent-border)]'
                       : 'bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
@@ -381,14 +381,14 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
                           unoptimized
                         />
                       ) : (
-                        <span className="text-[8px] font-bold">
+                        <span className="text-caption font-bold">
                           {champ.displayName.slice(0, 1)}
                         </span>
                       )}
                     </span>
                   </EntityTrigger>
                   <span className="truncate max-w-[78px]">{champ.displayName}</span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                  <span className="text-caption tabular-nums text-[var(--text-muted)]">
                     {champ.games}
                   </span>
                 </button>
@@ -408,7 +408,7 @@ export const MatchHistoryList: React.FC<MatchHistoryListProps> = ({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--accent-primary)] hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:opacity-90 transition-opacity"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>{getPlayerText(language, 'mh_reset_filters')}</span>

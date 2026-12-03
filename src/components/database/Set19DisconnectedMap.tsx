@@ -108,12 +108,12 @@ export function Set19DisconnectedMap({
               <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] tracking-tight">
                 {isEn
                   ? 'Disconnected Orb Positions — Set 19'
-                  : 'Vị trí báu vật Kết Nối Gián Đoạn — Mùa 19'}
+                  : 'Vị trí báu vật kết nối gián đoạn — Mùa 19'}
               </h2>
-              <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-[var(--accent-primary)]">
+              <span className="rounded border border-[var(--text-muted)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-caption tabular-nums font-semibold text-[var(--text-primary)]">
                 {isEn ? 'Stage 3+' : 'Vòng 3+'}
               </span>
-              <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-[var(--text-secondary)]">
+              <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 py-0.5 text-caption tabular-nums font-semibold text-[var(--text-secondary)]">
                 {isEn ? '14 × 1-cost' : '14 tướng 1 vàng'}
               </span>
             </div>
@@ -128,7 +128,7 @@ export function Set19DisconnectedMap({
             <button
               type="button"
               onClick={() => setSelectedId(null)}
-              className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:text-[var(--accent-primary)] transition-colors"
+              className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>{isEn ? 'Clear selection' : 'Bỏ chọn'}</span>
@@ -158,7 +158,7 @@ export function Set19DisconnectedMap({
                   onClick={() => toggleSelect(unit.id)}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
                     isSelected
-                      ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] font-semibold'
+                      ? 'border-[var(--text-muted)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -171,12 +171,12 @@ export function Set19DisconnectedMap({
                     className="h-5 w-5 shrink-0 rounded-sm border object-cover"
                     style={{
                       borderColor: isSelected
-                        ? 'var(--accent-primary)'
+                        ? 'var(--text-primary)'
                         : oneCostBorder,
                     }}
                   />
                   <span>{unit.name}</span>
-                  <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                  <span className="text-caption tabular-nums text-[var(--text-muted)]">
                     {unit.clock}
                   </span>
                 </button>
@@ -240,7 +240,7 @@ export function Set19DisconnectedMap({
               y1="47.5"
               x2={selectedUnit.coords.xPct}
               y2={selectedUnit.coords.yPct}
-              stroke="var(--accent-primary)"
+              stroke="var(--text-secondary)"
               strokeWidth="0.55"
               strokeDasharray="1.2 0.8"
             />
@@ -265,16 +265,16 @@ export function Set19DisconnectedMap({
                   <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
                     {selectedUnit.name}
                   </div>
-                  <div className="text-[10px] sm:text-[11px] font-mono tabular-nums text-[var(--accent-primary)] font-semibold">
+                  <div className="text-caption sm:text-caption tabular-nums text-[var(--text-primary)] font-semibold">
                     #{selectedUnit.index + 1} / 14 · 1g
                   </div>
                 </div>
               </div>
 
-              <div className="rounded border border-[var(--accent-border)] bg-[var(--accent-subtle)] px-2 py-1 text-[11px] sm:text-xs font-semibold text-[var(--text-primary)]">
+              <div className="rounded border border-[var(--text-muted)] bg-[var(--bg-elevated)] px-2 py-1 text-caption sm:text-xs font-semibold text-[var(--text-primary)]">
                 <span className="inline-flex items-center justify-center gap-1">
-                  <Compass className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                  <span className="font-mono tabular-nums text-[var(--accent-primary)]">
+                  <Compass className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
+                  <span className="tabular-nums text-[var(--text-primary)]">
                     {selectedUnit.clock}
                   </span>
                   <span>·</span>
@@ -285,7 +285,7 @@ export function Set19DisconnectedMap({
               </div>
 
               {neighborPair && (
-                <p className="text-[10px] sm:text-[11px] leading-snug text-[var(--text-secondary)]">
+                <p className="text-caption sm:text-caption leading-snug text-[var(--text-secondary)]">
                   {isEn
                     ? `Between ${neighborPair.prev.name} & ${neighborPair.next.name}`
                     : `Nằm giữa ${neighborPair.prev.name} và ${neighborPair.next.name}`}
@@ -295,7 +295,7 @@ export function Set19DisconnectedMap({
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-caption sm:text-caption font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{isEn ? 'Reset' : 'Xem tất cả'}</span>
@@ -304,19 +304,19 @@ export function Set19DisconnectedMap({
           ) : (
             <div className="space-y-1 sm:space-y-1.5">
               <div className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                <Unplug className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--accent-primary)] shrink-0" />
+                <Unplug className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[var(--text-primary)] shrink-0" />
                 <span>
                   {isEn
                     ? 'Disconnected (Stage 3+)'
-                    : 'Kết Nối Gián Đoạn (Vòng 3+)'}
+                    : 'Kết nối gián đoạn (Vòng 3+)'}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs leading-snug text-[var(--text-secondary)]">
+              <p className="text-caption sm:text-xs leading-snug text-[var(--text-secondary)]">
                 {isEn
                   ? 'Gain 1 copy of every 1-cost champion.'
                   : 'Nhận 1 bản sao của mỗi tướng 1 vàng.'}
               </p>
-              <p className="hidden sm:block pt-0.5 text-[11px] text-[var(--text-muted)]">
+              <p className="hidden sm:block pt-0.5 text-caption text-[var(--text-muted)]">
                 {isEn
                   ? 'Counter-clockwise from Elise (12:00) · Click to locate'
                   : 'Ngược chiều kim đồng hồ từ Elise (12:00) · Nhấp để định vị'}
@@ -356,7 +356,7 @@ export function Set19DisconnectedMap({
                   <span
                     className={`relative block rounded-sm p-0.5 transition-shadow ${
                       isSelected
-                        ? 'ring-2 ring-[var(--accent-primary)] bg-[var(--accent-subtle)]'
+                        ? 'ring-2 ring-[var(--text-muted)] bg-[var(--bg-elevated)]'
                         : 'group-hover:ring-2 group-hover:ring-[var(--border-strong)]'
                     }`}
                   >
@@ -369,21 +369,21 @@ export function Set19DisconnectedMap({
                       className="h-9 w-9 sm:h-12 sm:w-12 md:h-14 md:w-14 rounded-sm border-2 object-cover bg-[var(--bg-surface)]"
                       style={{
                         borderColor: isSelected
-                          ? 'var(--accent-primary)'
+                          ? 'var(--text-primary)'
                           : oneCostBorder,
                       }}
                     />
                     {isSelected && (
-                      <span className="absolute -right-1 -top-1 rounded-sm border border-[var(--accent-border)] bg-[var(--bg-surface)] px-1 py-0.2 text-[9px] font-mono font-bold tabular-nums text-[var(--accent-primary)]">
+                      <span className="absolute -right-1 -top-1 rounded-sm border border-[var(--text-muted)] bg-[var(--bg-surface)] px-1 py-0.2 text-micro tabular-nums font-bold text-[var(--text-primary)]">
                         {unit.clock}
                       </span>
                     )}
                   </span>
 
                   <span
-                    className={`rounded border px-1.5 py-0.5 text-[10px] sm:text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
+                    className={`rounded border px-1.5 py-0.5 text-caption sm:text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
                       isSelected
-                        ? 'border-[var(--accent-border)] bg-[var(--bg-surface)] text-[var(--accent-primary)]'
+                        ? 'border-[var(--text-muted)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] group-hover:border-[var(--border-strong)]'
                     }`}
                   >
@@ -397,10 +397,10 @@ export function Set19DisconnectedMap({
       </div>
 
       {/* ── Concise Rule Footer ── */}
-      <p className="text-[11px] leading-4 text-[var(--text-muted)]">
+      <p className="text-caption leading-4 text-[var(--text-muted)]">
         {isEn
           ? 'Source: user-provided Set 19 Disconnected snapshot (updated 25 Nov 2026). All 14 standard 1-cost orbs drop in alphabetical order counter-clockwise from Elise (12:00); unlockable Kobuko is excluded.'
-          : 'Nguồn: ảnh Kết Nối Gián Đoạn Mùa 19 bạn cung cấp (cập nhật 25/11/2026). Cả 14 báu vật tướng 1 vàng rơi theo thứ tự A–Z ngược chiều kim đồng hồ từ Elise (12:00), không tính Kobuko (tướng mở khóa).'}
+          : 'Nguồn: ảnh kết nối gián đoạn Mùa 19 bạn cung cấp (cập nhật 25/11/2026). Cả 14 báu vật tướng 1 vàng rơi theo thứ tự A–Z ngược chiều kim đồng hồ từ Elise (12:00), không tính Kobuko (tướng mở khóa).'}
       </p>
     </div>
   );

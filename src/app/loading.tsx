@@ -4,7 +4,7 @@ export default function HomeLoading() {
   return (
     <div aria-busy="true" className="flex flex-col gap-5 select-none">
       {/* Editorial Header + Slim Changelog Strip Skeleton */}
-      <div className="tactical-hatch border-b border-hairline pb-4 flex flex-col gap-3">
+      <div className="border-b border-hairline pb-4 flex flex-col gap-3">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
           <div className="flex items-baseline gap-2.5">
             <div className="h-8 w-64 bg-surface-low border border-hairline rounded-sm" />
@@ -50,7 +50,7 @@ export default function HomeLoading() {
           >
             {/* Col 1: Chamfered Tier Stamp + Title + Traits */}
             <div className="flex items-start gap-3 min-w-0">
-              <div className="chamfer-sm w-10 h-10 bg-surface-container shrink-0" />
+              <div className="rounded-md w-10 h-10 bg-surface-container shrink-0" />
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-center gap-2">
                   <div className="h-4 w-36 bg-surface-low rounded-sm" />
@@ -89,7 +89,7 @@ export default function HomeLoading() {
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-8 h-8 bg-surface-low border border-hairline rounded-sm" />
-                <div className="chamfer-sm w-24 h-8 bg-surface-container" />
+                <div className="rounded-md w-24 h-8 bg-surface-container" />
                 <div className="w-8 h-8 bg-surface-low border border-hairline rounded-sm" />
                 <div className="w-8 h-8 bg-surface-low border border-hairline rounded-sm" />
               </div>

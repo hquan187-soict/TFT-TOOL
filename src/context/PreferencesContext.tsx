@@ -14,6 +14,7 @@ import {
   TranslationKey,
   getTranslation,
 } from '@/lib/i18n';
+import { syncOptionalFontLink } from '@/lib/fonts';
 
 export type Theme = 'dark' | 'light';
 export type FontScale = 'sm' | 'md' | 'lg';
@@ -92,6 +93,7 @@ function applyDocumentAttributes(state: PreferencesState): void {
 
   // Font Family
   root.setAttribute('data-font-family', state.fontFamily);
+  syncOptionalFontLink(state.fontFamily);
 
   // Starfield
   root.setAttribute('data-starfield', state.starfieldEnabled ? 'on' : 'off');

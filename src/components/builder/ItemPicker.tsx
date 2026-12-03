@@ -392,7 +392,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
   }> = [
     {
       id: 'standard',
-      label: isEn ? 'Craftable' : 'Trang Bị Ghép',
+      label: isEn ? 'Craftable' : 'Trang bị ghép',
       count: standardList.length,
     },
     {
@@ -402,17 +402,17 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
     },
     {
       id: 'artifact',
-      label: isEn ? 'Artifacts' : 'Tạo Tác',
+      label: isEn ? 'Artifacts' : 'Tạo tác',
       count: artifactList.length,
     },
     {
       id: 'special',
-      label: isEn ? 'Special' : 'Đặc Biệt',
+      label: isEn ? 'Special' : 'Đặc biệt',
       count: specialList.length,
     },
     {
       id: 'component',
-      label: isEn ? 'Components' : 'Mảnh Đồ',
+      label: isEn ? 'Components' : 'Mảnh đồ',
       count: componentList.length,
     },
   ];
@@ -567,11 +567,11 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
               }`
             : undefined
         }
-        className="group relative flex flex-col items-center cursor-pointer p-1 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline hover:border-primary transition-colors duration-100 select-none disabled:cursor-not-allowed disabled:opacity-35"
+        className="group relative flex flex-col items-center cursor-pointer p-1 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline hover:border-[var(--text-muted)] transition-colors duration-100 select-none disabled:cursor-not-allowed disabled:opacity-35"
       >
         {item.isReworked && (
           <span
-            className="absolute top-0.5 right-0.5 z-10 px-1 py-px rounded-sm bg-primary-container border border-primary font-mono text-[7px] font-bold leading-none text-primary-text"
+            className="absolute top-0.5 right-0.5 z-10 px-1 py-px rounded-sm bg-[var(--bg-elevated)] border border-[var(--text-muted)] tabular-nums text-micro font-bold leading-none text-on-surface"
             title={isEn ? 'Reworked in Set 19' : 'Làm lại Mùa 19'}
           >
             M19
@@ -587,7 +587,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
               showTooltip={false}
             />
           ) : (
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-primary-text">
+            <span className="flex h-7 w-7 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-on-surface">
               <ScrollText size={16} aria-hidden="true" />
             </span>
           )
@@ -602,7 +602,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
           </EntityTrigger>
         )}
 
-        <span className="text-[9px] font-medium text-on-surface-muted group-hover:text-on-surface truncate max-w-full text-center mt-0.5 leading-tight">
+        <span className="text-caption font-medium text-on-surface-muted group-hover:text-on-surface truncate max-w-full text-center mt-0.5 leading-tight">
           {isEn && item.nameEn ? item.nameEn : item.name}
         </span>
       </button>
@@ -627,7 +627,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
             placeholder={
               isEn ? 'Search items, emblems...' : 'Tìm trang bị, ấn...'
             }
-            className="w-full h-[30px] pl-7 pr-2 bg-surface-lowest border border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
+            className="w-full h-[30px] pl-7 pr-2 bg-surface-lowest border border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
           />
         </div>
       </div>
@@ -648,12 +648,12 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
               className={cn(
                 'inline-flex items-center gap-1 pb-1.5 border-b-2 font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
                 isActive
-                  ? 'border-primary text-on-surface'
+                  ? 'border-[var(--text-muted)] text-on-surface'
                   : 'border-transparent text-on-surface-muted hover:text-on-surface'
               )}
             >
               <span>{tab.label}</span>
-              <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
+              <span className="tabular-nums text-caption text-on-surface-subtle">
                 {tab.count}
               </span>
             </button>
@@ -682,15 +682,15 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                 type="button"
                 onClick={() => setRoleFilter(role)}
                 className={cn(
-                  'inline-flex items-center gap-1 h-6 px-2 rounded-sm text-[10px] font-semibold transition-colors duration-100 whitespace-nowrap cursor-pointer tabular-nums border',
+                  'inline-flex items-center gap-1 h-6 px-2 rounded-sm text-caption font-semibold transition-colors duration-100 whitespace-nowrap cursor-pointer tabular-nums border',
                   isActive
-                    ? 'bg-primary-container text-primary-text border-primary'
+                    ? 'bg-[var(--bg-elevated)] text-on-surface border-[var(--text-muted)]'
                     : 'bg-surface-low text-on-surface-muted border-hairline hover:text-on-surface hover:border-hairline-strong'
                 )}
               >
                 {renderRoleIcon(role, 11)}
                 <span>{label}</span>
-                <span className="font-mono text-[9px] text-on-surface-subtle">
+                <span className="tabular-nums text-caption text-on-surface-subtle">
                   {roleCount}
                 </span>
               </button>
@@ -708,12 +708,12 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                   },
                   {
                     key: 'radiant',
-                    label: isEn ? 'Radiant' : 'Ánh Sáng',
+                    label: isEn ? 'Radiant' : 'Ánh sáng',
                     count: radiantCount,
                   },
                   {
                     key: 'support',
-                    label: isEn ? 'Support' : 'Hỗ Trợ',
+                    label: isEn ? 'Support' : 'Hỗ trợ',
                     count: supportCount,
                   },
                   {
@@ -733,7 +733,7 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
                       setRoleFilter('all');
                     }}
                     className={cn(
-                      'h-6 px-1.5 rounded-sm font-mono text-[10px] font-semibold transition-colors duration-100 tabular-nums cursor-pointer border',
+                      'h-6 px-1.5 rounded-sm tabular-nums text-caption font-semibold transition-colors duration-100 cursor-pointer border',
                       active
                         ? 'bg-secondary-container text-on-secondary-container border-secondary'
                         : 'bg-surface-low text-on-surface-subtle border-hairline hover:text-on-surface'
@@ -749,27 +749,27 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
       )}
 
       {/* Selected Unit Equipping Context Strip */}
-      <div className="px-2.5 py-1 rounded-sm bg-surface-low border border-hairline text-[11px] flex items-center justify-between gap-2">
+      <div className="px-2.5 py-1 rounded-sm bg-surface-low border border-hairline text-caption flex items-center justify-between gap-2">
         {selectedUnit ? (
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
             <span className="text-on-surface-muted">
               {isEn ? 'Target:' : 'Lắp cho:'}
             </span>
-            <span className="font-headline font-bold text-primary-text truncate">
+            <span className="font-headline font-bold text-on-surface truncate">
               {selectedUnit.name}
             </span>
-            <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
+            <span className="tabular-nums text-caption text-on-surface-subtle">
               ({selectedUnit.items?.length || 0}/3)
             </span>
             {isFullItems && (
-              <span className="font-mono text-[10px] font-semibold px-1.5 py-px rounded-sm bg-secondary-container border border-secondary text-on-secondary-container">
+              <span className="tabular-nums text-caption font-semibold px-1.5 py-px rounded-sm bg-secondary-container border border-secondary text-on-secondary-container">
                 {isEn ? '3/3 Full' : 'Đã đủ 3 đồ'}
               </span>
             )}
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-on-surface-muted truncate">
-            <AlertCircle className="w-3 h-3 text-primary-text shrink-0" />
+            <AlertCircle className="w-3 h-3 text-on-surface shrink-0" />
             <span className="truncate">
               {isEn
                 ? 'Select a unit on board or drag an item onto a hex.'
@@ -790,13 +790,13 @@ export const ItemPicker: React.FC<ItemPickerProps> = ({
               <div className="flex items-center justify-between px-0.5">
                 <div className="inline-flex items-center gap-1.5">
                   {renderRoleIcon(group.role, 11)}
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-on-surface-muted">
+                  <span className="text-caption font-semibold text-on-surface-muted">
                     {isEn
                       ? ITEM_ROLE_LABELS[group.role].en
                       : ITEM_ROLE_LABELS[group.role].vi}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-on-surface-subtle tabular-nums">
+                <span className="tabular-nums text-caption text-on-surface-subtle">
                   {group.items.length}
                 </span>
               </div>

@@ -1,5 +1,51 @@
 # Project Tasks & Verification Checklist
 
+- [x] Audit the UI/UX on production and against MetaTFT, tactics.tools, and TFT Academy. Write the redesign plan in `docs/UI-REDESIGN-PLAN.md`.
+- [x] Owner decisions for the UI redesign (plan §10): an industry-standard look with three signature elements, Google Sans Flex only, real AI stats preferred on the homepage, and full scope through Phase 9.
+- [x] UI redesign Phase 0: lock the direction, take baseline screenshots, and archive the conflicting specs.
+  - [x] Write the direction contract (six blocks, 10 routes) in `.impeccable/surfaces/src-components-layout-appshell-tsx.md`.
+  - [x] Archive `docs/DESIGN.md` to `docs/archive/`, mark the local `_stitch_templates/` obsolete, and repoint `AGENTS.md` and `PROJECT_HANDOFF.md`.
+  - [x] Capture 22 baseline screenshots (11 routes at 1440 px and 390 px) in `artifacts/ui-baseline/` (gitignored). Validate home, unit detail, admin, and mobile captures.
+  - [x] Move the root `DESIGN.md` to Phase 9, per impeccable (document the built system, not the intent).
+- [x] UI redesign Phase 1: introduce tokens with legacy aliases, apply the type scale, remove `font-mono`, Google Fonts links, and HUD utilities, and correct cost colors.
+  - [x] New dark and light token sets in `globals.css`, with the legacy variable names kept as aliases, plus `--season-accent` and `--season-shell` per set through `html[data-set]`.
+  - [x] Add type-role sizes (`micro` through `h1`) to `tailwind.config.ts` and register them with `tailwind-merge` in `cn()`.
+  - [x] Run the codemod over 100 files: pixel sizes to roles, `font-mono` to `tabular-nums` (except the Team Planner code and admin), heavy weights to bold, no positive tracking, one `text-h1` size, HUD utilities removed.
+  - [x] Align cost colors with the AGENTS.md mandate in `utils.ts`, `CompHexBoard.tsx`, and Tailwind.
+  - [x] Remove the Google Fonts link; load the optional fonts only when the user selects one (`src/lib/fonts.ts`).
+  - [x] Verify with typecheck, `npm test`, 22 screenshots (all 200, no broken images), the light theme, mobile, and the lazy font switch.
+- [x] UI redesign Phase 2: build shared UI primitives, merge trait badges, and migrate Phosphor icons to Lucide.
+  - [x] Migrate the three Phosphor files to Lucide and uninstall `@phosphor-icons/react`.
+  - [x] Merge `TraitBadgeHex` into `TraitBadge` (neutral chip; only the tier hexagon carries color; `showName` for dense rows) and move `TraitIcon` to the trait tokens. Update `scripts/verify-trait-icons-r5.ts`.
+  - [x] Add `UnitStars` (SVG stars, silver/gold/prismatic) and use it in `ChampionIcon` and `CompUnitPortrait`; retoken their lock, 2-slot, role, and mechanic badges.
+  - [x] Add `Tabs` (season-accent underline or segmented, arrow-key navigation) and replace all 7 hand-built tab bars.
+  - [x] Add `buttonClass` (primary / secondary / ghost; 28 / 32 / 40 px) and use it on the error, 404, and Collab builder buttons; remove `.btn-gold-solid`.
+  - [x] Add the `--shadow-popover` token (select menus, tooltips); promote 91 non-overlay 10 px labels to 11 px; delete the unused `ui/HexBoard.tsx`.
+  - [ ] Deferred to the first phase that uses them: `StatCell`, `IconButton`, `Toast` (Phase 4); `PageHeader`, `EmptyState`, `Skeleton` (Phases 3-7); `CostFilter` (Phase 5).
+- [x] UI redesign Phase 3: build a two-tier navbar, a tools dock, a mobile bottom bar, and use the TFT Tool name.
+  - [x] Group navigation into 5 groups (Đội hình, Tier list, Công cụ ▾, Dữ liệu, Người chơi) with no route changes; add `SectionNav`, the 40 px section bar for groups with 2+ pages.
+  - [x] Replace the 184 px "Tra cứu nhanh" rail with a 44 px icon dock that has hover/focus labels and absorbs the header "Tiện ích" button. The docked reference panel `calc()` is unchanged because the desktop header stays 57 px.
+  - [x] Mobile: 48 px top bar (logo, search, utilities, settings) and a fixed 56 px bottom tab bar with safe-area padding; the section bar scrolls the current link into view.
+  - [x] Rename TFT.VN to TFT Tool (logo, footer, settings, page titles); compact footer; sentence-case nav, settings, and palette copy; theme names "Tối" / "Sáng".
+  - [x] Restyle the command palette, settings popover, and utilities drawer onto neutral tokens and the popover shadow; remove the "HUD //" and "CFG //" prefixes, the hardcoded "Mùa 19", and dead code (legacy Navbar props, the duplicate palette, `getTierStyles`, `.nav-tab-indicator`, `.safe-area-footer`).
+  - [ ] Not done: freshness text in the section bar (the shell has no snapshot data), "Đã ghim" as a section link, and dock keyboard shortcuts.
+- [x] UI redesign Phase 4: share `CompRow` between the homepage and AI Meta, apply the honest-stats rule, and restyle the one-line filters and expanded panel.
+  - [x] `CompRow` (tier rail and cell, title + playstyle + source, one line of trait chips, full board without names, faded carry splash, stats, icon actions) used by `CompCard` and `AiMetaCompRow`; container queries on `.comp-list` (one line from 1200 px, two tiers from 560 px) so docked mode works.
+  - [x] Honest stats: curated guides show "—" and "Giáo án" in rows and in the ⌘K palette; `StatCell`, `iconButtonClass`, portalled `Toast`, `PageHeader` added.
+  - [x] AI Meta header via `PageHeader` with a "Về mô hình" popover; sticky one-line filter toolbar; expanded panel and board labels on neutral tokens; changelog strip without pink.
+  - [x] Raw `DA_*` augment IDs: the shell now appends catalog augments that comps recommend but the DB lacks.
+  - [ ] Not done: tier group headers (conflict with sort modes); 142 catalog augment names are all-caps Vietnamese (Phase 7, Database).
+- [x] UI redesign Phase 5: add the compact Tier List grid and table views, and fix the Lee Sin portrait.
+  - [x] Compact comp grid (carry portrait, main trait, name; hover card with the board and real figures or "Giáo án"); 48 px entity tiles without card frames; figures only when ranked games exist.
+  - [x] Table: "—" instead of the tier-derived fallback figures, no "#", icon pin/copy actions, sentence-case headers.
+  - [x] `TierCrest` renders tier tokens (6 PNG badges removed) for all 16 users; new `CostFilter`; `PageHeader` + segmented view switch; pink removed from chips, admin bar, and the info tooltip card.
+  - [x] Lee Sin portrait verified loading in grid and table.
+  - [ ] Not done: pin and copy on compact grid tiles (still in the table view and on the homepage).
+- [x] UI redesign Phase 6: update Builder, Flex, Collab, and Items.
+- [x] UI redesign Phase 7: update Database, Unit detail, Player, and Admin.
+- [x] UI redesign Phase 8: complete the mobile, light theme, accessibility, and performance passes.
+- [x] UI redesign Phase 9: run the detector and final review, then document `DESIGN.md`.
+
 - [x] Remove the star overlay from champion portraits in the Champion Builds popup and verify portrait borders and build lookup.
 
 - [x] Count equipped Set 19 emblems in Team Builder and verify that emblem-derived Beach Pop and Heartsteel breakpoints enable instruments and Bias.

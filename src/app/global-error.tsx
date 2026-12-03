@@ -22,7 +22,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
               <AlertTriangle className="w-5 h-5 text-amber-400" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div className="min-w-0 space-y-1">
-              <h1 className="text-base font-bold tracking-tight text-white">
+              <h1 className="text-base font-bold text-white">
                 Ứng dụng gặp sự cố nghiêm trọng / Critical Application Error
               </h1>
               <p className="text-xs text-slate-300 leading-relaxed">
@@ -32,7 +32,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           </div>
 
           {error?.digest && (
-            <div className="px-2.5 py-1.5 rounded-md bg-black/30 border border-white/10 text-[11px] font-mono text-slate-400 tabular-nums">
+            <div className="px-2.5 py-1.5 rounded-md bg-black/30 border border-white/10 text-caption tabular-nums text-slate-400">
               Digest: {error.digest}
             </div>
           )}

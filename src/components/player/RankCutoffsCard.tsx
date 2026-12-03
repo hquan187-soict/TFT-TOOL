@@ -59,7 +59,7 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
 
   return (
     <section
-      aria-label={isEn ? 'Rank Promotion Cutoffs' : 'Ngưỡng Điểm Lên Hạng'}
+      aria-label={isEn ? 'Rank Promotion Cutoffs' : 'Ngưỡng điểm lên hạng'}
       className="w-full surface-card-flat overflow-hidden"
     >
       <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
@@ -68,10 +68,10 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <RankCrest tier="CHALLENGER" size="md" />
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+              <div className="text-caption font-semibold text-[var(--text-secondary)] truncate">
                 {isEn ? `Challenger (${regionUpper})` : `Thách Đấu (${regionUpper})`}
               </div>
-              <div className="text-sm font-bold tabular-nums text-[var(--accent-primary)] leading-tight mt-0.5">
+              <div className="text-sm font-bold tabular-nums text-[var(--text-primary)] leading-tight mt-0.5">
                 {typeof challengerLp === 'number' && !hasError
                   ? `↑ ${challengerLp.toLocaleString('en-US')} LP`
                   : hasError
@@ -80,7 +80,7 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
               </div>
             </div>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+          <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
             {typeof challengerCount === 'number' && challengerCount > 0 && !hasError
               ? `${challengerCount} ${isEn ? 'slots' : 'suất'}`
               : isEn
@@ -94,12 +94,11 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <RankCrest tier="GRANDMASTER" size="md" />
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[var(--text-secondary)] truncate">
+              <div className="text-caption font-semibold text-[var(--text-secondary)] truncate">
                 {isEn ? `Grandmaster (${regionUpper})` : `Đại Cao Thủ (${regionUpper})`}
               </div>
               <div
-                className="text-sm font-bold tabular-nums leading-tight mt-0.5"
-                style={{ color: 'var(--tier-c)' }}
+                className="text-sm font-bold tabular-nums leading-tight mt-0.5 text-[var(--text-primary)]"
               >
                 {typeof gmLp === 'number' && !hasError
                   ? `↑ ${gmLp.toLocaleString('en-US')} LP`
@@ -109,7 +108,7 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
               </div>
             </div>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+          <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
             {typeof gmCount === 'number' && gmCount > 0 && !hasError
               ? `${gmCount} ${isEn ? 'slots' : 'suất'}`
               : cutoffs?.grandmaster.isEstimated
@@ -124,7 +123,7 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
 
         {/* Context Note */}
         <div className="md:col-span-4 px-4 py-3 flex items-center">
-          <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+          <p className="text-caption text-[var(--text-secondary)] leading-snug">
             {isEn
               ? 'Live Riot API cutoffs · Click any player below to inspect 20 matches.'
               : 'Cập nhật trực tiếp từ Riot API · Nhấp vào kỳ thủ bên dưới để phân tích 20 trận.'}

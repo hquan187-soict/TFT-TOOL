@@ -2,21 +2,21 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowCounterClockwise,
-  ArrowsClockwise,
-  ArrowsDownUp,
-  CaretDown,
+  ArrowDownUp,
   Check,
+  ChevronDown,
   Crown,
   Diamond,
   Globe,
   Lock,
-  MagnifyingGlass,
-  PushPin,
+  Pin,
+  RefreshCw,
+  RotateCcw,
+  Search,
   SlidersHorizontal,
-  TrendUp,
+  TrendingUp,
   X,
-} from '@phosphor-icons/react';
+} from 'lucide-react';
 import { RegionCode } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -144,21 +144,21 @@ const MODE_GROUPS: Array<{ id: ModeChoice['group']; labelVi: string; labelEn: st
 function renderModeIcon(mode: ModeFilter): React.ReactNode {
   switch (mode) {
     case 'hero_augment':
-      return <Diamond className="w-3.5 h-3.5 shrink-0 text-secondary" weight="fill" aria-hidden="true" />;
+      return <Diamond className="w-3.5 h-3.5 shrink-0 text-secondary" fill="currentColor" aria-hidden="true" />;
     case 'reroll_1g':
     case 'reroll_2g':
     case 'reroll_3g':
-      return <ArrowsClockwise className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" weight="bold" aria-hidden="true" />;
+      return <RefreshCw className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" aria-hidden="true" />;
     case 'fast8':
-      return <TrendUp className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" weight="bold" aria-hidden="true" />;
+      return <TrendingUp className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" aria-hidden="true" />;
     case 'fast9':
-      return <Crown className="w-3.5 h-3.5 shrink-0 text-secondary" weight="fill" aria-hidden="true" />;
+      return <Crown className="w-3.5 h-3.5 shrink-0 text-secondary" fill="currentColor" aria-hidden="true" />;
     case 'cost7':
-      return <Diamond className="w-3.5 h-3.5 shrink-0 text-[var(--cost-7)]" weight="fill" aria-hidden="true" />;
+      return <Diamond className="w-3.5 h-3.5 shrink-0 text-[var(--cost-7)]" fill="currentColor" aria-hidden="true" />;
     case 'unlock':
-      return <Lock className="w-3.5 h-3.5 shrink-0 text-secondary" weight="bold" aria-hidden="true" />;
+      return <Lock className="w-3.5 h-3.5 shrink-0 text-secondary" aria-hidden="true" />;
     default:
-      return <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" weight="bold" aria-hidden="true" />;
+      return <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" aria-hidden="true" />;
   }
 }
 
@@ -239,7 +239,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
   const regionTriggerLabel = (() => {
     if (isPbeCurated && filters.region === 'all') {
-      return language === 'vi' ? 'Chờ dữ liệu khu vực' : 'Region data pending';
+      return language === 'vi' ? 'Khu vực' : 'Region';
     }
     if (filters.region === 'all') return language === 'vi' ? 'Máy chủ: Tất cả' : 'Region: All';
     return activeRegionOpt.code;
@@ -285,14 +285,14 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
   return (
     <section
-      className="w-full pb-3.5 border-b border-hairline relative z-20"
+      className="sticky top-[49px] lg:top-[57px] z-20 -mx-1 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] px-1 py-2"
       aria-label={language === 'vi' ? 'Bộ lọc đội hình meta' : 'Meta composition filters'}
     >
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         {/* ── Mobile Top Compact Row (<md): Search + Filter Toggle + Sort ── */}
         <div className="flex md:hidden items-center gap-1.5 w-full">
-          <label className="relative flex items-center flex-1 min-w-0 h-9 bg-surface-lowest border border-hairline-strong rounded-sm px-2.5 focus-within:border-primary transition-colors duration-100">
-            <MagnifyingGlass
+          <label className="relative flex items-center flex-1 min-w-0 h-9 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-md px-2.5 focus-within:border-[var(--text-muted)] transition-colors duration-100">
+            <Search
               className="w-4 h-4 text-on-surface-muted mr-2 shrink-0"
               aria-hidden="true"
             />
@@ -308,7 +308,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   ? 'Tìm kiếm tướng, tộc hệ, trang bị hoặc đội hình'
                   : 'Search unit, trait, item or composition'
               }
-              className="w-full bg-transparent border-0 p-0 text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none"
+              className="w-full bg-transparent border-0 p-0 text-body-sm text-on-surface placeholder:text-on-surface-subtle focus:outline-none"
             />
             {filters.search && (
               <button
@@ -317,7 +317,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
                 className="ml-1 text-on-surface-muted hover:text-on-surface transition-colors"
               >
-                <X className="w-3.5 h-3.5" weight="bold" />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </label>
@@ -327,16 +327,16 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             onClick={() => setMobileFiltersOpen((prev) => !prev)}
             aria-expanded={mobileFiltersOpen}
             className={cn(
-              'h-9 px-2.5 inline-flex items-center gap-1.5 rounded-sm border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors duration-100',
+              'h-9 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-label font-semibold whitespace-nowrap shrink-0 transition-colors duration-100',
               mobileFiltersOpen || activeDropdownCount > 0
-                ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface'
+                ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                 : 'bg-surface-low border-hairline-strong text-on-surface'
             )}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{language === 'vi' ? 'Lọc' : 'Filter'}</span>
             {activeDropdownCount > 0 && (
-              <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-none bg-primary text-on-primary font-mono text-[10px] font-bold tabular-nums">
+              <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-sm bg-[var(--accent-solid)] text-[var(--on-accent)] tabular-nums text-caption font-semibold">
                 {activeDropdownCount}
               </span>
             )}
@@ -357,15 +357,15 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
         {/* ── Left Cluster: Desktop Search + Tier + Region + Playstyle + Flat Quick Toggles + Reset ── */}
         <div
           className={cn(
-            'flex-wrap items-center gap-2 flex-1 min-w-0',
+            'flex-wrap items-center gap-1.5 flex-1 min-w-0',
             mobileFiltersOpen
               ? 'flex pt-2 border-t border-hairline md:pt-0 md:border-t-0'
               : 'hidden md:flex'
           )}
         >
           {/* Desktop Instant Search Input */}
-          <label className="hidden md:flex relative items-center w-56 xl:w-64 h-9 bg-surface-lowest border border-hairline-strong rounded-sm px-3 focus-within:border-primary transition-colors duration-100">
-            <MagnifyingGlass
+          <label className="hidden md:flex relative items-center w-52 h-8 bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-md px-2.5 focus-within:border-[var(--text-muted)] transition-colors duration-100">
+            <Search
               className="w-4 h-4 text-on-surface-muted mr-2 shrink-0"
               aria-hidden="true"
             />
@@ -383,7 +383,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   ? 'Tìm kiếm tướng, tộc hệ, trang bị hoặc đội hình'
                   : 'Search unit, trait, item or composition'
               }
-              className="w-full bg-transparent border-0 p-0 text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none"
+              className="w-full bg-transparent border-0 p-0 text-body-sm text-on-surface placeholder:text-on-surface-subtle focus:outline-none"
             />
             {filters.search && (
               <button
@@ -392,7 +392,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 aria-label={language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'}
                 className="ml-1 text-on-surface-muted hover:text-on-surface transition-colors"
               >
-                <X className="w-3.5 h-3.5" weight="bold" />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </label>
@@ -410,9 +410,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : `Filter by Tier: ${tierTriggerLabel}`
               }
               className={cn(
-                'h-9 px-3 inline-flex items-center justify-between gap-2 rounded-sm border font-label text-xs font-semibold whitespace-nowrap select-none transition-colors duration-100 cursor-pointer',
+                'h-8 px-2.5 inline-flex items-center justify-between gap-2 rounded-md border text-label font-semibold whitespace-nowrap select-none transition-colors duration-100 cursor-pointer',
                 hasActiveTier
-                  ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface'
+                  ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                   : 'bg-surface-low border-hairline-strong text-on-surface hover:bg-surface-container'
               )}
             >
@@ -424,12 +424,11 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 />
               )}
               <span>{tierTriggerLabel}</span>
-              <CaretDown
+              <ChevronDown
                 className={cn(
                   'w-3 h-3 shrink-0 transition-transform duration-100 text-on-surface-muted',
-                  openDropdown === 'tier' && 'rotate-180 text-primary-text'
+                  openDropdown === 'tier' && 'rotate-180 text-on-surface'
                 )}
-                weight="bold"
                 aria-hidden="true"
               />
             </button>
@@ -437,7 +436,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             {openDropdown === 'tier' && (
               <div
                 role="menu"
-                className="absolute left-0 top-full mt-1 w-52 z-50 rounded-sm border border-hairline-strong bg-surface-high py-1"
+                className="absolute left-0 top-full mt-1 w-52 z-50 rounded-lg border border-hairline-strong bg-surface-high p-1 shadow-[var(--shadow-popover)]"
               >
                 {TIER_OPTIONS.map((opt) => {
                   const active =
@@ -456,9 +455,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                         setOpenDropdown(null);
                       }}
                       className={cn(
-                        'w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold transition-colors duration-100 whitespace-nowrap text-left cursor-pointer',
+                        'w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-label font-semibold transition-colors duration-100 whitespace-nowrap text-left cursor-pointer',
                         active
-                          ? 'bg-primary-container text-on-surface'
+                          ? 'bg-surface-container text-on-surface'
                           : 'text-on-surface-muted hover:bg-surface-container hover:text-on-surface'
                       )}
                     >
@@ -473,7 +472,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                         <span className="truncate">{label}</span>
                       </span>
                       {active && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-primary-text" weight="bold" />
+                        <Check className="w-3.5 h-3.5 shrink-0 text-on-surface" />
                       )}
                     </button>
                   );
@@ -523,23 +522,22 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                   : `Filter by Region: ${regionTriggerLabel}`
               }
               className={cn(
-                'h-9 px-3 inline-flex items-center justify-between gap-1.5 rounded-sm border font-mono text-xs font-semibold whitespace-nowrap select-none transition-colors duration-100',
+                'h-8 px-2.5 inline-flex items-center justify-between gap-1.5 rounded-md border text-label font-semibold whitespace-nowrap select-none transition-colors duration-100',
                 isPbeCurated
                   ? 'bg-surface-low border-hairline text-on-surface-subtle cursor-help hover:border-hairline-strong hover:text-on-surface-muted'
                   : hasActiveRegion
-                    ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface cursor-pointer'
+                    ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface cursor-pointer'
                     : 'bg-surface-low border-hairline-strong text-on-surface hover:bg-surface-container cursor-pointer'
               )}
             >
-              <Globe className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" weight="bold" aria-hidden="true" />
+              <Globe className="w-3.5 h-3.5 shrink-0 text-on-surface-muted" aria-hidden="true" />
               <span>{regionTriggerLabel}</span>
               {!isPbeCurated && (
-                <CaretDown
+                <ChevronDown
                   className={cn(
                     'w-3 h-3 shrink-0 transition-transform duration-100 text-on-surface-muted',
-                    openDropdown === 'region' && 'rotate-180 text-primary-text'
+                    openDropdown === 'region' && 'rotate-180 text-on-surface'
                   )}
-                  weight="bold"
                   aria-hidden="true"
                 />
               )}
@@ -556,7 +554,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             {isPbeCurated && pbeRegionHintOpen && (
               <div
                 role="status"
-                className="absolute left-0 top-full mt-1 w-60 z-50 rounded-sm border border-hairline-strong bg-surface-high px-3 py-2 text-xs leading-relaxed text-on-surface-muted"
+                className="absolute left-0 top-full mt-1 w-60 z-50 rounded-lg border border-hairline-strong bg-surface-high px-3 py-2 text-body-sm shadow-[var(--shadow-popover)] leading-relaxed text-on-surface-muted"
               >
                 {language === 'vi'
                   ? 'Lọc theo khu vực khi có dữ liệu xếp hạng của bản hiện tại.'
@@ -567,7 +565,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             {!isPbeCurated && openDropdown === 'region' && (
               <div
                 role="menu"
-                className="absolute left-0 top-full mt-1 w-48 z-50 rounded-sm border border-hairline-strong bg-surface-high py-1"
+                className="absolute left-0 top-full mt-1 w-48 z-50 rounded-lg border border-hairline-strong bg-surface-high p-1 shadow-[var(--shadow-popover)]"
               >
                 {REGION_OPTIONS.map((opt) => {
                   const active = filters.region === opt.value;
@@ -584,15 +582,15 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                         setOpenDropdown(null);
                       }}
                       className={cn(
-                        'w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold transition-colors duration-100 whitespace-nowrap text-left cursor-pointer',
+                        'w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-label font-semibold transition-colors duration-100 whitespace-nowrap text-left cursor-pointer',
                         active
-                          ? 'bg-primary-container text-on-surface'
+                          ? 'bg-surface-container text-on-surface'
                           : 'text-on-surface-muted hover:bg-surface-container hover:text-on-surface'
                       )}
                     >
                       <span className="truncate">{label}</span>
                       {active && (
-                        <Check className="w-3.5 h-3.5 shrink-0 text-primary-text" weight="bold" />
+                        <Check className="w-3.5 h-3.5 shrink-0 text-on-surface" />
                       )}
                     </button>
                   );
@@ -612,9 +610,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 language === 'vi' ? `Lối chơi: ${modeTriggerLabel}` : `Playstyle: ${modeTriggerLabel}`
               }
               className={cn(
-                'h-9 px-3 inline-flex items-center justify-between gap-2 rounded-sm border font-label text-xs font-semibold whitespace-nowrap select-none transition-colors duration-100 cursor-pointer',
+                'h-8 px-2.5 inline-flex items-center justify-between gap-2 rounded-md border text-label font-semibold whitespace-nowrap select-none transition-colors duration-100 cursor-pointer',
                 hasDropdownPlaystyle
-                  ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface'
+                  ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                   : 'bg-surface-low border-hairline-strong text-on-surface hover:bg-surface-container'
               )}
             >
@@ -622,12 +620,11 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                 {renderModeIcon(hasDropdownPlaystyle ? filters.mode : 'all')}
                 <span>{modeTriggerLabel}</span>
               </span>
-              <CaretDown
+              <ChevronDown
                 className={cn(
                   'w-3 h-3 shrink-0 transition-transform duration-100 text-on-surface-muted',
-                  openDropdown === 'mode' && 'rotate-180 text-primary-text'
+                  openDropdown === 'mode' && 'rotate-180 text-on-surface'
                 )}
-                weight="bold"
                 aria-hidden="true"
               />
             </button>
@@ -635,14 +632,14 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             {openDropdown === 'mode' && (
               <div
                 role="menu"
-                className="absolute left-0 top-full mt-1 w-56 z-50 rounded-sm border border-hairline-strong bg-surface-high overflow-hidden"
+                className="absolute left-0 top-full mt-1 w-56 z-50 rounded-lg border border-hairline-strong bg-surface-high overflow-hidden shadow-[var(--shadow-popover)]"
               >
                 <div className="max-h-[360px] overflow-y-auto divide-y divide-hairline">
                   {MODE_GROUPS.map((group) => {
                     const groupItems = MODE_OPTIONS.filter((opt) => opt.group === group.id);
                     return (
                       <div key={group.id} className="py-1">
-                        <div className="px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-on-surface-subtle">
+                        <div className="px-3 py-1 text-caption font-semibold text-on-surface-subtle">
                           {language === 'vi' ? group.labelVi : group.labelEn}
                         </div>
                         {groupItems.map((opt) => {
@@ -659,9 +656,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                                 setOpenDropdown(null);
                               }}
                               className={cn(
-                                'w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold transition-colors duration-100 whitespace-nowrap text-left cursor-pointer',
+                                'w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-label font-semibold transition-colors duration-100 whitespace-nowrap text-left cursor-pointer',
                                 active
-                                  ? 'bg-primary-container text-on-surface'
+                                  ? 'bg-surface-container text-on-surface'
                                   : 'text-on-surface-muted hover:bg-surface-container hover:text-on-surface'
                               )}
                             >
@@ -670,7 +667,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
                                 <span className="truncate">{label}</span>
                               </span>
                               {active && (
-                                <Check className="w-3.5 h-3.5 shrink-0 text-primary-text" weight="bold" />
+                                <Check className="w-3.5 h-3.5 shrink-0 text-on-surface" />
                               )}
                             </button>
                           );
@@ -689,14 +686,14 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             aria-pressed={isQuickSpicy}
             onClick={() => updateFilter('mode', isQuickSpicy ? 'all' : 'spicy')}
             className={cn(
-              'h-9 px-3 inline-flex items-center gap-1.5 rounded-sm border font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
+              'h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-label font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
               isQuickSpicy
-                ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface'
+                ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                 : 'bg-surface-low border-hairline-strong text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
             )}
           >
             <span className="w-2 h-2 bg-tier-special rounded-none shrink-0" aria-hidden="true" />
-            <span>{language === 'vi' ? 'Bài Dị' : 'Off-Meta'}</span>
+            <span>{language === 'vi' ? 'Bài dị' : 'Off-meta'}</span>
           </button>
 
           <button
@@ -704,18 +701,18 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             aria-pressed={isQuickPinned}
             onClick={() => updateFilter('mode', isQuickPinned ? 'all' : 'pinned')}
             className={cn(
-              'h-9 px-3 inline-flex items-center gap-1.5 rounded-sm border font-label text-xs font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
+              'h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border text-label font-semibold whitespace-nowrap transition-colors duration-100 cursor-pointer',
               isQuickPinned
-                ? 'bg-primary-container border-[var(--accent-solid)] text-on-surface'
+                ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
                 : 'bg-surface-low border-hairline-strong text-on-surface-muted hover:text-on-surface hover:bg-surface-container'
             )}
           >
-            <PushPin
+            <Pin
               className="w-3.5 h-3.5 shrink-0"
-              weight={isQuickPinned ? 'fill' : 'regular'}
+              fill={isQuickPinned ? 'currentColor' : 'none'}
               aria-hidden="true"
             />
-            <span>{language === 'vi' ? 'Đã Ghim' : 'Pinned'}</span>
+            <span>{language === 'vi' ? 'Đã ghim' : 'Pinned'}</span>
           </button>
 
           {/* Reset All Button */}
@@ -723,16 +720,16 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             <button
               type="button"
               onClick={handleResetAll}
-              className="h-9 px-2.5 inline-flex items-center gap-1.5 rounded-sm border border-hairline bg-surface-lowest hover:bg-surface-container hover:border-primary text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap cursor-pointer"
+              className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-hairline bg-transparent hover:bg-surface-container text-label font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap cursor-pointer"
               title={language === 'vi' ? 'Đặt lại tất cả bộ lọc' : 'Reset all filters'}
             >
-              <ArrowCounterClockwise className="w-3.5 h-3.5 shrink-0" weight="bold" aria-hidden="true" />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{language === 'vi' ? 'Đặt lại' : 'Reset'}</span>
             </button>
           )}
 
           {/* Mobile Result Count inside expanded drawer */}
-          <span className="md:hidden ml-auto font-mono text-[11px] font-semibold text-on-surface-muted tabular-nums">
+          <span className="md:hidden ml-auto tabular-nums text-caption font-semibold text-on-surface-muted">
             {filteredCount}/{totalCount} {language === 'vi' ? 'đội hình' : 'comps'}
           </span>
         </div>
@@ -740,12 +737,12 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
         {/* ── Desktop Right Cluster: Live Result Counter + Sort Selector ── */}
         <div className="hidden md:flex items-center justify-between lg:justify-end gap-3 shrink-0">
           <span
-            className="font-mono text-xs text-on-surface-muted tabular-nums whitespace-nowrap"
+            className="tabular-nums text-label text-on-surface-muted whitespace-nowrap"
             aria-live="polite"
           >
-            {language === 'vi'
-              ? `Hiển thị ${filteredCount} / ${totalCount} đội hình`
-              : `Showing ${filteredCount} / ${totalCount} comps`}
+            {filteredCount === totalCount
+              ? `${totalCount} ${language === 'vi' ? 'đội hình' : 'comps'}`
+              : `${filteredCount} / ${totalCount} ${language === 'vi' ? 'đội hình' : 'comps'}`}
           </span>
 
           <CustomSelect
@@ -754,9 +751,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
             onChange={(next) => updateFilter('sort', next as SortOption)}
             ariaLabel={language === 'vi' ? 'Sắp xếp đội hình' : 'Sort compositions'}
             fixedWidthClass="w-[152px]"
-            triggerClassName="h-9 bg-surface-low border-hairline-strong"
+            triggerClassName="h-8 bg-surface-low border-hairline-strong"
             size="md"
-            icon={<ArrowsDownUp className="w-3.5 h-3.5" aria-hidden="true" />}
+            icon={<ArrowDownUp className="w-3.5 h-3.5" aria-hidden="true" />}
             align="right"
           />
         </div>

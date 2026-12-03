@@ -51,48 +51,18 @@ interface CostStrokePalette {
 function getCostStrokePalette(cost: number): CostStrokePalette {
   switch (cost) {
     case 2:
-      return {
-        top: '#34D399',
-        mid: '#1FA876',
-        bottom: '#147A54',
-        base: '#1FA876',
-      };
+      return { top: '#4ade80', mid: '#22c55e', bottom: '#16a34a', base: '#22c55e' };
     case 3:
-      return {
-        top: '#609AE6',
-        mid: '#3B77C9',
-        bottom: '#255394',
-        base: '#3B77C9',
-      };
+      return { top: '#60a5fa', mid: '#3b82f6', bottom: '#2563eb', base: '#3b82f6' };
     case 4:
-      return {
-        top: '#C779E8',
-        mid: '#B055D6',
-        bottom: '#8234A6',
-        base: '#B055D6',
-      };
+      return { top: '#c084fc', mid: '#a855f7', bottom: '#9333ea', base: '#a855f7' };
     case 5:
-      return {
-        top: '#F0C36D',
-        mid: '#D9A441',
-        bottom: '#A67822',
-        base: '#D9A441',
-      };
+      return { top: '#facc15', mid: '#eab308', bottom: '#ca8a04', base: '#eab308' };
     case 7:
-      return {
-        top: '#4FD1C5',
-        mid: '#D9A441',
-        bottom: '#4FD1C5',
-        base: '#4FD1C5',
-      };
+      return { top: '#5eead4', mid: '#2dd4bf', bottom: '#14b8a6', base: '#2dd4bf' };
     case 1:
     default:
-      return {
-        top: '#95908B',
-        mid: '#7B7672',
-        bottom: '#5C5753',
-        base: '#7B7672',
-      };
+      return { top: '#94a3b8', mid: '#64748b', bottom: '#475569', base: '#64748b' };
   }
 }
 
@@ -172,12 +142,12 @@ function SpecialCellOverlay({
         </svg>
       )}
       {isSpotlight && (
-        <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-sm bg-surface-lowest border border-hairline px-1 font-mono text-[9px] font-bold text-primary-text">
+        <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-sm bg-surface-lowest border border-hairline px-1 tabular-nums text-micro font-bold text-primary-text">
           {isEn ? 'Spot' : 'Tâm'}
         </span>
       )}
       {isHereIAm && (
-        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-hairline px-1 font-mono text-[9px] font-bold text-primary-text">
+        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-hairline px-1 tabular-nums text-micro font-bold text-primary-text">
           +15%
         </span>
       )}
@@ -372,7 +342,7 @@ const HexCell: React.FC<HexCellProps> = ({
               />
             ) : (
               <div
-                className="w-full h-full flex items-center justify-center bg-surface-lowest font-mono text-[10px] font-bold"
+                className="w-full h-full flex items-center justify-center bg-surface-lowest tabular-nums text-caption font-bold"
                 style={{ color: strokePalette.base }}
               >
                 {displayName.slice(0, 3).toUpperCase()}
@@ -422,7 +392,7 @@ const HexCell: React.FC<HexCellProps> = ({
       {visibleStarBadge && (
         <span
           className={cn(
-            'absolute -top-[6px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1 py-px rounded-sm border font-mono text-[8px] font-bold leading-none tracking-tighter whitespace-nowrap',
+            'absolute -top-[6px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1 py-px rounded-sm border tabular-nums text-micro font-bold leading-none tracking-tighter whitespace-nowrap',
             visibleStarBadge.className
           )}
           aria-hidden="true"
@@ -434,7 +404,7 @@ const HexCell: React.FC<HexCellProps> = ({
       {/* 2-Slot Unit Footprint Stamp */}
       {isTwoSlot && (
         <span
-          className="absolute top-[10px] -right-[4px] z-20 pointer-events-none px-1 py-px rounded-sm bg-surface-lowest border border-[var(--cost-7)] font-mono text-[8px] font-bold leading-none text-[var(--cost-7)]"
+          className="absolute top-[10px] -right-[4px] z-20 pointer-events-none px-1 py-px rounded-sm bg-surface-lowest border border-[var(--cost-7)] tabular-nums text-micro font-bold leading-none text-[var(--cost-7)]"
           aria-hidden="true"
         >
           2Ô
@@ -668,17 +638,16 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
   };
 
   return (
-    <div className="reticle-frame bg-surface-low border border-hairline rounded-sm p-3 sm:p-3.5">
+    <div className="bg-surface-low border border-hairline rounded-lg p-3 sm:p-3.5">
       {/* Header Strip */}
       <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-hairline">
-        <div className="flex items-center gap-1.5 min-w-0 font-mono text-[11px] font-semibold">
-          <span className="text-primary-text shrink-0">HEX //</span>
+        <div className="flex items-center gap-1.5 min-w-0 tabular-nums text-caption font-semibold">
           <span className="text-on-surface truncate">
             {headerTitle ??
               (isEn ? '28-Hex Positioning Board' : 'Sơ đồ đội hình 4×7')}
           </span>
         </div>
-        <span className="font-mono text-[11px] text-on-surface-subtle shrink-0 hidden sm:inline">
+        <span className="tabular-nums text-caption text-on-surface-subtle shrink-0 hidden sm:inline">
           {headerSubtitle ??
             (isEn ? 'Challenger Positioning' : 'Đội hình chuẩn Thách Đấu')}
         </span>
@@ -692,15 +661,15 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
             <div className="w-9 sm:w-[62px] shrink-0 flex flex-col justify-between py-1">
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="font-mono text-[10px] font-bold text-tier-c">
+                  <span className="text-caption font-semibold text-on-surface-muted">
                     {isEn ? 'Front' : 'Tiền tuyến'}
                   </span>
-                  <span className="font-mono text-[10px] tabular-nums text-on-surface-subtle">
+                  <span className="tabular-nums text-caption text-on-surface-subtle">
                     {isEn ? 'R1–2' : 'H1–2'}
                   </span>
                 </div>
                 <div
-                  className="w-[2px] self-stretch my-0.5 bg-tier-c rounded-none"
+                  className="w-[2px] self-stretch my-0.5 bg-hairline-strong rounded-none"
                   aria-hidden="true"
                 />
               </div>
@@ -711,15 +680,15 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
 
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="font-mono text-[10px] font-bold text-primary-text">
+                  <span className="text-caption font-semibold text-on-surface-muted">
                     {isEn ? 'Back' : 'Hậu phương'}
                   </span>
-                  <span className="font-mono text-[10px] tabular-nums text-on-surface-subtle">
+                  <span className="tabular-nums text-caption text-on-surface-subtle">
                     {isEn ? 'R3–4' : 'H3–4'}
                   </span>
                 </div>
                 <div
-                  className="w-[2px] self-stretch my-0.5 bg-primary rounded-none"
+                  className="w-[2px] self-stretch my-0.5 bg-hairline-strong rounded-none"
                   aria-hidden="true"
                 />
               </div>
@@ -743,7 +712,7 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
           </div>
 
           {/* Stitch Cost Border Legend */}
-          <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 font-mono text-[11px] text-on-surface-subtle mt-3 pt-2.5 border-t border-hairline tabular-nums">
+          <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 tabular-nums text-caption text-on-surface-subtle mt-3 pt-2.5 border-t border-hairline">
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-none bg-cost-1" /> 1g
             </span>

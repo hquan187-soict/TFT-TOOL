@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { BookOpen, Package } from 'lucide-react';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Tabs } from '@/components/ui/Tabs';
 import { StaticEntity, MetaComp } from '@/types/tft';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import {
@@ -667,44 +668,22 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* ── Single-Row Header (py-3) ───────────────────────────────────────── */}
-      <div className="tactical-hatch border-b border-hairline px-2 py-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-headline text-[28px] sm:text-4xl leading-none font-bold text-on-surface">
-            {isEn ? 'Item Flex' : 'Xoay Bài Theo Mảnh Đồ'}
-          </h1>
-        </div>
-
-        {/* Keep the tool mode shareable through the URL. */}
-        <div className="grid grid-cols-2 border border-hairline bg-surface-lowest sm:flex">
-          <button
-            type="button"
-            onClick={() => handleTabChange('flex')}
-            aria-pressed={activeTab === 'flex'}
-            className={`flex min-h-9 items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'flex'
-                ? 'bg-primary-container text-on-primary-container'
-                : 'font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Package size={12} />
-            {isEn ? 'Item Flex' : 'Xoay Bài Theo Đồ'}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTabChange('encyclopedia')}
-            aria-pressed={activeTab === 'encyclopedia'}
-            className={`flex min-h-9 items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              activeTab === 'encyclopedia'
-                ? 'bg-primary-container text-on-primary-container'
-                : 'font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <BookOpen size={12} />
-            {isEn ? 'Champions & Items' : 'Tra Cứu Tướng & Đồ'}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={isEn ? 'Item flex' : 'Xoay theo mảnh đồ'}
+        actions={
+          // Keep the tool mode shareable through the URL.
+          <Tabs
+            variant="segmented"
+            ariaLabel={isEn ? 'Tool mode' : 'Chế độ công cụ'}
+            items={[
+              { value: 'flex', label: isEn ? 'Item flex' : 'Xoay theo đồ' },
+              { value: 'encyclopedia', label: isEn ? 'Champions & items' : 'Tra cứu tướng & đồ' },
+            ]}
+            value={activeTab}
+            onChange={handleTabChange}
+          />
+        }
+      />
 
       {activeTab === 'flex' && (
         <div className="space-y-4">

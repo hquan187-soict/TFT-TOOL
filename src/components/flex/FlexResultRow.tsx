@@ -59,11 +59,11 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
         <div className="col-start-1 row-start-1 min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
             <span>{name(carry)} {final.stars[carry]}★</span>
-            {final.jazz > 0 && <span className="text-xs text-[var(--accent-primary)]">Jazz {final.jazz}</span>}
+            {final.jazz > 0 && <span className="text-xs text-[var(--text-primary)]">Jazz {final.jazz}</span>}
           </div>
           <p className="mt-0.5 text-xs tabular-nums text-[var(--text-secondary)]">{boardCount(final)}</p>
           {(unusedEmblems || unusedCollab || opening || (ownsSmeech && fieldsSmeech)) && (
-            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-secondary)]">
+            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-caption text-[var(--text-secondary)]">
               {opening && <span>{fieldsSmeech ? 'Mở và dùng ' + smeech : 'Mở ' + smeech + (changesForm ? ' rồi xoay bàn' : ' · Giữ form')}</span>}
               {!opening && ownsSmeech && fieldsSmeech && <span>{smeech} đã mở</span>}
               {unusedEmblems && <span className="rounded-sm border border-[var(--border-subtle)] px-1">Không dùng ấn</span>}
@@ -94,7 +94,7 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
                 <p className="text-xs tabular-nums text-[var(--text-secondary)]">{boardCount(board)}{board.jazz ? ' · Jazz ' + board.jazz : ''}</p>
               </div>
               <Link className="inline-flex min-h-8 items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 text-xs font-medium hover:border-[var(--border-strong)] focus-visible:outline"
-                href={{ pathname: '/builder', query: { board: encoded } }}>Mở trong Xếp Cờ <ArrowUpRight size={14} aria-hidden /></Link>
+                href={{ pathname: '/builder', query: { board: encoded } }}>Mở trong Xếp đội <ArrowUpRight size={14} aria-hidden /></Link>
             </header>
             {stage.kind !== 'final' && <Portraits catalog={catalog} board={board} showHolder={stage.holder} />}
             <div className="flex flex-wrap gap-1.5">
@@ -108,7 +108,7 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
                 </EntityTrigger>;
               })}
             </div>
-            {band && <p className="text-xs text-[var(--accent-primary)]">{name(catalog.sonaId)} chọn {band.name} với Nhà Sản Xuất.</p>}
+            {band && <p className="text-xs text-[var(--text-primary)]">{name(catalog.sonaId)} chọn {band.name} với Nhà Sản Xuất.</p>}
             <p className="text-xs text-[var(--text-secondary)]">
               {stage.kind === 'final' ? `Đồ sát thương cho ${name(stage.holder)}.` : `${name(stage.holder)} giữ đồ sát thương.`}
               {stage.kind === 'final' && (tank ? ` Đồ chống chịu cho ${name(tank)}.` : ' Bàn thiếu tank thuần.')}

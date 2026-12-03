@@ -58,7 +58,7 @@ export const RightWing: React.FC<RightWingProps> = ({
       {/* Compact Wing Header (hidden when rendered inside AppShell drawer header) */}
       {!inDrawer && (
         <div className="flex items-center justify-between gap-2 px-1">
-          <span className="text-[11px] font-bold text-[var(--text-secondary)] tracking-tight truncate">
+          <span className="text-caption font-bold text-[var(--text-secondary)] tracking-tight truncate">
             {t('wing_right_title')}
           </span>
           {showCollapseButton && onCollapse && (

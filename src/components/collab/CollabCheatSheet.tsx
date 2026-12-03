@@ -30,7 +30,7 @@ export const CollabCheatSheet: React.FC = () => {
       >
         <div className="flex items-center gap-2 min-w-0">
           <BookOpen
-            className="w-4 h-4 text-[var(--accent-primary)] shrink-0"
+            className="w-4 h-4 text-[var(--text-primary)] shrink-0"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -42,7 +42,7 @@ export const CollabCheatSheet: React.FC = () => {
         <ChevronDown
           className={cn(
             'w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform duration-200',
-            isOpen && 'rotate-180 text-[var(--accent-primary)]'
+            isOpen && 'rotate-180 text-[var(--text-primary)]'
           )}
           strokeWidth={2}
           aria-hidden="true"
@@ -58,7 +58,7 @@ export const CollabCheatSheet: React.FC = () => {
               <h3 className="text-xs font-bold tracking-tight text-[var(--text-primary)]">
                 {t('collab_cheatsheet_cashout_title')}
               </h3>
-              <span className="text-[10px] font-semibold text-[var(--accent-primary)] bg-[var(--accent-subtle)] border border-[var(--accent-border)] px-1.5 py-0.5 rounded-sm tabular-nums">
+              <span className="text-caption font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--text-muted)] px-1.5 py-0.5 rounded-sm tabular-nums">
                 7 / 14 / 21+
               </span>
             </div>
@@ -69,14 +69,14 @@ export const CollabCheatSheet: React.FC = () => {
                   key={row.stage.en}
                   className="px-3 py-2 grid grid-cols-[72px_minmax(0,1fr)] gap-2.5 items-baseline text-xs"
                 >
-                  <span className="font-mono font-bold text-[var(--accent-primary)] tabular-nums whitespace-nowrap">
+                  <span className="tabular-nums font-bold text-[var(--text-primary)] whitespace-nowrap">
                     {row.stage[language]}
                   </span>
                   <div className="min-w-0">
                     <p className="font-semibold text-[var(--text-primary)] leading-snug">
                       {row.reward[language]}
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)] leading-snug mt-0.5">
+                    <p className="text-caption text-[var(--text-muted)] leading-snug mt-0.5">
                       {row.valueNote[language]}
                     </p>
                   </div>
@@ -91,7 +91,7 @@ export const CollabCheatSheet: React.FC = () => {
               <h3 className="text-xs font-bold tracking-tight text-[var(--text-primary)]">
                 {t('collab_cheatsheet_sona_title')}
               </h3>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
                 {SONA_GUIDE.producerSummary[language]}
               </p>
             </div>
@@ -117,10 +117,10 @@ export const CollabCheatSheet: React.FC = () => {
                       />
                     </EntityTrigger>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                      <p className="text-caption font-bold text-[var(--text-primary)] truncate">
                         {isEn ? entry.name.en : resolved?.name || entry.name.vi}
                       </p>
-                      <p className="text-[10px] text-[var(--text-muted)] truncate">
+                      <p className="text-caption text-[var(--text-muted)] truncate">
                         {entry.role[language]}
                       </p>
                     </div>
@@ -146,11 +146,11 @@ export const CollabCheatSheet: React.FC = () => {
                 />
               </EntityTrigger>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--tier-s)]">
+                <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--tier-s)]">
                   <AlertOctagon className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                   <span>{t('collab_cheatsheet_anti_shojin_title')}</span>
                 </div>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-snug mt-0.5">
+                <p className="text-caption text-[var(--text-secondary)] leading-snug mt-0.5">
                   {t('collab_cheatsheet_anti_shojin_desc')}
                 </p>
               </div>

@@ -150,7 +150,7 @@ function ItemThumb({
   if (!src || failed || src.includes('placeholder')) {
     return (
       <div
-        className={`flex items-center justify-center rounded bg-[var(--bg-slot)] text-[9px] font-bold text-[var(--text-muted)] ${className}`}
+        className={`flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] ${className}`}
         style={{ width: size, height: size }}
       >
         {alt.slice(0, 2).toUpperCase()}
@@ -435,11 +435,11 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <div role="presentation" className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
             {t('wing_matrix_title')}
           </div>
         </div>
-        <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums shrink-0">
+        <span className="text-caption font-medium text-[var(--text-muted)] tabular-nums shrink-0">
           5×2
         </span>
       </div>
@@ -485,7 +485,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
         })}
       </div>
 
-      <p className="mt-1.5 text-[10px] text-[var(--text-muted)] leading-snug truncate">
+      <p className="mt-1.5 text-caption text-[var(--text-muted)] leading-snug truncate">
         {t('wing_matrix_hint')}
       </p>
 
@@ -519,12 +519,12 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                     {activeComponent.name}
                   </span>
                   {activeBaseStatLabel && (
-                    <span className="shrink-0 text-[10.5px] font-semibold text-[var(--accent-primary)] tabular-nums">
+                    <span className="shrink-0 text-caption font-semibold text-[var(--accent-primary)] tabular-nums">
                       {activeBaseStatLabel}
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-[var(--text-muted)] truncate">
+                <div className="text-caption text-[var(--text-muted)] truncate">
                   {language === 'vi' ? activeComponent.nameEn : activeComponent.nameVi}
                 </div>
               </div>
@@ -532,7 +532,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
 
             <div className="flex items-center gap-1.5 shrink-0">
               {isPinned && (
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                <span className="px-1.5 py-0.5 rounded text-caption font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
                   {language === 'vi' ? 'Đã ghim' : 'Pinned'}
                 </span>
               )}
@@ -553,14 +553,14 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
 
           {/* Recipe Lists */}
           {activeRecipes.length === 0 ? (
-            <div className="py-3 text-center text-[11px] text-[var(--text-muted)]">
+            <div className="py-3 text-center text-caption text-[var(--text-muted)]">
               {isLoadingFallback ? t('loading') : t('no_results')}
             </div>
           ) : (
             <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
               {standardRecipes.length > 0 && (
                 <div>
-                  <div className="text-[10px] font-semibold text-[var(--text-secondary)] mb-1">
+                  <div className="text-caption font-semibold text-[var(--text-secondary)] mb-1">
                     {t('wing_matrix_builds_into')}
                   </div>
                   <div className="grid grid-cols-1 gap-1">
@@ -582,7 +582,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                             className="w-[18px] h-[18px] shrink-0"
                           />
                         </EntityTrigger>
-                        <span className="text-[10px] font-semibold text-[var(--text-muted)] shrink-0">
+                        <span className="text-caption font-semibold text-[var(--text-muted)] shrink-0">
                           +
                         </span>
                         <EntityTrigger
@@ -608,7 +608,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                             />
                           )}
                           <div className="min-w-0 flex-1">
-                            <div className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                            <div className="text-caption font-semibold text-[var(--text-primary)] truncate">
                               {recipe.name}
                             </div>
                           </div>
@@ -621,7 +621,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
 
               {emblemRecipes.length > 0 && (
                 <div>
-                  <div className="text-[10px] font-semibold text-[var(--text-secondary)] mb-1">
+                  <div className="text-caption font-semibold text-[var(--text-secondary)] mb-1">
                     {t('wing_matrix_emblems')}
                   </div>
                   <div className="grid grid-cols-1 gap-1">
@@ -643,7 +643,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                             className="w-[18px] h-[18px] shrink-0"
                           />
                         </EntityTrigger>
-                        <span className="text-[10px] font-semibold text-[var(--text-muted)] shrink-0">
+                        <span className="text-caption font-semibold text-[var(--text-muted)] shrink-0">
                           +
                         </span>
                         <EntityTrigger
@@ -669,10 +669,10 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                             />
                           )}
                           <div className="min-w-0 flex-1 flex items-center justify-between gap-1.5">
-                            <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                            <span className="text-caption font-semibold text-[var(--text-primary)] truncate">
                               {recipe.name}
                             </span>
-                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                            <span className="shrink-0 px-1.5 py-0.5 rounded text-caption font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
                               {recipe.isUncategorizedEmblem
                                 ? language === 'vi'
                                   ? 'Ấn'

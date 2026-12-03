@@ -68,11 +68,11 @@ export const QuickRollOddsWidget: React.FC = () => {
             className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
             strokeWidth={1.75}
           />
-          <div role="presentation" className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
             {t('wing_roll_title')}
           </div>
         </div>
-        <span className="text-[10px] font-bold text-[var(--accent-primary)] tabular-nums shrink-0">
+        <span className="text-caption font-bold text-[var(--accent-primary)] tabular-nums shrink-0">
           Lv{inspectedLevel}
         </span>
       </div>
@@ -94,7 +94,7 @@ export const QuickRollOddsWidget: React.FC = () => {
               onBlur={() => setHoveredLevel(null)}
               onClick={() => setSelectedLevel(lvl)}
               aria-pressed={isPinned}
-              className={`h-9 md:h-6 rounded text-[10.5px] font-bold tabular-nums border transition-colors ${
+              className={`h-9 md:h-6 rounded text-caption font-bold tabular-nums border transition-colors ${
                 isActive
                   ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -124,7 +124,7 @@ export const QuickRollOddsWidget: React.FC = () => {
               }`}
             >
               <span
-                className={`text-[10.5px] font-bold tabular-nums leading-none mb-1 ${getCostLabelClass(cost)}`}
+                className={`text-caption font-bold tabular-nums leading-none mb-1 ${getCostLabelClass(cost)}`}
               >
                 {t('wing_roll_cost_label', { cost })}
               </span>
@@ -137,7 +137,7 @@ export const QuickRollOddsWidget: React.FC = () => {
               >
                 {rate}%
               </span>
-              <span className="mt-1 pt-1 w-full text-center border-t border-[var(--border-subtle)] text-[10px] font-semibold text-[var(--text-muted)] tabular-nums leading-none">
+              <span className="mt-1 pt-1 w-full text-center border-t border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-muted)] tabular-nums leading-none">
                 {poolTier.poolSize}
               </span>
             </div>
@@ -146,7 +146,7 @@ export const QuickRollOddsWidget: React.FC = () => {
       </div>
 
       {/* Concise Pool Legend & Active Level Tag */}
-      <div className="flex items-start justify-between gap-2 text-[10.5px] leading-snug text-[var(--text-muted)] mb-2">
+      <div className="flex items-start justify-between gap-2 text-caption leading-snug text-[var(--text-muted)] mb-2">
         <span>{levelNote}</span>
         <span className="shrink-0 tabular-nums font-medium">
           {t('wing_roll_pool')}
@@ -155,7 +155,7 @@ export const QuickRollOddsWidget: React.FC = () => {
 
       {/* Standard Stage Leveling Timing Strip */}
       <div className="pt-2 border-t border-[var(--border-subtle)]">
-        <div className="text-[10px] font-semibold text-[var(--text-secondary)] mb-1">
+        <div className="text-caption font-semibold text-[var(--text-secondary)] mb-1">
           {t('wing_roll_timing')}
         </div>
         <div className="grid grid-cols-5 gap-1">
@@ -174,10 +174,10 @@ export const QuickRollOddsWidget: React.FC = () => {
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                <span className="block text-[10px] font-medium leading-none">
+                <span className="block text-caption font-medium leading-none">
                   {timing.stage}
                 </span>
-                <span className="block text-[10px] font-bold leading-none mt-0.5">
+                <span className="block text-caption font-bold leading-none mt-0.5">
                   Lv{timing.level}
                 </span>
               </button>
@@ -187,7 +187,7 @@ export const QuickRollOddsWidget: React.FC = () => {
       </div>
 
       {/* Compact Single-Layer Hairline Advisory Footer (no nested alert boxes) */}
-      <div className="mt-2 pt-2 border-t border-[var(--divider-hairline)] space-y-1 text-[10.5px] leading-snug text-[var(--text-secondary)]">
+      <div className="mt-2 pt-2 border-t border-[var(--divider-hairline)] space-y-1 text-caption leading-snug text-[var(--text-secondary)]">
         <div
           className="flex items-start gap-1.5"
           title={

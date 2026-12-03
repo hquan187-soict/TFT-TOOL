@@ -34,19 +34,19 @@ function runAssertions() {
   // 2. Verify key telemetry labels
   assert(translations.vi.avg_place === 'Hạng TB', 'VI avg_place is "Hạng TB"');
   assert(translations.en.avg_place === 'Avg Place', 'EN avg_place is "Avg Place"');
-  assert(translations.vi.top4_rate === 'Tỉ Lệ Top 4', 'VI top4_rate is "Tỉ Lệ Top 4"');
+  assert(translations.vi.top4_rate === 'Tỉ lệ Top 4', 'VI top4_rate is "Tỉ lệ Top 4"');
   assert(translations.en.top4_rate === 'Top 4%', 'EN top4_rate is "Top 4%"');
-  assert(translations.vi.win_rate === 'Tỉ Lệ Thắng', 'VI win_rate is "Tỉ Lệ Thắng"');
+  assert(translations.vi.win_rate === 'Tỉ lệ thắng', 'VI win_rate is "Tỉ lệ thắng"');
   assert(translations.en.win_rate === 'Win%', 'EN win_rate is "Win%"');
-  assert(translations.vi.pick_rate === 'Tỉ Lệ Chọn', 'VI pick_rate is "Tỉ Lệ Chọn"');
+  assert(translations.vi.pick_rate === 'Tỉ lệ chọn', 'VI pick_rate is "Tỉ lệ chọn"');
   assert(translations.en.pick_rate === 'Pick Rate', 'EN pick_rate is "Pick Rate"');
 
   // 3. Verify getTranslation function and parameter interpolation
   const viNav = getTranslation('vi', 'nav_meta_comps');
-  assert(viNav === 'Đội Hình Meta', `getTranslation('vi', 'nav_meta_comps') returns "${viNav}"`);
+  assert(viNav === 'Giáo án', `getTranslation('vi', 'nav_meta_comps') returns "${viNav}"`);
 
   const enNav = getTranslation('en', 'nav_meta_comps');
-  assert(enNav === 'Meta Comps', `getTranslation('en', 'nav_meta_comps') returns "${enNav}"`);
+  assert(enNav === 'Comp guides', `getTranslation('en', 'nav_meta_comps') returns "${enNav}"`);
 
   const paramTest = getTranslation('vi', 'refresh_cooldown', { seconds: 45 });
   assert(paramTest === 'Chờ 45s để làm mới', `Interpolated param: "${paramTest}"`);
@@ -63,8 +63,8 @@ function runAssertions() {
 
   // 5. Verify globals.css variables and font scale rules
   const cssFile = fs.readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf-8');
-  assert(cssFile.includes('--bg-canvas: #090B10'), 'globals.css defines dark canvas');
-  assert(cssFile.includes('--bg-canvas: #F8FAFC'), 'globals.css defines light canvas');
+  assert(cssFile.includes('--bg-page: #0E1015'), 'globals.css defines dark page background');
+  assert(cssFile.includes('--bg-page: #F4F5F8'), 'globals.css defines light page background');
   assert(cssFile.includes('--bg-surface'), 'globals.css defines --bg-surface');
   assert(cssFile.includes('--bg-elevated'), 'globals.css defines --bg-elevated');
   assert(cssFile.includes('--border-subtle'), 'globals.css defines --border-subtle');

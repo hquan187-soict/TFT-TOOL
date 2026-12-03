@@ -40,7 +40,7 @@ function SpecialGlyph({ group }: { group: Set19SpecialGroup }) {
 function SpecialIcon({ group, src, name }: { group: Set19SpecialGroup; src?: string; name: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--bg-slot)] text-[var(--accent-primary)]">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--bg-slot)] text-[var(--text-primary)]">
       {src && !failed ? (
         <Image src={src} alt={name} width={44} height={44} unoptimized className="h-full w-full object-contain" onError={() => setFailed(true)} />
       ) : (
@@ -79,7 +79,7 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('db_tab_specials')}>
         {(['all', ...GROUPS] as const).map((value) => (
-          <button key={value} type="button" aria-pressed={group === value} onClick={() => setGroup(value)} className={`rounded-md border px-2.5 py-1.5 text-[11px] font-medium leading-none transition-colors ${group === value ? 'border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{label(value)}</button>
+          <button key={value} type="button" aria-pressed={group === value} onClick={() => setGroup(value)} className={`rounded-md border px-2.5 py-1.5 text-caption font-medium leading-none transition-colors ${group === value ? 'border-[var(--text-muted)] bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{label(value)}</button>
         ))}
       </div>
 
@@ -100,14 +100,14 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
                   <SpecialIcon key={icon} group={item.group} src={icon} name={name} />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-sm font-semibold leading-5 text-[var(--text-primary)]">{name}</h2>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-                      <span className="font-medium text-[var(--accent-primary)]">{language === 'en' ? item.ownerEn : item.ownerVi}</span>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+                      <span className="font-medium text-[var(--text-primary)]">{language === 'en' ? item.ownerEn : item.ownerVi}</span>
                       <span className="text-[var(--text-muted)]">{label(item.group)}</span>
                     </div>
                     {stats?.length ? <p className="mt-1 text-xs text-[var(--text-muted)]">{stats.join(' · ')}</p> : null}
                     <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{description}</p>
                     {(language === 'en' ? item.activationEn : item.activationVi) && (
-                      <p className="mt-1 text-[11px] leading-4 text-[var(--text-muted)]">{language === 'en' ? item.activationEn : item.activationVi}</p>
+                      <p className="mt-1 text-caption leading-4 text-[var(--text-muted)]">{language === 'en' ? item.activationEn : item.activationVi}</p>
                     )}
                   </div>
                 </div>

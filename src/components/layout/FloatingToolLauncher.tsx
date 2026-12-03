@@ -1,6 +1,7 @@
 'use client';
 
-import { Gift, Hexagon, PanelsTopLeft, Shuffle, Swords } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Gift, Hexagon, Layers, Shuffle, Swords } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { IS_SET_19 } from '@/lib/config/set';
 
@@ -16,39 +17,71 @@ export const floatingTools = tools.filter((tool) =>
   IS_SET_19 || tool.id === 'augments' || tool.id === 'items',
 );
 
-export function FloatingToolLauncher({ active, compact, onOpen }: {
+const DOCK_BUTTON =
+  'group relative flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors duration-[120ms] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] focus-visible:outline-offset-0 aria-expanded:bg-[var(--bg-elevated)] aria-expanded:text-[var(--text-primary)]';
+
+/** Label shown to the right on hover and keyboard focus; the button itself carries the aria-label. */
+function DockLabel({ children }: { children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 py-1 text-label font-medium text-[var(--text-primary)] opacity-0 shadow-[var(--shadow-popover)] transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100"
+    >
+      {children}
+    </span>
+  );
+}
+
+/** 44px icon dock: opens the floating reference windows and the utilities drawer (md and up). */
+export function FloatingToolLauncher({ active, onOpen, utilityOpen, onToggleUtility, pinnedCount }: {
   active: FloatingTool | null;
-  compact: boolean;
   onOpen: (tool: FloatingTool, button: HTMLButtonElement) => void;
+  utilityOpen: boolean;
+  onToggleUtility: () => void;
+  pinnedCount: number;
 }) {
   const { language } = usePreferences();
-  const label = language === 'en' ? 'Quick reference' : 'Tra cứu nhanh';
+  const utilitiesLabel = language === 'en' ? 'Quick utilities' : 'Tiện ích nhanh';
 
   return (
-    <aside aria-label={label} className={compact ? 'hidden min-w-0 md:block' : 'hidden min-w-0 md:block xl:sticky xl:top-[4.75rem] xl:self-start'}>
-      <div className="overflow-hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        {!compact && <h2 className="hidden items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-slot)] px-2.5 py-2.5 text-xs font-bold text-[var(--text-primary)] xl:flex">
-          <PanelsTopLeft size={15} className="text-[var(--accent-primary)]" aria-hidden />
-          {label}
-        </h2>}
-        <div className={compact
-          ? 'grid grid-cols-2 divide-x divide-[var(--border-subtle)] sm:grid-cols-4'
-          : 'grid grid-cols-2 divide-x divide-[var(--border-subtle)] sm:flex sm:flex-wrap xl:grid xl:grid-cols-1 xl:divide-x-0 xl:p-1'}>
-          {floatingTools.map(({ id, icon: Icon, ...labels }) => (
-            <button
-              key={id}
-              type="button"
-              aria-controls={active === id ? 'floating-tools' : undefined}
-              aria-expanded={active === id}
-              onClick={(event) => onOpen(id, event.currentTarget)}
-              className="group flex min-h-10 min-w-0 items-center gap-2 px-2 py-1.5 text-left text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)] aria-expanded:bg-[var(--accent-subtle)] aria-expanded:text-[var(--accent-primary)] xl:rounded-sm"
+    <aside
+      aria-label={language === 'en' ? 'Quick reference' : 'Tra cứu nhanh'}
+      className="hidden md:block md:sticky md:top-[4.5rem] md:self-start"
+    >
+      <div className="flex flex-col items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+        {floatingTools.map(({ id, icon: Icon, ...labels }) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={labels[language]}
+            aria-controls={active === id ? 'floating-tools' : undefined}
+            aria-expanded={active === id}
+            onClick={(event) => onOpen(id, event.currentTarget)}
+            className={DOCK_BUTTON}
+          >
+            <Icon size={18} strokeWidth={1.75} aria-hidden />
+            <DockLabel>{labels[language]}</DockLabel>
+          </button>
+        ))}
+        <div role="separator" className="my-0.5 h-px w-6 bg-[var(--border-subtle)]" />
+        <button
+          type="button"
+          aria-label={pinnedCount > 0 ? `${utilitiesLabel} (${pinnedCount})` : utilitiesLabel}
+          aria-expanded={utilityOpen}
+          onClick={onToggleUtility}
+          className={DOCK_BUTTON}
+        >
+          <Layers size={18} strokeWidth={1.75} aria-hidden />
+          {pinnedCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-[var(--accent-solid)] px-1 text-micro font-semibold tabular-nums text-[var(--on-accent)]"
             >
-              <Icon size={14} className="shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1">{labels[language]}</span>
-              <PanelsTopLeft size={12} className="shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)]" aria-hidden />
-            </button>
-          ))}
-        </div>
+              {pinnedCount}
+            </span>
+          )}
+          <DockLabel>{utilitiesLabel}</DockLabel>
+        </button>
       </div>
     </aside>
   );

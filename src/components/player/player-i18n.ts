@@ -7,27 +7,27 @@ import { PlayerTraitMatch, PlayerUnitMatch } from '@/lib/riot/types';
 
 export const playerTranslations = {
   vi: {
-    page_title: 'Tra Cứu Hồ Sơ, Lối Chơi & Bảng Xếp Hạng TFT',
+    page_title: 'Tra cứu người chơi',
     page_subtitle:
       'Phân tích 5 trục lối chơi, top 25 Thách Đấu theo khu vực và lịch sử 20 trận gần nhất.',
     select_region_aria: 'Chọn khu vực máy chủ',
     search_placeholder:
       'Nhập Riot ID (Ví dụ: Ngườibàkhôngtay#qh187 hoặc Tên#{tag})...',
-    searching: 'Đang Tra Cứu...',
-    search_btn: 'Tra Cứu',
-    leaderboard_toggle: 'Bảng Xếp Hạng Cao Thủ',
-    friends_label: 'Hội Bạn:',
+    searching: 'Đang tra cứu...',
+    search_btn: 'Tra cứu',
+    leaderboard_toggle: 'Bảng xếp hạng cao thủ',
+    friends_label: 'Hội bạn:',
     friend_lookup_title: 'Tra cứu {riotId} ({region})',
     default_tag_hint: 'Không nhập tag mặc định #{tag}',
     empty_intro_title:
-      'Tra Cứu Hồ Sơ, Biểu Đồ Lối Chơi 5 Trục & Lịch Sử 20 Trận TFT',
+      'Tra cứu hồ sơ, biểu đồ lối chơi 5 trục & lịch sử 20 trận TFT',
     empty_intro_desc:
-      'Nhập Riot ID kèm Tag hoặc mở Bảng Xếp Hạng Cao Thủ để phân tích ngay phong cách chơi (Linh Hoạt, Kinh Tế, Chốt Top 1, Ổn Định, Đè Máu) và chuyển bàn cờ trận đấu sang trình Xếp Đội Hình.',
-    open_leaderboard_btn: 'Mở Bảng Xếp Hạng Cao Thủ',
+      'Nhập Riot ID kèm tag hoặc mở bảng xếp hạng cao thủ để phân tích ngay phong cách chơi (Linh hoạt, kinh tế, chốt Top 1, ổn định, đè máu) và chuyển bàn cờ trận đấu sang trình xếp đội hình.',
+    open_leaderboard_btn: 'Mở bảng xếp hạng cao thủ',
 
     // Leaderboard
-    lb_aria: 'Bảng Xếp Hạng Cao Thủ TFT',
-    lb_title: 'Bảng Xếp Hạng Cao Thủ (Top 25)',
+    lb_aria: 'Bảng xếp hạng cao thủ TFT',
+    lb_title: 'Bảng xếp hạng cao thủ (Top 25)',
     lb_count: '{count} Thách Đấu',
     lb_subtitle:
       'Nhấp vào kỳ thủ bất kỳ để xem hồ sơ, biểu đồ radar và lịch sử 20 trận.',
@@ -39,18 +39,18 @@ export const playerTranslations = {
     lb_retry_in: 'Thử lại sau {seconds}s',
     lb_retry: 'Thử lại',
     lb_empty: 'Chưa có dữ liệu Thách Đấu cho cụm máy chủ {region}.',
-    lb_col_player: 'Kỳ Thủ / Riot ID',
-    lb_col_wl: 'Thắng / Thua',
+    lb_col_player: 'Kỳ thủ / Riot ID',
+    lb_col_wl: 'Thắng / thua',
     lb_view_profile_aria: 'Xem hồ sơ {riotId}',
     lb_hot_streak: 'Chuỗi thắng',
     lb_fresh_blood: 'Tân binh',
     lb_footer_cache: 'Cache 30p · Nguồn:',
 
     // Match History List
-    mh_aria_empty: 'Lịch Sử Đấu',
+    mh_aria_empty: 'Lịch sử đấu',
     mh_empty_matches:
       'Không tìm thấy trận đấu TFT nào gần đây cho người chơi này.',
-    mh_aria: 'Lịch Sử Đấu Gần Nhất',
+    mh_aria: 'Lịch sử đấu gần nhất',
     mh_title: 'Lịch Sử Đấu ({filtered}/{total} Trận)',
     mh_clear_champ_title: 'Bỏ lọc theo tướng',
     mh_champ_chip: 'Tướng: {name}',
@@ -68,7 +68,7 @@ export const playerTranslations = {
     md_bot4_label: 'HẠNG',
     md_set_badge_title: 'Phiên bản mùa giải thực tế của trận đấu từ Riot API',
     md_afk_title: 'Trận đấu dừng sớm với lượng vàng tích trữ lớn chưa tiêu',
-    md_afk_label: 'AFK / Tích vàng',
+    md_afk_label: 'AFK / tích vàng',
     md_survival_title: 'Thời gian sinh tồn',
     md_stage_title: 'Vòng dừng chân (Riot last_round = {lastRound})',
     md_stage_label: 'Vòng {stage}',
@@ -77,15 +77,15 @@ export const playerTranslations = {
     md_gold_label: '{gold}g dư',
     md_ko_title: 'Số đối thủ đã hạ gục',
     md_ko_label: '• Hạ {ko}',
-    md_dmg_title: 'Tổng sát thương lên Linh Thú đối phương',
+    md_dmg_title: 'Tổng sát thương lên linh thú đối phương',
     md_dmg_label: '• {dmg} ST',
     md_empty_board: 'Không có tướng trên bàn cờ khi kết thúc trận đấu.',
     md_builder_title:
-      'Chuyển toàn bộ tướng và trang bị trận này sang trình Xếp Đội Hình',
-    md_builder_cta: 'Mở Bàn Cờ Trong Builder',
+      'Chuyển toàn bộ tướng và trang bị trận này sang trình xếp đội hình',
+    md_builder_cta: 'Mở bàn cờ trong Builder',
   },
   en: {
-    page_title: 'TFT Player Lookup, Playstyle & Challenger Leaderboard',
+    page_title: 'Player lookup',
     page_subtitle:
       '5-axis playstyle radar, regional Top 25 Challenger leaderboard, and last 20 matches.',
     select_region_aria: 'Select server region',
@@ -212,9 +212,9 @@ export function getLocalizedQueueName(
     if (fallbackVi && fallbackVi.trim()) return fallbackVi;
     switch (queueId) {
       case 1100:
-        return 'Xếp Hạng TFT';
+        return 'Xếp hạng TFT';
       case 1090:
-        return 'Đấu Thường';
+        return 'Đấu thường';
       case 1130:
         return 'Xúc Xắc Điên Cuồng';
       case 1160:
@@ -225,11 +225,11 @@ export function getLocalizedQueueName(
         return 'Thử Thách Gà Máy (PvE)';
       case 6100:
       case 6110:
-        return 'Tái Hiện Mùa Cũ';
+        return 'Tái hiện Mùa cũ';
       default:
         return gameType?.toLowerCase() === 'pairs'
           ? 'Cặp Đôi Hoàn Hảo'
-          : 'Trận Đấu TFT';
+          : 'Trận đấu TFT';
     }
   }
 
@@ -265,9 +265,9 @@ export function getLocalizedRiotErrorHeadline(
   if (!isEn) {
     switch (status) {
       case 401:
-        return 'Thiếu hoặc sai định dạng Riot API Key (HTTP 401)';
+        return 'Thiếu hoặc sai định dạng Riot API key (HTTP 401)';
       case 403:
-        return 'Riot API Key hết hạn hoặc bị từ chối quyền truy cập (HTTP 403)';
+        return 'Riot API key hết hạn hoặc bị từ chối quyền truy cập (HTTP 403)';
       case 404:
         return 'Không tìm thấy kỳ thủ trên khu vực đã chọn (HTTP 404)';
       case 429:
@@ -317,7 +317,7 @@ export function getLocalizedRiotErrorMessage(
   if (!isEn) {
     if (code === 'NETWORK_ERROR') {
       return targetRegion
-        ? 'Lỗi kết nối mạng khi tải Bảng Xếp Hạng Thách Đấu. Vui lòng thử lại.'
+        ? 'Lỗi kết nối mạng khi tải bảng xếp hạng Thách Đấu. Vui lòng thử lại.'
         : 'Lỗi kết nối mạng khi truy vấn hồ sơ Riot API. Vui lòng thử lại.';
     }
     if (trimmed && !/^failed to fetch|^unexpected token|^networkerror/i.test(trimmed)) {

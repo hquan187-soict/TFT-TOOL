@@ -68,9 +68,9 @@ export function formatSignedDelta(delta: number): string {
  * Returns CSS color style for signed placement delta (negative is stronger).
  */
 export function getDeltaTextStyle(delta: number): CSSProperties {
-  if (delta <= -0.15) return { color: 'var(--accent-primary)' };
+  if (delta <= -0.15) return { color: 'var(--delta-good)' };
   if (delta < 0) return { color: 'var(--tier-c)' };
-  if (delta >= 0.2) return { color: 'var(--tier-s)' };
+  if (delta >= 0.2) return { color: 'var(--delta-bad)' };
   return { color: 'var(--text-muted)' };
 }
 

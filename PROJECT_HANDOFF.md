@@ -30,7 +30,7 @@ Các tài liệu và thư mục quan trọng đã được rà soát và kiểm 
 | `src/types/tft.ts` | **Single Source of Truth** về kiểu dữ liệu mã nguồn | Hợp đồng TypeScript nghiêm ngặt (`0` any), định nghĩa toàn bộ Entity, Comp, Board, Telemetry, Mechanics. |
 | `package.json` & `next.config.ts` | **Nguồn sự thật cấu hình** | Tech stack, dependencies, scripts, CSP và security headers. |
 | `docs/ARCHITECTURE.md` | Tài liệu kiến trúc nền tảng | Mô tả luồng dữ liệu, Jaccard clustering, set-agnostic schema. Lưu ý: viết ở giai đoạn Set 18, cần đối chiếu với các bản cập nhật Set 19 trong code. |
-| `docs/DESIGN.md` | Tài liệu tiêu chuẩn thiết kế UI/UX | Quy định bảng màu "Cream Stone & Smoked Basalt", quy tắc 1-layer container (Anti-Carditis), viền cost tướng, typography `tabular-nums`. |
+| `docs/UI-REDESIGN-PLAN.md` | Kế hoạch & hệ thiết kế UI đang áp dụng | Token, thang chữ, thành phần, lộ trình Phase 0–9 và quyết định của chủ dự án (03/12/2026). Spec cũ "Cream Stone & Smoked Basalt" đã chuyển vào `docs/archive/`. |
 | `docs/PRD.md` & `docs/RULES.md` | Yêu cầu sản phẩm & quy tắc kỹ thuật | Mục tiêu dự án, đối tượng 20 người dùng, nguyên tắc zero-cost, bảo mật secret. |
 | `scripts/*` | Mã nguồn scripts vận hành | `sync-cdragon.ts`, `crawl-meta.ts`, `recompute-telemetry.ts`, các test suite `verify-*.ts`. |
 | `supabase/migrations/*` | Lịch sử lược đồ cơ sở dữ liệu | Gồm 6 file SQL migration từ `001_init_schema.sql` đến `006_security_hardening_rls.sql`. |
@@ -362,7 +362,7 @@ Các quyết định kỹ thuật đã chốt và ràng buộc bất biến tron
 1. **Quy chuẩn mã nguồn & Type Safety (ĐÃ XÁC MINH - `AGENTS.md`, `docs/RULES.md`):**
    - Áp dụng TypeScript Strict Mode trên 100% codebase. Tuyệt đối không sử dụng kiểu `any`. Sử dụng generic, discriminated union hoặc `unknown` kèm type guard.
    - Mọi cấu trúc dữ liệu entity, comp, board phải tuân thủ nghiêm ngặt `src/types/tft.ts`. Không tạo kiểu song song.
-2. **Quy ước thiết kế UI & Thẩm mỹ (ĐÃ XÁC MINH - `docs/DESIGN.md`, `AGENTS.md`):**
+2. **Quy ước thiết kế UI & Thẩm mỹ (ĐÃ XÁC MINH - `docs/UI-REDESIGN-PLAN.md`, `AGENTS.md`):**
    - **Cấm "AI Slop":** Tuyệt đối không dùng emoji trong tiêu đề, nút bấm, thẻ thông số (`🔥`, `💡`, `🏆`, `📈`, `📌`, `🌶️`). Phải dùng icon SVG nét mảnh (`1.5px`–`1.75px`) hoặc huy hiệu text.
    - **Luật 1-Layer Container (Anti-Carditis):** Mỗi section chỉ dùng 1 bề mặt matte duy nhất (`--bg-surface`), ngăn cách các hàng bằng đường kẻ hairline `1px` (`--divider-hairline`), tuyệt đối không lồng card con viền hộp bên trong card mẹ.
    - **Bảng màu kép Cream Stone & Smoked Basalt:** Dark Mode `#13161E` (canvas) / `#181C26` (surface); Light Mode `#F0EEE9` (canvas) / `#FAF9F6` (surface). Không để xuất hiện hộp đen tuyền (`#000`) trên nền sáng.
@@ -376,7 +376,7 @@ Các quyết định kỹ thuật đã chốt và ràng buộc bất biến tron
 4. **Kiến trúc Set-Agnostic (ĐÃ XÁC MINH - `docs/ARCHITECTURE.md`):**
    - Không hardcode cố định số mùa hay tên tướng vào logic lõi. Điều khiển động qua biến môi trường `NEXT_PUBLIC_ACTIVE_SET_ID` (`TFT19`).
    - Mọi cơ chế mùa giải độc thù được đóng gói trong cột JSONB `mechanics` và đọc qua adapter `src/lib/adapters/set-mechanic.ts`.
-5. **Hiệu năng & Trải nghiệm (ĐÃ XÁC MINH - `docs/DESIGN.md`):**
+5. **Hiệu năng & Trải nghiệm (ĐÃ XÁC MINH - `docs/UI-REDESIGN-PLAN.md`):**
    - Cột số liệu thống kê luôn dùng font `font-variant-numeric: tabular-nums`.
    - Giao diện có khóa kích thước (locked min-w) để khi chuyển đổi ngôn ngữ `VI <-> EN` hoặc cỡ chữ `sm/md/lg` không xảy ra giật layout (zero layout shift).
    - Header luôn ở chiều cao `56px` cố định, không bị che khuất nội dung.

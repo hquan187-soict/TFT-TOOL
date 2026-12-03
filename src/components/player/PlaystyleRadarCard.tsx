@@ -27,11 +27,11 @@ const SHORT_VERTEX_LABELS: Record<
   PlaystyleAxisKey,
   { vi: string; en: string }
 > = {
-  flexibility: { vi: 'Linh Hoạt', en: 'Flexibility' },
-  econTempo: { vi: 'Kinh Tế', en: 'Econ & Tempo' },
+  flexibility: { vi: 'Linh hoạt', en: 'Flexibility' },
+  econTempo: { vi: 'Kinh tế', en: 'Econ & Tempo' },
   clutchCap: { vi: 'Chốt Top 1', en: 'Clutch Cap' },
-  consistency: { vi: 'Ổn Định', en: 'Consistency' },
-  aggression: { vi: 'Đè Máu', en: 'Aggression' },
+  consistency: { vi: 'Ổn định', en: 'Consistency' },
+  aggression: { vi: 'Đè máu', en: 'Aggression' },
 };
 
 const AXIS_DESCRIPTIONS_EN: Record<PlaystyleAxisKey, string> = {
@@ -119,16 +119,16 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
 
   return (
     <section
-      aria-label={isEn ? '5-Axis Playstyle Radar' : 'Biểu Đồ Lối Chơi 5 Trục'}
+      aria-label={isEn ? '5-Axis Playstyle Radar' : 'Biểu đồ lối chơi 5 trục'}
       className="surface-card-flat min-w-0 p-3 flex flex-col gap-2.5 sm:p-4"
     >
       {/* Header: Title + Archetype + Overall Grade */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Compass className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-            <span>{isEn ? 'Playstyle Radar' : 'Phân Tích Lối Chơi'}</span>
-            <span className="font-mono tabular-nums text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--text-muted)]">
+            <Compass className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
+            <span>{isEn ? 'Playstyle Radar' : 'Phân tích lối chơi'}</span>
+            <span className="tabular-nums text-[var(--text-muted)]">
               · {playstyle.sampleSize} {isEn ? 'games' : 'trận'}
             </span>
           </div>
@@ -139,18 +139,18 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                 : playstyle.archetypeVi
               : isEn
               ? 'No Match Data'
-              : 'Chưa Có Dữ Liệu'}
+              : 'Chưa có dữ liệu'}
           </h2>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="text-right">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {isEn ? 'Index' : 'Tổng Điểm'}
+            <div className="text-caption font-semibold text-[var(--text-muted)]">
+              {isEn ? 'Index' : 'Tổng điểm'}
             </div>
-            <div className="text-sm font-black font-mono tabular-nums text-[var(--text-primary)]">
+            <div className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
               {hasData ? playstyle.overallScore : '--'}
-              <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+              <span className="text-caption font-semibold text-[var(--text-muted)]">
                 /100
               </span>
             </div>
@@ -168,7 +168,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             />
           ) : (
             <span
-              className="w-9 h-9 rounded-sm flex items-center justify-center text-sm font-black font-mono bg-[var(--bg-slot)] text-[var(--text-muted)] shrink-0"
+              className="w-9 h-9 rounded-sm flex items-center justify-center text-sm font-bold tabular-nums bg-[var(--bg-slot)] text-[var(--text-muted)] shrink-0"
               aria-label={isEn ? 'Overall Grade -' : 'Xếp hạng tổng -'}
             >
               -
@@ -226,7 +226,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             y={CY - RADIUS * 0.5 + 3}
             fontSize={9}
             fill="var(--text-muted)"
-            className="font-mono"
+            className="tabular-nums"
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
             50
@@ -237,9 +237,9 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
             <>
               <polygon
                 points={dataPolygon}
-                fill="var(--accent-primary)"
+                fill="var(--text-secondary)"
                 fillOpacity={0.18}
-                stroke="var(--accent-primary)"
+                stroke="var(--text-secondary)"
                 strokeWidth={2}
                 strokeLinejoin="miter"
                 vectorEffect="non-scaling-stroke"
@@ -252,7 +252,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                     cx={pt.x}
                     cy={pt.y}
                     r={3.5}
-                    fill="var(--accent-primary)"
+                    fill="var(--text-secondary)"
                     stroke="var(--bg-surface)"
                     strokeWidth={1.5}
                   />
@@ -342,7 +342,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   fontSize={10}
                   fontWeight={800}
                   fill={tokens.colorVar}
-                  className="font-mono"
+                  className="tabular-nums"
                 >
                   {hasData ? axis.grade : '-'}
                 </text>
@@ -355,7 +355,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   fontSize={14}
                   fontWeight={700}
                   fill="var(--text-secondary)"
-                  className="font-mono"
+                  className="tabular-nums"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   {hasData ? axis.score : '--'}
@@ -395,9 +395,9 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                     </span>
                   </div>
 
-                  <span className="text-xs font-bold font-mono tabular-nums text-[var(--text-primary)] shrink-0">
+                  <span className="text-xs font-bold tabular-nums text-[var(--text-primary)] shrink-0">
                     {axis.score}
-                    <span className="text-[10px] font-normal text-[var(--text-muted)]">
+                    <span className="text-caption font-normal text-[var(--text-muted)]">
                       /100
                     </span>
                   </span>
@@ -408,7 +408,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                     className="h-full rounded-sm transition-[width] duration-150 motion-reduce:transition-none"
                     style={{
                       width: `${Math.min(100, Math.max(0, axis.score))}%`,
-                      backgroundColor: 'var(--accent-primary)',
+                      backgroundColor: 'var(--text-primary)',
                     }}
                   />
                 </div>

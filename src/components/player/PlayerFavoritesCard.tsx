@@ -46,7 +46,7 @@ const UnitPortrait: React.FC<{
           onError={() => setImgErr(true)}
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[var(--text-primary)]">
+        <div className="w-full h-full flex items-center justify-center text-caption font-bold text-[var(--text-primary)]">
           {displayName.slice(0, 3)}
         </div>
       )}
@@ -68,21 +68,21 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
   return (
     <section
       aria-label={
-        isEn ? 'Signature Champions & Traits' : 'Tướng Tủ & Tộc Hệ Chủ Đạo'
+        isEn ? 'Signature Champions & Traits' : 'Tướng tủ & tộc hệ chủ đạo'
       }
       className="surface-card-flat min-w-0 p-3 space-y-3 sm:p-4"
     >
       {/* Left Column: Top 5 Signature Champions */}
       <div className="space-y-2 min-w-0">
         <div className="flex items-center justify-between gap-2 pb-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Star className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+          <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--text-muted)]">
+            <Star className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
             <span>
-              {isEn ? 'Signature Champions' : 'Tướng Tủ (Top 5)'}
+              {isEn ? 'Signature Champions' : 'Tướng tủ (Top 5)'}
             </span>
           </div>
           {onSelectChampionFilter && units.length > 0 && (
-            <span className="text-[10px] text-[var(--text-muted)]">
+            <span className="text-caption text-[var(--text-muted)]">
               {isEn ? 'Click to filter matches' : 'Nhấn để lọc trận'}
             </span>
           )}
@@ -101,7 +101,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
               const entityId = unit.characterId || unit.nameVi;
               const avgColor =
                 unit.avgPlacement <= 3.8
-                  ? 'text-[var(--accent-primary)]'
+                  ? 'text-[var(--text-primary)]'
                   : unit.avgPlacement <= 4.5
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)]';
@@ -123,28 +123,28 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                         <span className="text-xs font-bold text-on-surface leading-tight break-words">
                           {displayName}
                         </span>
-                        <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                        <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
                           {unit.cost}g
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                      <div className="text-caption tabular-nums text-[var(--text-muted)]">
                         {unit.games} {isEn ? 'games' : 'trận'}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 font-mono tabular-nums text-right shrink-0">
+                  <div className="flex items-center gap-3 tabular-nums text-right shrink-0">
                     <div className="min-w-[44px]">
-                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
+                      <div className="text-caption font-sans text-[var(--text-muted)]">
                         {isEn ? 'Avg' : 'Hạng'}
                       </div>
-                      <div className={cn('text-xs font-extrabold', avgColor)}>
+                      <div className={cn('text-xs font-bold', avgColor)}>
                         #{unit.avgPlacement.toFixed(2)}
                       </div>
                     </div>
 
                     <div className="min-w-[40px]">
-                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
+                      <div className="text-caption font-sans text-[var(--text-muted)]">
                         Top 4
                       </div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">
@@ -153,7 +153,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </div>
 
                     <div className="min-w-[36px]">
-                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
+                      <div className="text-caption font-sans text-[var(--text-muted)]">
                         Win
                       </div>
                       <div
@@ -208,13 +208,13 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
       {/* Right Column: Top 4 Signature Traits */}
       <div className="space-y-2 min-w-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-t border-hairline pt-3 border-[var(--divider-hairline)]">
         <div className="flex items-center justify-between gap-2 pb-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+          <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--text-muted)]">
+            <Layers className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0" />
             <span>
-              {isEn ? 'Signature Traits' : 'Tộc / Hệ Chủ Đạo (Top 4)'}
+              {isEn ? 'Signature Traits' : 'Tộc / hệ chủ đạo (Top 4)'}
             </span>
           </div>
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          <span className="text-caption tabular-nums text-[var(--text-muted)]">
             {isEn ? 'Avg Units' : 'Mốc TB'}
           </span>
         </div>
@@ -232,7 +232,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
               const entityId = trait.traitId || trait.nameVi;
               const avgColor =
                 trait.avgPlacement <= 3.8
-                  ? 'text-[var(--accent-primary)]'
+                  ? 'text-[var(--text-primary)]'
                   : trait.avgPlacement <= 4.5
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)]';
@@ -262,7 +262,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                       <div className="text-xs font-bold text-on-surface leading-tight break-words">
                         {displayName}
                       </div>
-                      <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                      <div className="text-caption tabular-nums text-[var(--text-muted)]">
                         {trait.games} {isEn ? 'games' : 'trận'} ·{' '}
                         {isEn ? 'avg' : 'TB'} {trait.avgNumUnits.toFixed(1)}{' '}
                         {isEn ? 'units' : 'tướng'}
@@ -270,18 +270,18 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 font-mono tabular-nums text-right shrink-0">
+                  <div className="flex items-center gap-3 tabular-nums text-right shrink-0">
                     <div className="min-w-[44px]">
-                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
+                      <div className="text-caption font-sans text-[var(--text-muted)]">
                         {isEn ? 'Avg' : 'Hạng'}
                       </div>
-                      <div className={cn('text-xs font-extrabold', avgColor)}>
+                      <div className={cn('text-xs font-bold', avgColor)}>
                         #{trait.avgPlacement.toFixed(2)}
                       </div>
                     </div>
 
                     <div className="min-w-[40px]">
-                      <div className="text-[10px] font-sans text-[var(--text-muted)]">
+                      <div className="text-caption font-sans text-[var(--text-muted)]">
                         Top 4
                       </div>
                       <div className="text-xs font-bold text-[var(--text-primary)]">

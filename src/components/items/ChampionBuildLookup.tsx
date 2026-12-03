@@ -44,7 +44,7 @@ export function ChampionBuildLookup({ champions, items, metaComps }: {
 
   return (
     <div className="space-y-3">
-      <label className="flex min-h-10 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-2.5 focus-within:border-[var(--accent-border)]">
+      <label className="flex min-h-10 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-2.5 focus-within:border-[var(--text-muted)]">
         <Search size={15} className="text-[var(--text-muted)]" aria-hidden />
         <input
           type="search"
@@ -59,7 +59,7 @@ export function ChampionBuildLookup({ champions, items, metaComps }: {
         <section aria-label={nameFor(selected)} className="overflow-hidden rounded-md border border-[var(--border-subtle)]">
           <div className="flex items-center justify-between gap-2 bg-[var(--bg-elevated)] px-3 py-2">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">{nameFor(selected)}</h3>
-            <button type="button" onClick={() => setSelectedId(undefined)} className="min-h-8 px-1 text-xs font-semibold text-[var(--accent-primary)] hover:underline">
+            <button type="button" onClick={() => setSelectedId(undefined)} className="min-h-8 px-1 text-xs font-semibold text-[var(--text-primary)] hover:underline">
               {isEn ? 'Change champion' : 'Đổi tướng'}
             </button>
           </div>
@@ -70,7 +70,7 @@ export function ChampionBuildLookup({ champions, items, metaComps }: {
                 {rows.filter((row) => row.items.length > 0).map((row) => (
                   <ul key={row.id} className="flex flex-wrap gap-1.5">
                     {row.items.map((item, index) => (
-                      <li key={`${item.id}-${index}`} className="inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+                      <li key={`${item.id}-${index}`} className="inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-1.5 py-1 text-caption font-semibold text-[var(--text-primary)]">
                         <span aria-hidden>
                           <ItemIcon item={item.id} name={item.name} iconUrl={resolveItemEntity(item.id, itemMap).icon_url || item.icon_url} size={24} showTooltip={false} />
                         </span>
@@ -90,7 +90,7 @@ export function ChampionBuildLookup({ champions, items, metaComps }: {
               key={champion.id}
               type="button"
               onClick={() => setSelectedId(champion.id)}
-              className="flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1.5 text-left text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-elevated)]"
+              className="flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] p-1.5 text-left text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
             >
               <span aria-hidden className="shrink-0">
                 <ChampionIcon name={nameFor(champion)} iconUrl={champion.icon_url} cost={champion.cost} size="sm" starLevel={1} showName={false} className="[&>div:first-child]:hidden [&>div]:h-7 [&>div]:w-7" />

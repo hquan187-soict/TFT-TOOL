@@ -13,21 +13,19 @@ export const Footer: React.FC<FooterProps> = ({ setNumber, cleanPatch }) => {
   const { t } = usePreferences();
 
   return (
-    <footer className="relative z-10 w-full bg-[var(--header-bg)] border-t border-[var(--divider-hairline)] py-3.5 safe-area-footer text-[11px] text-[var(--text-muted)]">
-      <div className="max-w-[1360px] mx-auto px-4 lg:px-6 flex flex-col gap-2">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5">
+    <footer className="relative z-10 w-full border-t border-[var(--border-subtle)] pt-4 pb-4 lg:pb-[max(1rem,env(safe-area-inset-bottom,0px))] text-caption text-[var(--text-muted)]">
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-6 flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-center gap-2">
             <BrandLogo size="sm" />
-            <span className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+            <span className="tabular-nums text-[var(--text-secondary)]">
               {t('nav_set_patch', { set: setNumber, patch: cleanPatch })}
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
-            Riot Games API · CommunityDragon
-          </span>
+          <span>Riot Games API · CommunityDragon</span>
         </div>
-        <p className="text-[11px] leading-relaxed text-[var(--text-muted)] text-center sm:text-left">
-          TFT.VN isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        <p className="max-w-[58ch] leading-relaxed">
+          TFT Tool isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
         </p>
       </div>
     </footer>

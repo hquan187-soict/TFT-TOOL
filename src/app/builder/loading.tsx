@@ -13,7 +13,7 @@ export default function BuilderLoading() {
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="h-9 w-28 bg-surface-low border border-hairline-strong rounded-sm" />
-          <div className="chamfer-sm h-9 w-32 bg-primary-container" />
+          <div className="rounded-md h-9 w-32 bg-[var(--bg-elevated)]" />
           <div className="h-9 w-28 bg-surface-low border border-hairline-strong rounded-sm" />
           <div className="h-9 w-24 bg-surface-low border border-hairline rounded-sm" />
         </div>
@@ -47,7 +47,7 @@ export default function BuilderLoading() {
             <div className="h-6 w-24 bg-surface-container rounded-sm" />
           </div>
 
-          <div className="reticle-frame bg-surface-low border border-hairline px-3 py-4 flex flex-col items-center justify-center gap-1.5 min-h-[290px]">
+          <div className="bg-surface-low border border-hairline px-3 py-4 flex flex-col items-center justify-center gap-1.5 min-h-[290px]">
             {[0, 1, 2, 3].map((row) => (
               <div
                 key={row}

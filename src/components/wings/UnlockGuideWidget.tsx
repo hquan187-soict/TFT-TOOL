@@ -6,7 +6,10 @@ import Image from 'next/image';
 import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
 import { getCostBorderColor } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
-import { Lock, MagnifyingGlass } from '@phosphor-icons/react';
+import {
+  Lock,
+  Search,
+} from 'lucide-react';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 
 export const UnlockGuideWidget: React.FC = () => {
@@ -53,19 +56,19 @@ export const UnlockGuideWidget: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" weight="fill" />
-          <div role="presentation" className="text-[11px] font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" fill="currentColor" />
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
             {language === 'vi' ? 'Sổ Tay Mở Khóa' : 'Unlock Guide'}
           </div>
         </div>
-        <span className="text-[10.5px] font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+        <span className="text-caption font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
           {filteredChampions.length}/{lockedChampions.length}
         </span>
       </div>
 
       {/* Search Input */}
       <div className="relative">
-        <MagnifyingGlass className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={search}
@@ -85,7 +88,7 @@ export const UnlockGuideWidget: React.FC = () => {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`py-1 px-1 rounded text-[10px] font-bold leading-tight whitespace-nowrap border transition-colors ${
+              className={`py-1 px-1 rounded text-caption font-bold leading-tight whitespace-nowrap border transition-colors ${
                 isActive
                   ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -143,24 +146,24 @@ export const UnlockGuideWidget: React.FC = () => {
                       className="absolute top-0 right-0 w-3 h-3 rounded-bl bg-amber-500/95 flex items-center justify-center text-neutral-950"
                       aria-hidden="true"
                     >
-                      <Lock className="w-2 h-2" weight="fill" />
+                      <Lock className="w-2 h-2" fill="currentColor" />
                     </div>
                   </div>
 
                   {/* Champion Info & Condition */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                      <span className="text-caption font-bold text-[var(--text-primary)] truncate">
                         {displayName}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {champ.slotsRequired === 2 && (
-                          <span className="text-[11px] font-black uppercase px-1 py-[1px] rounded bg-teal-500/20 text-teal-600 dark:text-teal-300 border border-teal-500/30 leading-none">
+                          <span className="text-caption font-bold uppercase px-1 py-[1px] rounded bg-teal-500/20 text-teal-600 dark:text-teal-300 border border-teal-500/30 leading-none">
                             2 Ô
                           </span>
                         )}
                         <span
-                          className="text-[10px] font-extrabold tabular-nums px-1 py-[1px] rounded leading-none"
+                          className="text-caption font-bold tabular-nums px-1 py-[1px] rounded leading-none"
                           style={{
                             color: borderColor,
                             backgroundColor: `${borderColor}15`,
@@ -171,7 +174,7 @@ export const UnlockGuideWidget: React.FC = () => {
                       </div>
                     </div>
 
-                    <p className="text-[10.5px] text-[var(--text-secondary)] leading-snug line-clamp-3">
+                    <p className="text-caption text-[var(--text-secondary)] leading-snug line-clamp-3">
                       {conditionText}
                     </p>
                   </div>

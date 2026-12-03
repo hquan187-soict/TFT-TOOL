@@ -21,7 +21,8 @@ import {
   usePinnedComps,
 } from '@/contexts/PinnedCompsContext';
 import { cn } from '@/lib/utils';
-import { CustomSelect } from '@/components/ui/CustomSelect';
+import { Tabs } from '@/components/ui/Tabs';
+import { buttonClass } from '@/components/ui/Button';
 import { usePreferences } from '@/context/PreferencesContext';
 import {
   getLocalizedRegionLabel,
@@ -368,18 +369,17 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           onSubmit={handleFormSubmit}
           className="flex flex-col sm:flex-row items-stretch gap-2"
         >
-          {/* Region Selector (<CustomSelect>) */}
-          <CustomSelect
-            options={REGION_CODES.map((code) => ({
+          <Tabs
+            variant="segmented"
+            ariaLabel={getPlayerText(language, 'select_region_aria')}
+            items={REGION_CODES.map((code) => ({
               value: code,
-              label: getLocalizedRegionLabel(code, isEn, 'full'),
+              label: code.toUpperCase(),
+              title: getLocalizedRegionLabel(code, isEn, 'name'),
             }))}
             value={region}
-            onChange={(val) => setRegion(val as RegionCode)}
-            ariaLabel={getPlayerText(language, 'select_region_aria')}
-            fixedWidthClass="w-full sm:w-[184px]"
-            size="md"
-            triggerClassName="!h-10"
+            onChange={setRegion}
+            className="self-start sm:self-center"
           />
 
           {/* Riot ID Input */}
@@ -395,7 +395,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               placeholder={getPlayerText(language, 'search_placeholder', {
                 tag: defaultTagHint,
               })}
-              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)]"
+              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-body-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)]"
             />
           </div>
 
@@ -404,7 +404,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             <button
               type="submit"
               disabled={isLoading || !query.trim()}
-              className="chamfer-sm bg-primary text-on-primary font-bold hover:bg-accent-hover h-10 px-5 flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs whitespace-nowrap cursor-pointer"
+              className={buttonClass({ variant: 'primary', size: 'lg' }, 'flex-1 sm:flex-initial px-5')}
             >
               {isLoading ? (
                 <>
@@ -423,12 +423,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               type="button"
               onClick={() => setShowLeaderboard((prev) => !prev)}
               aria-expanded={showLeaderboard}
-              className={cn(
-                'h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-sm border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer',
-                showLeaderboard
-                  ? 'bg-[var(--accent-subtle)] border-[var(--accent-border)] text-[var(--accent-primary)]'
-                  : 'bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
-              )}
+              className={buttonClass({ variant: 'secondary', size: 'lg' }, showLeaderboard ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]' : undefined)}
             >
               <Trophy className="w-3.5 h-3.5 shrink-0" />
               <span>{getPlayerText(language, 'leaderboard_toggle')}</span>
@@ -437,10 +432,10 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
         </form>
 
         {/* Quick Friends Chips (Synced from Left Wing W5) + Default Hint */}
-        <div className="hairline-divider pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="hairline-divider pt-2.5 flex flex-wrap items-center justify-between gap-2 text-caption">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="inline-flex items-center gap-1 text-[var(--text-muted)] font-medium shrink-0">
-              <Users className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <Users className="w-3.5 h-3.5 text-[var(--text-primary)]" />
               <span>{getPlayerText(language, 'friends_label')}</span>
             </span>
 
@@ -459,9 +454,9 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                     type="button"
                     onClick={() => handleQuickFriendInspect(fullId, friend.region)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] transition-colors',
+                      'inline-flex min-h-10 md:min-h-0 items-center gap-1.5 px-2 py-0.5 rounded border text-caption transition-colors',
                       isActive
-                        ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] text-[var(--accent-primary)] font-semibold'
+                        ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-[var(--text-primary)] font-semibold'
                         : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
                     )}
                     title={getPlayerText(language, 'friend_lookup_title', {
@@ -470,11 +465,11 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                     })}
                   >
                     <span className="truncate max-w-[140px]">{friend.gameName}</span>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)] uppercase">
+                    <span className="text-caption tabular-nums text-[var(--text-muted)]">
                       {friend.region}
                     </span>
                     {typeof friend.cachedSummary?.avgPlacement === 'number' && (
-                      <span className="text-[10px] font-mono font-semibold text-[var(--accent-primary)] tabular-nums">
+                      <span className="text-caption tabular-nums font-semibold text-[var(--text-primary)]">
                         #{friend.cachedSummary.avgPlacement.toFixed(1)}
                       </span>
                     )}
@@ -485,15 +480,15 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               <button
                 type="button"
                 onClick={() => handleQuickFriendInspect('Ngườibàkhôngtay#qh187', 'vn2')}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] text-[11px] font-mono text-[var(--accent-primary)] transition-colors"
+                className="inline-flex min-h-10 md:min-h-0 items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] text-caption tabular-nums text-[var(--text-primary)] transition-colors"
               >
                 <span>Ngườibàkhôngtay#qh187</span>
-                <span className="text-[10px] text-[var(--text-muted)]">VN2</span>
+                <span className="text-caption text-[var(--text-muted)]">VN2</span>
               </button>
             )}
           </div>
 
-          <span className="text-[10px] text-[var(--text-muted)] font-mono">
+          <span className="text-caption text-[var(--text-muted)] tabular-nums">
             {getPlayerText(language, 'default_tag_hint', { tag: defaultTagHint })}
           </span>
         </div>
@@ -550,8 +545,8 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           </div>
 
           {errorInfo.status === 429 && rateLimitCountdown > 0 && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs font-mono font-bold text-[var(--text-primary)] tabular-nums shrink-0">
-              <Clock className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] text-xs tabular-nums font-bold text-[var(--text-primary)] shrink-0">
+              <Clock className="w-3.5 h-3.5 text-[var(--text-primary)]" />
               <span>Retry-After: {rateLimitCountdown}s</span>
             </div>
           )}
@@ -639,7 +634,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             <button
               type="button"
               onClick={() => setShowLeaderboard(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--accent-subtle)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--accent-primary)] hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:opacity-90 transition-opacity"
             >
               <Trophy className="w-3.5 h-3.5" />
               <span>{getPlayerText(language, 'open_leaderboard_btn')}</span>

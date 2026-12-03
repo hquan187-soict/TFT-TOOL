@@ -1,30 +1,38 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// Register the type-role sizes from tailwind.config.ts; otherwise twMerge reads
+// `text-caption` as a text color and drops it next to a real color class.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: { text: ['micro', 'caption', 'label', 'body-sm', 'body', 'title', 'h2', 'h1', 'stat'] },
+  },
+});
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
 /**
- * Returns the hex border color for a given champion cost (Stitch Bespoke HUD 1g-7g palette)
+ * Returns the hex border color for a given champion cost (AGENTS.md cost border mandate, 1g-7g)
  */
 export function getCostBorderColor(cost: number): string {
   switch (cost) {
     case 1:
-      return '#7B7672'; // Warm Slate (cost-1)
+      return '#64748b';
     case 2:
-      return '#1FA876'; // Jade (cost-2)
+      return '#22c55e';
     case 3:
-      return '#3B77C9'; // Cobalt (cost-3)
+      return '#3b82f6';
     case 4:
-      return '#B055D6'; // Amethyst (cost-4)
+      return '#a855f7';
     case 5:
     case 6:
-      return '#D9A441'; // Warm Gold (cost-5)
+      return '#eab308';
     case 7:
-      return '#4FD1C5'; // Prismatic Aqua (cost-7)
+      return '#2dd4bf';
     default:
-      return '#D9A441';
+      return '#eab308';
   }
 }
 
@@ -34,19 +42,19 @@ export function getCostBorderColor(cost: number): string {
 export function getCostBorderClass(cost: number): string {
   switch (cost) {
     case 1:
-      return 'border-[#7B7672]';
+      return 'border-[#64748b]';
     case 2:
-      return 'border-[#1FA876]';
+      return 'border-[#22c55e]';
     case 3:
-      return 'border-[#3B77C9]';
+      return 'border-[#3b82f6]';
     case 4:
-      return 'border-[#B055D6]';
+      return 'border-[#a855f7]';
     case 5:
     case 6:
-      return 'border-[#D9A441]';
+      return 'border-[#eab308]';
     case 7:
-      return 'border-[#4FD1C5]';
+      return 'border-[#2dd4bf]';
     default:
-      return 'border-[#D9A441]';
+      return 'border-[#eab308]';
   }
 }

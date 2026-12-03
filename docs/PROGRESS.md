@@ -1,5 +1,123 @@
 # Project Progress Log
 
+## UI Redesign Phase 9 and wrap-up (3 Dec 2026)
+
+- Detector: `impeccable detect src` is clean. Its one finding, a thick accent top border on rounded augment cards, became a tier-colored dot before the tier label. Live scans at 1280 and 390 led to three more fixes: 11 px "2 Ô" badges (builder roster, board, `ChampionIcon`), an sr-only `h2` so AI Meta no longer jumps from `h1` to `h3`, and a narrower footer disclaimer (`58ch`).
+- Finish review: a Playwright smoke of the §7 feature matrix passes 11 of 11 checks: home search, row expand, copy-code toast, ⌘K, builder add, Collab random, items matcher, database tab URL and drawer, tier list table view, and the theme switch. Final typecheck and `npm test` pass, and the 22 route/viewport matrix shows all 200 with 0 broken images.
+- `DESIGN.md` (root) and `.impeccable/design.json` now document the shipped system: "The Match Scoreboard", tokens for both themes, the type scale, and named rules (Meaning-Only, Season Thread, Honest Number, 11 px Floor, No-Tracking, One Shadow). `AGENTS.md` points to `DESIGN.md` as the single design source.
+- Open items: nested-card warnings on Collab and the unit page; Flex results not on `CompRow`; unit page splash header; leaderboard table (blocked by the Riot key returning 403); English ability text in VI source data; images still `unoptimized`; 4 legacy Navbar assertions in `scripts/verify-task9.ts` (not in `npm test`).
+- Next step: owner review of the redesign, then commit. Nothing has been committed.
+
+## UI Redesign Phase 8 (3 Dec 2026)
+
+- Mobile 390: no route overflows horizontally. Shared controls now reach 40 px on phones and keep their desktop size from `md`/`lg` up: `buttonClass` md, segmented `Tabs`, `CostFilter`/`filterChipClass`, `CustomSelect`, and the header icon and settings buttons. A few local controls were raised too (Collab pool buttons, changelog chips, leaderboard actions, database sub-view and filter buttons, unit back links, Flex buttons, player friend chips). Small targets dropped from 11 to 4 on home, 27 to 10 on the builder, and 11 to 2 on the tier list. Desktop comp rows still measure 82 px.
+- Accessibility: axe-core (WCAG 2 A/AA) reports 0 violations on 10 routes in both themes. Fixes: dark `--text-muted` #8A91A2 and light #5E6576 (4.5:1 on container surfaces), light `--tier-special-text` dark, light `--cost-7` #0D6B64, neutral text on the unit cost chip and 3★ values, `role` on empty slots, lock badges, and labelled `EntityTrigger`s, a settings button name that includes its visible "VI", and darker magic-damage badge text in light mode.
+- Performance (production build, Lighthouse mobile): Best Practices 100, SEO 100, Accessibility 96 before the two ARIA fixes above. Trace at 4× CPU and Fast 4G: home LCP 1.85 s, tier list LCP 1.75 s, CLS 0.00 on both.
+- Browser tab titles now match the H1s ("Dữ liệu Mùa 19", "Tier list Mùa 19", "Xếp đội", "Tra cứu người chơi", "AI Meta").
+- Not done: images stay `unoptimized` (Lighthouse estimates about 733 KB of savings, but Vercel image optimization has a free-tier quota). The unit page's position heatmap cells stay below 40 px because they are read-only.
+- Next step: Phase 9. `impeccable detect`, finish review, `DESIGN.md` and `.impeccable/design.json`.
+
+## UI Redesign Phase 7 (3 Dec 2026)
+
+- Database, unit detail, player, and admin lose decorative pink: the token codemod moved 314 accent classes (admin included), and the remaining inline accent colors (odds bars, level-11 badge, mana and range bars, leaderboard, histogram, top-4 badge, radar) moved to neutral or `--delta-good`. Labels lost `uppercase`; 131 hardcoded Vietnamese strings moved to sentence case (`ItemCodexTab` and `ItemDirectoryTab` were left alone because some strings there match data names).
+- Database: `PageHeader` ("Dữ liệu mùa", set · patch · source) and underline `Tabs`; the pink set stamp and jargon source labels ("CDragon Ground Truth") are gone. Champion list uses `CostFilter`, shows cost as a colored dot plus number, and fits 4 columns at 1440. The Akali lock warning is a neutral, dismissible note shown in the unlock guide or when searching "akali".
+- Unit detail: stats use `StatCell` and render "—" plus "Giáo án · chưa có dữ liệu rank" unless `games_count > 0` (Ahri showed tier-derived #4.46 / -0.04 / 50.0%). Build deltas are no longer computed against a curated base. Stat labels are neutral; 3★ values keep their gold.
+- Player: `PageHeader` ("Tra cứu người chơi"), segmented server picker, primary "Tra cứu" button, secondary leaderboard toggle.
+- Catalog data: 142 all-caps Vietnamese augment names in `tft19-pbe-11-18-augments.json` now use the same title case as the other 215 names (string replacement, file formatting kept).
+- Verification: typecheck, `npm test`, `--noUnusedLocals` on the touched folders, 22 route/viewport matrix (all 200, 0 broken images), screenshots of the database champions/augments/odds tabs, Akali search, unit page (dark, light, mobile), player (desktop, mobile), and admin.
+- Not done: splash-art header strip on the unit page; leaderboard table redesign (Riot key returns 403, so there were no rows to verify against); English ability text in VI mode is a source-data issue (the VI description field holds English), not a UI bug.
+- Next step: Phase 8. Mobile 390 pass, light theme, accessibility (touch targets ≥ 40 px, focus), Lighthouse, and CLS.
+
+## UI Redesign Phase 6 (3 Dec 2026)
+
+- Builder, Flex, Collab, and Items lose decorative pink: a codemod moved 180 accent classes (`bg-primary-container`, `border-primary`, `text-primary-text`, `--accent-primary`, `--accent-subtle`) to neutral tokens. Item delta colors now use `--delta-good` / `--delta-bad` instead of the season accent.
+- Sentence case: 272 Vietnamese strings in `i18n.ts` (protected names: Mùa, Collab, Sona, Hợp Tác, Cảm Hứng, Team Planner, AI Meta, item names) and 65 hardcoded strings in the tool components. `verify-task9` expectations were updated to match.
+- Builder: header buttons use `buttonClass` (export is the primary action), the active-traits panel sits right under the board, hex board zone labels and empty hexes are neutral, and the roster uses `CostFilter` plus `filterChipClass` for the unlock toggle.
+- Flex: `PageHeader`, Collab toggle rendered as a switch, both filter groups open by default, primary search button. Collab: shared `CostFilter`, `buttonClass` actions. Items: `PageHeader` with a segmented tab switch, plain section titles, neutral Ấn/Flex/emblem tags, unlock filter with the neutral active state.
+- Honest stats: the item comp matcher and Collab suggestions showed tier-derived "Hạng TB 4.50 / Top 4 50%" for curated guides. They now show "—" plus "Giáo án" (matcher) or hide the chip (Collab) unless `games_count > 0`.
+- Verification: typecheck, `npm test`, `--noUnusedLocals` on the touched folders, 22 route/viewport matrix (all 200, 0 broken images), screenshots of the 4 tools at 1440 (empty and filled), light theme, and mobile 390.
+- Not done: Flex results still use `FlexResultRow` (not `CompRow`); no "Thử ví dụ" empty state; roster is not grouped by cost; Builder stays 2 columns. `scripts/verify-task9.ts` still has 4 failing legacy Navbar assertions (not part of `npm test`).
+- Next step: Phase 7. Database, unit detail (fake "#4.46 / 50.0%" stats, English skill text in VI mode), Player search, Admin, and all-caps augment names.
+
+## UI Redesign Phase 5 (3 Dec 2026)
+
+- Tier list comps default to a compact grid: each comp is its carry's 56 px portrait with the main trait icon and the name. Hovering shows an info card with the full unit list, real figures (or "Giáo án · chưa có dữ liệu rank"), and the unlock chain. Clicking still opens `/?search=`. The comps tab went from 2770 px to 1188 px tall at 1440 px.
+- Units, items, traits, and augments use frameless 48 px tiles; a tile shows average placement only when ranked games exist (`gamesCount > 0`), toned with `avgPlacementTone`.
+- Honest table: `tier-data.ts` fills curated rows with tier-derived placement, top 4, and win rates. The table now shows "—" for those (`real={row.gamesCount > 0}`), drops the "#" prefix, uses icon pin/copy buttons, and sentence-case headers.
+- `TierCrest` now draws a tier-token cell instead of `/brand/tier-*.png` (6 files removed), so all 16 users (tier list, palette, Collab, unit page, widgets, admin) match the comp rows.
+- Added `CostFilter` (cost-colored dot + number, "1 vàng" tooltip) and `filterChipClass`; the hub header uses `PageHeader` with a segmented Grid/Table switch. Pink removed from the filter chips, admin bar, table selection, and `InfoTooltipCard`.
+- Lee Sin: the portrait loads (96 px natural width) in grid and table; nothing left to fix.
+- Verification: typecheck, `npm test`, 22 route/viewport matrix (all 200, 0 broken images), screenshots of all 5 tabs in both views, the hover card, light theme, and mobile 390.
+- Not done: pin and copy on the compact tiles (kept in the table view and on the homepage).
+- Next step: Phase 6. Builder layout (traits left, cost-grouped roster), Flex, Collab (`CostFilter`, light-theme grey), and Items.
+
+## UI Redesign Phase 4 (3 Dec 2026)
+
+- `CompRow` (new, `src/components/comps/CompRow.tsx`) is the one comp row for the homepage and AI Meta: 3 px tier rail, 28 px tier cell, title with playstyle and source, one line of trait chips (chips that would wrap are clipped below a one-line max height), the full 8–10 unit board without name captions, the carry's faded splash art, stats, and ghost icon actions. `CompCard` keeps every exported helper and the strings `verify-task10` checks.
+- Layout follows container queries on `.comp-list`, not the viewport: one line from 1200 px, two tiers from 560 px, and a phone layout with 32 px portraits and two stats. Docked reference mode now gets the two-tier layout instead of squeezing. Rows measure 83 px at 1440×800 with 5 comps above the fold (AI Meta: 7).
+- Honest stats: curated guides (`dataSource === 'pbe_curated'`) show "—" with a "Giáo án" label and a tooltip; the ⌘K palette no longer shows "4.50 · 0 Trận" for them. Added `StatCell` + `avgPlacementTone`, `iconButtonClass`, `Toast` (portalled to `body`, because the list's container query traps `position: fixed`), and `PageHeader`.
+- AI Meta: `PageHeader` with facts (updated, games, server, patch), a "Về mô hình" popover for the model details, a segmented comps/champions switch, and tier filter chips; the old `AiMetaHeader` is gone.
+- Filters: sticky one-line toolbar under the header (32 px controls, neutral active state). Expanded panel: labeled trait grid, neutral power-spike, emblem, unlock-chain, and board-zone styles; changelog strip without pink.
+- `DA_*` augments: `layout.tsx` now appends catalog augments (`referenceAugments` in `database-reference.ts`) that comps recommend but `static_entities` lacks, so the expanded panel shows names and icons. Shell cache key bumped to `app-shell-data-v5`.
+- Verification: typecheck, `npm test`, a 22 route/viewport matrix (all 200, 0 broken images), and screenshots at 1440/820/390, expanded row, toast, palette, AI Meta (dark and light), docked mode, and mobile expanded.
+- Not done: tier group headers (conflict with the sort modes); names under portraits (dropped to keep the row near 84 px; names stay in the tooltip and aria-label). 142 catalog augment names are all-caps Vietnamese source data, left for Phase 7.
+- Next step: Phase 5. Tier list compact grid and table views, `CostFilter`, the Lee Sin portrait, tier PNGs versus tier tokens, and replacing the `border-primary` selections.
+
+## UI Redesign Phase 3 (3 Dec 2026)
+
+- Navigation: the 9 top-level links (8 plus the one-item Tools menu) are now 5 groups: Đội hình, Tier list, Công cụ (dropdown: Xếp đội, Flex 8–10, Xoay bài Collab, Xoay theo mảnh đồ), Dữ liệu (also active on `/units/*`), and Người chơi. No route changed. Active groups use the season-accent underline. One config (`NAV_GROUPS` in `Navbar.tsx`) drives the desktop bar, the section bar, and the mobile tab bar.
+- Section bar (`SectionNav`): 40 px, in page flow under the sticky header, shown for groups with 2+ pages (Giáo án / AI Meta; the four tools). Keeping it out of the sticky header keeps the header at 57 px, so the docked reference panel's `calc(3.5rem + 1px …)` still lines up (measured).
+- Dock: `FloatingToolLauncher` is now a 44 px icon column (md and up) with hover and focus labels. It opens the same floating reference windows and also holds the utilities drawer button with the pinned count, which replaced the header "Tiện ích" button. The shell container is now 1440 px for the header, content, and footer; at 1440×900 the main column grew from 1216 to 1332 px, so comp rows show more portraits.
+- Mobile: 48 px top bar (logo, search, utilities, settings) plus a fixed 56 px bottom tab bar with icons and safe-area padding; the old horizontal link strip is gone. The section bar scrolls itself, not the page, to keep the current link visible.
+- Brand and copy: TFT.VN is now TFT Tool in the logo, footer, settings, and page titles. Nav, settings, and palette strings use sentence case. The themes are "Tối" / "Sáng" instead of "Đá Bazan" / "Xám Đá Kem". The drawer's unlock link uses `ACTIVE_SET_DIGITS`.
+- Restyled the command palette, settings popover, and utilities drawer with neutral selection states and the popover shadow, and removed the "HUD //" and "CFG //" prefixes. Deleted dead code: the legacy Navbar props and its duplicate palette, `getTierStyles`, `.nav-tab-indicator`, and `.safe-area-footer`.
+- Verification: typecheck, `npm test`, a 22 route/viewport matrix, and screenshots of home, AI Meta, builder (dark and light), unit detail, the tools menu, dock labels, the docked panel, palette, settings, drawer, footer, tablet 820 px, and mobile 390 px.
+- Not done: freshness text in the section bar (the shell has no snapshot data; pages already show it), "Đã ghim" as a section link (it is a home filter and sits in the dock drawer), and dock keyboard shortcuts (risk of clashing with page shortcuts).
+- Next step: Phase 4. Extract `CompRow` from `CompCard` (keep the exported helpers), share it with AI Meta, apply honest stats ("—" plus "Giáo án"; this also covers the palette's "4.50 · 0 Trận"), add `StatCell` / `IconButton` / `Toast`, and fix the `DA_*` augment names on the server side.
+
+## UI Redesign Phase 2 (3 Dec 2026)
+
+- Icons: replaced the 17 Phosphor icons in `MetaFilterToolbar`, `CompCard`, and `UnlockGuideWidget` with Lucide equivalents and uninstalled `@phosphor-icons/react`. Lucide is now the only icon library.
+- Traits: merged `TraitBadgeHex` into `TraitBadge` and rebuilt it as a neutral chip in which only the hexagon carries the bronze, silver, gold, or prismatic color, followed by the count and name. Comp rows lost their wall of solid gold pills. `showName={false}` is ready for the Phase 4 row. `TraitIcon` reads the trait tokens. `scripts/verify-trait-icons-r5.ts` now forbids the old wrapper and passes 6/6.
+- Portraits: the new `UnitStars` draws SVG stars (silver 2★, gold 3★, prismatic 4★) in `CompUnitPortrait` and `ChampionIcon`, replacing the Unicode ★. Lock, 2-slot, and mechanic badges use tokens instead of amber and teal fills; the role labels read "Chủ lực" / "Đỡ đòn".
+- `Tabs` (`src/components/ui/Tabs.tsx`): one underline style in the season accent plus a segmented variant, with roving tabindex and Arrow/Home/End keys. It replaces the hand-built tab bars in the tier list, stage boards, unit detail, tools drawer, champion inspector, pinned comps, and leaderboard. The light-theme tier list underline is no longer black.
+- `buttonClass` (`src/components/ui/Button.tsx`) styles both buttons and links (light neutral primary, outlined secondary, ghost). It is used on the error page, both 404 pages, and the Collab "open in Builder" links; `.btn-gold-solid` is gone.
+- Added the single popover shadow token (`--shadow-popover`) to select menus and tooltips. Promoted 91 non-overlay 10 px labels to 11 px; 10 px remains only on badges over icons. Deleted `ui/HexBoard.tsx`, which had no importers.
+- Deferred on purpose so no component ships unused: `StatCell`, `IconButton`, and `Toast` (Phase 4); `PageHeader`, `EmptyState`, and `Skeleton` (Phases 3-7); `CostFilter` (Phase 5).
+- Typecheck and the full `npm test` suite pass. All 22 routes/viewports return 200 with no broken images. Checked the home rows, expanded panel, tier list tabs in both themes (arrow keys move focus and selection), unit detail, 404, and the database page.
+- Still open: the expanded panel prints raw augment IDs (`DA_BirthdayPresent`, `DA_LateGameSpecialist`). The catalog has their names, but the client resolver does not index that 247 KB catalog; the fix belongs on the server side in Phase 4. The tier list tiles still use the neutral `border-primary` for selection until Phase 5.
+- Next step: Phase 3. Build the two-tier navbar with the season-tinted bar, the tools dock, the mobile bottom bar, a compact footer, and the "TFT Tool" name; move the header height used by the reference dock `calc()` with it.
+
+## UI Redesign Phase 1 (3 Dec 2026)
+
+- Replaced the Sumi-Ink palette with the "match scoreboard" tokens: cool grounds (`#0E1015` / `#151821`), hairline borders, a light neutral primary button, coral/orange/yellow/lime/grey/cyan tiers, trait tokens, and stat colors. Every legacy variable name still resolves, so no component broke.
+- Added `--season-accent` and `--season-shell`, keyed by `html[data-set]` (set from `ACTIVE_SET_ID`). Set 19 uses magenta `#EC6AAE` over an indigo header, picked from the set's music theme; the key art was not checked. Red now appears only for tier S and poor stats.
+- Codemod across 100 files: 728 sizes to `text-caption`, 124 overlay sizes to `text-micro` (10 px), 380 `font-mono` to `tabular-nums`, 61 heavy weights to bold, 120 positive tracking classes removed, 36 HUD/chamfer classes removed, and all page titles on `text-h1`. Monospace remains only on the Team Planner code and in admin.
+- Found and fixed a hidden bug: `tailwind-merge` treated `text-caption` as a color and dropped it next to color classes. `cn()` now knows the new size roles.
+- Removed the Google Fonts link. Be Vietnam Pro, Plus Jakarta Sans, and JetBrains Mono load only when selected (`src/lib/fonts.ts`); checked that the link is added on select and removed on reset.
+- Home page at 1440 px: monospace text 0 of 335 nodes (was 145 of 363), 6 font sizes (was 9), no text under 11 px, no Google Fonts requests.
+- Typecheck and the full `npm test` suite pass. All 22 routes/viewports return 200 with no broken images. Checked the dark and light themes, mobile at 390 px, and Vietnamese diacritics.
+- Left for later phases: the comp row rail now shows a partly cut sixth portrait (Phase 4 shows the full board); the light-theme nav underline is neutral, not the season accent (Phase 3); the 4.50 default stats show in red (Phase 4); 11 px is still 64% of home text (Phases 2 and 4); tier PNG badges do not match the new tier colors yet (Phase 5).
+- Next step: Phase 2. Build the shared primitives in `src/components/ui/` (Button, IconButton, Chip, Tabs, StatCell, TierBadge, ChampionIcon, TraitChip, PageHeader), merge `TraitBadge` and `TraitBadgeHex`, and move Phosphor icons to Lucide.
+
+## UI Redesign Phase 0 (3 Dec 2026)
+
+- Recorded the owner-pinned direction contract in `.impeccable/surfaces/src-components-layout-appshell-tsx.md` and linked it to all 10 public routes. It covers the thesis, the visual world, the story, the first viewport, the form, and the finish line.
+- Archived `docs/DESIGN.md` as `docs/archive/DESIGN-smoked-basalt-2026-11.md`, with a banner explaining that the shipped code never matched it. Added `_stitch_templates/OBSOLETE.md`; the folder is gitignored, so it stays local. `AGENTS.md` and `PROJECT_HANDOFF.md` now point to `docs/UI-REDESIGN-PLAN.md`.
+- Captured 22 baseline screenshots (11 routes at 1440 px and 390 px, full page) from the local dev server into `artifacts/ui-baseline/`, which is gitignored. Validated the home, unit detail, admin, and mobile captures by eye.
+- New finding: `/units/ahri` shows the English ability text while the UI language is VI, and most build-table cells show "—". Added to plan §9.
+- The root `DESIGN.md` moves to Phase 9, per impeccable: write it from the built system so the detector does not enforce an unbuilt spec.
+- No application code changed.
+- Next step: Phase 1. Add the token layer with legacy aliases and the type-role scale in `tailwind.config.ts`. Codemod `text-[Npx]` and `font-mono`. Remove the Google Fonts link and lazy-load the optional fonts. Delete the HUD utilities. Correct the cost colors.
+
+## UI/UX Redesign Audit & Plan (3 Dec 2026)
+
+- Audited every public route on production at 1440 px and 390 px. Measured live typography: 40% of homepage text nodes render in Source Code Pro, and the homepage uses 9 font sizes. Benchmarked against MetaTFT, tactics.tools, and TFT Academy. Heuristic score: 21/40.
+- Main findings: identical estimated stats (4.50 / 50% / 12.5%) on every homepage and Tier List comp; 467 sub-11px text classes and 389 `font-mono` uses; red used for brand, CTA, S tier, and bad stats; three conflicting design specs (`AGENTS.md`, `docs/DESIGN.md`, `_stitch_templates`); raw augment IDs (`DA_BirthdayPresent`) in the expanded comp panel; missing Lee Sin portrait in the Tier List.
+- Wrote the phased, feature-preserving plan in `docs/UI-REDESIGN-PLAN.md`. No UI code changed.
+- Owner decisions (plan §10): an industry-standard look at MetaTFT and TFT Academy quality with three signature elements; Google Sans Flex only; homepage prefers real AI stats and shows an em dash for guide-only comps; full scope through Phase 9.
+- Next step: run Phase 0 (direction lock, baseline screenshots, single `DESIGN.md`, archive conflicting specs).
+
 ## Champion Builds Popup Portraits (2 Dec 2026)
 
 - Removed the star overlay from the Champion Builds popup roster. Verified 94 portraits render without stars, the cost border is 2 px, and searching for Bard still opens his recommended items.

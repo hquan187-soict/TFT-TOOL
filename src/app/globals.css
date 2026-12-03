@@ -46,223 +46,115 @@
   }
 
   :is(a, button, input, select, textarea, [role="tab"], [role="menuitem"], [role="switch"]):focus-visible {
-    outline: 2px solid var(--accent-solid);
+    outline: 2px solid var(--season-accent);
     outline-offset: 2px;
   }
 }
 
-:root,
-[data-theme="dark"],
-.dark {
-  /* Sumi-Ink Charcoal ("Mực Tàu & Chu Sa") — Bespoke Anime Tactical HUD */
-  --bg-page: #161310;
-  --bg-surface: #1E1B18;
-  --bg-container: #221F1C;
-  --bg-elevated: #2D2926;
-  --bg-highest: #383431;
-  --bg-slot: #100E0B;
-  --dropdown-bg: #2D2926;
-
-  --border-subtle: #383431;
-  --border-strong: #4A4642;
-  --divider-hairline: #383431;
-
-  --text-primary: #E9E1DC;
-  --text-secondary: #B0AAA5;
-  --text-muted: #95908B;
-
-  /* Signal Vermilion & Warm Gold */
-  --accent-solid: #C93224;
-  --accent-primary: #FF6B5B;
-  --accent-hover: #FF8375;
-  --accent-subtle: #3B1410;
-  --on-primary-container: #FFB4A8;
-  --accent-border: rgba(201, 50, 36, 0.55);
-  --accent-glow: none;
-  --accent-indicator-glow: none;
-
-  --accent-gold: #D9A441;
-  --accent-gold-hover: #E5B454;
-  --accent-gold-text: #161310;
-  --accent-gold-glow: none;
-  --secondary-container: #38290C;
-  --on-secondary-container: #FFDEAA;
-
-  --delta-good: #49DFA2;
-  --delta-bad: #FF7875;
-
-  /* Backward-compatibility aliases */
-  --bg-canvas: var(--bg-page);
-  --bg-subtle: var(--bg-slot);
-  --bg-hover: var(--bg-container);
-  --border-default: var(--border-strong);
-  --border-interactive: var(--border-strong);
-  --header-bg: #100E0B;
-  --popover-bg: var(--bg-elevated);
-  --font-base: 16px;
-  --surface-blur: 0px;
-}
+/* ==========================================================================
+   Tokens: "match scoreboard" (docs/UI-REDESIGN-PLAN.md §4).
+   Neutral cool grounds; color only for cost, tier, trait and stat quality.
+   Legacy names (--bg-page, --accent-primary, ...) stay as the public API.
+   ========================================================================== */
 
 :root {
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  /* Default interface font and the optional font presets. */
+  /* The only shadow in the system: popovers, menus, tooltips. */
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.4);
+
+  /* Default interface font and the optional font presets (loaded on demand). */
   --font-display: 'Google Sans Flex';
   --font-body: var(--font-display);
-  --font-mono: 'Source Code Pro';
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-be-vietnam-pro: 'Be Vietnam Pro';
   --font-plus-jakarta-sans: 'Plus Jakarta Sans';
   --font-jetbrains-mono: 'JetBrains Mono';
 
-  /* Unified Stitch Tier Tokens (S / A / B / C / D / SPECIAL) */
-  --tier-s: #C93224;
-  --tier-s-text: #FFFFFF;
-  --tier-s-bg: rgba(201, 50, 36, 0.16);
+  /* Season accent: nav underline, header band, focus ring. One value per set. */
+  --season-accent: #8FA3FF;
+  --season-shell: #12141B;
 
-  --tier-a: #C97512;
-  --tier-a-text: #232323;
-  --tier-a-bg: rgba(201, 117, 18, 0.16);
+  /* Trait activation tiers */
+  --trait-bronze: #A0714F;
+  --trait-silver: #A7B1BC;
+  --trait-gold: #E2B23C;
+  --trait-prism: #6FE3D6;
+  --trait-inactive: #3A3F4C;
 
-  --tier-b: #16855D;
-  --tier-b-text: #FFFFFF;
-  --tier-b-bg: rgba(22, 133, 93, 0.16);
+  /* 7-cost border */
+  --cost-7: #2dd4bf;
+  --cost-7-bg: rgba(45, 212, 191, 0.14);
+  --cost-7-glow: rgba(45, 212, 191, 0.25);
+}
 
-  --tier-c: #247D94;
-  --tier-c-text: #FFFFFF;
-  --tier-c-bg: rgba(36, 125, 148, 0.16);
-
-  --tier-d: #625D5A;
-  --tier-d-text: #FFFFFF;
-  --tier-d-bg: rgba(98, 93, 90, 0.18);
-
-  --tier-special: #98DA27;
-  --tier-special-text: #161310;
-  --tier-special-bg: rgba(152, 218, 39, 0.16);
-
-  /* 7-Gold Prismatic Tokens */
-  --cost-7: #4FD1C5;
-  --cost-7-bg: rgba(79, 209, 197, 0.14);
-  --cost-7-glow: rgba(79, 209, 197, 0.25);
+/* Set 19 (music / pop stage): magenta accent over an indigo shell. */
+html[data-set="TFT19"] {
+  --season-accent: #EC6AAE;
+  --season-shell: #17142A;
 }
 
 :root,
 [data-theme="dark"],
 .dark {
-  /* Tier Frame Tokens (S-D) — Sharp 1px Hairlines, Zero Neon Glow */
-  --tier-frame-s-solid: #C93224;
-  --tier-frame-s-badge: #C93224;
-  --tier-frame-s-badge-text: #FFFFFF;
-  --tier-frame-s-border: #C93224;
-  --tier-frame-s-banner-from: #2A1614;
-  --tier-frame-s-banner-via: #1E1B18;
-  --tier-frame-s-tint: transparent;
-  --tier-frame-s-glow: none;
-  --tier-frame-s-header-text: #E9E1DC;
+  --bg-page: #0E1015;
+  --bg-surface: #151821;
+  --bg-container: #1C202B;
+  --bg-elevated: #232836;
+  --bg-highest: #2B3140;
+  --bg-slot: #0A0C10;
+  --dropdown-bg: #232836;
 
-  --tier-frame-a-solid: #C97512;
-  --tier-frame-a-badge: #C97512;
-  --tier-frame-a-badge-text: #232323;
-  --tier-frame-a-border: #C97512;
-  --tier-frame-a-banner-from: #281D13;
-  --tier-frame-a-banner-via: #1E1B18;
-  --tier-frame-a-tint: transparent;
-  --tier-frame-a-glow: none;
-  --tier-frame-a-header-text: #E9E1DC;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --divider-hairline: rgba(255, 255, 255, 0.07);
 
-  --tier-frame-b-solid: #16855D;
-  --tier-frame-b-badge: #16855D;
-  --tier-frame-b-badge-text: #FFFFFF;
-  --tier-frame-b-border: #16855D;
-  --tier-frame-b-banner-from: #13241D;
-  --tier-frame-b-banner-via: #1E1B18;
-  --tier-frame-b-tint: transparent;
-  --tier-frame-b-glow: none;
-  --tier-frame-b-header-text: #E9E1DC;
+  --text-primary: #E8EAF0;
+  --text-secondary: #A3A9B8;
+  --text-muted: #8A91A2;
 
-  --tier-frame-c-solid: #247D94;
-  --tier-frame-c-badge: #247D94;
-  --tier-frame-c-badge-text: #FFFFFF;
-  --tier-frame-c-border: #247D94;
-  --tier-frame-c-banner-from: #142226;
-  --tier-frame-c-banner-via: #1E1B18;
-  --tier-frame-c-tint: transparent;
-  --tier-frame-c-glow: none;
-  --tier-frame-c-header-text: #E9E1DC;
-
-  --tier-frame-d-solid: #625D5A;
-  --tier-frame-d-badge: #625D5A;
-  --tier-frame-d-badge-text: #FFFFFF;
-  --tier-frame-d-border: #625D5A;
-  --tier-frame-d-banner-from: #221F1C;
-  --tier-frame-d-banner-via: #1E1B18;
-  --tier-frame-d-tint: transparent;
-  --tier-frame-d-glow: none;
-  --tier-frame-d-header-text: #E9E1DC;
-}
-
-[data-theme="light"],
-.light {
-  /* Light Theme: "Giấy Washi Ấm" (Warm Washi) + Signal Vermilion */
-  --bg-page: #F2EFEA;
-  --bg-surface: #FAF8F5;
-  --bg-container: #EFEAE2;
-  --bg-elevated: #E8E2D9;
-  --bg-highest: #DDD6CB;
-  --bg-slot: #E4DFD6;
-  --dropdown-bg: #FAF8F5;
-
-  --border-subtle: #D5CFC5;
-  --border-strong: #B8B0A4;
-  --divider-hairline: #DED8CE;
-
-  --text-primary: #161310;
-  --text-secondary: #524C46;
-  --text-muted: #6E6760;
-
-  --accent-solid: #C93224;
-  --accent-primary: #B5291C;
-  --accent-hover: #9E2116;
-  --accent-subtle: rgba(201, 50, 36, 0.10);
-  --on-primary-container: #7F1D1D;
-  --accent-border: rgba(201, 50, 36, 0.35);
+  /* Solid "primary" is a light neutral button; the hue lives in --season-accent. */
+  --accent-solid: #E8EAF0;
+  --on-accent: #0E1015;
+  --accent-primary: var(--season-accent);
+  --accent-hover: color-mix(in srgb, var(--season-accent) 80%, #FFFFFF);
+  --accent-subtle: color-mix(in srgb, var(--season-accent) 12%, transparent);
+  --on-primary-container: color-mix(in srgb, var(--season-accent) 55%, #FFFFFF);
+  --accent-border: color-mix(in srgb, var(--season-accent) 40%, transparent);
   --accent-glow: none;
   --accent-indicator-glow: none;
 
-  --accent-gold: #A67312;
-  --accent-gold-hover: #8C5F0B;
-  --accent-gold-text: #FAF8F5;
+  --accent-gold: var(--trait-gold);
+  --accent-gold-hover: #ECC25A;
+  --accent-gold-text: #0E1015;
   --accent-gold-glow: none;
-  --secondary-container: rgba(217, 164, 65, 0.16);
-  --on-secondary-container: #6E4A06;
+  --secondary-container: rgba(226, 178, 60, 0.14);
+  --on-secondary-container: #F4DA9C;
 
-  --delta-good: #0F7A52;
-  --delta-bad: #C93224;
+  --delta-good: #3FC98A;
+  --delta-bad: #F0616B;
 
-  --tier-s: #C93224;
-  --tier-s-text: #FFFFFF;
-  --tier-s-bg: rgba(201, 50, 36, 0.12);
-
-  --tier-a: #C97512;
-  --tier-a-text: #161310;
-  --tier-a-bg: rgba(201, 117, 18, 0.14);
-
-  --tier-b: #16855D;
-  --tier-b-text: #FFFFFF;
-  --tier-b-bg: rgba(22, 133, 93, 0.12);
-
-  --tier-c: #247D94;
-  --tier-c-text: #FFFFFF;
-  --tier-c-bg: rgba(36, 125, 148, 0.12);
-
-  --tier-d: #625D5A;
-  --tier-d-text: #FFFFFF;
-  --tier-d-bg: rgba(98, 93, 90, 0.14);
-
-  --tier-special: #75AD14;
-  --tier-special-text: #FFFFFF;
-  --tier-special-bg: rgba(117, 173, 20, 0.14);
+  /* Tiers: coral / orange / yellow / lime / grey, cyan for special */
+  --tier-s: #F2695C;
+  --tier-s-text: #0E1015;
+  --tier-s-bg: rgba(242, 105, 92, 0.14);
+  --tier-a: #F59A4A;
+  --tier-a-text: #0E1015;
+  --tier-a-bg: rgba(245, 154, 74, 0.14);
+  --tier-b: #F2C94C;
+  --tier-b-text: #0E1015;
+  --tier-b-bg: rgba(242, 201, 76, 0.14);
+  --tier-c: #A3D65C;
+  --tier-c-text: #0E1015;
+  --tier-c-bg: rgba(163, 214, 92, 0.14);
+  --tier-d: #7D8495;
+  --tier-d-text: #0E1015;
+  --tier-d-bg: rgba(125, 132, 149, 0.16);
+  --tier-special: #4CC9E0;
+  --tier-special-text: #0E1015;
+  --tier-special-bg: rgba(76, 201, 224, 0.14);
 
   /* Backward-compatibility aliases */
   --bg-canvas: var(--bg-page);
@@ -270,63 +162,154 @@
   --bg-hover: var(--bg-container);
   --border-default: var(--border-strong);
   --border-interactive: var(--border-strong);
-  --header-bg: #FAF8F5;
+  --header-bg: var(--season-shell);
+  --popover-bg: var(--bg-elevated);
+  --font-base: 16px;
+  --surface-blur: 0px;
+}
+
+/* Tier frames (rows / groups): 1px tier hairline, tinted header, no glow. */
+:root,
+[data-theme="dark"],
+.dark,
+[data-theme="light"],
+.light {
+  --tier-frame-s-solid: var(--tier-s);
+  --tier-frame-s-badge: var(--tier-s);
+  --tier-frame-s-badge-text: var(--tier-s-text);
+  --tier-frame-s-border: color-mix(in srgb, var(--tier-s) 45%, transparent);
+  --tier-frame-s-banner-from: var(--tier-s-bg);
+  --tier-frame-s-banner-via: var(--bg-surface);
+  --tier-frame-s-tint: transparent;
+  --tier-frame-s-glow: none;
+  --tier-frame-s-header-text: var(--text-primary);
+
+  --tier-frame-a-solid: var(--tier-a);
+  --tier-frame-a-badge: var(--tier-a);
+  --tier-frame-a-badge-text: var(--tier-a-text);
+  --tier-frame-a-border: color-mix(in srgb, var(--tier-a) 45%, transparent);
+  --tier-frame-a-banner-from: var(--tier-a-bg);
+  --tier-frame-a-banner-via: var(--bg-surface);
+  --tier-frame-a-tint: transparent;
+  --tier-frame-a-glow: none;
+  --tier-frame-a-header-text: var(--text-primary);
+
+  --tier-frame-b-solid: var(--tier-b);
+  --tier-frame-b-badge: var(--tier-b);
+  --tier-frame-b-badge-text: var(--tier-b-text);
+  --tier-frame-b-border: color-mix(in srgb, var(--tier-b) 45%, transparent);
+  --tier-frame-b-banner-from: var(--tier-b-bg);
+  --tier-frame-b-banner-via: var(--bg-surface);
+  --tier-frame-b-tint: transparent;
+  --tier-frame-b-glow: none;
+  --tier-frame-b-header-text: var(--text-primary);
+
+  --tier-frame-c-solid: var(--tier-c);
+  --tier-frame-c-badge: var(--tier-c);
+  --tier-frame-c-badge-text: var(--tier-c-text);
+  --tier-frame-c-border: color-mix(in srgb, var(--tier-c) 45%, transparent);
+  --tier-frame-c-banner-from: var(--tier-c-bg);
+  --tier-frame-c-banner-via: var(--bg-surface);
+  --tier-frame-c-tint: transparent;
+  --tier-frame-c-glow: none;
+  --tier-frame-c-header-text: var(--text-primary);
+
+  --tier-frame-d-solid: var(--tier-d);
+  --tier-frame-d-badge: var(--tier-d);
+  --tier-frame-d-badge-text: var(--tier-d-text);
+  --tier-frame-d-border: color-mix(in srgb, var(--tier-d) 45%, transparent);
+  --tier-frame-d-banner-from: var(--tier-d-bg);
+  --tier-frame-d-banner-via: var(--bg-surface);
+  --tier-frame-d-tint: transparent;
+  --tier-frame-d-glow: none;
+  --tier-frame-d-header-text: var(--text-primary);
+}
+
+[data-theme="light"],
+.light {
+  --bg-page: #F4F5F8;
+  --bg-surface: #FFFFFF;
+  --bg-container: #EEF0F4;
+  --bg-elevated: #E6E9EF;
+  --bg-highest: #DCE0E8;
+  --bg-slot: #E9ECF1;
+  --dropdown-bg: #FFFFFF;
+
+  --shadow-popover: 0 8px 24px rgb(14 16 21 / 0.12);
+  --border-subtle: rgba(14, 16, 21, 0.09);
+  --border-strong: rgba(14, 16, 21, 0.16);
+  --divider-hairline: rgba(14, 16, 21, 0.08);
+
+  --text-primary: #12141B;
+  --text-secondary: #4A5060;
+  --text-muted: #5E6576;
+
+  --season-shell: #FFFFFF;
+  --accent-solid: #12141B;
+  --on-accent: #FFFFFF;
+  --accent-primary: color-mix(in srgb, var(--season-accent) 70%, #000000);
+  --accent-hover: color-mix(in srgb, var(--season-accent) 55%, #000000);
+  --accent-subtle: color-mix(in srgb, var(--season-accent) 10%, transparent);
+  --on-primary-container: color-mix(in srgb, var(--season-accent) 45%, #000000);
+  --accent-border: color-mix(in srgb, var(--season-accent) 35%, transparent);
+  --accent-glow: none;
+  --accent-indicator-glow: none;
+
+  --trait-bronze: #8A5A3B;
+  --trait-silver: #6B7685;
+  --trait-gold: #B4860F;
+  --trait-prism: #17A396;
+  --trait-inactive: #C9CED8;
+
+  --accent-gold: var(--trait-gold);
+  --accent-gold-hover: #94700C;
+  --accent-gold-text: #FFFFFF;
+  --accent-gold-glow: none;
+  --secondary-container: rgba(180, 134, 15, 0.14);
+  --on-secondary-container: #6E5206;
+
+  --delta-good: #0F7A52;
+  --delta-bad: #C8323F;
+
+  --tier-s: #E0503F;
+  --tier-s-text: #FFFFFF;
+  --tier-s-bg: rgba(224, 80, 63, 0.12);
+  --tier-a: #E07A1F;
+  --tier-a-text: #12141B;
+  --tier-a-bg: rgba(224, 122, 31, 0.13);
+  --tier-b: #D9A514;
+  --tier-b-text: #12141B;
+  --tier-b-bg: rgba(217, 165, 20, 0.14);
+  --tier-c: #7BAF2E;
+  --tier-c-text: #12141B;
+  --tier-c-bg: rgba(123, 175, 46, 0.14);
+  --tier-d: #8A90A0;
+  --tier-d-text: #FFFFFF;
+  --tier-d-bg: rgba(138, 144, 160, 0.16);
+  --tier-special: #1597B0;
+  --tier-special-text: #0E1015;
+  --tier-special-bg: rgba(21, 151, 176, 0.13);
+
+  /* Backward-compatibility aliases */
+  --bg-canvas: var(--bg-page);
+  --bg-subtle: var(--bg-slot);
+  --bg-hover: var(--bg-container);
+  --border-default: var(--border-strong);
+  --border-interactive: var(--border-strong);
+  --header-bg: var(--season-shell);
   --popover-bg: var(--bg-elevated);
   --surface-blur: 0px;
 
-  --cost-7: #0F766E;
-  --cost-7-bg: rgba(15, 118, 110, 0.12);
-  --cost-7-glow: rgba(15, 118, 110, 0.22);
+  --cost-7: #0D6B64;
+  --cost-7-bg: rgba(13, 107, 100, 0.12);
+  --cost-7-glow: rgba(13, 107, 100, 0.22);
+}
 
-  --tier-frame-s-solid: #C93224;
-  --tier-frame-s-badge: #C93224;
-  --tier-frame-s-badge-text: #FFFFFF;
-  --tier-frame-s-border: #C93224;
-  --tier-frame-s-banner-from: rgba(201, 50, 36, 0.14);
-  --tier-frame-s-banner-via: rgba(201, 50, 36, 0.05);
-  --tier-frame-s-tint: transparent;
-  --tier-frame-s-glow: none;
-  --tier-frame-s-header-text: #7F1D1D;
-
-  --tier-frame-a-solid: #C97512;
-  --tier-frame-a-badge: #C97512;
-  --tier-frame-a-badge-text: #FFFFFF;
-  --tier-frame-a-border: #C97512;
-  --tier-frame-a-banner-from: rgba(201, 117, 18, 0.14);
-  --tier-frame-a-banner-via: rgba(201, 117, 18, 0.05);
-  --tier-frame-a-tint: transparent;
-  --tier-frame-a-glow: none;
-  --tier-frame-a-header-text: #78350F;
-
-  --tier-frame-b-solid: #16855D;
-  --tier-frame-b-badge: #16855D;
-  --tier-frame-b-badge-text: #FFFFFF;
-  --tier-frame-b-border: #16855D;
-  --tier-frame-b-banner-from: rgba(22, 133, 93, 0.14);
-  --tier-frame-b-banner-via: rgba(22, 133, 93, 0.05);
-  --tier-frame-b-tint: transparent;
-  --tier-frame-b-glow: none;
-  --tier-frame-b-header-text: #065F46;
-
-  --tier-frame-c-solid: #247D94;
-  --tier-frame-c-badge: #247D94;
-  --tier-frame-c-badge-text: #FFFFFF;
-  --tier-frame-c-border: #247D94;
-  --tier-frame-c-banner-from: rgba(36, 125, 148, 0.14);
-  --tier-frame-c-banner-via: rgba(36, 125, 148, 0.05);
-  --tier-frame-c-tint: transparent;
-  --tier-frame-c-glow: none;
-  --tier-frame-c-header-text: #155E75;
-
-  --tier-frame-d-solid: #625D5A;
-  --tier-frame-d-badge: #625D5A;
-  --tier-frame-d-badge-text: #FFFFFF;
-  --tier-frame-d-border: #625D5A;
-  --tier-frame-d-banner-from: rgba(98, 93, 90, 0.14);
-  --tier-frame-d-banner-via: rgba(98, 93, 90, 0.05);
-  --tier-frame-d-tint: transparent;
-  --tier-frame-d-glow: none;
-  --tier-frame-d-header-text: #3F3A37;
+/* Light theme keeps a darker accent per set for text contrast on white. */
+html[data-set="TFT19"][data-theme="light"],
+html[data-set="TFT19"] .light {
+  --season-accent: #C2367F;
+  --season-shell: #F7F4FB;
 }
 
 /* Font Scales */
@@ -352,7 +335,7 @@ html[data-font-family="plus-jakarta-sans"] body {
   font-family: var(--font-plus-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 html[data-font-family="jetbrains-mono"] body {
-  font-family: var(--font-mono), var(--font-jetbrains-mono), monospace;
+  font-family: var(--font-jetbrains-mono), var(--font-mono);
 }
 
 body {
@@ -366,7 +349,7 @@ body {
 }
 
 ::selection {
-  background: var(--accent-solid);
+  background: var(--season-accent);
   color: #FFFFFF;
 }
 
@@ -382,7 +365,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 0px;
+  border-radius: var(--radius-sm);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -390,68 +373,11 @@ body {
 }
 
 /* ==========================================================================
-   Tactical Surface Utilities
+   Surface Utilities
    ========================================================================== */
-
-.chamfer-sm {
-  border-radius: var(--radius-md);
-}
-
-.chamfer-tier,
-.chamfer-md {
-  border-radius: var(--radius-lg);
-}
 
 .hex-cell {
   clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-}
-
-.tactical-hatch {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(233, 225, 220, 0.03) 0px,
-    rgba(233, 225, 220, 0.03) 1px,
-    transparent 1px,
-    transparent 6px
-  );
-}
-
-[data-theme="light"] .tactical-hatch,
-.light .tactical-hatch {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(22, 19, 16, 0.03) 0px,
-    rgba(22, 19, 16, 0.03) 1px,
-    transparent 1px,
-    transparent 6px
-  );
-}
-
-.reticle-frame {
-  position: relative;
-}
-
-.reticle-frame::before,
-.reticle-frame::after {
-  content: "";
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  pointer-events: none;
-}
-
-.reticle-frame::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid var(--accent-solid);
-  border-left: 2px solid var(--accent-solid);
-}
-
-.reticle-frame::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid var(--accent-solid);
-  border-right: 2px solid var(--accent-solid);
 }
 
 .surface-card {
@@ -491,11 +417,6 @@ body {
   background-color: var(--bg-container);
 }
 
-.nav-tab-indicator {
-  height: 2px;
-  background-color: var(--accent-solid);
-}
-
 .surface-interactive {
   transition: border-color 100ms ease-out, background-color 100ms ease-out;
 }
@@ -509,19 +430,7 @@ body {
 .tooltip-portal-surface {
   border-radius: var(--radius-lg);
   background-color: var(--bg-elevated);
-}
-
-/* Primary CTA */
-.btn-gold-solid {
-  border-radius: var(--radius-md);
-  background-color: var(--accent-solid);
-  color: #FFFFFF;
-  font-weight: 600;
-  transition: background-color 100ms ease-out;
-}
-
-.btn-gold-solid:hover {
-  background-color: rgba(201, 50, 36, 0.9);
+  box-shadow: var(--shadow-popover);
 }
 
 /* Tier Row Frames & Badges (Flat Tonal + 1px Hairline) */
@@ -579,11 +488,123 @@ body {
   border-color: var(--cost-7) !important;
 }
 
+/* Comp rows (home + AI Meta): laid out by the list's own width, so they also adapt when the reference panel halves the page. */
+.comp-list {
+  container: comp-list / inline-size;
+}
+
+.comp-row {
+  --portrait: 32px;
+  --portrait-item: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head stats"
+    "units units";
+  column-gap: 1rem;
+  row-gap: 0.5rem;
+  align-items: center;
+}
+
+.comp-row__head { grid-area: head; }
+.comp-row__units { grid-area: units; }
+.comp-row__stats {
+  grid-area: stats;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(3.5rem, auto);
+  column-gap: 1rem;
+}
+.comp-row__actions {
+  grid-area: actions;
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+.comp-row__traits,
+.comp-row__stat-extra {
+  display: none;
+}
+/* One line of chips: those that would wrap fall below the clip, so no half chip shows. */
+.comp-row__traits {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  max-height: 1.5rem;
+  overflow: hidden;
+}
+.comp-row__actions-inline {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.comp-row__splash {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: min(22rem, 70%);
+  opacity: 0.16;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 55%, transparent 100%);
+}
+
+.light .comp-row__splash {
+  opacity: 0.1;
+}
+
+@container comp-list (min-width: 560px) {
+  .comp-row {
+    --portrait: 44px;
+    --portrait-item: 16px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "head stats actions"
+      "units units units";
+  }
+
+  .comp-row__actions,
+  .comp-row__traits {
+    display: flex;
+  }
+
+  .comp-row__actions-inline {
+    display: none;
+  }
+}
+
+@container comp-list (min-width: 1200px) {
+  .comp-row {
+    grid-template-columns: 18rem minmax(0, 1fr) auto auto;
+    grid-template-areas: "head units stats actions";
+  }
+
+  .comp-row__stat-extra {
+    display: block;
+  }
+}
+
+/* Toast entrance; centred by translate, so the keyframe carries the same X offset. */
+.toast-in {
+  transform: translateX(-50%);
+  animation: toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .toast-in {
+    animation: none;
+  }
+
   .surface-card,
   .surface-interactive,
   .surface-row-hover,
-  .btn-gold-solid,
   .tier-frame-s,
   .tier-frame-a,
   .tier-frame-b,
@@ -605,9 +626,6 @@ body {
 /* Safe-area support for notched mobile devices */
 .safe-area-header {
   padding-top: env(safe-area-inset-top, 0px);
-}
-.safe-area-footer {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 .safe-area-drawer {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0px));

@@ -262,7 +262,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
       <section className="border border-hairline bg-surface-low">
         <div className="px-3 py-2 border-b border-hairline sm:px-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-            <KeyRound className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+            <KeyRound className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
             <h2 className="font-headline text-lg leading-tight font-bold text-on-surface">
               Trạng Thái Hệ Thống &amp; Riot API
             </h2>
@@ -295,12 +295,12 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
       {/* ── Header Row ───────────────────────────────────────────────────── */}
       <div className="px-3 py-2 border-b border-hairline sm:px-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-          <KeyRound className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+          <KeyRound className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
           <h2 className="font-headline text-lg leading-tight font-bold text-on-surface">
             Trạng Thái Hệ Thống &amp; Riot API
           </h2>
           {statusData && statusData.available === false && (
-            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/30 shrink-0">
+            <span className="px-2 py-0.5 rounded text-caption font-medium bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/30 shrink-0">
               Chưa chạy migration 005
             </span>
           )}
@@ -321,11 +321,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         {/* Column 1: Riot API Key */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
               Riot API Key
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap ${getBadgeClasses(
+              className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
                 riotBadge.tone
               )}`}
             >
@@ -336,7 +336,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
             <span className="font-mono text-[var(--text-primary)] truncate">
               {statusData?.riotKey?.maskedKey ?? '—'}
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+            <span className="font-mono text-caption text-[var(--text-muted)] shrink-0">
               {statusData?.riotKey?.source ?? 'none'}
             </span>
           </div>
@@ -345,11 +345,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         {/* Column 2: Đồng bộ PBE CDragon */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
               Đồng bộ PBE CDragon
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap ${getBadgeClasses(
+              className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
                 cdragonBadge.tone
               )}`}
             >
@@ -360,7 +360,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
             <span className="text-[var(--text-secondary)]">
               Thành công: {formatTimestamp(cdragonRow?.last_success_at)}
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+            <span className="font-mono text-caption text-[var(--text-muted)] shrink-0">
               {cdragonRow?.detected_patch
                 ? `Patch ${cdragonRow.detected_patch}`
                 : 'Patch —'}
@@ -371,11 +371,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         {/* Column 3: Crawler Live Meta */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
               Crawler Live Meta
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold whitespace-nowrap ${getBadgeClasses(
+              className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
                 crawlerBadge.tone
               )}`}
             >
@@ -386,7 +386,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
             <span className="text-[var(--text-secondary)]">
               Chạy gần nhất: {formatTimestamp(crawlerRow?.last_run_at)}
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+            <span className="font-mono text-caption text-[var(--text-muted)] shrink-0">
               {crawlerRow?.active_set_id ?? 'TFT19'}
             </span>
           </div>
@@ -418,7 +418,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
               spellCheck={false}
               placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               aria-label="Riot API Key mới"
-              className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] font-mono text-xs focus:border-[var(--accent-primary)] transition-colors"
+              className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] font-mono text-xs focus:border-[var(--text-muted)] transition-colors"
             />
             <button
               type="submit"
@@ -431,7 +431,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-caption text-[var(--text-muted)]">
               Dùng tạm trong lúc chờ Riot duyệt Personal API Key vĩnh viễn.
             </p>
             {feedback && (

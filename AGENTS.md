@@ -13,19 +13,19 @@ At the start of EVERY session, read **ONLY** these files:
 2. `docs/PROGRESS.md` (current status & blockers)
 3. `docs/TASKS.md` (active checklist)
 > [!IMPORTANT]
-> DO NOT read other `docs/` files upfront. Only open `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/PRD.md`, or `docs/RULES.md` when directly relevant to your active task.
+> DO NOT read other `docs/` files upfront. Only open `docs/ARCHITECTURE.md`, `docs/UI-REDESIGN-PLAN.md`, `docs/PRD.md`, or `docs/RULES.md` when directly relevant to your active task.
 
 ### Phase 2: Tool & Skill Routing
 - **Codebase Exploration & Navigation:** Use `code-review-graph` or `serena-http` for surgical symbol inspection; avoid dumping full files into context.
 - **UI & Frontend Design Standards:** Always enforce `design-taste-frontend`, `impeccable`, and `frontend-design` guidelines:
   - **Ban "AI Slop":** NO generic glowing gradient app icons, NO emoji clutter in headers/buttons/stats (`🔥`, `💡`, `🏆`, `📈`), NO bloated `rounded-2xl` cards with wasted empty space, NO clipped top headers.
-  - **Aesthetic:** Pro Esports Telemetry (Tactics.tools / TFT Academy style) — Deep obsidian canvas (`#090B10`), elevated row surface (`#11141D`), hover surface (`#161B26`), razor-thin 1px borders (`border-white/[0.08]`), compact corners (`rounded-md` / `rounded-lg`).
-  - **Information Density:** High density (`tabular-nums` monospace numbers, compact collapsed rows `~72px–84px`, 5–6 meta comps scannable above the fold).
+  - **Aesthetic (UI redesign complete, owner-approved 3 Dec 2026):** Industry-standard "match scoreboard" at MetaTFT / TFT Academy / tactics.tools quality. The single source is the root `DESIGN.md` (tokens, rules, components) with its sidecar `.impeccable/design.json`; background and decisions are in `docs/UI-REDESIGN-PLAN.md` §10 and the direction contract in `.impeccable/surfaces/src-components-layout-appshell-tsx.md`. Use Google Sans Flex only, with `tabular-nums` for numbers and no monospace in the UI. Do not use text below 11 px. Red is not a brand accent; color is only for cost, tier, and stat quality. Archived specs (`docs/archive/`, local `_stitch_templates/`) are obsolete.
+  - **Information Density:** Comp rows are about 84 px and show the full 8–10 units. The homepage shows at least 5 comps above the fold at 1440×800. Never render placeholder stats; show "—" when real telemetry is absent.
 - **External Frameworks & SDKs:** Before writing/fixing code with `@supabase/supabase-js`, Next.js 15+, or Riot API, ALWAYS query `context7` MCP (`resolve-library-id` -> `query-docs`).
 - **Bug Fixing & Diagnostics:** Activate the `debugging-and-error-recovery` skill. Formulate hypotheses, run targeted probes, and verify fixes.
 - **Feature Development:**
   1. Read `src/types/tft.ts` (Single Source of Truth).
-  2. Inspect relevant specification in `docs/ARCHITECTURE.md` or `docs/DESIGN.md`.
+  2. Inspect relevant specification in `docs/ARCHITECTURE.md` or `docs/UI-REDESIGN-PLAN.md`.
   3. Activate `incremental-implementation` skill: build and verify ONE small step at a time.
   4. Always verify with `npm run typecheck` (`tsc --noEmit`) before ending turns.
 

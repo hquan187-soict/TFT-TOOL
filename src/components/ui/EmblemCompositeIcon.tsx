@@ -588,7 +588,7 @@ export const EmblemCompositeIcon: React.FC<EmblemCompositeIconProps> = ({
           />
         ) : (
           <span
-            className="font-black uppercase tracking-tight leading-none text-white"
+            className="font-bold uppercase tracking-tight leading-none text-white"
             style={{
               fontSize: Math.max(7, Math.round(size * 0.3)),
               textShadow: '0 1px 2px rgba(0, 0, 0, 0.9)',
@@ -622,7 +622,7 @@ export const EmblemCompositeIcon: React.FC<EmblemCompositeIconProps> = ({
             />
           ) : (
             <span
-              className="text-[7px] font-black leading-none"
+              className="text-micro font-bold leading-none"
               style={{ color: bezelStops.top }}
             >
               {isFryingPan ? 'P' : 'S'}

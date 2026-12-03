@@ -50,6 +50,7 @@ Provide a zero-cost ($0/month), cloud-native, Vietnamese-first TFT meta analytic
 
 - **Product name:** **TFT Tool** (confirmed over `TFT.VN` for future product and brand work; note that the existing navbar currently displays `TFT.VN` and can be aligned in subsequent UI work).
 - **Voice:** Concise, pro-esports Vietnamese telemetry tone using authentic Vietnamese TFT terminology, with an English language toggle.
+- **Visual direction (owner, 3 Dec 2026):** Use an industry-standard look at MetaTFT, TFT Academy, and tactics.tools quality. Add three signature elements: faded carry splash art on comp rows, a per-set `--season-accent`, and community Vietnamese voice. Use Google Sans Flex as the only UI typeface. Use color only for cost, tier, and stat quality; red is not a brand accent.
 - **Brand assets:** Pengu brand mark (`public/brand/logo-mark.png`) and custom Tier Crests (`public/brand/tier-s.png`, `tier-a.png`, `tier-b.png`, `tier-c.png`, `tier-d.png`, `tier-special.png`).
 
 ## Evidence on Hand

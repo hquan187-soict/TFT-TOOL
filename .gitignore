@@ -46,3 +46,7 @@ __pycache__/
 
 # stitch design templates (local reference only)
 _stitch_templates/
+
+# UI redesign baseline screenshots (local reference only)
+/artifacts/ui-baseline/
+/.playwright-cli/

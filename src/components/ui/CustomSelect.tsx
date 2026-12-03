@@ -253,8 +253,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
   const sizeClasses =
     size === 'md'
-      ? 'h-9 px-3 text-xs gap-2'
-      : 'h-[30px] px-2.5 text-[11px] gap-1.5';
+      ? 'h-10 md:h-9 px-3 text-xs gap-2'
+      : 'h-10 md:h-[30px] px-2.5 text-caption gap-1.5';
 
   return (
     <div
@@ -278,7 +278,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         }
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full inline-flex items-center justify-between rounded-sm border bg-[var(--bg-slot)] text-[var(--text-primary)] font-semibold transition-colors duration-100 select-none ${sizeClasses} ${
+        className={`w-full inline-flex items-center justify-between rounded-md border bg-[var(--bg-slot)] text-[var(--text-primary)] font-semibold transition-colors duration-100 select-none ${sizeClasses} ${
           disabled
             ? 'opacity-50 cursor-not-allowed border-[var(--border-subtle)]'
             : isOpen
@@ -317,7 +317,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           role="listbox"
           aria-label={ariaLabel}
           tabIndex={-1}
-          className={`absolute z-50 min-w-full w-max max-w-[280px] rounded-sm border border-[var(--border-strong)] bg-[var(--dropdown-bg)] py-1 max-h-64 overflow-y-auto ${
+          className={`absolute z-50 min-w-full w-max max-w-[280px] rounded-lg border border-[var(--border-strong)] bg-[var(--dropdown-bg)] shadow-[var(--shadow-popover)] py-1 max-h-64 overflow-y-auto ${
             openUpward ? 'bottom-full mb-1' : 'top-full mt-1'
           } ${align === 'right' ? 'right-0' : 'left-0'} ${menuClassName}`}
         >
@@ -338,7 +338,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 onMouseEnter={() => setHighlightedIndex(index)}
                 onClick={() => commitOption(index)}
                 className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-1.5 text-left transition-colors duration-100 ${
-                  size === 'md' ? 'text-xs' : 'text-[11px]'
+                  size === 'md' ? 'text-xs' : 'text-caption'
                 } ${
                   isSelected
                     ? 'bg-[var(--accent-subtle)] text-[var(--text-primary)] font-semibold'
@@ -350,7 +350,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 <span className="truncate min-w-0 flex-1">{option.label}</span>
                 <span className="inline-flex items-center gap-1.5 shrink-0">
                   {option.hint && (
-                    <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                    <span className="text-caption tabular-nums text-[var(--text-muted)]">
                       {option.hint}
                     </span>
                   )}

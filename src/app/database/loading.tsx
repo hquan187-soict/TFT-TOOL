@@ -19,7 +19,7 @@ export default function DatabaseLoading() {
             key={i}
             className={`h-8 md:w-40 rounded-[8px] border ${
               i === 1
-                ? 'bg-[var(--accent-subtle)] border-[var(--border-strong)]'
+                ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
                 : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
             }`}
           />

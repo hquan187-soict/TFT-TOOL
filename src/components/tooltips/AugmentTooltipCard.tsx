@@ -127,7 +127,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
         <div className="font-semibold text-[var(--text-primary)] truncate">
           {entityId}
         </div>
-        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+        <p className="mt-1 text-caption text-[var(--text-muted)]">
           {language === 'en'
             ? 'Augment details unavailable.'
             : 'Chưa có thông tin chi tiết lõi nâng cấp.'}
@@ -241,19 +241,19 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
 
           <div className="flex flex-wrap items-center gap-1 mt-1">
             <span
-              className={`px-1.5 py-0.5 rounded-[6px] text-[10px] font-semibold border ${rarityStyle.badgeClass}`}
+              className={`px-1.5 py-0.5 rounded-[6px] text-caption font-semibold border ${rarityStyle.badgeClass}`}
             >
               {language === 'en' ? rarityStyle.labelEn : rarityStyle.labelVi}
             </span>
 
             {isPrismaticQuest && (
-              <span className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
+              <span className="px-1.5 py-0.5 rounded-[6px] text-caption font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
                 {language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
               </span>
             )}
 
             {isHeroAugment && (
-              <span className="px-1.5 py-0.5 rounded-[6px] text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
+              <span className="px-1.5 py-0.5 rounded-[6px] text-caption font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
                 {language === 'en' ? 'Hero Augment' : 'Lõi Anh Hùng'}
               </span>
             )}
@@ -261,7 +261,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
             {stagePills.map((stage) => (
               <span
                 key={stage}
-                className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[10px] font-medium tabular-nums text-[var(--text-muted)]"
+                className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-medium tabular-nums text-[var(--text-muted)]"
               >
                 {stage}
               </span>
@@ -272,7 +272,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
 
       {/* Effect Description */}
       {cleanDesc && (
-        <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+        <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
           {cleanDesc}
         </p>
       )}

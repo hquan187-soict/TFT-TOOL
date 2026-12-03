@@ -27,7 +27,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { buildSet19FallbackChampions, foldDiacritics } from './item-flex-utils';
 
 const COST_FILTERS: Array<{ labelVi: string; labelEn: string; value: number }> = [
-  { labelVi: 'Tất Cả', labelEn: 'All', value: 0 },
+  { labelVi: 'Tất cả', labelEn: 'All', value: 0 },
   { labelVi: '1g', labelEn: '1g', value: 1 },
   { labelVi: '2g', labelEn: '2g', value: 2 },
   { labelVi: '3g', labelEn: '3g', value: 3 },
@@ -91,7 +91,7 @@ function ChampionCard({
     <div
       className={`surface-card-flat overflow-hidden transition-colors duration-150 ${
         isOpen
-          ? 'border-[var(--accent-border)]'
+          ? 'border-[var(--text-muted)]'
           : 'hover:border-[var(--border-strong)]'
       }`}
     >
@@ -132,7 +132,7 @@ function ChampionCard({
               />
             ) : (
               <div
-                className="w-full h-full flex items-center justify-center text-[11px] font-bold bg-[var(--bg-slot)]"
+                className="w-full h-full flex items-center justify-center text-caption font-bold bg-[var(--bg-slot)]"
                 style={{ color: borderColor }}
               >
                 {displayName.slice(0, 2)}
@@ -153,12 +153,12 @@ function ChampionCard({
         {/* Name, Badges & Trait Pills */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+            <span className="text-body-sm font-semibold text-[var(--text-primary)] truncate">
               {displayName}
             </span>
 
             <span
-              className="text-[9px] font-bold px-1.5 py-0.5 rounded tabular-nums border leading-none"
+              className="text-caption font-bold px-1.5 py-0.5 rounded tabular-nums border leading-none"
               style={{
                 color: borderColor,
                 borderColor: `${borderColor}55`,
@@ -170,7 +170,7 @@ function ChampionCard({
 
             {isTwoSlot && (
               <span
-                className="text-[9px] font-black px-1.5 py-0.5 rounded border leading-none tabular-nums"
+                className="text-caption font-bold px-1.5 py-0.5 rounded border leading-none tabular-nums"
                 style={{
                   color: 'var(--cost-7)',
                   backgroundColor: 'var(--cost-7-bg)',
@@ -183,7 +183,7 @@ function ChampionCard({
 
             {unlockBadge && (
               <span
-                className={`inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border leading-none ${unlockBadge.badgeClass}`}
+                className={`inline-flex items-center gap-1 text-caption font-bold px-1.5 py-0.5 rounded border leading-none ${unlockBadge.badgeClass}`}
               >
                 <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
                 <span>{unlockBadge.label}</span>
@@ -204,7 +204,7 @@ function ChampionCard({
                     focusable={false}
                     ariaLabel={trait}
                   >
-                    <span className="text-[9px] font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] leading-none">
+                    <span className="text-caption font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] leading-none">
                       {trait}
                     </span>
                   </EntityTrigger>
@@ -215,7 +215,7 @@ function ChampionCard({
 
           {/* Compact Unlock Condition Preview */}
           {unlockCondition && (
-            <p className="text-[10px] text-[var(--text-muted)] mt-1 flex items-center gap-1 min-w-0">
+            <p className="text-caption text-[var(--text-muted)] mt-1 flex items-center gap-1 min-w-0">
               <Lock className="w-2.5 h-2.5 shrink-0 text-amber-500" strokeWidth={2.2} aria-hidden="true" />
               <span className="truncate">{unlockCondition}</span>
             </p>
@@ -255,12 +255,12 @@ function ChampionCard({
         <div className="border-t border-[var(--divider-hairline)] p-3 bg-[var(--bg-slot)]/55 space-y-3">
           {/* Archetype + Slot Size */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+            <span className="text-caption font-bold text-[var(--text-primary)]">
               {isEn ? builds.archetypeLabelEn : builds.archetypeLabelVi}
             </span>
             {isTwoSlot && (
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded"
+                className="text-caption font-bold px-2 py-0.5 rounded"
                 style={{
                   color: 'var(--cost-7)',
                   backgroundColor: 'var(--cost-7-bg)',
@@ -281,21 +281,21 @@ function ChampionCard({
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className="text-[10px] font-bold uppercase tracking-widest flex items-center gap-1"
-                  style={{ color: 'var(--tier-a)' }}
+                  className="text-caption font-bold flex items-center gap-1"
+                  style={{ color: 'var(--text-primary)' }}
                 >
                   <ShieldAlert size={11} />
-                  {isEn ? 'Set 19 Unlock Condition' : 'Điều Kiện Mở Khóa Mùa 19'}
+                  {isEn ? 'Unlock condition' : 'Điều kiện mở khóa'}
                 </span>
                 {unlockBadge && (
                   <span
-                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${unlockBadge.badgeClass}`}
+                    className={`text-caption font-bold px-1.5 py-0.5 rounded border ${unlockBadge.badgeClass}`}
                   >
                     {unlockBadge.label}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[var(--text-primary)] leading-relaxed">
+              <p className="text-caption text-[var(--text-primary)] leading-relaxed">
                 {unlockCondition}
               </p>
             </div>
@@ -304,8 +304,8 @@ function ChampionCard({
           {/* Base Stats Grid (when available from DB) */}
           {stats && Object.keys(stats).length > 0 && (
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5 block">
-                {isEn ? 'Base Stats (1★)' : 'Chỉ Số Cơ Bản (1 Sao)'}
+              <span className="text-caption font-bold text-[var(--text-muted)] mb-1.5 block">
+                {isEn ? 'Base stats (1★)' : 'Chỉ số cơ bản (1 sao)'}
               </span>
               <div className="grid grid-cols-4 gap-1.5">
                 {stats.hp !== undefined && <StatCell label={isEn ? 'HP' : 'Máu'} value={stats.hp} />}
@@ -313,20 +313,20 @@ function ChampionCard({
                   <StatCell label={isEn ? 'AD' : 'SMCK'} value={stats.attackDamage} />
                 )}
                 {stats.attackSpeed !== undefined && (
-                  <StatCell label={isEn ? 'AS' : 'Tốc Đánh'} value={stats.attackSpeed} isDecimal />
+                  <StatCell label={isEn ? 'AS' : 'Tốc đánh'} value={stats.attackSpeed} isDecimal />
                 )}
                 {stats.armor !== undefined && (
                   <StatCell label={isEn ? 'Armor' : 'Giáp'} value={stats.armor} />
                 )}
                 {stats.magicResist !== undefined && (
-                  <StatCell label={isEn ? 'MR' : 'Kháng Phép'} value={stats.magicResist} />
+                  <StatCell label={isEn ? 'MR' : 'Kháng phép'} value={stats.magicResist} />
                 )}
                 {stats.range !== undefined && (
-                  <StatCell label={isEn ? 'Range' : 'Tầm Đánh'} value={stats.range} />
+                  <StatCell label={isEn ? 'Range' : 'Tầm đánh'} value={stats.range} />
                 )}
                 {stats.initialMana !== undefined && stats.maxMana !== undefined && (
                   <StatCell
-                    label={isEn ? 'Mana' : 'Năng Lượng'}
+                    label={isEn ? 'Mana' : 'Năng lượng'}
                     value={`${stats.initialMana}/${stats.maxMana}`}
                     isString
                   />
@@ -338,8 +338,8 @@ function ChampionCard({
           {/* Traits */}
           {displayTraits.length > 0 && (
             <div>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] mb-1.5 block">
-                {isEn ? 'Traits' : 'Tộc & Hệ'}
+              <span className="text-caption font-bold text-[var(--text-muted)] mb-1.5 block">
+                {isEn ? 'Traits' : 'Tộc & hệ'}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {displayTraits.map((trait, idx) => {
@@ -352,7 +352,7 @@ function ChampionCard({
                       focusable={false}
                       ariaLabel={trait}
                     >
-                      <span className="text-[11px] font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1 rounded-sm">
+                      <span className="text-caption font-semibold text-[var(--text-primary)] bg-[var(--bg-surface)] px-2 py-1 rounded-sm">
                         {trait}
                       </span>
                     </EntityTrigger>
@@ -365,8 +365,8 @@ function ChampionCard({
           {/* Recommended BiS & Flex Builds (hairline-separated columns, zero nested sub-cards) */}
           <div className="hairline-divider pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--accent-primary)] block">
-                {isEn ? '3 Core BiS Items' : '3 Đồ Chuẩn (BiS)'}
+              <span className="text-caption font-bold text-[var(--text-primary)] block">
+                {isEn ? '3 core BiS items' : '3 đồ chuẩn (BiS)'}
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {bisItems.map((item, i) => (
@@ -384,7 +384,7 @@ function ChampionCard({
                         size={24}
                         showTooltip={false}
                       />
-                      <span className="text-[10px] font-medium text-[var(--text-secondary)]">
+                      <span className="text-caption font-medium text-[var(--text-secondary)]">
                         {item.name}
                       </span>
                     </div>
@@ -394,8 +394,8 @@ function ChampionCard({
             </div>
 
             <div className="space-y-1.5 pt-2.5 sm:pt-0 sm:pl-3 border-t sm:border-t-0 sm:border-l border-[var(--divider-hairline)]">
-              <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)] block">
-                {isEn ? 'Flex & Conditional' : 'Đồ Linh Hoạt & Tạo Tác / Ấn'}
+              <span className="text-caption font-bold text-[var(--text-muted)] block">
+                {isEn ? 'Flex & conditional' : 'Đồ linh hoạt & tạo tác / ấn'}
               </span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {flexItems.map((item, i) => (
@@ -479,10 +479,10 @@ function StatCell({
 
   return (
     <div className="bg-[var(--bg-surface)] rounded-sm p-1.5 text-center">
-      <div className="text-[11px] font-bold font-mono tabular-nums text-[var(--text-primary)]">
+      <div className="text-caption font-bold tabular-nums text-[var(--text-primary)]">
         {displayValue}
       </div>
-      <div className="text-[8px] text-[var(--text-muted)] uppercase tracking-wider mt-0.5">
+      <div className="text-caption text-[var(--text-muted)] mt-0.5">
         {label}
       </div>
     </div>
@@ -710,7 +710,7 @@ export function ChampionEncyclopedia({
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm pl-7 pr-8 py-1.5 text-[12px] text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-border)] transition-colors"
+              className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-sm pl-7 pr-8 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
             />
             {search && (
               <button
@@ -727,7 +727,7 @@ export function ChampionEncyclopedia({
           {/* Trait <CustomSelect> */}
           <CustomSelect
             options={[
-              { value: '', label: isEn ? 'All Traits' : 'Tất Cả Tộc/Hệ' },
+              { value: '', label: isEn ? 'All Traits' : 'Tất cả tộc/Hệ' },
               ...traitOptions.map((opt) => ({
                 value: opt.key,
                 label: isEn ? opt.labelEn : opt.labelVi,
@@ -745,14 +745,13 @@ export function ChampionEncyclopedia({
             type="button"
             onClick={() => setUnlockableOnly((v) => !v)}
             aria-pressed={unlockableOnly}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer tabular-nums"
+            className="inline-flex items-center gap-1.5 text-caption font-semibold px-2.5 py-1.5 rounded-md border transition-colors cursor-pointer tabular-nums"
             style={
               unlockableOnly
                 ? {
-                    color: 'var(--tier-a)',
-                    backgroundColor: 'var(--tier-a-bg)',
-                    borderColor:
-                      'color-mix(in srgb, var(--tier-a) 40%, transparent)',
+                    color: 'var(--text-primary)',
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--text-muted)',
                   }
                 : {
                     color: 'var(--text-secondary)',
@@ -762,11 +761,11 @@ export function ChampionEncyclopedia({
             }
           >
             <Lock className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            <span>{isEn ? `Unlockable (${unlockCount})` : `Mở Khóa (${unlockCount})`}</span>
+            <span>{isEn ? `Unlockable (${unlockCount})` : `Mở khóa (${unlockCount})`}</span>
           </button>
 
           {/* Result count */}
-          <span className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums ml-auto">
+          <span className="text-caption text-[var(--text-muted)] tabular-nums ml-auto">
             {filtered.length}/{effectiveChampions.length} {isEn ? 'units' : 'tướng'}
           </span>
         </div>
@@ -778,10 +777,10 @@ export function ChampionEncyclopedia({
               key={value}
               type="button"
               onClick={() => setCostFilter(value)}
-              className={`text-[11px] font-semibold px-2.5 py-1 rounded border transition-colors cursor-pointer tabular-nums ${
+              className={`text-caption font-semibold px-2.5 py-1 rounded border transition-colors cursor-pointer tabular-nums ${
                 costFilter === value
                   ? value === 0
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                     : getCostPillClass(value as ChampionCost)
                   : 'bg-transparent text-[var(--text-muted)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}

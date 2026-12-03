@@ -5,12 +5,12 @@ import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { fetchTftMetaRow, TftMetaRow } from '@/lib/meta/ai-meta-insights';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { StaticEntity } from '@/types/tft';
-import { AiMetaHeader, AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
+import { AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'AI Meta Insights (LightGBM) | TFT Tool',
+  title: 'AI Meta | TFT Tool',
   description:
     'Đội hình, tướng và trang bị gợi ý từ dữ liệu xếp hạng VN2 do mô hình LightGBM phân tích.',
 };
@@ -67,16 +67,12 @@ export default async function AiMetaPage() {
   const { staticEntities, initialRow } = await getCachedAiMetaPagePayload(ACTIVE_SET_ID);
 
   return (
-    <div className="space-y-3">
-      <AiMetaHeader />
-
-      <AiMetaInsightsPanel
-        staticEntities={staticEntities}
-        activeSetId={ACTIVE_SET_ID}
-        initialRow={initialRow}
-        defaultLimit={20}
-        standalone={true}
-      />
-    </div>
+    <AiMetaInsightsPanel
+      staticEntities={staticEntities}
+      activeSetId={ACTIVE_SET_ID}
+      initialRow={initialRow}
+      defaultLimit={20}
+      standalone={true}
+    />
   );
 }
