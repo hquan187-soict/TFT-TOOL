@@ -4,6 +4,10 @@ import React, { Suspense } from 'react';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { getConfiguredPatch } from '@/lib/config/set';
+import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { getDailyTierList } from '@/lib/meta/daily-tier-list';
+import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
   SET19_CHAMPIONS,
@@ -387,6 +391,7 @@ async function fetchItemsHubPayload(): Promise<{
   itemTelemetryMap: Record<string, ItemTelemetryEntry>;
 }> {
   const isSet19 = ACTIVE_SET_ID.toUpperCase().includes('19');
+  const patchLabel = getConfiguredPatch(ACTIVE_SET_ID);
   const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
   const supabase = getSupabaseClient();
 
@@ -396,6 +401,8 @@ async function fetchItemsHubPayload(): Promise<{
   let rawComps: MetaComp[] = fallbackComps;
   let itemTelemetry: EntityTelemetry[] = [];
   let curatedItemTiers: CuratedTierRow[] = [];
+  let matchCount = 0;
+  let dailyTierList: Awaited<ReturnType<typeof getDailyTierList>> = null;
 
   if (supabase) {
     const fetchCuratedItemTiers = async (): Promise<CuratedTierRow[]> => {
@@ -434,7 +441,7 @@ async function fetchItemsHubPayload(): Promise<{
     };
 
     try {
-      const [champRes, itemRes, traitRes, compRes, telRows, curatedRows] =
+      const [champRes, itemRes, traitRes, compRes, telRows, curatedRows, syncStatus, fetchedDailyTierList] =
         await Promise.all([
           supabase
             .from('static_entities')
@@ -458,10 +465,11 @@ async function fetchItemsHubPayload(): Promise<{
             .from('meta_comps')
             .select('*')
             .eq('set_id', ACTIVE_SET_ID)
-            .order('avg_placement', { ascending: true })
-            .limit(50),
+            .order('avg_placement', { ascending: true }),
           fetchItemTelemetry(),
           fetchCuratedItemTiers(),
+          getSystemSyncStatuses(),
+          getDailyTierList(ACTIVE_SET_ID, patchLabel),
         ]);
 
       rawChampions = (champRes.data as StaticEntity[]) ?? [];
@@ -469,17 +477,11 @@ async function fetchItemsHubPayload(): Promise<{
       rawTraits = (traitRes.data as StaticEntity[]) ?? [];
       itemTelemetry = telRows;
       curatedItemTiers = curatedRows;
+      dailyTierList = fetchedDailyTierList;
+      matchCount = resolveLiveRankedSource(syncStatus?.byJob, ACTIVE_SET_ID, patchLabel)?.matchCount ?? 0;
 
       if (!compRes.error && Array.isArray(compRes.data) && compRes.data.length > 0) {
-        const clean = (compRes.data as MetaComp[]).filter(
-          (c) =>
-            c &&
-            !OUTDATED_MOCK_SIGNATURES.has(c.comp_signature) &&
-            (!isSet19 || !/^tft18-/i.test(c.comp_signature))
-        );
-        if (clean.length > 0) {
-          rawComps = clean;
-        }
+        rawComps = compRes.data as MetaComp[];
       }
     } catch {
       // Fallback gracefully to Set 19 ground truth
@@ -490,8 +492,15 @@ async function fetchItemsHubPayload(): Promise<{
   const traits = mergeSet19Traits(rawTraits, ACTIVE_SET_ID);
   const items = equipmentForSet(ACTIVE_SET_ID, rawItems);
 
+  const selectedComps = selectDisplayComps(rawComps, {
+    patchLabel,
+    matchCount,
+    dailyTierList,
+    activeSetId: ACTIVE_SET_ID,
+  }).comps;
+
   const traitMap = buildTraitEntityMap(traits, ACTIVE_SET_ID);
-  const metaComps = rawComps.map((comp) => enrichSet19CompSpecialItems({
+  const metaComps = selectedComps.map((comp) => enrichSet19CompSpecialItems({
     ...comp,
     core_traits: enrichCoreTraits(comp.core_traits || [], traitMap),
   }, champions));

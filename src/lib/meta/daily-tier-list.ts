@@ -8,7 +8,6 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
-  CompLiveStats,
   DailyTier,
   DailyTierEntry,
   DailyTierList,
@@ -21,6 +20,7 @@ import type {
 } from '@/types/tft';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getSupabaseClient } from '@/lib/supabase/client';
+export { composeDailyTierComps } from '@/lib/comps/select-comps';
 
 const MAX_LIST_AGE_MS = 3 * 86_400_000;
 
@@ -321,78 +321,4 @@ export async function getDailyTierList(
   }
 }
 
-/**
- * Composes display-ready `MetaComp[]` from a `DailyTierList` and existing `meta_comps` rows.
- * - S/A entries use the live-patch `meta_comps` row (keeping admin edits), else `entry.comp`.
- * - Peak `admin_watch` entries prefer the admin row from `allComps` (any patch), else `entry.comp`.
- * - Other Peak entries use their `entry.comp` snapshot.
- */
-export function composeDailyTierComps(
-  list: DailyTierList,
-  liveComps: MetaComp[],
-  allComps: MetaComp[]
-): MetaComp[] {
-  const liveBySig = new Map<string, MetaComp>();
-  for (const comp of liveComps) {
-    if (comp.comp_signature && !liveBySig.has(comp.comp_signature)) {
-      liveBySig.set(comp.comp_signature, comp);
-    }
-  }
 
-  const adminBySig = new Map<string, MetaComp>();
-  for (const comp of allComps) {
-    if (!comp.comp_signature) continue;
-    const prev = adminBySig.get(comp.comp_signature);
-    if (!prev || (comp.guide_notes?.peak_watch && !prev.guide_notes?.peak_watch)) {
-      adminBySig.set(comp.comp_signature, comp);
-    }
-  }
-
-  const out: MetaComp[] = [];
-  for (const entry of list.entries) {
-    let base: MetaComp | undefined;
-    if (entry.tier === 'Peak') {
-      base =
-        entry.peak?.kind === 'admin_watch'
-          ? adminBySig.get(entry.comp_signature) ?? entry.comp
-          : entry.comp;
-    } else {
-      base = liveBySig.get(entry.comp_signature) ?? entry.comp;
-    }
-
-    if (!base) continue;
-
-    const existingLive: CompLiveStats = base.guide_notes?.live ?? { source: 'ai_live' };
-    const nextLive: CompLiveStats = {
-      ...existingLive,
-      daily_tier: entry.tier,
-      daily_rank: entry.rank,
-      ...(typeof entry.days_in_list === 'number' ? { days_in_list: entry.days_in_list } : {}),
-      ...(entry.tier === 'Peak' && entry.peak ? { peak: entry.peak } : {}),
-    };
-
-    const nextComp: MetaComp = {
-      ...base,
-      guide_notes: {
-        ...base.guide_notes,
-        live: nextLive,
-      },
-    };
-
-    if (entry.tier === 'Peak' && entry.peak?.evidence) {
-      const ev = entry.peak.evidence;
-      nextComp.games_count = ev.boards;
-      nextComp.avg_placement = ev.avg_placement;
-      if (typeof ev.top4_rate === 'number') {
-        nextComp.top4_rate = ev.top4_rate;
-      }
-      if (typeof ev.win_rate === 'number') {
-        nextComp.win_rate = ev.win_rate;
-      }
-    }
-
-    out.push(nextComp);
-  }
-
-  return out;
-}

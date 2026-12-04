@@ -37,6 +37,7 @@ import { DifficultyBadge } from '@/components/comps/CompLiveDetails';
 export interface CompCardProps {
   comp: MetaComp;
   defaultExpanded?: boolean;
+  forceExpanded?: boolean;
   isSpicy?: boolean;
   isHotMeta?: boolean;
   suppressEditorialBadge?: boolean;
@@ -170,6 +171,7 @@ export { buildBuilderBoardUnits, buildBuilderHref } from '@/lib/adapters/comp-bo
 export const CompCard: React.FC<CompCardProps> = ({
   comp,
   defaultExpanded = false,
+  forceExpanded = false,
   isSpicy,
   isHotMeta = false,
   suppressEditorialBadge = false,
@@ -179,9 +181,15 @@ export const CompCard: React.FC<CompCardProps> = ({
   const panelId = useId();
   const copyToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [expanded, setExpanded] = useState(defaultExpanded || forceExpanded);
   const [copiedCodeToast, setCopiedCodeToast] = useState(false);
   const [pinLimitToast, setPinLimitToast] = useState(false);
+
+  useEffect(() => {
+    if (forceExpanded) {
+      setExpanded(true);
+    }
+  }, [forceExpanded]);
 
   useEffect(() => {
     return () => {

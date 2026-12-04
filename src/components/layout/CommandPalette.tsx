@@ -20,6 +20,8 @@ import { TierCrest } from '@/components/ui/TierCrest';
 import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { getConfiguredPatch } from '@/lib/config/set';
+import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { getCostBorderColor } from '@/lib/utils';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
 import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
@@ -97,18 +99,22 @@ async function loadPaletteFallbackData(
           .from('meta_comps')
           .select('*')
           .eq('set_id', activeSetId)
-          .order('avg_placement', { ascending: true })
-          .limit(60),
+          .order('avg_placement', { ascending: true }),
       ]);
 
       const entities =
         !entityRes.error && Array.isArray(entityRes.data)
           ? (entityRes.data as StaticEntity[])
           : [];
-      const comps =
+      const rawComps =
         !compRes.error && Array.isArray(compRes.data) && compRes.data.length > 0
           ? (compRes.data as MetaComp[])
           : fallbackComps;
+      const comps = selectDisplayComps(rawComps, {
+        patchLabel: getConfiguredPatch(activeSetId),
+        matchCount: rawComps.some((c) => c.games_count > 0) ? 1 : 0,
+        activeSetId,
+      }).comps;
 
       cachedSupabaseEntities = entities;
       cachedSupabaseComps = comps;
@@ -419,7 +425,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         matchedComps.push({
           id: `comp:${comp.comp_signature}`,
           group: 'comps',
-          href: `/?search=${encodeURIComponent(displayName)}`,
+          href: `/?comp=${encodeURIComponent(comp.comp_signature)}`,
           label: displayName,
           // Curated guides have no ranked games; show their figures only when real.
           sublabel: comp.games_count > 0
