@@ -1,11 +1,11 @@
-name: Update TFT Meta AI (Twice Daily LightGBM)
+name: Update TFT Meta AI (Daily LightGBM + Tier List)
 
-# Pipeline tự động DUY NHẤT ghi dữ liệu ranked (tft_meta, meta_comps, entity_telemetry).
+# Pipeline tự động DUY NHẤT ghi dữ liệu ranked (tft_meta, meta_comps, entity_telemetry, meta_tier_list).
 # crawler.yml chỉ còn chạy tay.
 on:
   schedule:
-    # 03:00 và 15:00 giờ Việt Nam (GMT+7) = 20:00 và 08:00 UTC
-    - cron: '0 20,8 * * *'
+    # 03:00 giờ Việt Nam (GMT+7) = 20:00 UTC
+    - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       target_matches:
@@ -162,6 +162,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tft-meta-ai-output
-          path: ${{ steps.target.outputs.work_dir }}/meta_insights_v2.json
+          path: |
+            ${{ steps.target.outputs.work_dir }}/meta_insights_v2.json
+            ${{ steps.target.outputs.work_dir }}/daily_tier_list.json
           if-no-files-found: ignore
           retention-days: 7

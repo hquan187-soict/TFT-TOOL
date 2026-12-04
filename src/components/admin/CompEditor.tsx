@@ -4,6 +4,7 @@ import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import { saveComp } from '@/app/admin/actions';
+import { usePreferences } from '@/context/PreferencesContext';
 import type {
   MetaComp,
   StaticEntity,
@@ -123,6 +124,9 @@ export const CompEditor: React.FC<CompEditorProps> = ({
   onSaveSuccess,
   onSaveError,
 }) => {
+  const { language } = usePreferences();
+  const isEn = language === 'en';
+
   // ── Editable fields ────────────────────────────────────────────────────────
 
   const [customName, setCustomName] = useState(comp.custom_name ?? '');
@@ -136,6 +140,9 @@ export const CompEditor: React.FC<CompEditorProps> = ({
 
   // Guide notes
   const existingNotes = comp.guide_notes ?? ({} as Partial<CompGuideNotes>);
+  const [peakWatch, setPeakWatch] = useState<boolean>(
+    Boolean(existingNotes.peak_watch)
+  );
   const [playstyle, setPlaystyle] = useState<PlaystyleTag>(
     existingNotes.playstyle ?? 'Fast 8'
   );
@@ -234,6 +241,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
     setItemPriority((notes.item_priority ?? []).join(', '));
     setRecommendedAugments((notes.recommended_augments ?? []).join(', '));
     setUnlockChainsText(formatUnlockChains(notes.unlock_chains));
+    setPeakWatch(Boolean(notes.peak_watch));
   }, [comp]);
 
   // ── Auto-generated comp name ───────────────────────────────────────────────
@@ -272,6 +280,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
           .filter(Boolean),
         unlock_chains: parseUnlockChainsInput(unlockChainsText),
         is_spicy: tierOverride === 'Spicy' || tierOverride === 'SPECIAL',
+        peak_watch: peakWatch,
       };
 
       const result = await saveComp({
@@ -306,6 +315,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
     itemPriority,
     recommendedAugments,
     unlockChainsText,
+    peakWatch,
     onSaveSuccess,
     onSaveError,
   ]);
@@ -337,6 +347,11 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               <span>{comp.games_count?.toLocaleString() ?? 0} trận</span>
               {comp.is_pinned && (
                 <span className="font-semibold" style={{ color: 'var(--tier-a)' }}>HOT META</span>
+              )}
+              {comp.guide_notes?.peak_watch && (
+                <span className="bg-[var(--bg-slot)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--tier-special)] font-semibold">
+                  {isEn ? 'Peak watch' : 'Theo dõi Peak'}
+                </span>
               )}
             </div>
           </div>
@@ -495,9 +510,10 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               </div>
             </div>
 
-            {/* Pin Toggle */}
-            <div className="md:col-span-3 flex items-end">
+            {/* Pin Toggle & Peak Watch */}
+            <div className="md:col-span-3 flex flex-col justify-end gap-2">
               <button
+                type="button"
                 onClick={() => setIsPinned(!isPinned)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-bold transition-colors w-full justify-center border ${
                   isPinned
@@ -517,6 +533,19 @@ export const CompEditor: React.FC<CompEditorProps> = ({
                   </>
                 )}
               </button>
+              <label className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-label font-medium text-[var(--text-primary)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={peakWatch}
+                  onChange={(e) => setPeakWatch(e.target.checked)}
+                  className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--tier-special)] cursor-pointer"
+                />
+                <span>
+                  {isEn
+                    ? 'Peak watch (needs live data)'
+                    : 'Theo dõi Peak (cần dữ liệu thực chiến)'}
+                </span>
+              </label>
             </div>
           </div>
 

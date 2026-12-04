@@ -12,6 +12,7 @@ import re
 import tempfile
 import unittest
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -31,6 +32,7 @@ def load(names: Set[str], **extra: Any) -> Dict[str, Any]:
         "json": json, "re": re, "math": math, "hashlib": hashlib, "np": np, "pd": pd, "nx": nx,
         "sparse": sparse, "normalize": normalize, "NearestNeighbors": NearestNeighbors,
         "Counter": Counter, "defaultdict": defaultdict, "Path": Path,
+        "datetime": datetime, "timedelta": timedelta, "timezone": timezone,
         "Any": Any, "Dict": Dict, "List": List, "Optional": Optional, "Set": Set, "Tuple": Tuple,
     }
     scope.update(extra)
@@ -171,6 +173,7 @@ class ClusterEndToEndTests(unittest.TestCase):
     def test_cluster_and_telemetry_outputs(self):
         names = CATALOG_NAMES | {
             "display_trait_count", "round_to_stage", "compute_difficulty", "classify_playstyle",
+            "TANK_ITEM_KEYWORDS", "ALL_CLUSTERS", "ALL_CLUSTER_INDICES", "summarize_board_group",
             "assign_comp_tiers", "cluster_meta_comps", "entity_telemetry_tier", "_acc_add", "build_entity_telemetry",
         }
         config = {"KNN_NEIGHBORS": 25, "KNN_SIM_THRESHOLD": 0.52, "LOUVAIN_RESOLUTION": 1.25, "RANDOM_SEED": 42,
@@ -330,10 +333,372 @@ class AdminProtectionTests(unittest.TestCase):
                   "guide_notes": {"vietnamese_tips": ["Khung đội hình xoay quanh chủ lực Ahri."]}}
         legacy_admin = {**legacy, "comp_signature": "x", "guide_notes": {**legacy["guide_notes"], "early_game": "a"}}
         curated = {"comp_signature": "y", "set_id": "TFT19", "patch": "19.1", "guide_notes": {"vietnamese_tips": ["Mẹo"]}}
+        watched = dict(ai, comp_signature="watch_row", guide_notes={**ai["guide_notes"], "peak_watch": True})
         current = dict(ai, comp_signature="abc123")
-        stale = select([ai, edited, pinned, pbe, legacy, legacy_admin, curated, current], {("abc123", "TFT19", "19.1")})
+        stale = select([ai, edited, pinned, pbe, legacy, legacy_admin, curated, watched, current], {("abc123", "TFT19", "19.1")})
         self.assertEqual([r["comp_signature"] for r in stale], ["old", "ahri-galio"])
         self.assertIs(stale[0], ai)
+        self.assertIn("peak_watch", self.s["ADMIN_ONLY_NOTE_KEYS"])
+        self.assertTrue(self.s["has_admin_guide_fields"]({"peak_watch": True}))
+
+
+TIER_LIST_NAMES = SYNC_NAMES | {
+    "TANK_ITEM_KEYWORDS", "DAMAGE_ITEM_KEYWORDS", "ALL_CLUSTERS", "ALL_CLUSTER_INDICES",
+    "classify_item", "is_artifact_item", "is_hero_augment", "comps_overlap",
+    "display_trait_count", "round_to_stage", "compute_difficulty", "classify_playstyle",
+    "summarize_board_group", "_tier_cfg", "score_peak_candidate", "_match_prev_peak_days",
+    "rank_sa_candidates", "_passes_peak_thresholds", "detect_hidden_gems",
+    "detect_off_role_builds", "detect_hero_augments", "detect_artifact_spikes",
+    "detect_emerging_comps", "evaluate_admin_watch", "_match_prev_entry", "_match_prev_peak_days",
+    "build_daily_tier_list",
+}
+
+
+class DailyTierListTests(unittest.TestCase):
+    def setUp(self):
+        cfg = {
+            "BAYESIAN_M_COMP": 30, "BAYESIAN_M_ITEM": 15, "PLATFORM_REGION": "vn2",
+            "TIER_LIST_MAX": 25, "TIER_S_MAX": 8, "TIER_PEAK_MAX": 5, "TIER_WATCH_MAX": 2,
+            "TIER_MIN_GAMES": 30, "TIER_S_MAX_SCORE": 4.20, "TIER_A_MAX_SCORE": 4.50,
+            "TIER_S_MIN_TOP4": 52.0, "TIER_A_MIN_TOP4": 48.0, "TIER_HYSTERESIS": 0.08,
+            "TIER_SMOOTH_TODAY": 0.6, "TIER_CI_Z": 1.0, "PEAK_MIN_BOARDS": 12,
+            "PEAK_CONFIRM_BOARDS": 25, "PEAK_MAX_PLAY_RATE": 1.5, "PEAK_MAX_BAYES": 4.30,
+            "PEAK_BAYES_M": 15, "PEAK_EMERGING_GROWTH": 2.0,
+        }
+        self.s = load(TIER_LIST_NAMES, CONFIG=cfg, SCHEMA_DISCOVERY={"augments_available": True})
+        self.cfg = cfg
+        self.catalog = self.s["StaticEntityCatalog"]([
+            {"id": "TFT19_Garen", "entity_type": "champion", "name": "Garen", "name_en": "Garen", "cost": 3, "stats": {"range": 1}},
+            {"id": "TFT19_Ahri", "entity_type": "champion", "name": "Ahri", "name_en": "Ahri", "cost": 4, "stats": {"range": 4}},
+            {"id": "TFT19_Sett", "entity_type": "champion", "name": "Sett", "name_en": "Sett", "cost": 2, "stats": {"range": 1}},
+            {"id": "TFT_Item_WarmogsArmor", "entity_type": "item", "name": "Giáp Máu Warmog", "name_en": "Warmog's Armor",
+             "stats": {"statBonuses": ["+600 Máu"]}, "mechanics": {"category": "completed", "stat_bonuses_en": ["+600 Health"]}},
+            {"id": "TFT_Item_InfinityEdge", "entity_type": "item", "name": "Vô Cực Kiếm", "name_en": "Infinity Edge",
+             "stats": {"statBonuses": ["+35% SMCK"]}, "mechanics": {"category": "completed", "stat_bonuses_en": ["+35% Attack Damage"]}},
+            {"id": "TFT_Item_JeweledGauntlet", "entity_type": "item", "name": "Găng Bảo Thạch", "name_en": "Jeweled Gauntlet",
+             "mechanics": {"category": "completed"}},
+            {"id": "TFT_Item_Artifact_BlightingJewel", "entity_type": "item", "name": "Ngọc Héo Úa", "name_en": "Blighting Jewel",
+             "mechanics": {"category": "artifact"}},
+            {"id": "TFT19_Augment_SettHero", "entity_type": "augment", "name": "Cú Đấm Siêu Hạng (Sett)", "name_en": "Showstopper (Sett)",
+             "mechanics": {"isHeroAugment": True, "is_hero_augment": True}},
+            {"id": "TFT10_Augment_HeroicGrabBag", "entity_type": "augment", "name": "Túi Đồ Siêu Hùng", "name_en": "Heroic Grab Bag",
+             "mechanics": {"category": "gold"}},
+        ])
+
+    def test_caps_unique_signatures_and_rank_restart(self):
+        # 40 eligible comps + 6 hidden gems (with small boards so hidden_gem detects them)
+        clusters = []
+        cluster_idx = {}
+        rows, units_all, traits_all, augs_all = [], [], [], []
+        idx = 0
+        for ci in range(40):
+            sig = f"sig_{ci}"
+            core = [{"character_id": f"TFT19_C{ci}_{u}", "name_vi": f"C{ci}_{u}", "name_en": f"C{ci}_{u}",
+                     "cost": 4 if u == 0 else 2, "avg_star": 2.0, "role": "carry" if u == 0 else "support", "bis_items": []}
+                    for u in range(8)]
+            clusters.append(sample_comp(
+                comp_signature=sig,
+                games_count=100,
+                play_rate=2.0,
+                bayesian_avg_placement=3.40 + ci * 0.03,
+                placement_std=1.5,
+                top4_rate=65.0 - ci * 0.2,
+                core_units=core,
+            ))
+            cluster_idx[sig] = []
+        # Build 2000 synthetic boards for total_boards context + 6 small hidden-gem clusters (15 boards each = 0.75% play rate)
+        for gi in range(6):
+            sig = f"gem_{gi}"
+            gem_units = [{"character_id": f"TFT19_Gem{gi}_{u}", "name_vi": f"Gem{gi}_{u}", "name_en": f"Gem{gi}_{u}",
+                          "cost": 3, "avg_star": 2.0, "role": "carry" if u == 0 else "support", "bis_items": []}
+                         for u in range(7)]
+            b_indices = []
+            for b in range(15):
+                b_indices.append(idx)
+                rows.append({"match_id": f"VN2_{idx // 8}", "placement": 2 if b % 2 == 0 else 3, "level": 8, "last_round": 32, "damage": 80, "region": "vn2"})
+                units_all.append([{"cid": u["character_id"], "tier": 2, "rarity": 2, "items": []} for u in gem_units])
+                traits_all.append([{"name": "TFT19_Mage", "num_units": 4, "style": 2, "tier_current": 2}])
+                augs_all.append([])
+                idx += 1
+            clusters.append(sample_comp(
+                comp_signature=sig, games_count=15, play_rate=0.75, avg_placement=2.47,
+                bayesian_avg_placement=3.8, placement_std=0.5, top4_rate=90.0, core_units=gem_units,
+            ))
+            cluster_idx[sig] = b_indices
+        while idx < 2000:
+            rows.append({"match_id": f"VN2_{idx // 8}", "placement": 5, "level": 8, "last_round": 28, "damage": 50, "region": "vn2"})
+            units_all.append([{"cid": f"TFT19_Filler{k}", "tier": 2, "rarity": 1, "items": []} for k in range(7)])
+            traits_all.append([])
+            augs_all.append([])
+            idx += 1
+
+        df = pd.DataFrame(rows)
+        out = self.s["build_daily_tier_list"](
+            clusters, cluster_idx, df, units_all, traits_all, augs_all, self.catalog,
+            "TFT19", "19.1", {"generated_at": "2026-12-04T03:00:00Z", "sample_matches": 250, "window_days": 4},
+            augments_available=False, config=self.cfg,
+        )
+        entries = out["entries"]
+        self.assertLessEqual(len(entries), 25)
+        s_entries = [e for e in entries if e["tier"] == "S"]
+        a_entries = [e for e in entries if e["tier"] == "A"]
+        p_entries = [e for e in entries if e["tier"] == "Peak"]
+        self.assertLessEqual(len(s_entries), 8)
+        self.assertLessEqual(len(p_entries), 5)
+        self.assertEqual(len({e["comp_signature"] for e in entries}), len(entries))
+        self.assertEqual([e["rank"] for e in s_entries], list(range(1, len(s_entries) + 1)))
+        self.assertEqual([e["rank"] for e in a_entries], list(range(1, len(a_entries) + 1)))
+        self.assertEqual([e["rank"] for e in p_entries], list(range(1, len(p_entries) + 1)))
+        for e in p_entries:
+            self.assertIn("peak", e)
+            self.assertIn("comp", e)
+            self.assertIsNone(e["comp"]["tier_override"])
+
+    def test_smoothing_hysteresis_and_first_day(self):
+        # 1) First day: no history -> prev_tier is None, emerging skipped
+        c_keep_s = sample_comp(comp_signature="keep_s", games_count=100, bayesian_avg_placement=4.10, placement_std=1.5, top4_rate=55.0)
+        c_keep_s["core_units"] = [{"character_id": f"TFT19_S{i}", "name_vi": f"S{i}", "name_en": f"S{i}", "cost": 3, "avg_star": 2.0, "role": "carry" if i == 0 else "support", "bis_items": []} for i in range(8)]
+        c_new = sample_comp(comp_signature="brand_new", games_count=100, bayesian_avg_placement=4.10, placement_std=1.5, top4_rate=55.0)
+        c_new["core_units"] = [{"character_id": f"TFT19_N{i}", "name_vi": f"N{i}", "name_en": f"N{i}", "cost": 3, "avg_star": 2.0, "role": "carry" if i == 0 else "support", "bis_items": []} for i in range(8)]
+        c_prev_a = sample_comp(comp_signature="prev_a", games_count=100, bayesian_avg_placement=4.01, placement_std=1.5, top4_rate=55.0)
+        c_prev_a["core_units"] = [{"character_id": f"TFT19_A{i}", "name_vi": f"A{i}", "name_en": f"A{i}", "cost": 3, "avg_star": 2.0, "role": "carry" if i == 0 else "support", "bis_items": []} for i in range(8)]
+
+        df = pd.DataFrame([{"match_id": "VN2_1", "placement": 4, "level": 8, "last_round": 30, "damage": 60, "region": "vn2"}])
+        first_day = self.s["build_daily_tier_list"](
+            [c_keep_s], {"keep_s": [0]}, df, [[]], [[]], [[]], self.catalog,
+            "TFT19", "19.1", {"generated_at": "2026-12-04T03:00:00Z"},
+            prev_list=None, augments_available=False, config=self.cfg,
+        )
+        self.assertIn("emerging", first_day["context"]["detectors_skipped"])
+        self.assertIn("hero_augment", first_day["context"]["detectors_skipped"])
+        self.assertIsNone(first_day["entries"][0]["prev_tier"])
+
+        # score = 4.10 + 1.5/10 = 4.25 -> brand_new at 4.25 is A (> 4.20),
+        # keep_s with prev S at 4.25 (smoothed = 0.6*4.25 + 0.4*4.25 = 4.25 <= 4.20 + 0.08) stays S,
+        # prev_a with score = 4.01 + 0.15 = 4.16 (smoothed = 0.6*4.16 + 0.4*4.16 = 4.16 > 4.20 - 0.08 = 4.12) stays A!
+        prev_entries = [
+            {"tier": "S", "comp_signature": "keep_s", "smoothed_score": 4.25, "days_in_list": 2},
+            {"tier": "A", "comp_signature": "prev_a", "smoothed_score": 4.16, "days_in_list": 1},
+        ]
+        s_items, a_items = self.s["rank_sa_candidates"]([c_keep_s, c_new, c_prev_a], prev_entries, self.cfg)
+        self.assertEqual([x["comp_signature"] for x in s_items], ["keep_s"])
+        self.assertEqual({x["comp_signature"] for x in a_items}, {"brand_new", "prev_a"})
+
+    def test_off_role_build_detector(self):
+        # 2000 boards total; Garen has 100 tank boards (avg ~5.0) + 16 damage boards (avg ~2.2 -> < 0.8% play rate)
+        rows, units_all, traits_all, augs_all = [], [], [], []
+        for i in range(100):
+            rows.append({"match_id": f"VN2_{i // 8}", "placement": 5, "level": 8, "last_round": 28, "damage": 50, "region": "vn2"})
+            units_all.append([
+                {"cid": "TFT19_Garen", "tier": 2, "rarity": 2, "items": ["TFT_Item_WarmogsArmor", "TFT_Item_WarmogsArmor"]},
+                {"cid": "TFT19_Ahri", "tier": 2, "rarity": 3, "items": []},
+            ])
+            traits_all.append([])
+            augs_all.append([])
+        for i in range(16):
+            rows.append({"match_id": f"VN2_{(100 + i) // 8}", "placement": 2, "level": 8, "last_round": 32, "damage": 85, "region": "vn2"})
+            units_all.append([
+                {"cid": "TFT19_Garen", "tier": 3, "rarity": 2, "items": ["TFT_Item_InfinityEdge", "TFT_Item_JeweledGauntlet"]},
+                {"cid": "TFT19_Ahri", "tier": 2, "rarity": 3, "items": []},
+            ])
+            traits_all.append([])
+            augs_all.append([])
+        # Sett has 100 tank boards (avg ~3.0) + 16 damage boards (avg ~6.0 -> worse, should NOT trigger)
+        for i in range(100):
+            rows.append({"match_id": f"VN2_{(200 + i) // 8}", "placement": 3, "level": 8, "last_round": 30, "damage": 70, "region": "vn2"})
+            units_all.append([{"cid": "TFT19_Sett", "tier": 2, "rarity": 1, "items": ["TFT_Item_WarmogsArmor", "TFT_Item_WarmogsArmor"]}])
+            traits_all.append([])
+            augs_all.append([])
+        for i in range(16):
+            rows.append({"match_id": f"VN2_{(300 + i) // 8}", "placement": 6, "level": 7, "last_round": 25, "damage": 40, "region": "vn2"})
+            units_all.append([{"cid": "TFT19_Sett", "tier": 2, "rarity": 1, "items": ["TFT_Item_InfinityEdge", "TFT_Item_JeweledGauntlet"]}])
+            traits_all.append([])
+            augs_all.append([])
+        while len(rows) < 2000:
+            rows.append({"match_id": f"VN2_{len(rows) // 8}", "placement": 5, "level": 8, "last_round": 28, "damage": 50, "region": "vn2"})
+            units_all.append([{"cid": "TFT19_Ahri", "tier": 2, "rarity": 3, "items": []}])
+            traits_all.append([])
+            augs_all.append([])
+        df = pd.DataFrame(rows)
+        cands = self.s["detect_off_role_builds"](units_all, self.catalog, df["placement"].to_numpy(dtype=np.float32), len(df), self.cfg)
+        focus_champs = [c["focus_champion_id"] for c in cands]
+        self.assertEqual(focus_champs, ["TFT19_Garen"])
+
+    def test_hero_augment_and_artifact_detectors(self):
+        rows, units_all, augs_all = [], [], []
+        for i in range(15):
+            rows.append({"placement": 2})
+            units_all.append([{"cid": "TFT19_Sett", "tier": 3, "rarity": 1, "items": ["TFT_Item_Artifact_BlightingJewel"]}])
+            augs_all.append(["TFT19_Augment_SettHero"])
+        for i in range(60):
+            rows.append({"placement": 6})
+            units_all.append([{"cid": "TFT19_Sett", "tier": 2, "rarity": 1, "items": []}])
+            # Non-hero augment with "Hero" in ID must NOT trigger hero_augment when catalog has hero flags
+            augs_all.append(["TFT10_Augment_HeroicGrabBag"])
+        while len(rows) < 1500:
+            rows.append({"placement": 5})
+            units_all.append([{"cid": "TFT19_Ahri", "tier": 2, "rarity": 3, "items": []}])
+            augs_all.append([])
+        placements = np.array([r["placement"] for r in rows], dtype=np.float32)
+
+        skipped_cands, was_skipped = self.s["detect_hero_augments"](units_all, augs_all, self.catalog, placements, len(rows), False, self.cfg)
+        self.assertEqual(skipped_cands, [])
+        self.assertTrue(was_skipped)
+
+        hero_cands, was_skipped = self.s["detect_hero_augments"](units_all, augs_all, self.catalog, placements, len(rows), True, self.cfg)
+        self.assertFalse(was_skipped)
+        self.assertEqual([c["focus_augment_id"] for c in hero_cands], ["TFT19_Augment_SettHero"])
+
+        art_cands = self.s["detect_artifact_spikes"](units_all, self.catalog, placements, len(rows), self.cfg)
+        self.assertEqual([c["focus_item_ids"] for c in art_cands], [["TFT_Item_Artifact_BlightingJewel"]])
+
+    def test_admin_watch_boundaries(self):
+        make_row = lambda sig: {
+            "comp_signature": sig, "custom_name": sig,
+            "core_units": [{"champion_id": f"TFT19_W{i}", "is_carry": i == 0} for i in range(6)],
+            "guide_notes": {"peak_watch": True},
+        }
+        # small_watch: 10 boards (< 25) -> needs_data
+        # good_watch: 30 boards avg 2.0 (ci_upper < 4.5) -> confirmed
+        # bad_watch: 30 boards avg 6.0 (avg > 4.5) -> not_working (excluded from candidates)
+        units_all, placements = [], []
+        for sig_idx, (count, place) in enumerate([(10, 2.0), (30, 2.0), (30, 6.0)]):
+            for _ in range(count):
+                units_all.append([{"cid": f"TFT19_W{i}", "tier": 2, "rarity": 2, "items": []} for i in range(6)])
+                placements.append(place)
+        # Disambiguate each watch row by distinct carry ID
+        watch_rows = []
+        units_all, placements = [], []
+        for label, count, place in [("small", 10, 2.0), ("good", 30, 2.0), ("bad", 30, 6.0)]:
+            row = {
+                "comp_signature": f"watch_{label}", "custom_name": label,
+                "core_units": [{"champion_id": f"TFT19_{label}_0", "is_carry": True}] + [{"champion_id": f"TFT19_Shared_{i}"} for i in range(1, 6)],
+                "guide_notes": {"peak_watch": True},
+            }
+            watch_rows.append(row)
+            for _ in range(count):
+                units_all.append([{"cid": f"TFT19_{label}_0", "tier": 2, "rarity": 2, "items": []}] + [{"cid": f"TFT19_Shared_{i}", "tier": 2, "rarity": 1, "items": []} for i in range(1, 6)])
+                placements.append(place)
+        cands, results = self.s["evaluate_admin_watch"](watch_rows, units_all, self.catalog, np.array(placements, dtype=np.float32), len(units_all), self.cfg)
+        by_sig = {r["comp_signature"]: r["status"] for r in results}
+        self.assertEqual(by_sig, {"watch_small": "needs_data", "watch_good": "confirmed", "watch_bad": "not_working"})
+        self.assertEqual([c["comp_signature"] for c in cands], ["watch_small", "watch_good"])
+
+    def test_peak_overlapping_s_is_dropped(self):
+        s_units = [{"character_id": f"TFT19_O{i}", "name_vi": f"O{i}", "name_en": f"O{i}", "cost": 3, "avg_star": 2.0,
+                    "role": "carry" if i == 0 else "support", "bis_items": []} for i in range(8)]
+        s_comp = sample_comp(comp_signature="s_main", games_count=100, bayesian_avg_placement=3.6, placement_std=1.0, top4_rate=65.0, core_units=s_units)
+        # Gem shares carry + 6 units with S -> must be dropped from Peak
+        gem_overlap = sample_comp(comp_signature="gem_overlap", games_count=15, play_rate=0.75, bayesian_avg_placement=3.7, placement_std=0.5, top4_rate=80.0, core_units=s_units[:7])
+        rows = [{"match_id": f"VN2_{i // 8}", "placement": 2, "level": 8, "last_round": 32, "damage": 80, "region": "vn2"} for i in range(15)]
+        units_all = [[{"cid": u["character_id"], "tier": 2, "rarity": 2, "items": []} for u in s_units[:7]] for _ in range(15)]
+        while len(rows) < 2000:
+            rows.append({"match_id": f"VN2_{len(rows) // 8}", "placement": 5, "level": 8, "last_round": 28, "damage": 50, "region": "vn2"})
+            units_all.append([])
+        df = pd.DataFrame(rows)
+        out = self.s["build_daily_tier_list"](
+            [s_comp, gem_overlap], {"s_main": [], "gem_overlap": list(range(15))},
+            df, units_all, [[] for _ in rows], [[] for _ in rows], self.catalog,
+            "TFT19", "19.1", {"generated_at": "2026-12-04T03:00:00Z"},
+            augments_available=False, config=self.cfg,
+        )
+        peak_sigs = [e["comp_signature"] for e in out["entries"] if e["tier"] == "Peak"]
+        self.assertNotIn("gem_overlap", peak_sigs)
+
+    def test_classify_item_and_summarize_board_group(self):
+        empty_cat = self.s["StaticEntityCatalog"]([])
+        self.assertEqual(self.s["classify_item"]("TFT_Item_WarmogsArmor", empty_cat), "tank")
+        self.assertEqual(self.s["classify_item"]("TFT_Item_InfinityEdge", empty_cat), "damage")
+        self.assertEqual(self.s["classify_item"]("TFT_Item_Quicksilver", empty_cat), "other")
+        self.assertEqual(self.s["classify_item"]("TFT_Item_WarmogsArmor", self.catalog), "tank")
+        self.assertEqual(self.s["classify_item"]("TFT_Item_InfinityEdge", self.catalog), "damage")
+
+        df, units, traits, augs = synthetic_dataset()
+        group = self.s["summarize_board_group"](list(range(20)), df, units, traits, augs, self.catalog, len(df))
+        self.assertIsNotNone(group)
+        self.assertEqual(group["games_count"], 20)
+        self.assertTrue(len(group["core_units"]) >= 5)
+
+    def test_sa_outside_top30_keeps_comp_snapshot(self):
+        # 35 clusters: first 32 have borderline A scores, cluster #34 (index 34, outside top-30) has S-tier score
+        clusters = []
+        cluster_idx = {}
+        for ci in range(35):
+            sig = f"c35_{ci}"
+            core = [{"character_id": f"TFT19_T{ci}_{u}", "name_vi": f"T{ci}_{u}", "name_en": f"T{ci}_{u}",
+                     "cost": 4 if u == 0 else 2, "avg_star": 2.0, "role": "carry" if u == 0 else "support", "bis_items": []}
+                    for u in range(8)]
+            is_outside_top30_star = (ci == 34)
+            clusters.append(sample_comp(
+                comp_signature=sig,
+                games_count=120,
+                play_rate=3.0,
+                bayesian_avg_placement=3.45 if is_outside_top30_star else 4.25 + ci * 0.005,
+                placement_std=1.2,
+                top4_rate=66.0 if is_outside_top30_star else 50.0,
+                core_units=core,
+            ))
+            cluster_idx[sig] = []
+
+        df = pd.DataFrame([{"match_id": "VN2_0", "placement": 4, "level": 8, "last_round": 30, "damage": 60, "region": "vn2"}])
+        out = self.s["build_daily_tier_list"](
+            clusters, cluster_idx, df, [[]], [[]], [[]], self.catalog,
+            "TFT19", "19.1", {"generated_at": "2026-12-04T03:00:00Z", "sample_matches": 300, "window_days": 4},
+            augments_available=False, config=self.cfg,
+        )
+        entries = out["entries"]
+        by_sig = {e["comp_signature"]: e for e in entries}
+        self.assertIn("c35_34", by_sig)
+        self.assertEqual(by_sig["c35_34"]["tier"], "S")
+        self.assertIsInstance(by_sig["c35_34"].get("comp"), dict)
+        self.assertTrue(len(by_sig["c35_34"]["comp"]["core_units"]) == 8)
+        for e in entries:
+            self.assertIn("comp", e)
+            self.assertIsInstance(e["comp"], dict)
+            self.assertIsNone(e["comp"]["tier_override"])
+
+    def test_yesterday_unit_overlap_matches_across_signature_drift(self):
+        # Catalog maps raw/alias champion ID ("DA_19_Sett") -> canonical ("TFT19_Sett")
+        cat = self.s["StaticEntityCatalog"]([
+            {"id": "TFT19_Sett", "entity_type": "champion", "name": "Sett", "name_en": "Sett", "cost": 4},
+        ])
+        today_units = [
+            {"character_id": "TFT19_Sett", "name_vi": "Sett", "name_en": "Sett", "cost": 4, "avg_star": 2.0, "role": "carry", "bis_items": []},
+            *[{"character_id": f"TFT19_Mate_{i}", "name_vi": f"M{i}", "name_en": f"M{i}", "cost": 2, "avg_star": 2.0, "role": "support", "bis_items": []}
+              for i in range(1, 8)],
+        ]
+        today_comp = sample_comp(
+            comp_signature="today_sig_new",
+            games_count=100,
+            bayesian_avg_placement=3.90,
+            placement_std=1.5,
+            top4_rate=60.0,
+            core_units=today_units,
+        )
+        # Yesterday's entry uses DB snapshot format (champion_id / is_carry), different signature, and raw alias DA_19_Sett
+        prev_snapshot_units = [
+            {"champion_id": "DA_19_Sett", "name": "Sett", "cost": 4, "is_carry": True},
+            *[{"champion_id": f"TFT19_Mate_{i}", "name": f"M{i}", "cost": 2, "is_carry": False} for i in range(1, 6)],
+            {"champion_id": "TFT19_OldFlex_6", "name": "Old6", "cost": 3, "is_carry": False},
+            {"champion_id": "TFT19_OldFlex_7", "name": "Old7", "cost": 3, "is_carry": False},
+        ]
+        prev_entries = [{
+            "tier": "S",
+            "comp_signature": "yesterday_sig_old",
+            "smoothed_score": 4.10,
+            "days_in_list": 1,
+            "comp": {"comp_signature": "yesterday_sig_old", "core_units": prev_snapshot_units},
+        }]
+
+        s_items, a_items = self.s["rank_sa_candidates"]([today_comp], prev_entries, self.cfg, catalog=cat)
+        self.assertEqual(len(s_items), 1)
+        self.assertEqual(a_items, [])
+        entry = s_items[0]
+        today_score = 3.90 + 1.0 * 1.5 / math.sqrt(100)  # 4.05
+        expected_smoothed = round(0.6 * today_score + 0.4 * 4.10, 4)
+        self.assertEqual(entry["prev_tier"], "S")
+        self.assertEqual(entry["smoothed_score"], expected_smoothed)
+        self.assertEqual(entry["days_in_list"], 2)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,10 @@
 
 import assert from 'node:assert/strict';
 import { attachReferenceGuides } from '../src/lib/meta/attach-reference-guides';
-import type { MetaComp } from '../src/types/tft';
+import { composeDailyTierComps, parseDailyTierListRow } from '../src/lib/meta/daily-tier-list';
+import { deriveCompTier } from '../src/components/comps/CompCard';
+import { computeIsSpicy, formatDailyTierListDateLabel } from '../src/components/comps/CompListClient';
+import type { DailyTierList, MetaComp } from '../src/types/tft';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
@@ -287,8 +290,13 @@ async function runTests(): Promise<void> {
     'update-tft-meta.yml must use restore + always-save cache steps'
   );
   assert.ok(
+    aiWorkflowSrc.includes("cron: '0 20 * * *'"),
+    'update-tft-meta.yml must run once daily at 03:00 Vietnam time (20:00 UTC)'
+  );
+  assert.equal(
     aiWorkflowSrc.includes("cron: '0 20,8 * * *'"),
-    'update-tft-meta.yml must run at 03:00 and 15:00 Vietnam time'
+    false,
+    'update-tft-meta.yml must not keep the old twice-daily cron'
   );
   assert.ok(
     aiWorkflowSrc.includes('test_meta_pipeline.py'),
@@ -521,6 +529,183 @@ async function runTests(): Promise<void> {
     assert.deepEqual(adminEdited.guide_notes.vietnamese_tips, ['admin tip']);
     assert.equal(otherCarry.guide_notes.roll_timing, undefined);
     pass('AI comps borrow the matching hand-curated guide without overwriting admin notes');
+  }
+
+  {
+    const baseComp = (sig: string, overrides: Partial<MetaComp> = {}): MetaComp => ({
+      comp_signature: sig,
+      set_id: 'TFT19',
+      patch: '19.1',
+      core_units: [],
+      core_traits: [],
+      games_count: 100,
+      avg_placement: 4.1,
+      top4_rate: 55,
+      win_rate: 14,
+      regions_seen: ['vn2'],
+      board_positioning: [],
+      guide_notes: { playstyle: 'Fast 8', vietnamese_tips: [] },
+      ...overrides,
+    });
+
+    const dbS = baseComp('s1', { custom_name: 'Admin Custom S', tier_override: 'S' });
+    const peakSnap = baseComp('p1', { custom_name: 'Peak Hidden Gem', tier_override: undefined, games_count: 18, avg_placement: 3.7 });
+    const list: DailyTierList = {
+      set_id: 'TFT19',
+      list_date: '2026-12-04',
+      patch: '19.1',
+      generated_at: '2026-12-04T03:00:00Z',
+      entries: [
+        { rank: 1, tier: 'S', comp_signature: 's1', score: 3.9, smoothed_score: 3.9 },
+        { rank: 1, tier: 'A', comp_signature: 'missing_a', score: 4.3, smoothed_score: 4.3 },
+        {
+          rank: 1,
+          tier: 'Peak',
+          comp_signature: 'p1',
+          score: 3.85,
+          smoothed_score: 3.85,
+          peak: {
+            kind: 'hidden_gem',
+            status: 'needs_data',
+            headline_vi: 'Đội hình ẩn',
+            headline_en: 'Hidden gem',
+            evidence: {
+              boards: 18,
+              avg_placement: 3.62,
+              bayes_avg_placement: 4.02,
+              baseline_avg_placement: 4.5,
+              delta: -0.48,
+              top4_rate: 66.7,
+              win_rate: 22.2,
+            },
+          },
+          comp: peakSnap,
+        },
+      ],
+      context: {
+        generated_at: '2026-12-04T03:00:00Z',
+        sample_matches: 400,
+        window_days: 4,
+        sample_regions: ['vn2'],
+        seed_rank_floor: 'emerald',
+        augments_available: false,
+      },
+    };
+
+    const composed = composeDailyTierComps(list, [dbS], [dbS]);
+    assert.equal(composed.length, 2, 'entry with neither DB row nor snapshot is skipped');
+    assert.equal(composed[0].comp_signature, 's1');
+    assert.equal(composed[0].custom_name, 'Admin Custom S');
+    assert.equal(composed[0].guide_notes.live?.daily_tier, 'S');
+    assert.equal(composed[1].comp_signature, 'p1');
+    assert.equal(composed[1].games_count, 18);
+    assert.equal(composed[1].avg_placement, 3.62);
+    assert.equal(composed[1].top4_rate, 66.7);
+    assert.equal(composed[1].guide_notes.live?.daily_tier, 'Peak');
+    assert.equal(composed[1].guide_notes.live?.peak?.kind, 'hidden_gem');
+    pass('composeDailyTierComps keeps admin edits on S/A, applies Peak evidence, preserves order, and skips missing');
+  }
+
+  {
+    const mk = (overrides: Partial<MetaComp>): MetaComp => ({
+      comp_signature: 't',
+      set_id: 'TFT19',
+      patch: '19.1',
+      core_units: [],
+      core_traits: [],
+      games_count: 80,
+      avg_placement: 4.2,
+      top4_rate: 52,
+      win_rate: 12,
+      regions_seen: ['vn2'],
+      board_positioning: [],
+      guide_notes: { playstyle: 'Fast 8', vietnamese_tips: [] },
+      ...overrides,
+    });
+    // Admin tier_override (not in live.owned) beats daily_tier
+    assert.equal(
+      deriveCompTier(mk({ tier_override: 'B', guide_notes: { playstyle: 'Fast 8', vietnamese_tips: [], live: { source: 'ai_live', daily_tier: 'S', owned: {} } } })),
+      'B'
+    );
+    // AI-owned tier_override yields to daily_tier
+    assert.equal(
+      deriveCompTier(mk({ tier_override: 'B', guide_notes: { playstyle: 'Fast 8', vietnamese_tips: [], live: { source: 'ai_live', daily_tier: 'S', owned: { tier_override: 'abc' } } } })),
+      'S'
+    );
+    // daily_tier Peak -> SPECIAL
+    assert.equal(
+      deriveCompTier(mk({ guide_notes: { playstyle: 'Fast 8', vietnamese_tips: [], live: { source: 'ai_live', daily_tier: 'Peak' } } })),
+      'SPECIAL'
+    );
+    pass('deriveCompTier honors admin tier_override over daily_tier and maps Peak to SPECIAL');
+  }
+
+  {
+    const parsed = parseDailyTierListRow({
+      set_id: 'TFT19',
+      list_date: '2026-12-04',
+      patch: '19.1',
+      generated_at: '2026-12-04T03:00:00Z',
+      entries: [
+        { rank: 1, tier: 'S', comp_signature: 'valid_s', score: 3.9, smoothed_score: 3.95 },
+        { rank: 2, comp_signature: 'missing_tier', score: 4.0, smoothed_score: 4.0 },
+        { rank: '1', tier: 'A', comp_signature: 'bad_rank', score: 4.1, smoothed_score: 4.1 },
+        { rank: 1, tier: 'Peak', comp_signature: 'peak_no_info', score: 3.8, smoothed_score: 3.8 },
+      ],
+      context: {},
+    });
+    assert.ok(parsed);
+    assert.equal(parsed.entries.length, 1);
+    assert.equal(parsed.entries[0].comp_signature, 'valid_s');
+    pass('parseDailyTierListRow drops malformed entries and rejects Peak without peak/comp');
+  }
+
+  {
+    const mk = (overrides: Partial<MetaComp>): MetaComp => ({
+      comp_signature: 'spicy_conflict',
+      set_id: 'TFT19',
+      patch: '19.1',
+      core_units: [],
+      core_traits: [],
+      games_count: 80,
+      avg_placement: 4.0,
+      top4_rate: 55,
+      win_rate: 14,
+      regions_seen: ['vn2'],
+      board_positioning: [],
+      guide_notes: { playstyle: 'Fast 8', vietnamese_tips: [] },
+      ...overrides,
+    });
+    const aiSpicyDailyS = mk({
+      tier_override: 'Spicy',
+      guide_notes: {
+        playstyle: 'Fast 8',
+        vietnamese_tips: [],
+        is_spicy: true,
+        live: { source: 'ai_live', daily_tier: 'S', owned: { tier_override: 'ai_fp' } },
+      },
+    });
+    assert.equal(deriveCompTier(aiSpicyDailyS), 'S');
+    assert.equal(computeIsSpicy(aiSpicyDailyS), false);
+
+    const adminSpicyDailyS = mk({
+      tier_override: 'Spicy',
+      guide_notes: {
+        playstyle: 'Fast 8',
+        vietnamese_tips: [],
+        is_spicy: true,
+        live: { source: 'ai_live', daily_tier: 'S', owned: {} },
+      },
+    });
+    assert.equal(deriveCompTier(adminSpicyDailyS), 'SPECIAL');
+    assert.equal(computeIsSpicy(adminSpicyDailyS), true);
+    pass('AI-owned Spicy yields to daily S/A while admin-edited Spicy stays SPECIAL');
+  }
+
+  {
+    assert.equal(formatDailyTierListDateLabel('2026-12-04T20:15:00Z', 'vi'), 'Bảng xếp hạng ngày 05/12');
+    assert.equal(formatDailyTierListDateLabel('2026-12-04T20:15:00Z', 'en'), 'Daily tier list 05/12');
+    pass('formatDailyTierListDateLabel converts UTC timestamp to Asia/Ho_Chi_Minh date');
   }
 
   console.log(`\nAudit Regression Suite PASSED: ${passed} invariants verified.`);

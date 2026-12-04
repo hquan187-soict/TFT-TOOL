@@ -36,7 +36,7 @@ export type ModeFilter =
   | 'unlock'
   | 'spicy'
   | 'pinned';
-export type SortOption = 'avg_placement' | 'pick_rate' | 'win_rate' | 'top4_rate';
+export type SortOption = 'tier_list' | 'avg_placement' | 'pick_rate' | 'win_rate' | 'top4_rate';
 
 export interface MetaFilterState {
   tier: TierFilter;
@@ -52,6 +52,7 @@ export interface MetaFilterToolbarProps {
   filteredCount: number;
   onChange: (next: MetaFilterState) => void;
   dataSource?: 'live_crawler' | 'pbe_curated';
+  hasDailyTierList?: boolean;
 }
 
 interface TierOption {
@@ -65,8 +66,8 @@ const TIER_OPTIONS: TierOption[] = [
   { value: 'all', labelVi: 'Hạng: Tất cả', labelEn: 'Tier: All' },
   {
     value: 'SPECIAL',
-    labelVi: 'Bài Dị (Special)',
-    labelEn: 'Special / Off-Meta',
+    labelVi: 'Peak · Bài dị',
+    labelEn: 'Peak · Off-meta',
     color: 'var(--tier-special)',
   },
   {
@@ -168,6 +169,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   filteredCount,
   onChange,
   dataSource = 'live_crawler',
+  hasDailyTierList = false,
 }) => {
   const { language } = usePreferences();
   const isPbeCurated = dataSource === 'pbe_curated';
@@ -233,7 +235,7 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
 
   const tierTriggerLabel = (() => {
     if (filters.tier === 'all') return language === 'vi' ? 'Hạng: Tất cả' : 'Tier: All';
-    if (isSpicyTier) return language === 'vi' ? 'Hạng: Bài Dị' : 'Tier: Special';
+    if (isSpicyTier) return language === 'vi' ? 'Hạng: Peak · Bài dị' : 'Tier: Peak · Off-meta';
     return `${language === 'vi' ? 'Hạng' : 'Tier'} ${filters.tier}`;
   })();
 
@@ -275,6 +277,9 @@ export const MetaFilterToolbar: React.FC<MetaFilterToolbarProps> = ({
   };
 
   const sortOptions: { value: SortOption; label: string }[] = [
+    ...(hasDailyTierList
+      ? [{ value: 'tier_list' as const, label: language === 'vi' ? 'Xếp hạng ngày' : 'Daily ranking' }]
+      : []),
     { value: 'avg_placement', label: language === 'vi' ? 'Xếp: Hạng TB' : 'Sort: Avg Place' },
     ...(!isPbeCurated
       ? [{ value: 'pick_rate' as const, label: language === 'vi' ? 'Xếp: Chọn%' : 'Sort: Pick%' }]
