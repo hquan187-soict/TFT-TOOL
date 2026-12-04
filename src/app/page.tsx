@@ -175,11 +175,6 @@ function enrichBoardPositioning(
   });
 }
 
-const OUTDATED_MOCK_SIGNATURES = new Set([
-  'corki-rumble-gangplank-vi',
-  'silco-sevika-singed-warwick',
-]);
-
 function enrichCompsWithEntities(
   rawComps: MetaComp[],
   staticEntities: StaticEntity[],

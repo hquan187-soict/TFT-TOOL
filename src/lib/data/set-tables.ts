@@ -471,5 +471,6 @@ export interface SetMechanicTable {
  * Unverified RNG / orb / augment probability guesses are strictly omitted.
  */
 export function getSetMechanicTables(_activeSetId: string = 'TFT18'): SetMechanicTable[] {
+  void _activeSetId;
   return [];
 }
