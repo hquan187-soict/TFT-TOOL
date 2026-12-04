@@ -9,6 +9,7 @@
 - UI: `CompLiveDetails` on homepage rows and AI Meta (placement bars, six live stats, difficulty reasons, trend, BiS/augment deltas, sample line); difficulty chip and AI/Admin source label in rows; AI Meta 6-tier filter and sample window, regions, and rank floor in the header. Checked at 1440 and 390 with a temporary fixture page (deleted): no horizontal scroll, no text under 11 px, no console errors.
 - Verification: lint, typecheck, `npm test` (33/33), audit regressions (14), build, Python tests (`test_meta_pipeline.py` 14, `test_crawl_rollover.py` 4), notebook sync check, all 11 routes return 200.
 - Not verified: a real end-to-end publish, because the Riot key is expired; `context7` docs lookup (MCP needs auth).
+- Guides with live data: `attachReferenceGuides` (`src/lib/meta/attach-reference-guides.ts`) lets ranked AI comps on the homepage carry the matching reference guide (roll timing, early board, augments, items, tips, "Nguồn giáo án" link). AI-written tips are replaced; admin notes win; reference rows themselves are not changed. Regression 15/15, `npm test` 33/33, lint, typecheck, build pass. Not checked in a browser yet because no AI comps are published.
 - Next step: refresh the Riot key in `/admin`, run "Update TFT Meta AI" by hand (push on), then confirm `meta_comps` rows with `guide_notes.live` and the homepage switching from "Giáo án" to AI data.
 
 ## UI Redesign Phase 9 and wrap-up (3 Dec 2026)

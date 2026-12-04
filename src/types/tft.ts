@@ -367,8 +367,18 @@ export interface CompLiveStats {
   owned?: Record<string, string>;
 }
 
+/** Where a hand-curated guide came from (`guide_notes.reference`, written by reference SQL imports). */
+export interface CompGuideReference {
+  source?: string;
+  source_url?: string;
+  source_title?: string;
+  source_patch_label?: string;
+  is_variant?: boolean;
+}
+
 export interface CompGuideNotes {
   live?: CompLiveStats;
+  reference?: CompGuideReference;
   playstyle: PlaystyleTag | (string & {});
   category?:
     | 'hero_augment'

@@ -6,6 +6,8 @@
  */
 
 import assert from 'node:assert/strict';
+import { attachReferenceGuides } from '../src/lib/meta/attach-reference-guides';
+import type { MetaComp } from '../src/types/tft';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
@@ -484,6 +486,42 @@ async function runTests(): Promise<void> {
   );
   assert.equal(resolveLiveRankedSource(undefined, 'TFT19', '19.1'), null);
   pass('Live ranked source prefers published Meta AI data and survives failed runs');
+
+  {
+    const unit = (id: string, isCarry = false) => ({
+      champion_id: id, name: id, cost: 4 as const, icon_url: '', star_level: 2 as const, bis_items: [], is_carry: isCarry,
+    });
+    const baseComp = {
+      set_id: 'TFT19', core_traits: [], tier_override: null, custom_name: null, board_positioning: null,
+      is_pinned: false, avg_placement: 4, top4_rate: 50, win_rate: 12, games_count: 0, updated_at: '',
+    };
+    const board = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const refComp = {
+      ...baseComp, comp_signature: 'ref', patch: '19.1 PBE',
+      core_units: board.map((id, i) => unit(id, i === 0)),
+      guide_notes: {
+        playstyle: 'Fast 8', vietnamese_tips: ['guide tip'], roll_timing: 'Roll at 8',
+        reference: { source: 'TFT Academy', source_url: 'https://example.com/g' },
+      },
+    } as unknown as MetaComp;
+    const aiComp = (sig: string, ids: string[], notes: Record<string, unknown> = {}) => ({
+      ...baseComp, comp_signature: sig, patch: '19.1', games_count: 40,
+      core_units: ids.map((id, i) => unit(id, i === 0)),
+      guide_notes: { playstyle: 'Fast 8', vietnamese_tips: ['ai tip'], live: { source: 'ai_live', owned: { 'guide_notes.vietnamese_tips': 'x' } }, ...notes },
+    }) as unknown as MetaComp;
+    const [matched, adminEdited, otherCarry] = attachReferenceGuides([
+      aiComp('m', ['A', 'B', 'C', 'D', 'E', 'X', 'Y']),
+      aiComp('e', ['A', 'B', 'C', 'D', 'E'], { roll_timing: 'Admin roll', vietnamese_tips: ['admin tip'], live: { source: 'ai_live', owned: {} } }),
+      aiComp('o', ['Z', 'B', 'C', 'D', 'E', 'F']),
+    ], [refComp]);
+    assert.equal(matched.guide_notes.roll_timing, 'Roll at 8');
+    assert.deepEqual(matched.guide_notes.vietnamese_tips, ['guide tip']);
+    assert.equal(matched.guide_notes.reference?.source, 'TFT Academy');
+    assert.equal(adminEdited.guide_notes.roll_timing, 'Admin roll');
+    assert.deepEqual(adminEdited.guide_notes.vietnamese_tips, ['admin tip']);
+    assert.equal(otherCarry.guide_notes.roll_timing, undefined);
+    pass('AI comps borrow the matching hand-curated guide without overwriting admin notes');
+  }
 
   console.log(`\nAudit Regression Suite PASSED: ${passed} invariants verified.`);
 }

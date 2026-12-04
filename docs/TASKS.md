@@ -53,6 +53,7 @@
   - [x] Phase 2: `system_sync_status` keeps `published_*` on failed runs; web reads `tft_meta_ai` first via `resolveLiveRankedSource` (home, tier list, Collab, admin health).
   - [x] Phase 2: AI workflow at 03:00 and 15:00 VN with `crawl_regions` / `window_days` inputs (repo vars `CRAWL_REGIONS`, `WINDOW_DAYS`, `SEED_RANK_FLOOR` default emerald); legacy `crawler.yml` manual only and no longer purges AI or PBE rows.
   - [x] Phase 3: `CompLiveDetails` (placement bars, live stats, difficulty reasons, trend, BiS and augment deltas, sample line) on homepage rows and AI Meta; difficulty chip and AI/Admin source label in rows; AI Meta 6-tier filter and sample window / regions / rank floor in the header.
+  - [x] Homepage keeps the hand-curated guide when AI data is live: each ranked AI comp borrows the matching reference guide (same carries, ≥ 4 and ≥ 50% shared units) for roll timing, early board, augments, items, and tips, with a source link. Admin-written notes on the AI row win.
   - [ ] Refresh the Riot API key in `/admin` and confirm the first scheduled run publishes `meta_comps` and `entity_telemetry` (last scheduled run, 3 Dec 20:22 UTC, stopped on HTTP 401).
   - [ ] Watch GitHub Actions minutes on the private repo (two runs a day, usually 10–25 minutes each).
 

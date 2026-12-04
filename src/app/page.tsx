@@ -15,6 +15,7 @@ import {
   CompListClient,
 } from '@/components/comps/CompListClient';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
+import { attachReferenceGuides } from '@/lib/meta/attach-reference-guides';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import {
   buildItemEntityMap,
@@ -343,7 +344,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   const rankedComps = rawComps.filter((comp) => comp.patch === patchLabel && comp.games_count > 0);
   const hasRankedComps = matchCount > 0 && rankedComps.length > 0;
   const referenceComps = rawComps.filter((comp) => /pbe/i.test(comp.patch));
-  const sourceComps = hasRankedComps ? rankedComps
+  const sourceComps = hasRankedComps ? attachReferenceGuides(rankedComps, referenceComps)
     : referenceComps.length > 0 ? referenceComps
     : getBaselineComps(activeSetId);
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId)
