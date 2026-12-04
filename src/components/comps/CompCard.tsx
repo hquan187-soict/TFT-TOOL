@@ -37,6 +37,7 @@ export interface CompCardProps {
   comp: MetaComp;
   defaultExpanded?: boolean;
   forceExpanded?: boolean;
+  priority?: boolean;
   isSpicy?: boolean;
   isHotMeta?: boolean;
   suppressEditorialBadge?: boolean;
@@ -171,6 +172,7 @@ export const CompCard: React.FC<CompCardProps> = ({
   comp,
   defaultExpanded = false,
   forceExpanded = false,
+  priority = false,
   isSpicy,
   isHotMeta = false,
   suppressEditorialBadge = false,
@@ -446,6 +448,7 @@ export const CompCard: React.FC<CompCardProps> = ({
           )
         }
         traits={topTraits}
+        priority={priority}
         units={(comp.core_units ?? []).map((unit, idx) => (
           <CompUnitPortrait
             key={`${unit.champion_id}-${idx}`}

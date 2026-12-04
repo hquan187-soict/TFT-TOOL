@@ -50,10 +50,10 @@ export const TraitSidebar: React.FC<TraitSidebarProps> = ({
             <span className="truncate">{t('builder_slots')}</span>
           </div>
           <div className={`mt-0.5 tabular-nums text-sm font-bold ${totalSlotsUsed > maxSlots ? 'text-delta-bad' : 'text-on-surface'}`}>
-            {String(totalSlotsUsed).padStart(2, '0')}
+            {totalSlotsUsed}
             <span className="text-on-surface-subtle font-normal">
               {' '}
-              / {String(maxSlots).padStart(2, '0')}
+              / {maxSlots}
             </span>
           </div>
           {(hasTwoSlot || tacticianBonus > 0 || objectSlots > 0) && (

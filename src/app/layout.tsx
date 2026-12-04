@@ -129,7 +129,7 @@ const getCachedShellData = unstable_cache(
     };
   },
   ['app-shell-data-v6'],
-  { revalidate: 300, tags: ['shell-data', 'meta-comps', 'curated-tiers'] }
+  { revalidate: 3600, tags: ['shell-data', 'meta-comps', 'curated-tiers'] }
 );
 
 export const viewport: Viewport = {

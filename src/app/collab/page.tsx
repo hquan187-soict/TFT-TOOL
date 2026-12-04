@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     'Đánh giá pool tướng Hợp Tác (Collab) ngẫu nhiên Mùa 19 theo 5 tiêu chí tham khảo, khớp nhanh 40 nhóm tướng, chấm hạng S–D và gợi ý đội hình mở khóa Sona 7 Vàng.',
 };
 
-export const revalidate = 300; // 5-minute ISR cache
+export const revalidate = 3600; // 1-hour ISR cache
 
 function sanitizeUnitsQueryParam(
   rawUnits: string | undefined,

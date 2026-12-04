@@ -5,7 +5,7 @@ import { ACTIVE_SET_DIGITS, ACTIVE_SET_ID } from '@/lib/config/set';
 import { TierListClientHub } from '@/components/tier-list/TierListClientHub';
 import TierListLoading from './loading';
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: `Tier list Mùa ${ACTIVE_SET_DIGITS} | TFT Tool`,

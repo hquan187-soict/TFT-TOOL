@@ -1,6 +1,7 @@
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { reconcileSet19ChampionMechanics } from '@/lib/adapters/set-mechanic';
 import React, { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -31,7 +32,13 @@ import {
   buildSet19FallbackChampions,
 } from '@/components/items/item-flex-utils';
 
-export const revalidate = 300; // ISR: revalidate every 5 minutes
+export const metadata: Metadata = {
+  title: 'Xoay theo mảnh đồ | TFT Tool',
+  description:
+    'Công cụ ghép trang bị từ mảnh đồ đang có trên hàng chờ và gợi ý đội hình phù hợp theo meta hiện tại.',
+};
+
+export const revalidate = 3600; // ISR: 1-hour cache
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID ?? 'TFT19';
 

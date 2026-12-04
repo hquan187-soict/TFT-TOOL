@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
+import { checkAdminSession } from '@/app/admin/actions';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import {
@@ -238,13 +239,26 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     'all' | AugmentCategoryKey
   >('all');
 
-  // Admin quick curation mode & optimistic tier overrides
+  // Admin quick curation mode & optimistic tier overrides (UI button gated behind admin session)
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [adminMode, setAdminMode] = useState<boolean>(false);
   const [selectedAdminEntity, setSelectedAdminEntity] =
     useState<SelectedAdminEntity | null>(null);
   const [tierOverrides, setTierOverrides] = useState<Record<string, TierRank>>(
     {}
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    checkAdminSession()
+      .then((ok) => {
+        if (!cancelled && ok) setIsAdmin(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleTabChange = useCallback(
     (nextTab: TierListTabKey) => {
@@ -264,11 +278,12 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   );
 
   const handleToggleAdminMode = useCallback(() => {
+    if (!isAdmin) return;
     setAdminMode((prev) => {
       if (prev) setSelectedAdminEntity(null);
       return !prev;
     });
-  }, []);
+  }, [isAdmin]);
 
   const handleTierUpdated = useCallback(
     (entityType: CuratedEntityType, entityId: string, newTier: TierRank) => {
@@ -660,16 +675,18 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
         ].filter(Boolean).join(' · ')}
         actions={
           <>
-            <button
-              type="button"
-              onClick={handleToggleAdminMode}
-              aria-pressed={adminMode}
-              title={language === 'vi' ? 'Bật/tắt chế độ Admin sửa bậc S–D' : 'Toggle Admin S–D tier curation'}
-              className={buttonClass({ variant: adminMode ? 'secondary' : 'ghost' })}
-            >
-              <SquarePen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              {language === 'vi' ? 'Sửa tier nhanh' : 'Quick tier edit'}
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={handleToggleAdminMode}
+                aria-pressed={adminMode}
+                title={language === 'vi' ? 'Bật/tắt chế độ Admin sửa bậc S–D' : 'Toggle Admin S–D tier curation'}
+                className={buttonClass({ variant: adminMode ? 'secondary' : 'ghost' })}
+              >
+                <SquarePen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                {language === 'vi' ? 'Sửa tier nhanh' : 'Quick tier edit'}
+              </button>
+            )}
             <Tabs
               variant="segmented"
               ariaLabel={language === 'vi' ? 'Chế độ hiển thị' : 'Display mode'}

@@ -29,6 +29,7 @@ export interface CompRowProps {
   /** Portraits, already rendered (they need the caller's resolver). */
   units: React.ReactNode;
   splashUrl?: string;
+  priority?: boolean;
   stats: CompRowStat[];
   /** Explains the figures, e.g. why they are missing. */
   statsTitle?: string;
@@ -52,6 +53,7 @@ export function CompRow({
   traits,
   units,
   splashUrl,
+  priority = false,
   stats,
   statsTitle,
   actions,
@@ -77,7 +79,7 @@ export function CompRow({
       >
         {splashUrl && (
           <span aria-hidden="true" className="comp-row__splash">
-            <Image src={splashUrl} alt="" fill sizes="352px" quality={60} className="object-cover object-[center_25%]" />
+            <Image src={splashUrl} alt="" fill sizes="352px" quality={60} priority={priority} className="object-cover object-[center_25%]" />
           </span>
         )}
 

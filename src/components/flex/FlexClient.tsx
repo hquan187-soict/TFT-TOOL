@@ -197,7 +197,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
               <div role="group" aria-label="Chọn ấn bằng biểu tượng" className="flex flex-wrap gap-1">
                 {catalog.emblems.map((emblem) => (
                   <EntityTrigger key={emblem.id} type="item" id={emblem.id} focusable={false} showOnTouch>
-                    <button type="button" aria-label={emblem.name} aria-pressed={pickedEmblem === emblem.id}
+                    <button type="button" aria-label={emblem.name} title={emblem.name} aria-pressed={pickedEmblem === emblem.id}
                       className={button + ' h-10 w-10 !p-0'} onClick={() => setPickedEmblem(emblem.id)}>
                       <ItemIcon item={emblem.id} name={emblem.name} iconUrl={emblem.iconUrl} size={32} showTooltip={false} />
                     </button>
@@ -215,7 +215,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
                 {emblems.map((id, index) => {
                   const emblem = emblemById.get(id)!;
                   return <li key={id + '/' + index}><EntityTrigger type="item" id={id} focusable={false} showOnTouch>
-                    <button type="button" className={button + ' px-1.5'} aria-label={'Bỏ ' + emblem.name}
+                    <button type="button" className={button + ' px-1.5'} aria-label={'Bỏ ' + emblem.name} title={'Bỏ ' + emblem.name}
                       onClick={() => { invalidate(); setEmblems(emblems.filter((_, slot) => slot !== index)); }}>
                       <ItemIcon item={id} name={emblem.name} iconUrl={emblem.iconUrl} size={23} showTooltip={false} />
                       <X size={13} aria-hidden />

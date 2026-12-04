@@ -62,6 +62,7 @@ import {
   extractChampionMetaFlags,
   autoPlaceDecodedChampions,
   buildUnitsFromMetaComp,
+  findRoleBasedBoardHex,
 } from './builder-utils';
 
 interface BuilderClientProps {
@@ -527,11 +528,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
   const handleSelectChampion = useCallback(
     (champ: StaticEntity) => {
-      const target = findFreeBoardHex(units, boardObjects, selectedHex);
+      const target = findRoleBasedBoardHex(champ, units, boardObjects, selectedHex);
       if (!target) return;
       setSelectedHex(target);
       setUnits((prev) => {
-        const nextTarget = findFreeBoardHex(prev, boardObjects, target);
+        const nextTarget = findRoleBasedBoardHex(champ, prev, boardObjects, target);
         if (!nextTarget) return prev;
         return [...prev, createBoardUnit(champ, nextTarget.row, nextTarget.col)];
       });

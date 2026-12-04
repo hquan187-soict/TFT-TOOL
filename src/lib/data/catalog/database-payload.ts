@@ -370,12 +370,45 @@ async function fetchDatabasePayload(): Promise<{
   }
 }
 
-export const getDatabaseReferencePayload = unstable_cache(async () => {
+function slimMetaCompForDatabase(comp: MetaComp): MetaComp {
+  const live = comp.guide_notes?.live;
+  return {
+    comp_signature: comp.comp_signature,
+    set_id: comp.set_id,
+    patch: comp.patch,
+    ...(comp.custom_name ? { custom_name: comp.custom_name } : {}),
+    ...(comp.tier_override ? { tier_override: comp.tier_override } : {}),
+    is_pinned: Boolean(comp.is_pinned),
+    avg_placement: comp.avg_placement,
+    top4_rate: comp.top4_rate,
+    win_rate: comp.win_rate,
+    games_count: comp.games_count,
+    core_units: comp.core_units || [],
+    core_traits: comp.core_traits || [],
+    regions_seen: [],
+    board_positioning: [],
+    guide_notes: {
+      playstyle: comp.guide_notes?.playstyle ?? 'Standard',
+      vietnamese_tips: [],
+      ...(live?.owned ? { live: { source: live.source, owned: live.owned } } : {}),
+    },
+  };
+}
+
+export async function buildDatabaseReferencePayload() {
   const payload = await fetchDatabasePayload();
   return {
-    ...applyDatabaseReference(ACTIVE_SET_ID, { ...payload, augments: payload.liveAugments ?? payload.augments }),
-    augments: payload.augments,
-    metaComps: payload.metaComps,
+    ...applyDatabaseReference(ACTIVE_SET_ID, {
+      ...payload,
+      augments: payload.liveAugments ?? payload.augments,
+    }),
+    metaComps: payload.metaComps.map(slimMetaCompForDatabase),
     isLiveDb: payload.isLiveDb,
   };
-}, ['database-reference-payload-v1', ACTIVE_SET_ID], { revalidate: 300, tags: ['shell-data', 'meta-comps'] });
+}
+
+export const getDatabaseReferencePayload = unstable_cache(
+  async () => buildDatabaseReferencePayload(),
+  ['database-reference-payload-v2', ACTIVE_SET_ID],
+  { revalidate: 3600, tags: ['shell-data', 'meta-comps'] }
+);
