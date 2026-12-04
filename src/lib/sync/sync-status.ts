@@ -77,6 +77,14 @@ export function getPublishedAiMatchCount(
     : 0;
 }
 
+function parseSummaryRegions(summary: Record<string, unknown> | undefined): string[] {
+  const raw = summary?.regions ?? summary?.sample_regions;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    .map((item) => item.trim().toUpperCase());
+}
+
 /** Live ranked data source for the active set/patch: Meta AI first, legacy crawler as fallback. */
 export function resolveLiveRankedSource(
   byJob: Partial<Record<SyncJobName, SystemSyncStatusRow>> | undefined,
@@ -87,16 +95,24 @@ export function resolveLiveRankedSource(
   const aiCount = getPublishedAiMatchCount(ai, setId, patch);
   if (aiCount > 0) {
     const publishedAt = ai?.summary.published_at;
+    const rawFloor = ai?.summary.seed_rank_floor;
     return {
       job: 'tft_meta_ai',
       matchCount: aiCount,
       lastUpdated: typeof publishedAt === 'string' ? publishedAt : ai?.last_success_at ?? null,
+      regions: parseSummaryRegions(ai?.summary),
+      seedRankFloor: typeof rawFloor === 'string' && rawFloor.trim() ? rawFloor.trim() : null,
     };
   }
   const crawler = byJob?.riot_meta_crawler;
   const crawlerCount = getPublishedRankedMatchCount(crawler, setId, patch);
   return crawlerCount > 0
-    ? { job: 'riot_meta_crawler', matchCount: crawlerCount, lastUpdated: crawler?.last_success_at ?? null }
+    ? {
+        job: 'riot_meta_crawler',
+        matchCount: crawlerCount,
+        lastUpdated: crawler?.last_success_at ?? null,
+        regions: parseSummaryRegions(crawler?.summary),
+      }
     : null;
 }
 

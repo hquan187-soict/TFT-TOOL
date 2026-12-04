@@ -4,7 +4,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ChevronDown, Lock, Search, ShieldAlert, X } from 'lucide-react';
 import { ChampionCost, MetaComp, StaticEntity } from '@/types/tft';
-import { getCostBorderColor } from '@/lib/utils';
+import { formatCount, getCostBorderColor } from '@/lib/utils';
 import {
   getUnlockCategory,
   getUnlockCategoryBadge,
@@ -308,27 +308,28 @@ function ChampionCard({
                 {isEn ? 'Base stats (1★)' : 'Chỉ số cơ bản (1 sao)'}
               </span>
               <div className="grid grid-cols-4 gap-1.5">
-                {stats.hp !== undefined && <StatCell label={isEn ? 'HP' : 'Máu'} value={stats.hp} />}
+                {stats.hp !== undefined && <StatCell label={isEn ? 'HP' : 'Máu'} value={stats.hp} language={isEn ? 'en' : 'vi'} />}
                 {stats.attackDamage !== undefined && (
-                  <StatCell label={isEn ? 'AD' : 'SMCK'} value={stats.attackDamage} />
+                  <StatCell label={isEn ? 'AD' : 'SMCK'} value={stats.attackDamage} language={isEn ? 'en' : 'vi'} />
                 )}
                 {stats.attackSpeed !== undefined && (
-                  <StatCell label={isEn ? 'AS' : 'Tốc đánh'} value={stats.attackSpeed} isDecimal />
+                  <StatCell label={isEn ? 'AS' : 'Tốc đánh'} value={stats.attackSpeed} isDecimal language={isEn ? 'en' : 'vi'} />
                 )}
                 {stats.armor !== undefined && (
-                  <StatCell label={isEn ? 'Armor' : 'Giáp'} value={stats.armor} />
+                  <StatCell label={isEn ? 'Armor' : 'Giáp'} value={stats.armor} language={isEn ? 'en' : 'vi'} />
                 )}
                 {stats.magicResist !== undefined && (
-                  <StatCell label={isEn ? 'MR' : 'Kháng phép'} value={stats.magicResist} />
+                  <StatCell label={isEn ? 'MR' : 'Kháng phép'} value={stats.magicResist} language={isEn ? 'en' : 'vi'} />
                 )}
                 {stats.range !== undefined && (
-                  <StatCell label={isEn ? 'Range' : 'Tầm đánh'} value={stats.range} />
+                  <StatCell label={isEn ? 'Range' : 'Tầm đánh'} value={stats.range} language={isEn ? 'en' : 'vi'} />
                 )}
                 {stats.initialMana !== undefined && stats.maxMana !== undefined && (
                   <StatCell
                     label={isEn ? 'Mana' : 'Năng lượng'}
                     value={`${stats.initialMana}/${stats.maxMana}`}
                     isString
+                    language={isEn ? 'en' : 'vi'}
                   />
                 )}
               </div>
@@ -462,11 +463,13 @@ function StatCell({
   value,
   isDecimal = false,
   isString = false,
+  language = 'vi',
 }: {
   label: string;
   value: number | string;
   isDecimal?: boolean;
   isString?: boolean;
+  language?: 'vi' | 'en';
 }) {
   const displayValue =
     isDecimal && typeof value === 'number'
@@ -474,7 +477,7 @@ function StatCell({
       : isString
       ? value
       : typeof value === 'number'
-      ? value.toLocaleString()
+      ? formatCount(value, language)
       : value;
 
   return (

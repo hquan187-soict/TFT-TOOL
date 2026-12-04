@@ -6,7 +6,7 @@ import { TIER_RANKS, TierRank } from '@/lib/tier-list/tier-data';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { cn } from '@/lib/utils';
 
-type SwimlaneKey = TierRank | 'SPECIAL';
+type SwimlaneKey = TierRank | 'SPECIAL' | 'UNRANKED';
 
 interface SwimlaneSpec {
   subtitleVi: string;
@@ -38,12 +38,18 @@ const SWIMLANE_SPECS: Record<SwimlaneKey, SwimlaneSpec> = {
     subtitleVi: 'Bài dị',
     subtitleEn: 'Special',
   },
+  UNRANKED: {
+    subtitleVi: 'Chưa có dữ liệu',
+    subtitleEn: 'No data',
+  },
 };
 
 export interface TierRowBoardProps<T> {
   groupedItems: Record<TierRank, T[]>;
   /** Optional SPECIAL / Off-Meta swimlane items (e.g., Spicy / SPECIAL comps) */
   specialItems?: T[];
+  /** Optional items without ranked data or curated tier ("Chưa có dữ liệu") */
+  unrankedItems?: T[];
   renderItem: (item: T) => React.ReactNode;
   language: SupportedLanguage;
   emptyMessageVi?: string;
@@ -66,6 +72,7 @@ function getRowItemKey<T>(item: T, index: number): string | number {
 export function TierRowBoard<T>({
   groupedItems,
   specialItems,
+  unrankedItems,
   renderItem,
   language,
   emptyMessageVi = 'Chưa có mục nào ở hạng này.',
@@ -78,11 +85,12 @@ export function TierRowBoard<T>({
   const emptyText = isEn ? emptyMessageEn : emptyMessageVi;
 
   const specialList = specialItems ?? [];
+  const unrankedList = unrankedItems ?? [];
   const sdCount = TIER_RANKS.reduce(
     (acc, tier) => acc + (groupedItems[tier]?.length ?? 0),
     0
   );
-  const totalCount = sdCount + specialList.length;
+  const totalCount = sdCount + specialList.length + unrankedList.length;
 
   if (hideEmptyTiers && totalCount === 0) {
     return (
@@ -105,6 +113,9 @@ export function TierRowBoard<T>({
     ...(specialList.length > 0
       ? [{ key: 'SPECIAL' as SwimlaneKey, items: specialList }]
       : []),
+    ...(unrankedList.length > 0
+      ? [{ key: 'UNRANKED' as SwimlaneKey, items: unrankedList }]
+      : []),
   ];
 
   const visibleLanes = hideEmptyTiers
@@ -123,7 +134,11 @@ export function TierRowBoard<T>({
         const spec = SWIMLANE_SPECS[key];
         const subtitle = isEn ? spec.subtitleEn : spec.subtitleVi;
         const laneAriaLabel =
-          key === 'SPECIAL'
+          key === 'UNRANKED'
+            ? isEn
+              ? `No data (${items.length})`
+              : `Chưa có dữ liệu (${items.length})`
+            : key === 'SPECIAL'
             ? isEn
               ? `Special Tier (${items.length})`
               : `Hạng Đặc Biệt (${items.length})`
@@ -138,10 +153,25 @@ export function TierRowBoard<T>({
             aria-label={laneAriaLabel}
             className="relative flex flex-col items-stretch sm:flex-row"
           >
-            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ background: `var(--tier-${key.toLowerCase()})` }} />
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-[3px]"
+              style={{
+                background:
+                  key === 'UNRANKED'
+                    ? 'var(--border-subtle)'
+                    : `var(--tier-${key.toLowerCase()})`,
+              }}
+            />
             {/* Tier rail: token cell, label, count */}
             <div className="w-full sm:w-24 shrink-0 border-b sm:border-b-0 sm:border-r border-hairline py-2 pl-4 pr-3 sm:py-3 flex sm:flex-col items-center sm:items-start gap-2">
-              <TierCrest tier={key} size="md" />
+              {key === 'UNRANKED' ? (
+                <span className="w-7 h-7 rounded-sm border border-hairline-strong bg-surface-lowest flex items-center justify-center tabular-nums text-xs font-bold text-on-surface-subtle">
+                  —
+                </span>
+              ) : (
+                <TierCrest tier={key} size="md" />
+              )}
               <span className="flex sm:flex-col gap-x-1.5 text-label leading-tight">
                 <span className="font-semibold text-on-surface">{subtitle}</span>
                 <span className="tabular-nums text-on-surface-subtle">{items.length}</span>

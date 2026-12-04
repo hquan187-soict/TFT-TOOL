@@ -3,7 +3,9 @@
  */
 import assert from 'node:assert/strict';
 import type { DailyTierList, MetaComp } from '../src/types/tft';
+import { createEntityResolverIndex } from '../src/lib/adapters/entity-resolver';
 import { OUTDATED_MOCK_SIGNATURES, selectDisplayComps } from '../src/lib/comps/select-comps';
+import { deriveDailyTierShifts } from '../src/lib/meta/daily-tier-list';
 
 function mkComp(
   sig: string,
@@ -143,6 +145,47 @@ function mkComp(
   assert.deepEqual(run1, run2);
   assert.equal(run1.hasDailyTierList, true);
   assert.equal(run1.comps.length, 1);
+}
+
+// 5. deriveDailyTierShifts derives up/down/unchanged shifts cleanly without invented data
+{
+  const index = createEntityResolverIndex([], 'TFT19');
+  assert.deepEqual(deriveDailyTierShifts(null, [], index), []);
+
+  const compUp = mkComp('shift-up');
+  const compDown = mkComp('shift-down');
+  const compSame = mkComp('shift-same');
+  const compNew = mkComp('shift-new');
+  const listWithShifts: DailyTierList = {
+    set_id: 'TFT19',
+    list_date: '2026-12-04',
+    patch: '19.1',
+    generated_at: '2026-12-04T03:00:00Z',
+    entries: [
+      { rank: 1, tier: 'S', prev_tier: 'A', comp_signature: 'shift-up', score: 90, smoothed_score: 90, comp: compUp },
+      { rank: 2, tier: 'A', prev_tier: 'S', comp_signature: 'shift-down', score: 82, smoothed_score: 82, comp: compDown },
+      { rank: 3, tier: 'S', prev_tier: 'S', comp_signature: 'shift-same', score: 89, smoothed_score: 89, comp: compSame },
+      { rank: 4, tier: 'S', prev_tier: null, comp_signature: 'shift-new', score: 88, smoothed_score: 88, comp: compNew },
+    ],
+    context: {
+      generated_at: '2026-12-04T03:00:00Z',
+      sample_matches: 300,
+      window_days: 4,
+      sample_regions: ['vn2'],
+      seed_rank_floor: 'emerald',
+      augments_available: true,
+    },
+  };
+  const shifts = deriveDailyTierShifts(listWithShifts, [compUp, compDown, compSame, compNew], index);
+  assert.equal(shifts.length, 2);
+  assert.equal(shifts[0].compSignature, 'shift-up');
+  assert.equal(shifts[0].direction, 'up');
+  assert.equal(shifts[0].fromTier, 'A');
+  assert.equal(shifts[0].toTier, 'S');
+  assert.equal(shifts[1].compSignature, 'shift-down');
+  assert.equal(shifts[1].direction, 'down');
+  assert.equal(shifts[1].fromTier, 'S');
+  assert.equal(shifts[1].toTier, 'A');
 }
 
 console.log('✓ test-select-comps: all assertions passed');

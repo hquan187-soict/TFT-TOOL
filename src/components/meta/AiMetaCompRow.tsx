@@ -15,6 +15,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { iconButtonClass } from '@/components/ui/Button';
 import { avgPlacementTone } from '@/components/ui/StatCell';
 import { Toast } from '@/components/ui/Toast';
+import { formatCount } from '@/lib/utils';
 import type { TraitVisualStyle } from '@/components/ui/TraitIcon';
 
 const TRAIT_STYLES: Partial<Record<number, TraitVisualStyle>> = {
@@ -105,10 +106,25 @@ export function AiMetaCompRow({ comp, index, language }: {
         ))}
         splashUrl={carry ? getSet19UnitArt(carry.characterId, 'background') : undefined}
         stats={[
-          { label: en ? 'Avg place' : 'Hạng TB', value: comp.avgPlacement.toFixed(2), tone: avgPlacementTone(comp.avgPlacement) },
-          { label: 'Top 4', value: `${comp.top4Rate}%` },
-          { label: en ? 'Win' : 'Thắng', value: `${comp.winRate}%`, extra: true },
-          { label: en ? 'Boards' : 'Số bàn', value: comp.gamesCount.toLocaleString(en ? 'en-US' : 'vi-VN'), extra: true },
+          {
+            label: en ? 'Avg place' : 'Hạng TB',
+            value: comp.avgPlacement !== null ? comp.avgPlacement.toFixed(2) : null,
+            tone: comp.avgPlacement !== null ? avgPlacementTone(comp.avgPlacement) : undefined,
+          },
+          {
+            label: 'Top 4',
+            value: comp.top4Rate !== null ? `${comp.top4Rate.toFixed(1)}%` : null,
+          },
+          {
+            label: en ? 'Win' : 'Thắng',
+            value: comp.winRate !== null ? `${comp.winRate.toFixed(1)}%` : null,
+            extra: true,
+          },
+          {
+            label: en ? 'Boards' : 'Số bàn',
+            value: comp.gamesCount > 0 ? formatCount(comp.gamesCount, language) : null,
+            extra: true,
+          },
         ]}
         actions={
           boardCode && (

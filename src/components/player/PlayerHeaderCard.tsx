@@ -17,7 +17,7 @@ import {
 } from '@/contexts/PinnedCompsContext';
 import { usePreferences } from '@/context/PreferencesContext';
 import { RankCrest } from '@/components/ui/RankCrest';
-import { cn } from '@/lib/utils';
+import { cn, formatCount } from '@/lib/utils';
 
 export interface PlayerHeaderCardProps {
   profile: PlayerProfileData;
@@ -158,7 +158,7 @@ const RankedStatusRow: React.FC<{
             accent.textCls
           )}
         >
-          {ranked.leaguePoints.toLocaleString('en-US')} LP
+          {formatCount(ranked.leaguePoints, isEn ? 'en' : 'vi')} LP
         </span>
 
         {ranked.hotStreak && (

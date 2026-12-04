@@ -191,14 +191,16 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
   const subCaption =
     props.entityType === 'augment'
       ? getAugmentCaption(props.item, isEn)
-      : props.item.gamesCount > 0
+      : props.item.gamesCount > 0 && props.item.avgPlacement !== null
       ? props.item.avgPlacement.toFixed(2)
       : null;
 
   const subCaptionColorClass =
     props.entityType === 'augment'
       ? 'text-on-surface-subtle'
-      : { good: 'text-delta-good', bad: 'text-delta-bad', neutral: 'text-on-surface-muted' }[avgPlacementTone(props.item.avgPlacement)];
+      : props.item.avgPlacement !== null
+      ? { good: 'text-delta-good', bad: 'text-delta-bad', neutral: 'text-on-surface-muted' }[avgPlacementTone(props.item.avgPlacement)]
+      : 'text-on-surface-subtle';
 
   const cardSurfaceClass = cn(
     'w-full flex flex-col items-center gap-1.5 rounded-md p-1.5 transition-colors duration-[120ms] hover:bg-[var(--bg-container)]',

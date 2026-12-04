@@ -20,7 +20,67 @@ import type {
 } from '@/types/tft';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import type { EntityResolverIndex } from '@/lib/adapters/entity-resolver';
+import { resolveCompDisplayTitle } from '@/lib/comps/comp-display';
 export { composeDailyTierComps } from '@/lib/comps/select-comps';
+
+export interface DailyTierShiftItem {
+  compSignature: string;
+  nameVi: string;
+  nameEn: string;
+  fromTier: DailyTier;
+  toTier: DailyTier;
+  direction: 'up' | 'down';
+  rank: number;
+}
+
+const DAILY_TIER_ORDER: Record<DailyTier, number> = { S: 0, A: 1, Peak: 2 };
+
+/**
+ * Derives tier-shift entries from the current `DailyTierList` where `prev_tier` exists
+ * and differs from `tier`, resolved through `resolveCompDisplayTitle`.
+ */
+export function deriveDailyTierShifts(
+  list: DailyTierList | null | undefined,
+  comps: MetaComp[],
+  index: EntityResolverIndex
+): DailyTierShiftItem[] {
+  if (!list || !Array.isArray(list.entries) || list.entries.length === 0) {
+    return [];
+  }
+  const bySig = new Map<string, MetaComp>();
+  for (const c of comps) {
+    if (c.comp_signature && !bySig.has(c.comp_signature)) {
+      bySig.set(c.comp_signature, c);
+    }
+  }
+
+  const shifts: DailyTierShiftItem[] = [];
+  for (const entry of list.entries) {
+    if (!entry.prev_tier || entry.prev_tier === entry.tier) continue;
+    const comp = bySig.get(entry.comp_signature) ?? entry.comp;
+    const nameVi = comp
+      ? resolveCompDisplayTitle(comp, index, 'vi')
+      : entry.comp_signature;
+    const nameEn = comp
+      ? resolveCompDisplayTitle(comp, index, 'en')
+      : entry.comp_signature;
+    const direction: 'up' | 'down' =
+      DAILY_TIER_ORDER[entry.tier] < DAILY_TIER_ORDER[entry.prev_tier]
+        ? 'up'
+        : 'down';
+    shifts.push({
+      compSignature: entry.comp_signature,
+      nameVi,
+      nameEn,
+      fromTier: entry.prev_tier,
+      toTier: entry.tier,
+      direction,
+      rank: entry.rank,
+    });
+  }
+  return shifts;
+}
 
 const MAX_LIST_AGE_MS = 3 * 86_400_000;
 

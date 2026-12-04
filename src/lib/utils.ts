@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
+import type { SupportedLanguage } from '@/types/tft';
 
 // Register the type-role sizes from tailwind.config.ts; otherwise twMerge reads
 // `text-caption` as a text color and drops it next to a real color class.
@@ -11,6 +12,14 @@ const twMerge = extendTailwindMerge({
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
+}
+
+export function formatCount(n: number, language: SupportedLanguage): string {
+  return Math.round(n).toLocaleString(language === 'en' ? 'en-US' : 'vi-VN');
+}
+
+export function formatPercent(n: number): string {
+  return `${n.toFixed(1)}%`;
 }
 
 /**

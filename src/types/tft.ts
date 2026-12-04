@@ -467,6 +467,8 @@ export interface LiveRankedSource {
   job: 'tft_meta_ai' | 'riot_meta_crawler';
   matchCount: number;
   lastUpdated: string | null;
+  regions?: string[];
+  seedRankFloor?: string | null;
 }
 
 export interface EntityTelemetryRelation {

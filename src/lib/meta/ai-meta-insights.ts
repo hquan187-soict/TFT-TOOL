@@ -93,10 +93,10 @@ export interface AiMetaComp {
   tier: AiCompTier;
   gamesCount: number;
   playRate: number | null;
-  avgPlacement: number;
+  avgPlacement: number | null;
   bayesianAvgPlacement: number | null;
-  top4Rate: number;
-  winRate: number;
+  top4Rate: number | null;
+  winRate: number | null;
   coreTraits: AiMetaCompTrait[];
   coreUnits: AiMetaCompUnit[];
   // Optional live telemetry (absent in payloads written before the 6-tier pipeline)
@@ -710,6 +710,7 @@ function parseMetaComps(rawComps: unknown[], index: EntityResolverIndex): AiMeta
       return b.cost - a.cost;
     });
 
+    const rawAvgPlacement = toFiniteNumber(raw.avg_placement);
     comps.push({
       compSignature: String(raw.comp_signature ?? `comp-${comps.length + 1}`),
       name: name || 'Đội Hình AI',
@@ -717,10 +718,10 @@ function parseMetaComps(rawComps: unknown[], index: EntityResolverIndex): AiMeta
       tier,
       gamesCount: Math.round(toFiniteNumber(raw.games_count) ?? 0),
       playRate: toFiniteNumber(raw.play_rate),
-      avgPlacement: Number((toFiniteNumber(raw.avg_placement) ?? 4.5).toFixed(2)),
+      avgPlacement: rawAvgPlacement !== null ? Number(rawAvgPlacement.toFixed(2)) : null,
       bayesianAvgPlacement: toFiniteNumber(raw.bayesian_avg_placement),
-      top4Rate: Number((toFiniteNumber(raw.top4_rate) ?? 50).toFixed(1)),
-      winRate: Number((toFiniteNumber(raw.win_rate) ?? 12.5).toFixed(1)),
+      top4Rate: normalizeRatePercent(toFiniteNumber(raw.top4_rate)),
+      winRate: normalizeRatePercent(toFiniteNumber(raw.win_rate)),
       coreTraits,
       coreUnits,
       placementDist: parsePlacementDist(raw.placement_dist),

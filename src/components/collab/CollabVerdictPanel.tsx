@@ -7,6 +7,7 @@ import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TierCrest } from '@/components/ui/TierCrest';
 import {
+  COLLAB_RULES,
   CollabEvaluationResult,
   CollabSubScore,
   CollabTier,
@@ -364,7 +365,15 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                   {t('collab_sona_tax_title')}
                 </p>
                 <p className="text-caption text-[var(--text-secondary)] leading-snug mt-0.5">
-                  {t('collab_sona_tax_desc')}
+                  {t('collab_sona_tax_desc', {
+                    minCount: COLLAB_RULES.BREAKPOINTS.three.count,
+                    count: COLLAB_RULES.SONA_UNLOCK.inspirations,
+                    cashouts: Math.floor(
+                      COLLAB_RULES.SONA_UNLOCK.inspirations /
+                        COLLAB_RULES.COPY_REWARD_INTERVAL
+                    ),
+                    level: COLLAB_RULES.SONA_UNLOCK.level,
+                  })}
                 </p>
               </div>
             </div>

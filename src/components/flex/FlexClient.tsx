@@ -256,8 +256,17 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
               </div>
               <div role="group" aria-label="Tướng khớp bộ lọc" className="grid max-h-52 grid-cols-[repeat(auto-fill,49px)] gap-1.5 overflow-y-auto p-1">
                 {roster.map((unit) => <EntityTrigger key={unit.id} type="unit" id={unit.id} focusable={false} showOnTouch>
-                  <button type="button" aria-label={unit.name + ', ' + unit.cost + ' vàng'} aria-pressed={pickedChampion === unit.id}
-                    className={button + ' h-[58px] w-[49px] !p-0.5'} onClick={() => setPickedChampion(unit.id)}>
+                  <button type="button" aria-label={unit.name + ', ' + unit.cost + ' vàng'} aria-pressed={pickedChampion === unit.id || options.include.includes(unit.id)}
+                    className={button + ' h-[58px] w-[49px] !p-0.5'}
+                    onClick={() => {
+                      if (pickedChampion !== unit.id && !options.include.includes(unit.id)) {
+                        change({
+                          include: [...options.include, unit.id],
+                          exclude: options.exclude.filter((id) => id !== unit.id),
+                        });
+                      }
+                      setPickedChampion(unit.id);
+                    }}>
                     <ChampionIcon name={unit.name} cost={unit.cost} iconUrl={unit.icon} size="sm" starLevel={1} isLocked={unit.locked}
                       slotsRequired={unit.slots} className="[&>div:first-child]:hidden [&>span:last-child]:max-w-[43px]" />
                   </button>

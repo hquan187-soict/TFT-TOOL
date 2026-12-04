@@ -10,7 +10,7 @@ import { TraitIcon } from '@/components/ui/TraitIcon';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { TierCompRow } from '@/lib/tier-list/tier-data';
 import { localizePlaystyle } from '@/lib/comps/comp-display';
-import { cn, getCostBorderColor } from '@/lib/utils';
+import { cn, formatCount, getCostBorderColor } from '@/lib/utils';
 
 export interface TierCompTileProps {
   comp: TierCompRow;
@@ -61,7 +61,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
         ? [
             { label: isEn ? 'Avg place' : 'Hạng TB', value: comp.avgPlacement.toFixed(2) },
             { label: 'Top 4', value: `${comp.top4Rate.toFixed(1)}%` },
-            { label: isEn ? 'Games' : 'Trận', value: comp.gamesCount.toLocaleString(isEn ? 'en-US' : 'vi-VN') },
+            { label: isEn ? 'Games' : 'Trận', value: formatCount(comp.gamesCount, language) },
           ]
         : []),
       ...(unlockChainTag ? [{ label: isEn ? 'Unlock' : 'Mở khóa', value: unlockChainTag }] : []),

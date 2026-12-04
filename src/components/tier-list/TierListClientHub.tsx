@@ -41,6 +41,7 @@ import { TierRowBoard } from './TierRowBoard';
 import { TierEntityTile } from './TierEntityTile';
 import { TierCompTile } from './TierCompTile';
 import { TierTelemetryTable } from './TierTelemetryTable';
+import { formatCount } from '@/lib/utils';
 import {
   AdminQuickTierBar,
   SelectedAdminEntity,
@@ -116,6 +117,27 @@ function groupByTier<T extends { tier: TierRank }>(
     groups[item.tier]?.push(item);
   }
   return groups;
+}
+
+function groupByTierWithUnranked<T extends { tier: TierRank | null }>(
+  items: T[]
+): { grouped: Record<TierRank, T[]>; unranked: T[] } {
+  const grouped: Record<TierRank, T[]> = {
+    S: [],
+    A: [],
+    B: [],
+    C: [],
+    D: [],
+  };
+  const unranked: T[] = [];
+  for (const item of items) {
+    if (item.tier) {
+      grouped[item.tier]?.push(item);
+    } else {
+      unranked.push(item);
+    }
+  }
+  return { grouped, unranked };
 }
 
 function isSpecialCompRow(comp: TierCompRow): boolean {
@@ -266,9 +288,9 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
       entityType: CuratedEntityType,
       id: string,
       name: string,
-      currentTier: TierRank
+      currentTier: TierRank | null
     ) => {
-      setSelectedAdminEntity({ entityType, id, name, currentTier });
+      setSelectedAdminEntity({ entityType, id, name, currentTier: currentTier ?? 'B' });
     },
     []
   );
@@ -487,10 +509,16 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     };
   }, [filteredComps]);
 
-  const groupedUnits = useMemo(() => groupByTier(filteredUnits), [filteredUnits]);
-  const groupedItems = useMemo(() => groupByTier(filteredItems), [filteredItems]);
-  const groupedTraits = useMemo(
-    () => groupByTier(filteredTraits),
+  const { grouped: groupedUnits, unranked: unrankedUnits } = useMemo(
+    () => groupByTierWithUnranked(filteredUnits),
+    [filteredUnits]
+  );
+  const { grouped: groupedItems, unranked: unrankedItems } = useMemo(
+    () => groupByTierWithUnranked(filteredItems),
+    [filteredItems]
+  );
+  const { grouped: groupedTraits, unranked: unrankedTraits } = useMemo(
+    () => groupByTierWithUnranked(filteredTraits),
     [filteredTraits]
   );
   const groupedAugments = useMemo(
@@ -623,7 +651,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
         meta={[
           `${language === 'vi' ? 'Bản' : 'Patch'} ${initialData.patchLabel}`,
           isLiveCrawlerActive
-            ? `${initialData.processedMatchesCount.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')} ${language === 'vi' ? 'trận rank' : 'ranked games'}`
+            ? `${formatCount(initialData.processedMatchesCount, language)} ${language === 'vi' ? 'trận rank' : 'ranked games'}`
             : language === 'vi' ? 'Xếp hạng tham khảo' : 'Reference tiers',
           !isLiveCrawlerActive && activeTab === 'comps'
             ? `${effectiveComps.length} ${language === 'vi' ? 'giáo án' : 'curated comps'}`
@@ -1115,6 +1143,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'units' && (
             <TierRowBoard
               groupedItems={groupedUnits}
+              unrankedItems={unrankedUnits}
               hideEmptyTiers={hasActiveSearchOrSubfilter}
               language={language}
               emptyMessageVi="Không có tướng nào phù hợp với bộ lọc hiện tại."
@@ -1145,6 +1174,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'items' && (
             <TierRowBoard
               groupedItems={groupedItems}
+              unrankedItems={unrankedItems}
               hideEmptyTiers={Boolean(foldedQuery)}
               language={language}
               emptyMessageVi="Không có trang bị nào phù hợp với bộ lọc hiện tại."
@@ -1176,6 +1206,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           {activeTab === 'traits' && (
             <TierRowBoard
               groupedItems={groupedTraits}
+              unrankedItems={unrankedTraits}
               hideEmptyTiers={hasActiveSearchOrSubfilter}
               language={language}
               emptyMessageVi="Không có tộc hệ nào phù hợp với bộ lọc hiện tại."

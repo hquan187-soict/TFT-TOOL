@@ -371,10 +371,21 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
         {/* Compact Collab Rule Pills */}
         {!embedded && <div className="hairline-divider pt-2.5 flex flex-wrap items-center gap-1.5">
           {[
-            t('collab_rule_3'),
-            t('collab_rule_5'),
-            t('collab_rule_copy'),
-            t('collab_rule_sona'),
+            t('collab_rule_3', {
+              count: COLLAB_RULES.BREAKPOINTS.three.count,
+              pct: COLLAB_RULES.BREAKPOINTS.three.bonusAdApPct,
+            }),
+            t('collab_rule_5', {
+              count: COLLAB_RULES.BREAKPOINTS.five.count,
+              pct: COLLAB_RULES.BREAKPOINTS.five.bonusAdApPct,
+            }),
+            t('collab_rule_copy', {
+              interval: COLLAB_RULES.COPY_REWARD_INTERVAL,
+            }),
+            t('collab_rule_sona', {
+              level: COLLAB_RULES.SONA_UNLOCK.level,
+              count: COLLAB_RULES.SONA_UNLOCK.inspirations,
+            }),
           ].map((ruleText, idx) => (
             <span
               key={`rule-${idx}`}

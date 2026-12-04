@@ -13,7 +13,7 @@ import type {
   CompGuideNotes,
   PlaystyleTag,
 } from '@/types/tft';
-import { getCostBorderColor } from '@/lib/utils';
+import { formatCount, getCostBorderColor } from '@/lib/utils';
 import {
   getChampionUnlockInfo,
   getUnlockCondition,
@@ -344,7 +344,7 @@ export const CompEditor: React.FC<CompEditorProps> = ({
               </span>
               <span>Bản {comp.patch}</span>
               <span>•</span>
-              <span>{comp.games_count?.toLocaleString() ?? 0} trận</span>
+              <span>{formatCount(comp.games_count ?? 0, isEn ? 'en' : 'vi')} trận</span>
               {comp.is_pinned && (
                 <span className="font-semibold" style={{ color: 'var(--tier-a)' }}>HOT META</span>
               )}

@@ -1097,8 +1097,8 @@ function buildAutoTempo3Collab(
       }
     : sonaTaxRecommended
     ? {
-        vi: 'Chiến thuật Nộp Thuế Sona: đánh 3 Collab Stage 2–3 lấy đủ 20 Cảm Hứng + 2 lần In Tướng, sau đó tháo bài lên Cấp 10 đón Sona.',
-        en: 'Sona Tax plan: run 3 Collab in Stage 2–3 for 20 Inspirations + 2 cashouts, then pivot out to push Lv 10 Sona.',
+        vi: `Chiến thuật Nộp Thuế Sona: đánh ${COLLAB_RULES.BREAKPOINTS.three.count} Collab Stage 2–3 lấy đủ ${COLLAB_RULES.SONA_UNLOCK.inspirations} Cảm Hứng + ${Math.floor(COLLAB_RULES.SONA_UNLOCK.inspirations / COLLAB_RULES.COPY_REWARD_INTERVAL)} lần In Tướng, sau đó tháo bài lên Cấp ${COLLAB_RULES.SONA_UNLOCK.level} đón Sona.`,
+        en: `Sona Tax plan: run ${COLLAB_RULES.BREAKPOINTS.three.count} Collab in Stage 2–3 for ${COLLAB_RULES.SONA_UNLOCK.inspirations} Inspirations + ${Math.floor(COLLAB_RULES.SONA_UNLOCK.inspirations / COLLAB_RULES.COPY_REWARD_INTERVAL)} cashouts, then pivot out to push Lv ${COLLAB_RULES.SONA_UNLOCK.level} Sona.`,
       }
     : undefined;
 
@@ -1117,7 +1117,7 @@ function buildAutoTempo3Collab(
         ? carryUnitsEn
         : units.slice(-2).map((u) => u.nameEn),
     gameplayTip: {
-      vi: `Kích sớm (3) Hợp Tác với ${coreNamesVi} để nhận +12% SMCK/SMPT và farm bản sao mỗi 7 Cảm Hứng, giữ máu đẩy Cấp 8 ổn định bàn đấu.`,
+      vi: `Kích sớm (${COLLAB_RULES.BREAKPOINTS.three.count}) Hợp Tác với ${coreNamesVi} để nhận +${COLLAB_RULES.BREAKPOINTS.three.bonusAdApPct}% SMCK/SMPT và farm bản sao mỗi ${COLLAB_RULES.COPY_REWARD_INTERVAL} Cảm Hứng, giữ máu đẩy Cấp 8 ổn định bàn đấu.`,
       en: `Activate early (3) Collab with ${coreNamesEn} for +12% AD/AP and 7-Inspiration copies while preserving HP to stabilize at Lv 8.`,
     },
     tacticalNote,
