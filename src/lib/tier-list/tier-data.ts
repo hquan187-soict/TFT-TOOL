@@ -21,7 +21,7 @@ import {
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getConfiguredPatch } from '@/lib/config/set';
-import { getPublishedRankedMatchCount, getSystemSyncStatuses } from '@/lib/sync/sync-status';
+import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
@@ -2890,9 +2890,8 @@ export async function loadTierListHubData(
     usedBaselineFallback = !fetchedCompsResult.fromDb;
     entityTelemetry = fetchedTelemetry;
     curatedRecords = fetchedCurated;
-    processedMatchesCount = getPublishedRankedMatchCount(
-      syncStatus?.byJob.riot_meta_crawler, resolvedSetId, patchLabel
-    );
+    processedMatchesCount =
+      resolveLiveRankedSource(syncStatus?.byJob, resolvedSetId, patchLabel)?.matchCount ?? 0;
   }
 
   const staticEntities = mergeStaticEntitiesForTooltip(

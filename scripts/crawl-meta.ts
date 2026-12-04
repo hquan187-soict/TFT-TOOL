@@ -1825,6 +1825,8 @@ export async function safeUpsertMetaComps(
     const staleRows = allExisting.filter((row) => {
       const rowKey = `${row.comp_signature}::${row.set_id}::${row.patch}`;
       if (validKeys.has(rowKey)) return false;
+      // Meta AI rows and PBE reference rows are owned by other pipelines
+      if (row.guide_notes?.live || /pbe/i.test(row.patch || '')) return false;
       // Never delete a genuinely Admin-pinned valid comp unless already migrated to new patch above
       if (
         row.is_pinned &&

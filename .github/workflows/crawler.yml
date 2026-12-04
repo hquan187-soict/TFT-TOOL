@@ -1,9 +1,7 @@
 name: TFT Meta Crawler Worker
 
+# Legacy crawler: manual only. Scheduled ranked data comes from update-tft-meta.yml (Meta AI).
 on:
-  schedule:
-    # Run every 30 minutes (Round-Robin across vn2 -> kr -> na1 -> euw1)
-    - cron: '*/30 * * * *'
   workflow_dispatch: # Allow manual trigger from GitHub UI
     inputs:
       region:

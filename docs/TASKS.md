@@ -45,6 +45,16 @@
 - [x] UI redesign Phase 7: update Database, Unit detail, Player, and Admin.
 - [x] UI redesign Phase 8: complete the mobile, light theme, accessibility, and performance passes.
 - [x] UI redesign Phase 9: run the detector and final review, then document `DESIGN.md`.
+- [x] **Meta AI single pipeline upgrade (4 Dec 2026):** one scheduled pipeline (`train_meta_v2.py`) feeding `tft_meta`, `meta_comps`, and `entity_telemetry`, with admin edits protected.
+  - [x] Phase 1: 1–14 day sliding window by `game_datetime` (default 4) with checkpoint rotation and ≥ 20% fresh matches; optional multi-region crawl (`CRAWL_REGIONS`) on one shared rate limiter; boards under 6 valid units dropped, trait counts clamped to breakpoints, unresolved IDs reported against `static_entities`.
+  - [x] Phase 1: per comp difficulty (score + reasons), playstyle, placement 1–8, level, board value, last round, damage, 3★/emblem/contested rates, play rate + trend, 6 tiers S/A/B/C/D/Spicy; `entity_telemetry` rows with Top 3 Bayesian-delta relations.
+  - [x] Phase 1: `sync_notebook.py` rebuilds the Kaggle notebook from the script (CI fails when stale); `test_meta_pipeline.py` covers the helpers.
+  - [x] Phase 2: `meta_comps` upsert with `guide_notes.live` fingerprints (admin-edited name, tier, board, playstyle, tips, English name are never overwritten; pins and admin-only notes untouched); stale AI and legacy crawler rows removed only when untouched, unpinned, and not PBE; `entity_telemetry` upsert + stale purge; `cleanup_expired_security_records()` RPC.
+  - [x] Phase 2: `system_sync_status` keeps `published_*` on failed runs; web reads `tft_meta_ai` first via `resolveLiveRankedSource` (home, tier list, Collab, admin health).
+  - [x] Phase 2: AI workflow at 03:00 and 15:00 VN with `crawl_regions` / `window_days` inputs (repo vars `CRAWL_REGIONS`, `WINDOW_DAYS`, `SEED_RANK_FLOOR` default emerald); legacy `crawler.yml` manual only and no longer purges AI or PBE rows.
+  - [x] Phase 3: `CompLiveDetails` (placement bars, live stats, difficulty reasons, trend, BiS and augment deltas, sample line) on homepage rows and AI Meta; difficulty chip and AI/Admin source label in rows; AI Meta 6-tier filter and sample window / regions / rank floor in the header.
+  - [ ] Refresh the Riot API key in `/admin` and confirm the first scheduled run publishes `meta_comps` and `entity_telemetry` (last scheduled run, 3 Dec 20:22 UTC, stopped on HTTP 401).
+  - [ ] Watch GitHub Actions minutes on the private repo (two runs a day, usually 10–25 minutes each).
 
 - [x] Remove the star overlay from champion portraits in the Champion Builds popup and verify portrait borders and build lookup.
 

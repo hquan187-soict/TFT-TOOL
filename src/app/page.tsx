@@ -8,7 +8,7 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getPublishedRankedMatchCount, getSystemSyncStatuses } from '@/lib/sync/sync-status';
+import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
 import {
   CompDataSource,
@@ -337,8 +337,9 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     // Gracefully fall back to baseline comps while keeping any resolved data
   }
 
-  const crawler = (await syncStatusPromise)?.byJob.riot_meta_crawler;
-  const matchCount = getPublishedRankedMatchCount(crawler, activeSetId, patchLabel);
+  // Meta AI (tft_meta_ai) is the scheduled source; the legacy crawler only counts when run by hand
+  const liveSource = resolveLiveRankedSource((await syncStatusPromise)?.byJob, activeSetId, patchLabel);
+  const matchCount = liveSource?.matchCount ?? 0;
   const rankedComps = rawComps.filter((comp) => comp.patch === patchLabel && comp.games_count > 0);
   const hasRankedComps = matchCount > 0 && rankedComps.length > 0;
   const referenceComps = rawComps.filter((comp) => /pbe/i.test(comp.patch));
@@ -348,7 +349,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId)
     .map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const lastUpdated = hasRankedComps
-    ? crawler?.last_success_at ?? computeLastUpdated(comps, entityTelemetry)
+    ? liveSource?.lastUpdated ?? computeLastUpdated(comps, entityTelemetry)
     : computeLastUpdated(comps, []);
 
   return {

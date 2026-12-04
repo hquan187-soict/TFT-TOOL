@@ -32,6 +32,7 @@ import {
 import { CompHexBoard } from '@/components/comps/CompHexBoard';
 import { StageBoardSwitcher } from '@/components/comps/StageBoardSwitcher';
 import { TraitBadge } from '@/components/ui/TraitBadge';
+import { CompLiveDetails } from '@/components/comps/CompLiveDetails';
 import {
   CompStageId,
   resolveCompStageBoards,
@@ -481,6 +482,18 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
           ))}
           </div>
         </div>
+      )}
+
+      {/* Ranked telemetry from the Meta AI pipeline (absent on curated guides) */}
+      {comp.guide_notes?.live && comp.games_count > 0 && (
+        <CompLiveDetails
+          live={comp.guide_notes.live}
+          index={resolverIndex}
+          language={language}
+          units={comp.core_units}
+          gamesCount={comp.games_count}
+          className="pb-3.5 border-b border-hairline"
+        />
       )}
 
       {/* Two-Column Split Tactical Grid with Hairline Divider */}

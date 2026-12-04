@@ -1,5 +1,16 @@
 # Project Progress Log
 
+## Meta AI Single Pipeline Upgrade (4 Dec 2026)
+
+- Pipeline (`scripts/kaggle/train_meta_v2.py`, notebook rebuilt by `sync_notebook.py`): sliding window by `game_datetime` (`WINDOW_DAYS`, default 4) with checkpoint rotation that keeps ≥ 20% fresh matches; optional regions `vn2,kr,na1,euw1` (`CRAWL_REGIONS`) sharing one dual-window limiter; sanity filters (boards < 6 valid units, trait breakpoint clamp, unresolved IDs vs `static_entities`). Each AI comp now carries difficulty (score + reasons), playstyle, placement 1–8, level, board value, last round, damage, 3★/emblem/contested rates, play rate + trend, and one of 6 tiers. `entity_telemetry` rows include Top 3 relations with Bayesian deltas.
+- Supabase sync: `tft_meta` (backward compatible), `meta_comps`, `entity_telemetry`, then the `cleanup_expired_security_records()` RPC. Admin protection lives in `guide_notes.live.owned` (fingerprints of AI-written values), so no 008 migration was needed: a field an admin changed (name, tier, board, playstyle, tips, English name) stays admin-owned forever; `is_pinned` and admin-only notes are never written. Rows are deleted only when AI- or legacy-generated, untouched, unpinned, and not PBE.
+- Status: `system_sync_status.tft_meta_ai` keeps `matches_processed` / `published_*` across failed runs; `resolveLiveRankedSource` (home, tier list, Collab, admin panel) prefers it and falls back to `riot_meta_crawler`. Collab uses live-patch comps and telemetry and cites real sample size.
+- Workflows: AI at `0 20,8 * * *` UTC (03:00 and 15:00 VN) with region/window inputs and Python tests before publishing; `crawler.yml` is manual only (it ran every 30 minutes) and its purge now skips AI and PBE rows.
+- UI: `CompLiveDetails` on homepage rows and AI Meta (placement bars, six live stats, difficulty reasons, trend, BiS/augment deltas, sample line); difficulty chip and AI/Admin source label in rows; AI Meta 6-tier filter and sample window, regions, and rank floor in the header. Checked at 1440 and 390 with a temporary fixture page (deleted): no horizontal scroll, no text under 11 px, no console errors.
+- Verification: lint, typecheck, `npm test` (33/33), audit regressions (14), build, Python tests (`test_meta_pipeline.py` 14, `test_crawl_rollover.py` 4), notebook sync check, all 11 routes return 200.
+- Not verified: a real end-to-end publish, because the Riot key is expired; `context7` docs lookup (MCP needs auth).
+- Next step: refresh the Riot key in `/admin`, run "Update TFT Meta AI" by hand (push on), then confirm `meta_comps` rows with `guide_notes.live` and the homepage switching from "Giáo án" to AI data.
+
 ## UI Redesign Phase 9 and wrap-up (3 Dec 2026)
 
 - Detector: `impeccable detect src` is clean. Its one finding, a thick accent top border on rounded augment cards, became a tier-colored dot before the tier label. Live scans at 1280 and 390 led to three more fixes: 11 px "2 Ô" badges (builder roster, board, `ChampionIcon`), an sr-only `h2` so AI Meta no longer jumps from `h1` to `h3`, and a narrower footer disclaimer (`58ch`).
@@ -185,6 +196,7 @@
 
 ## Blockers
 
+- Meta AI publish (4 Dec 2026). The last scheduled run (3 Dec 20:22 UTC) stopped on HTTP 401: the Riot key expired. Refresh it in `/admin` (dev keys last 24 h); until then the web keeps showing reference comps.
 - Master+ AI Meta sampling. The earlier Master+ run found zero VN2 seed players. The published day-one snapshot uses the Gold+ sampling option.
 - First Set 19 ranked crawl. The Riot key available to this workspace returned HTTP 401 on a read-only VN2 Challenger League probe. The app can publish with reference comps while ranked data is pending. Refresh the Riot key or check the scheduled crawler's GitHub configuration before retrying.
 

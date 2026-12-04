@@ -31,6 +31,7 @@ import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { CompRow, type CompRowStat } from '@/components/comps/CompRow';
 import { CompUnitPortrait } from '@/components/comps/CompUnitPortrait';
 import { CompExpandedPanel } from '@/components/comps/CompExpandedPanel';
+import { DifficultyBadge } from '@/components/comps/CompLiveDetails';
 
 export interface CompCardProps {
   comp: MetaComp;
@@ -435,6 +436,12 @@ export const CompCard: React.FC<CompCardProps> = ({
     },
   ];
 
+  // Data source: AI-measured rows vs admin-curated rows that only receive AI stats. Live rows share one
+  // sample (regions sit in the expanded panel), so the source replaces the region label to keep 84 px rows.
+  const liveSource = rank ? comp.guide_notes?.live?.source : undefined;
+  const sourceLabel = liveSource === 'ai_live' ? 'AI' : liveSource === 'curated_with_ai_stats' ? 'Admin' : undefined;
+  const liveDifficulty = liveSource ? comp.guide_notes?.live?.difficulty : undefined;
+
   const pinLabel = isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title');
   const copyLabel = isEn ? 'Copy Team Planner code' : 'Chép mã Team Planner';
   const builderLabel = isEn ? 'Open in Team Builder' : 'Mở trong Xếp đội';
@@ -444,12 +451,17 @@ export const CompCard: React.FC<CompCardProps> = ({
       <CompRow
         tier={crestTier}
         title={displayTitle}
-        meta={[playstyleLabel, isPbeCurated ? (isEn ? 'Guide' : 'Giáo án') : regionLabel]}
+        meta={[playstyleLabel, isPbeCurated ? (isEn ? 'Guide' : 'Giáo án') : sourceLabel ?? regionLabel]}
         badge={
-          statusPill && (
-            <span className={cn('whitespace-nowrap rounded-sm border px-1.5 text-caption font-semibold', statusPill.className)}>
-              {statusPill.label}
-            </span>
+          (statusPill || liveDifficulty) && (
+            <>
+              {liveDifficulty && <DifficultyBadge difficulty={liveDifficulty} language={language} />}
+              {statusPill && (
+                <span className={cn('whitespace-nowrap rounded-sm border px-1.5 text-caption font-semibold', statusPill.className)}>
+                  {statusPill.label}
+                </span>
+              )}
+            </>
           )
         }
         traits={topTraits}
