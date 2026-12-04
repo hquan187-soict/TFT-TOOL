@@ -12,7 +12,6 @@ import { cn } from '@/lib/utils';
 import {
   createEntityResolverIndex,
   enrichResolvedTraits,
-  EntityResolverIndex,
   resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';

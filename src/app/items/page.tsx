@@ -54,11 +54,6 @@ const PURGED_ITEM_IDS = new Set<string>([
   'tft18_item_queenguardsarmor',
 ]);
 
-const OUTDATED_MOCK_SIGNATURES = new Set<string>([
-  'corki-rumble-gangplank-vi',
-  'silco-sevika-singed-warwick',
-]);
-
 const CURATED_PBE_ITEM_TIERS: Record<string, TelemetryTierRank> = {
   bluebuff: 'S',
   jeweledgauntlet: 'S',
@@ -390,7 +385,6 @@ async function fetchItemsHubPayload(): Promise<{
   metaComps: MetaComp[];
   itemTelemetryMap: Record<string, ItemTelemetryEntry>;
 }> {
-  const isSet19 = ACTIVE_SET_ID.toUpperCase().includes('19');
   const patchLabel = getConfiguredPatch(ACTIVE_SET_ID);
   const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
   const supabase = getSupabaseClient();
