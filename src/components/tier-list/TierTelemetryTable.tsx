@@ -24,6 +24,7 @@ import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
 import { iconButtonClass } from '@/components/ui/Button';
 import { avgPlacementTone } from '@/components/ui/StatCell';
+import { localizePlaystyle } from '@/lib/comps/comp-display';
 import {
   CuratedEntityType,
   TierAugmentRow,
@@ -877,7 +878,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                         <div className="flex items-center gap-1.5 mt-1 min-w-0">
                           <span className="tabular-nums text-caption text-on-surface-muted truncate">
-                            {row.playstyle}
+                            {localizePlaystyle(row.playstyle, language)}
                           </span>
                           {(chainTag || row.unlockCount > 0) && (
                             <span

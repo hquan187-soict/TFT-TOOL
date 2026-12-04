@@ -17,8 +17,10 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { usePreferences } from '@/context/PreferencesContext';
+import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
-import { resolveUnit } from '@/lib/adapters/entity-resolver';
+import { createEntityResolverIndex, resolveUnit } from '@/lib/adapters/entity-resolver';
+import { localizePlaystyle, resolveCompDisplayTitle } from '@/lib/comps/comp-display';
 import {
   getChampionUnlockInfo,
   isTwoSlotUnit,
@@ -162,6 +164,12 @@ export function CompMatcher({
   const { language } = usePreferences();
   const isEn = language === 'en';
   const { isPinned, togglePinComp } = usePinnedComps();
+  const tooltipCtx = useOptionalEntityTooltip();
+  const fallbackResolverIndex = React.useMemo(
+    () => createEntityResolverIndex([], activeSetId || 'TFT19'),
+    [activeSetId]
+  );
+  const resolverIndex = tooltipCtx?.resolverIndex ?? fallbackResolverIndex;
 
   const [copiedSig, setCopiedSig] = useState<string | null>(null);
   const [limitToastSig, setLimitToastSig] = useState<string | null>(null);
@@ -255,14 +263,10 @@ export function CompMatcher({
               },
               rank
             ) => {
-              const compName =
-                (isEn ? comp.guide_notes?.custom_name_en : undefined) ||
-                comp.custom_name ||
-                (() => {
-                  const topTrait = comp.core_traits?.[0]?.name ?? '';
-                  const carry = comp.core_units?.find((u) => u.is_carry)?.name ?? '';
-                  return `${topTrait} ${carry}`.trim() || comp.comp_signature;
-                })();
+              const compName = resolveCompDisplayTitle(comp, resolverIndex, language);
+              const playstyleLabel = comp.guide_notes?.playstyle
+                ? localizePlaystyle(comp.guide_notes.playstyle, language)
+                : null;
 
               const tierInfo = resolveCompTierLabel(comp);
               const pinned = isPinned(comp.comp_signature);
@@ -307,9 +311,9 @@ export function CompMatcher({
                         <span className="text-body-sm font-bold text-[var(--text-primary)] truncate">
                           {compName}
                         </span>
-                        {comp.guide_notes?.playstyle && (
+                        {playstyleLabel && (
                           <span className="hidden sm:inline-block text-caption font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none">
-                            {comp.guide_notes.playstyle}
+                            {playstyleLabel}
                           </span>
                         )}
                       </div>
