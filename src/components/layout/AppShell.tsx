@@ -16,6 +16,39 @@ import { FLOATING_TOOLS_DOCK_MIN_WIDTH, FLOATING_TOOLS_MIN_WIDTH, type FloatingT
 
 const FloatingTools = dynamic(() => import('./FloatingTools'), { ssr: false });
 
+interface LazyShellPayload {
+  staticEntities: StaticEntity[];
+  metaComps: MetaComp[];
+  entityTelemetry: EntityTelemetry[];
+}
+
+let cachedLazyShellPayload: LazyShellPayload | null = null;
+let pendingLazyShellFetch: Promise<LazyShellPayload | null> | null = null;
+
+async function fetchShellCatalogOnce(): Promise<LazyShellPayload | null> {
+  if (cachedLazyShellPayload) return cachedLazyShellPayload;
+  if (pendingLazyShellFetch) return pendingLazyShellFetch;
+  pendingLazyShellFetch = fetch('/api/floating-tools?source=shell')
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const json = (await res.json()) as { source?: string; payload?: LazyShellPayload };
+      if (json.source === 'shell' && json.payload) {
+        cachedLazyShellPayload = {
+          staticEntities: json.payload.staticEntities ?? [],
+          metaComps: json.payload.metaComps ?? [],
+          entityTelemetry: json.payload.entityTelemetry ?? [],
+        };
+        return cachedLazyShellPayload;
+      }
+      return null;
+    })
+    .catch(() => null)
+    .finally(() => {
+      pendingLazyShellFetch = null;
+    });
+  return pendingLazyShellFetch;
+}
+
 export interface AppShellProps {
   children: React.ReactNode;
   staticEntities?: StaticEntity[];
@@ -38,6 +71,23 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [dockSide, setDockSide] = useState<FloatingToolsSide | null>(null);
   const floatingToolLauncher = useRef<HTMLButtonElement | null>(null);
   const { pinnedComps, isMounted: pinnedMounted } = usePinnedComps();
+  const [lazyShellData, setLazyShellData] = useState<LazyShellPayload | null>(() => cachedLazyShellPayload);
+
+  const hasExplicitProps = staticEntities.length > 0 || metaComps.length > 0;
+  useEffect(() => {
+    if (hasExplicitProps || lazyShellData) return;
+    let cancelled = false;
+    fetchShellCatalogOnce().then((payload) => {
+      if (!cancelled && payload) setLazyShellData(payload);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasExplicitProps, lazyShellData]);
+
+  const effectiveStaticEntities = staticEntities.length > 0 ? staticEntities : (lazyShellData?.staticEntities ?? staticEntities);
+  const effectiveMetaComps = metaComps.length > 0 ? metaComps : (lazyShellData?.metaComps ?? metaComps);
+  const effectiveTelemetry = entityTelemetry.length > 0 ? entityTelemetry : (lazyShellData?.entityTelemetry ?? entityTelemetry);
 
   useEffect(() => {
     const floatingAllowed = window.matchMedia(`(min-width: ${FLOATING_TOOLS_MIN_WIDTH}px)`);
@@ -95,9 +145,9 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <EntityTooltipProvider
-      staticEntities={staticEntities}
-      entityTelemetry={entityTelemetry}
-      metaComps={metaComps}
+      staticEntities={effectiveStaticEntities}
+      entityTelemetry={effectiveTelemetry}
+      metaComps={effectiveMetaComps}
       activeSetId={activeSetId}
     >
       {/* Bottom padding clears the fixed mobile tab bar (below lg). */}
@@ -114,8 +164,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         <CommandPalette
           isOpen={searchOpen}
           onClose={handleCloseSearch}
-          staticEntities={staticEntities}
-          metaComps={metaComps}
+          staticEntities={effectiveStaticEntities}
+          metaComps={effectiveMetaComps}
         />
 
         <div data-reference-page={dockSide ?? undefined} className="flex min-w-0 flex-1 flex-col">
@@ -141,8 +191,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         <UtilityDrawer
           isOpen={utilityDrawerOpen}
           onClose={() => setUtilityDrawerOpen(false)}
-          staticEntities={staticEntities}
-          entityTelemetry={entityTelemetry}
+          staticEntities={effectiveStaticEntities}
+          entityTelemetry={effectiveTelemetry}
         />
       </div>
 
