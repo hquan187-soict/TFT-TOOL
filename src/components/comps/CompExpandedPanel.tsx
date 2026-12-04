@@ -357,6 +357,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
   const resolveByIconUrl = tooltipCtx?.resolveItemByIconUrl;
 
   const isEn = language === 'en';
+  const reference = comp.guide_notes?.reference;
   const [activeStageId, setActiveStageId] = useState<CompStageId>('late');
 
   const stageBoards = useMemo(
@@ -842,6 +843,24 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
                       </ul>
                     )}
                 </div>
+              )}
+              {reference?.source && (
+                <p className="text-caption text-on-surface-muted">
+                  {isEn ? 'Guide source: ' : 'Nguồn giáo án: '}
+                  {reference.source_url?.startsWith('https://') ? (
+                    <a
+                      href={reference.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-2 hover:text-on-surface"
+                    >
+                      {reference.source_title ? `${reference.source_title} · ${reference.source}` : reference.source}
+                    </a>
+                  ) : (
+                    reference.source
+                  )}
+                  {reference.source_patch_label ? ` (${reference.source_patch_label})` : ''}
+                </p>
               )}
             </div>
           )}
