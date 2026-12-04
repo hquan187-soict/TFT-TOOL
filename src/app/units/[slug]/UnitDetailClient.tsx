@@ -20,6 +20,7 @@ import {
   resolveItem,
   type ResolvedUnit,
 } from '@/lib/adapters/entity-resolver';
+import { resolveCompDisplayTitle } from '@/lib/comps/comp-display';
 import { parseChampionTelemetry } from '@/lib/adapters/champion-ability';
 import {
   computeChampionConditionalBuilds,
@@ -542,17 +543,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
     return sortRows(itemRows, get[itemSort.key], itemSort.dir);
   }, [itemRows, itemSort]);
 
-  const compName = (c: MetaComp): string => {
-    const own = isEn ? c.guide_notes?.custom_name_en : c.custom_name;
-    if (own) return own;
-    const featured = builds.featuredComps.find((f) => f.comp_signature === c.comp_signature);
-    if (featured) return featured.name;
-    return [...c.core_traits]
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 2)
-      .map((tr) => `${tr.count} ${tr.name}`)
-      .join(' · ');
-  };
+  const compName = (c: MetaComp): string => resolveCompDisplayTitle(c, resolverIndex, language);
 
   const joinNames = (items: BuildItem[]) => items.map((i) => i.name).join(' + ');
   const bestBuild = topBuilds[0];

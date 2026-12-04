@@ -2192,9 +2192,11 @@ export function isGarbageCompTitle(name?: string | null): boolean {
   if (
     /ẩn danh/i.test(trimmed) ||
     /uniquetrait/i.test(trimmed) ||
+    /unique\s*trait/i.test(trimmed) ||
     /\bda_/i.test(trimmed) ||
     /\btft\d*/i.test(trimmed) ||
     /\w+18\b/i.test(trimmed) ||
+    /[A-Za-z]19\b/.test(trimmed) ||
     /_(?:ap|ad|base)\b/i.test(trimmed) ||
     /small\b/i.test(trimmed) ||
     /\bcarry$/i.test(trimmed)

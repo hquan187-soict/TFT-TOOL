@@ -97,6 +97,15 @@ export function compactMetaCompForShell(comp: MetaComp): MetaComp {
       custom_name_en: guide?.custom_name_en,
       is_spicy: guide?.is_spicy,
       vietnamese_tips: [],
+      ...(guide?.live
+        ? {
+            live: {
+              source: guide.live.source,
+              ...(guide.live.daily_tier ? { daily_tier: guide.live.daily_tier } : {}),
+              ...(guide.live.owned ? { owned: guide.live.owned } : {}),
+            },
+          }
+        : {}),
     },
   };
 }

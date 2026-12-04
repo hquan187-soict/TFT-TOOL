@@ -26,11 +26,11 @@ import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import {
   createEntityResolverIndex,
   EntityResolverIndex,
-  generateBilingualCompTitle,
   resolveItem,
   resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
+import { resolveCompDisplayTitle } from '@/lib/comps/comp-display';
 
 export type CompDataSource = 'live_crawler' | 'pbe_curated';
 
@@ -159,13 +159,8 @@ export function buildCompSearchHaystack(
   pushToken(tokens, comp.custom_name);
   pushToken(tokens, comp.guide_notes?.custom_name_en);
 
-  const generated = generateBilingualCompTitle(
-    comp.core_traits || [],
-    comp.core_units || [],
-    index
-  );
-  pushToken(tokens, generated.vi);
-  pushToken(tokens, generated.en);
+  pushToken(tokens, resolveCompDisplayTitle(comp, index, 'vi'));
+  pushToken(tokens, resolveCompDisplayTitle(comp, index, 'en'));
 
   const addItemTokens = (rawItem: string) => {
     pushToken(tokens, rawItem);

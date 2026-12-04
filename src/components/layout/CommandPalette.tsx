@@ -26,14 +26,13 @@ import { TFT_ALL_ITEMS, TFT_BASE_COMPONENTS } from '@/lib/items';
 import { previousEquipmentName } from '@/lib/data/catalog/equipment';
 import {
   createEntityResolverIndex,
-  generateBilingualCompTitle,
-  isGarbageCompTitle,
   normalizeEntitySlug,
   resolveItem,
   resolveUnit,
   ResolvedUnit,
   ResolvedTrait,
 } from '@/lib/adapters/entity-resolver';
+import { localizePlaystyle, resolveCompDisplayTitle } from '@/lib/comps/comp-display';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 
 export interface CommandPaletteProps {
@@ -399,16 +398,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     // 2. Meta Comps
     const matchedComps: SearchResultItem[] = [];
     for (const comp of effectiveComps) {
-      const generated = generateBilingualCompTitle(
-        comp.core_traits || [],
-        comp.core_units || [],
-        resolverIndex
-      );
-      const viName = !isGarbageCompTitle(comp.custom_name)
-        ? (comp.custom_name as string)
-        : generated.vi;
-      const enName = comp.guide_notes?.custom_name_en || generated.en;
+      const viName = resolveCompDisplayTitle(comp, resolverIndex, 'vi');
+      const enName = resolveCompDisplayTitle(comp, resolverIndex, 'en');
       const displayName = language === 'en' ? enName : viName;
+      const playstyleLabel = comp.guide_notes?.playstyle
+        ? localizePlaystyle(comp.guide_notes.playstyle, language)
+        : 'Meta';
 
       const unitNames = (comp.core_units || []).map((u) => {
         const resolved = resolveUnit(u.champion_id, { index: resolverIndex });
@@ -416,7 +411,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       });
       const traitNames = (comp.core_traits || []).map((tr) => tr.name);
       const haystack = foldForSearch(
-        `${viName} ${enName} ${comp.guide_notes?.playstyle || ''} ${unitNames.join(' ')} ${traitNames.join(' ')}`
+        `${viName} ${enName} ${comp.custom_name || ''} ${comp.guide_notes?.custom_name_en || ''} ${comp.guide_notes?.playstyle || ''} ${playstyleLabel} ${unitNames.join(' ')} ${traitNames.join(' ')}`
       );
 
       if (!folded || haystack.includes(folded)) {
@@ -428,8 +423,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           label: displayName,
           // Curated guides have no ranked games; show their figures only when real.
           sublabel: comp.games_count > 0
-            ? `${comp.guide_notes?.playstyle || 'Meta'} · ${comp.games_count} ${t('matches')}`
-            : comp.guide_notes?.playstyle || 'Meta',
+            ? `${playstyleLabel} · ${comp.games_count} ${t('matches')}`
+            : playstyleLabel,
           tier,
           avgPlacement: comp.games_count > 0 ? Number(comp.avg_placement) : undefined,
         });

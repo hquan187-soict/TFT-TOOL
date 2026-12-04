@@ -9,6 +9,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { TraitIcon } from '@/components/ui/TraitIcon';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { TierCompRow } from '@/lib/tier-list/tier-data';
+import { localizePlaystyle } from '@/lib/comps/comp-display';
 import { cn, getCostBorderColor } from '@/lib/utils';
 
 export interface TierCompTileProps {
@@ -49,7 +50,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
   const infoData = {
     id: comp.id,
     title: displayName,
-    subtitle: comp.playstyle,
+    subtitle: localizePlaystyle(comp.playstyle, language),
     badge: `Tier ${comp.tier}`,
     rows: [
       {

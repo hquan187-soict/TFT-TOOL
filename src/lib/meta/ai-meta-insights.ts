@@ -18,6 +18,7 @@ import {
   resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
+import { resolveAiMetaCompTitles } from '@/lib/comps/comp-display';
 
 export interface TftMetaRow {
   id: number;
@@ -696,10 +697,7 @@ function parseMetaComps(rawComps: unknown[], index: EntityResolverIndex): AiMeta
       }
     }
 
-    const lead = coreUnits.find((unit) => unit.role === 'carry') ?? coreUnits[0];
-    const trait = coreTraits[0];
-    const name = [trait?.nameVi, lead?.nameVi].filter(Boolean).join(' ');
-    const nameEn = [trait?.nameEn, lead?.nameEn].filter(Boolean).join(' ');
+    const { vi: name, en: nameEn } = resolveAiMetaCompTitles(coreTraits, coreUnits, index);
     const roleOrder = { carry: 0, tank: 1, support: 2 };
     coreUnits.sort((a, b) => roleOrder[a.role] - roleOrder[b.role] || b.cost - a.cost);
 

@@ -35,14 +35,13 @@ import {
 import {
   createEntityResolverIndex,
   deduplicateAugments,
-  generateBilingualCompTitle,
-  isGarbageCompTitle,
   isNonPlayableUnit,
   normalizeEntitySlug,
   resolveItem,
   resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
+import { resolveCompDisplayTitle } from '@/lib/comps/comp-display';
 import {
   computeSet19ItemTopHolders,
   ITEM_ALIASES,
@@ -1173,17 +1172,8 @@ function buildCompsAndParticipation(
       Boolean(comp.guide_notes?.is_spicy) ||
       (gamesCount > 0 && gamesCount < 500 && avgPlacement < 3.6);
 
-    const generated = generateBilingualCompTitle(
-      comp.core_traits || [],
-      comp.core_units || [],
-      resolverIndex
-    );
-    const nameVi = !isGarbageCompTitle(comp.custom_name)
-      ? (comp.custom_name as string).trim()
-      : generated.vi;
-    const nameEn = !isGarbageCompTitle(comp.guide_notes?.custom_name_en)
-      ? (comp.guide_notes!.custom_name_en as string).trim()
-      : generated.en;
+    const nameVi = resolveCompDisplayTitle(comp, resolverIndex, 'vi');
+    const nameEn = resolveCompDisplayTitle(comp, resolverIndex, 'en');
 
     const coreUnits = (comp.core_units || []).map((u) => {
       const resolved = resolveUnit(u.champion_id, { index: resolverIndex });

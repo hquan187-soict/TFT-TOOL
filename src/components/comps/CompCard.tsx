@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Check, Copy, ExternalLink, Pin } from 'lucide-react';
 import {
   MetaComp,
-  PlaystyleTag,
   RegionCode,
   SupportedLanguage,
 } from '@/types/tft';
@@ -14,11 +13,13 @@ import {
   createEntityResolverIndex,
   enrichResolvedTraits,
   EntityResolverIndex,
-  generateBilingualCompTitle,
-  isGarbageCompTitle,
   resolveTrait,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
+import {
+  localizePlaystyle,
+  resolveCompDisplayTitle,
+} from '@/lib/comps/comp-display';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 import { buildBuilderHref } from '@/lib/adapters/comp-board';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
@@ -162,72 +163,7 @@ export function resolveEarnedStatusPill(params: {
   return null;
 }
 
-function sanitizeCompDisplayTitle(title: string, language: SupportedLanguage): string {
-  return title
-    .replace(/\bCollab\s+Group\s+\d+\b/gi, language === 'en' ? 'Collab' : 'Hợp Tác')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-}
-
-export function resolveCompDisplayTitle(
-  comp: MetaComp,
-  index: EntityResolverIndex,
-  language: SupportedLanguage
-): string {
-  const auto = generateBilingualCompTitle(
-    comp.core_traits || [],
-    comp.core_units || [],
-    index
-  );
-
-  // Names the Meta AI pipeline wrote (still listed in live.owned) use raw Riot IDs; the resolver names them better.
-  const owned = comp.guide_notes?.live?.owned;
-  if (language === 'en') {
-    const curatedEn = comp.guide_notes?.custom_name_en;
-    if (curatedEn && !owned?.['guide_notes.custom_name_en'] && !isGarbageCompTitle(curatedEn)) {
-      return sanitizeCompDisplayTitle(curatedEn, language);
-    }
-    return auto.en;
-  }
-
-  if (comp.custom_name && !owned?.custom_name && !isGarbageCompTitle(comp.custom_name)) {
-    return sanitizeCompDisplayTitle(comp.custom_name, language);
-  }
-  return auto.vi;
-}
-
-export function localizePlaystyle(
-  playstyle: PlaystyleTag | string | undefined,
-  language: SupportedLanguage
-): string {
-  const isEn = language === 'en';
-  const ps = (playstyle || '').trim();
-  const psLower = ps.toLowerCase();
-
-  if (psLower.includes('hero augment') || psLower.includes('lõi anh hùng')) {
-    return isEn ? 'Hero Augment' : 'Lõi Anh Hùng';
-  }
-  if (psLower === 'slow roll 5' || psLower === 'slow roll lvl 5' || psLower.includes('roll 5')) {
-    return isEn ? 'Reroll 1g' : 'Reroll 1V';
-  }
-  if (psLower === 'slow roll 6' || psLower === 'slow roll lvl 6' || psLower.includes('roll 6')) {
-    return isEn ? 'Reroll 2g' : 'Reroll 2V';
-  }
-  if (psLower === 'slow roll 7' || psLower === 'slow roll lvl 7' || psLower.includes('roll 7')) {
-    return isEn ? 'Reroll 3g' : 'Reroll 3V';
-  }
-  if (psLower === 'fast 8' || psLower === 'standard 4 tiền') {
-    return 'Fast 8';
-  }
-  if (psLower.includes('fast 9') || psLower.includes('exodia') || psLower.includes('fast 10')) {
-    return 'Fast 9';
-  }
-  if (psLower === 'hyper roll') {
-    return 'Hyper Roll';
-  }
-
-  return playstyle || 'Standard';
-}
+export { resolveCompDisplayTitle, localizePlaystyle };
 
 export { buildBuilderBoardUnits, buildBuilderHref } from '@/lib/adapters/comp-board';
 
