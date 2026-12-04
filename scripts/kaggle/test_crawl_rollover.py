@@ -94,7 +94,7 @@ class CrawlRolloverTests(unittest.TestCase):
         ]:
             with self.subTest(floor=floor):
                 config = {"SEED_RANK_FLOOR": floor, "TARGET_MATCHES": 25,
-                          "MAX_SEED_PLAYERS": 450, "MATCHES_PER_PLAYER": 20, "LOOKBACK_DAYS": 14}
+                          "MAX_SEED_PLAYERS": 450, "MATCHES_PER_PLAYER": 20, "WINDOW_DAYS": 4}
                 build_queue = self.load_crawler_functions(Path("unused"), config)["build_ranked_match_queue"]
                 client = Client()
                 with redirect_stdout(StringIO()):

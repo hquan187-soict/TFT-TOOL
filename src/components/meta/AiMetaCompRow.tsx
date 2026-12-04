@@ -3,13 +3,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, Copy, ExternalLink } from 'lucide-react';
-import type { CompUnit, SupportedLanguage } from '@/types/tft';
+import type { CompLiveStats, CompUnit, SupportedLanguage } from '@/types/tft';
 import type { EntityResolverIndex } from '@/lib/adapters/entity-resolver';
 import { buildCompBoardCode } from '@/lib/adapters/comp-board';
 import type { AiMetaComp } from '@/lib/meta/ai-meta-insights';
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { CompRow } from '@/components/comps/CompRow';
 import { CompUnitPortrait } from '@/components/comps/CompUnitPortrait';
+import { aiPlaystyleLabel, CompLiveDetails, DifficultyBadge } from '@/components/comps/CompLiveDetails';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { iconButtonClass } from '@/components/ui/Button';
 import { avgPlacementTone } from '@/components/ui/StatCell';
@@ -57,6 +58,20 @@ export function AiMetaCompRow({ comp, index, language }: {
   }, title, index);
   const itemHolders = units.filter((unit) => unit.role !== 'support' && unit.bisItems.length > 0);
   const carry = units.find((unit) => unit.role === 'carry') ?? units[0];
+  // Same shape as meta_comps.guide_notes.live so the homepage and AI Meta share one details block
+  const live: CompLiveStats = {
+    source: 'ai_live',
+    placement_dist: comp.placementDist ?? undefined,
+    avg_level: comp.avgLevel ?? undefined,
+    avg_board_gold: comp.avgBoardGold ?? undefined,
+    avg_elimination_stage: comp.eliminationStage,
+    avg_damage_to_players: comp.avgDamage ?? undefined,
+    three_star_rate: comp.threeStarRate ?? undefined,
+    contested_rate: comp.contestedRate ?? undefined,
+    difficulty: comp.difficulty ?? undefined,
+    trend: comp.trend,
+    best_augments: comp.bestAugments,
+  };
   const copyLabel = en ? 'Copy Team Builder code' : 'Chép mã Xếp đội';
   const builderLabel = en ? 'Open in Team Builder' : 'Mở trong Xếp đội';
 
@@ -76,7 +91,8 @@ export function AiMetaCompRow({ comp, index, language }: {
       <CompRow
         tier={comp.tier}
         title={title}
-        meta={['AI']}
+        meta={comp.playstyle ? ['AI', aiPlaystyleLabel(comp.playstyle, language)] : ['AI']}
+        badge={comp.difficulty ? <DifficultyBadge difficulty={comp.difficulty} language={language} /> : undefined}
         traits={comp.coreTraits.map((trait) => ({
           trait_id: trait.traitId,
           name: en ? trait.nameEn : trait.nameVi,
@@ -115,7 +131,8 @@ export function AiMetaCompRow({ comp, index, language }: {
         panelId={panelId}
         language={language}
       >
-        <div className="border-t border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] px-4 py-3">
+          <CompLiveDetails live={live} index={index} language={language} gamesCount={comp.gamesCount} />
           {itemHolders.length > 0 ? (
             <dl className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm">
               {itemHolders.map((holder) => (

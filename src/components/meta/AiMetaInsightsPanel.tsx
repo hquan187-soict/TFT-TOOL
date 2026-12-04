@@ -4,9 +4,10 @@ import { usePreferences } from '@/context/PreferencesContext';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Info, RefreshCw } from 'lucide-react';
-import { StaticEntity } from '@/types/tft';
+import type { AiCompTier, StaticEntity } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { AiMetaCompRow } from './AiMetaCompRow';
+import { formatSampleScope } from '@/components/comps/CompLiveDetails';
 import { createEntityResolverIndex } from '@/lib/adapters/entity-resolver';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { Tabs } from '@/components/ui/Tabs';
@@ -31,7 +32,8 @@ export interface AiMetaInsightsPanelProps {
 }
 
 type PanelTab = 'comps' | 'champions';
-type TierFilter = 'ALL' | 'S' | 'A' | 'B' | 'C';
+type TierFilter = 'ALL' | AiCompTier;
+const TIER_FILTERS: TierFilter[] = ['ALL', 'S', 'A', 'B', 'C', 'D', 'Spicy'];
 
 const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -130,13 +132,15 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
     };
   }, [parsed]);
 
+  const sampleScope = parsed ? formatSampleScope(parsed.regions, parsed.seedRankFloor, language) : null;
   const metaFacts = parsed
     ? [
         parsed.updatedAt ? `${en ? 'Updated' : 'Cập nhật'} ${formatIsoVi(parsed.updatedAt)}` : null,
         parsed.sampleMatches !== null
           ? `${parsed.sampleMatches.toLocaleString(en ? 'en-US' : 'vi-VN')} ${en ? 'games' : 'trận'}`
           : null,
-        parsed.server,
+        sampleScope ?? parsed.server,
+        parsed.windowDays !== null ? (en ? `last ${parsed.windowDays} days` : `${parsed.windowDays} ngày gần nhất`) : null,
         parsed.patch ? `${en ? 'Patch' : 'Bản'} ${parsed.patch}` : null,
       ].filter((fact): fact is string => Boolean(fact))
     : [];
@@ -159,6 +163,21 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                 <dd className="text-[var(--text-primary)]">{parsed.modelName}</dd>
                 <dt className="text-[var(--text-muted)]">{en ? 'Source' : 'Nguồn'}</dt>
                 <dd className="text-[var(--text-primary)]">Supabase · tft_meta</dd>
+                {parsed.sampleMatches !== null && (
+                  <>
+                    <dt className="text-[var(--text-muted)]">{en ? 'Sample' : 'Mẫu'}</dt>
+                    <dd className="tabular-nums text-[var(--text-primary)]">
+                      {parsed.sampleMatches.toLocaleString(en ? 'en-US' : 'vi-VN')} {en ? 'games' : 'trận'}
+                      {parsed.windowDays !== null && ` · ${parsed.windowDays} ${en ? 'days' : 'ngày'}`}
+                    </dd>
+                  </>
+                )}
+                {sampleScope && (
+                  <>
+                    <dt className="text-[var(--text-muted)]">{en ? 'Regions' : 'Khu vực'}</dt>
+                    <dd className="text-[var(--text-primary)]">{sampleScope}</dd>
+                  </>
+                )}
                 {parsed.modelMetrics?.top4RocAuc != null && (
                   <>
                     <dt className="text-[var(--text-muted)]">Top 4 AUC</dt>
@@ -234,7 +253,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
 
             {effectiveTab === 'comps' && (
               <div className="flex items-center gap-1" role="group" aria-label={en ? 'Filter by tier' : 'Lọc theo hạng'}>
-                {(['ALL', 'S', 'A', 'B', 'C'] as const).map((t) => (
+                {TIER_FILTERS.map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -246,8 +265,8 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                       en ? 'All' : 'Tất cả'
                     ) : (
                       <>
-                        <span aria-hidden="true" className="h-2 w-2 rounded-sm" style={{ background: `var(--tier-${t.toLowerCase()})` }} />
-                        {t}
+                        <span aria-hidden="true" className="h-2 w-2 rounded-sm" style={{ background: `var(--tier-${t === 'Spicy' ? 'special' : t.toLowerCase()})` }} />
+                        {t === 'Spicy' ? (en ? 'Spicy' : 'Bài dị') : t}
                       </>
                     )}
                   </button>

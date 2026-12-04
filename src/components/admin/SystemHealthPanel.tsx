@@ -21,7 +21,7 @@ type SyncJobStatus =
 type RiotKeySource = 'db_override' | 'env_var' | 'none';
 
 interface SyncStatusRow {
-  job_name: 'cdragon_pbe_sync' | 'riot_meta_crawler' | 'riot_api_health';
+  job_name: 'cdragon_pbe_sync' | 'riot_meta_crawler' | 'riot_api_health' | 'tft_meta_ai';
   active_set_id: string | null;
   detected_patch: string | null;
   status: SyncJobStatus;
@@ -37,6 +37,7 @@ interface SyncStatusResponse {
   statuses?: {
     cdragon_pbe_sync?: SyncStatusRow;
     riot_meta_crawler?: SyncStatusRow;
+    tft_meta_ai?: SyncStatusRow;
     riot_api_health?: SyncStatusRow;
   };
   rows?: SyncStatusRow[];
@@ -146,7 +147,7 @@ function getCrawlerBadge(
   if (row.status === 'rate_limited_429') {
     return { label: 'Giới hạn 429', tone: 'warn' };
   }
-  return { label: 'Lỗi crawler', tone: 'error' };
+  return { label: row.job_name === 'tft_meta_ai' ? 'Lỗi Meta AI' : 'Lỗi crawler', tone: 'error' };
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -287,7 +288,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
   const riotBadge = getRiotKeyBadge(statusData);
   const cdragonRow = statusData?.statuses?.cdragon_pbe_sync;
   const cdragonBadge = getCdragonBadge(cdragonRow);
-  const crawlerRow = statusData?.statuses?.riot_meta_crawler;
+  // Meta AI là pipeline tự động duy nhất; crawler cũ chỉ hiện khi chưa có lần chạy AI nào
+  const crawlerRow = statusData?.statuses?.tft_meta_ai ?? statusData?.statuses?.riot_meta_crawler;
   const crawlerBadge = getCrawlerBadge(crawlerRow);
 
   return (
@@ -372,7 +374,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
-              Crawler Live Meta
+              {crawlerRow?.job_name === 'riot_meta_crawler' ? 'Crawler Live Meta' : 'Meta AI (03:00 · 15:00)'}
             </span>
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
@@ -387,7 +389,9 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
               Chạy gần nhất: {formatTimestamp(crawlerRow?.last_run_at)}
             </span>
             <span className="font-mono text-caption text-[var(--text-muted)] shrink-0">
-              {crawlerRow?.active_set_id ?? 'TFT19'}
+              {crawlerRow
+                ? [crawlerRow.active_set_id, crawlerRow.detected_patch].filter(Boolean).join(' · ') || '—'
+                : '—'}
             </span>
           </div>
         </div>

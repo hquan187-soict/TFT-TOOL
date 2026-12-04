@@ -3,7 +3,8 @@
  *
  * Reads and updates job telemetry for:
  * - `cdragon_pbe_sync`
- * - `riot_meta_crawler`
+ * - `riot_meta_crawler` (legacy, manual only)
+ * - `tft_meta_ai` (Meta AI pipeline, the scheduled source of ranked data)
  * - `riot_api_health`
  *
  * Gracefully degrades when Supabase env vars are missing or migration 005
@@ -12,10 +13,11 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { LiveRankedSource } from '@/types/tft';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
-export type SyncJobName = 'cdragon_pbe_sync' | 'riot_meta_crawler' | 'riot_api_health';
+export type SyncJobName = 'cdragon_pbe_sync' | 'riot_meta_crawler' | 'riot_api_health' | 'tft_meta_ai';
 
 export type SyncJobStatus =
   | 'ok'
@@ -56,6 +58,48 @@ export function getPublishedRankedMatchCount(
     : 0;
 }
 
+/**
+ * Matches behind the data the Meta AI job last published. Uses `published_*` instead of
+ * `status`, because failed runs keep those keys and the previously published rows stay valid.
+ */
+export function getPublishedAiMatchCount(
+  job: SystemSyncStatusRow | undefined,
+  setId: string,
+  patch: string
+): number {
+  const summary = job?.summary;
+  const count = summary?.matches_processed;
+  return summary?.published_set_id === setId &&
+    summary.published_patch === patch &&
+    typeof count === 'number' &&
+    Number.isSafeInteger(count) && count > 0
+    ? count
+    : 0;
+}
+
+/** Live ranked data source for the active set/patch: Meta AI first, legacy crawler as fallback. */
+export function resolveLiveRankedSource(
+  byJob: Partial<Record<SyncJobName, SystemSyncStatusRow>> | undefined,
+  setId: string,
+  patch: string
+): LiveRankedSource | null {
+  const ai = byJob?.tft_meta_ai;
+  const aiCount = getPublishedAiMatchCount(ai, setId, patch);
+  if (aiCount > 0) {
+    const publishedAt = ai?.summary.published_at;
+    return {
+      job: 'tft_meta_ai',
+      matchCount: aiCount,
+      lastUpdated: typeof publishedAt === 'string' ? publishedAt : ai?.last_success_at ?? null,
+    };
+  }
+  const crawler = byJob?.riot_meta_crawler;
+  const crawlerCount = getPublishedRankedMatchCount(crawler, setId, patch);
+  return crawlerCount > 0
+    ? { job: 'riot_meta_crawler', matchCount: crawlerCount, lastUpdated: crawler?.last_success_at ?? null }
+    : null;
+}
+
 export interface UpsertSyncStatusInput {
   job_name: SyncJobName;
   active_set_id?: string | null;
@@ -70,6 +114,7 @@ const VALID_JOB_NAMES: ReadonlySet<SyncJobName> = new Set<SyncJobName>([
   'cdragon_pbe_sync',
   'riot_meta_crawler',
   'riot_api_health',
+  'tft_meta_ai',
 ]);
 
 const VALID_JOB_STATUSES: ReadonlySet<SyncJobStatus> = new Set<SyncJobStatus>([

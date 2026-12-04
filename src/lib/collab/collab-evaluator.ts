@@ -919,9 +919,14 @@ export function evaluateCollabPool(
   }
 
   if (bestComp && bestOverlapUnits.length >= 2) {
+    // Live ranked rows carry real results for the current patch; curated rows have no sample to cite
+    const avgPlace = Number(bestComp.avg_placement);
+    const hasLiveStats = Boolean(bestComp.guide_notes?.live) && bestComp.games_count > 0 && Number.isFinite(avgPlace);
+    const liveVi = hasLiveStats ? ` (hạng TB ${avgPlace.toFixed(2)} qua ${bestComp.games_count} trận)` : '';
+    const liveEn = hasLiveStats ? ` (avg place ${avgPlace.toFixed(2)} over ${bestComp.games_count} games)` : '';
     strengths.push({
-      vi: `Trùng ${bestOverlapUnits.length} tướng (${formatNameList(bestOverlapUnits)}) với bài Meta "${bestComp.custom_name || bestComp.comp_signature}".`,
-      en: `Overlaps ${bestOverlapUnitsEn.length} unit(s) (${formatNameList(bestOverlapUnitsEn)}) with Meta comp "${bestComp.guide_notes?.custom_name_en || bestComp.custom_name || bestComp.comp_signature}".`,
+      vi: `Trùng ${bestOverlapUnits.length} tướng (${formatNameList(bestOverlapUnits)}) với bài Meta "${bestComp.custom_name || bestComp.comp_signature}"${liveVi}.`,
+      en: `Overlaps ${bestOverlapUnitsEn.length} unit(s) (${formatNameList(bestOverlapUnitsEn)}) with Meta comp "${bestComp.guide_notes?.custom_name_en || bestComp.custom_name || bestComp.comp_signature}"${liveEn}.`,
     });
   }
 

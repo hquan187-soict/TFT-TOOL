@@ -1,9 +1,19 @@
-import { ChampionCost, CompUnit, StaticEntity } from '@/types/tft';
+import type {
+  AiCompTier,
+  AiPlaystyleKey,
+  ChampionCost,
+  CompDifficulty,
+  CompLiveAugment,
+  CompTrend,
+  CompUnit,
+  StaticEntity,
+} from '@/types/tft';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import {
   createEntityResolverIndex,
   EntityResolverIndex,
+  resolveAugment,
   resolveItem,
   resolveTrait,
   resolveUnit,
@@ -79,7 +89,7 @@ export interface AiMetaComp {
   compSignature: string;
   name: string;
   nameEn: string;
-  tier: 'S' | 'A' | 'B' | 'C';
+  tier: AiCompTier;
   gamesCount: number;
   playRate: number | null;
   avgPlacement: number;
@@ -88,6 +98,18 @@ export interface AiMetaComp {
   winRate: number;
   coreTraits: AiMetaCompTrait[];
   coreUnits: AiMetaCompUnit[];
+  // Optional live telemetry (absent in payloads written before the 6-tier pipeline)
+  placementDist: number[] | null;
+  avgLevel: number | null;
+  avgBoardGold: number | null;
+  eliminationStage: string | null;
+  avgDamage: number | null;
+  threeStarRate: number | null;
+  contestedRate: number | null;
+  difficulty: CompDifficulty | null;
+  playstyle: AiPlaystyleKey | null;
+  trend: CompTrend | null;
+  bestAugments: CompLiveAugment[];
 }
 
 export interface AiMetaModelMetrics {
@@ -110,6 +132,9 @@ export interface ParsedTftMetaPayload {
   sampleMatches: number | null;
   sampleParticipants: number | null;
   modelMetrics: AiMetaModelMetrics | null;
+  windowDays: number | null;
+  regions: string[];
+  seedRankFloor: string | null;
   metricLabel: string;
   units: AiMetaUnitInsight[];
   extraFeatures: AiMetaUnitInsight[];
@@ -587,11 +612,7 @@ function parseMetaComps(rawComps: unknown[], index: EntityResolverIndex): AiMeta
   const comps: AiMetaComp[] = [];
   for (const raw of rawComps) {
     if (!isRecord(raw)) continue;
-    const rawTier = String(raw.tier ?? 'B').toUpperCase();
-    const tier: 'S' | 'A' | 'B' | 'C' =
-      rawTier === 'S' || rawTier === 'A' || rawTier === 'B' || rawTier === 'C'
-        ? rawTier
-        : 'B';
+    const tier = parseAiTier(raw.tier);
 
     const coreTraits: AiMetaCompTrait[] = [];
     if (Array.isArray(raw.core_traits)) {
@@ -704,10 +725,95 @@ function parseMetaComps(rawComps: unknown[], index: EntityResolverIndex): AiMeta
       winRate: Number((toFiniteNumber(raw.win_rate) ?? 12.5).toFixed(1)),
       coreTraits,
       coreUnits,
+      placementDist: parsePlacementDist(raw.placement_dist),
+      avgLevel: toFiniteNumber(raw.avg_level),
+      avgBoardGold: toFiniteNumber(raw.avg_board_gold),
+      eliminationStage: typeof raw.avg_elimination_stage === 'string' ? raw.avg_elimination_stage : null,
+      avgDamage: toFiniteNumber(raw.avg_damage_to_players),
+      threeStarRate: toFiniteNumber(raw.three_star_rate),
+      contestedRate: toFiniteNumber(raw.contested_rate),
+      difficulty: parseDifficulty(raw.difficulty),
+      playstyle: parsePlaystyleKey(raw.playstyle),
+      trend: parseTrend(raw.trend),
+      bestAugments: parseAugments(raw.best_augments, index),
     });
   }
 
   return comps;
+}
+
+const AI_TIERS: ReadonlySet<string> = new Set<AiCompTier>(['S', 'A', 'B', 'C', 'D', 'Spicy']);
+const AI_PLAYSTYLES: ReadonlySet<string> = new Set<AiPlaystyleKey>([
+  'slow_roll_1g', 'slow_roll_2g', 'slow_roll_3g', 'fast_8', 'fast_9', 'flex',
+]);
+
+export function parseAiTier(value: unknown): AiCompTier {
+  const raw = String(value ?? '').trim();
+  const normalized = raw.toLowerCase() === 'spicy' ? 'Spicy' : raw.toUpperCase();
+  return AI_TIERS.has(normalized) ? (normalized as AiCompTier) : 'B';
+}
+
+export function parsePlaystyleKey(value: unknown): AiPlaystyleKey | null {
+  return typeof value === 'string' && AI_PLAYSTYLES.has(value) ? (value as AiPlaystyleKey) : null;
+}
+
+export function parsePlacementDist(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length !== 8) return null;
+  const dist = value.map(toFiniteNumber);
+  return dist.every((v): v is number => v !== null && v >= 0) ? dist : null;
+}
+
+export function parseDifficulty(value: unknown): CompDifficulty | null {
+  if (!isRecord(value)) return null;
+  const level = value.level;
+  const score = toFiniteNumber(value.score);
+  if ((level !== 'easy' && level !== 'medium' && level !== 'hard') || score === null) return null;
+  const reasons = Array.isArray(value.reasons)
+    ? value.reasons.flatMap((r) => {
+        const v = isRecord(r) ? toFiniteNumber(r.value) : null;
+        return isRecord(r) && typeof r.key === 'string' && v !== null ? [{ key: r.key, value: v }] : [];
+      })
+    : [];
+  return { level, score, reasons };
+}
+
+export function parseTrend(value: unknown): CompTrend | null {
+  if (!isRecord(value)) return null;
+  const avg = toFiniteNumber(value.avg_placement_delta);
+  const play = toFiniteNumber(value.play_rate_delta);
+  return avg === null || play === null ? null : { avg_placement_delta: avg, play_rate_delta: play };
+}
+
+function parseAugments(value: unknown, index: EntityResolverIndex): CompLiveAugment[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((raw) => {
+    if (!isRecord(raw)) return [];
+    const id = String(raw.augment_id ?? '').trim();
+    const delta = toFiniteNumber(raw.delta);
+    if (!id || delta === null) return [];
+    const resolved = resolveAugment(id, { index });
+    return [{
+      augment_id: resolved?.id ?? id,
+      name_vi: resolved?.nameVi || (typeof raw.name_vi === 'string' ? raw.name_vi : id),
+      name_en: resolved?.nameEn || (typeof raw.name_en === 'string' ? raw.name_en : id),
+      icon_url: resolved?.iconUrl || '',
+      delta,
+      avg_placement: toFiniteNumber(raw.avg_placement) ?? undefined,
+      games: toFiniteNumber(raw.games) ?? undefined,
+    }];
+  });
+}
+
+/** Sample window behind the payload (pipeline >= 6-tier version); absent fields stay null. */
+function parseDataWindow(data: unknown): Pick<ParsedTftMetaPayload, 'windowDays' | 'regions' | 'seedRankFloor'> {
+  const record = isRecord(data) ? data : null;
+  return {
+    windowDays: toFiniteNumber(record?.window_days),
+    regions: Array.isArray(record?.regions)
+      ? record.regions.filter((r): r is string => typeof r === 'string')
+      : [],
+    seedRankFloor: typeof record?.seed_rank_floor === 'string' ? record.seed_rank_floor : null,
+  };
 }
 
 export function parseAndResolveTftMeta(
@@ -814,6 +920,7 @@ export function parseAndResolveTftMeta(
     sampleMatches: extracted.sampleMatches,
     sampleParticipants: extracted.sampleParticipants,
     modelMetrics: extracted.modelMetrics,
+    ...parseDataWindow(row.data),
     metricLabel: extracted.metricLabel,
     units,
     extraFeatures,

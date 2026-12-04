@@ -17,7 +17,11 @@ import { getConfiguredPatch } from '../src/lib/config/set';
 import { parseAndResolveTftMeta } from '../src/lib/meta/ai-meta-insights';
 import { buildCompBoardCode } from '../src/lib/adapters/comp-board';
 import { decodeBoardState } from '../src/lib/builder-codec';
-import { getPublishedRankedMatchCount, type SystemSyncStatusRow } from '../src/lib/sync/sync-status';
+import {
+  getPublishedRankedMatchCount,
+  resolveLiveRankedSource,
+  type SystemSyncStatusRow,
+} from '../src/lib/sync/sync-status';
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
@@ -280,6 +284,23 @@ async function runTests(): Promise<void> {
       aiWorkflowSrc.includes('actions/cache/save@v4'),
     'update-tft-meta.yml must use restore + always-save cache steps'
   );
+  assert.ok(
+    aiWorkflowSrc.includes("cron: '0 20,8 * * *'"),
+    'update-tft-meta.yml must run at 03:00 and 15:00 Vietnam time'
+  );
+  assert.ok(
+    aiWorkflowSrc.includes('test_meta_pipeline.py'),
+    'update-tft-meta.yml must test the Meta AI helpers before publishing'
+  );
+  const crawlerWorkflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/crawler.yml'),
+    'utf-8'
+  );
+  assert.equal(
+    /^\s*schedule:/m.test(crawlerWorkflowSrc),
+    false,
+    'crawler.yml must stay manual-only (Meta AI is the single scheduled pipeline)'
+  );
 
   const vercelJson = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf-8')
@@ -436,6 +457,33 @@ async function runTests(): Promise<void> {
   assert.equal(getPublishedRankedMatchCount({ ...crawler, status: 'waiting_for_live_set' }, 'TFT19', '19.1'), 0);
   assert.equal(getPublishedRankedMatchCount({ ...crawler, detected_patch: '19.1 PBE' }, 'TFT19', '19.1'), 0);
   pass('Release patch is set-scoped and ranked counts require matching published crawler data');
+
+  const aiJob: SystemSyncStatusRow = {
+    ...crawler,
+    job_name: 'tft_meta_ai',
+    status: 'error',
+    summary: {
+      matches_processed: 900,
+      published_set_id: 'TFT19',
+      published_patch: '19.1',
+      published_at: '2026-12-04T08:20:00Z',
+    },
+  };
+  // A failed AI run keeps the last published data live; the AI job wins over the legacy crawler
+  assert.deepEqual(
+    resolveLiveRankedSource({ tft_meta_ai: aiJob, riot_meta_crawler: crawler }, 'TFT19', '19.1'),
+    { job: 'tft_meta_ai', matchCount: 900, lastUpdated: '2026-12-04T08:20:00Z' }
+  );
+  assert.equal(
+    resolveLiveRankedSource({ tft_meta_ai: aiJob, riot_meta_crawler: crawler }, 'TFT19', '19.2'),
+    null
+  );
+  assert.equal(
+    resolveLiveRankedSource({ tft_meta_ai: { ...aiJob, summary: {} }, riot_meta_crawler: crawler }, 'TFT19', '19.1')?.job,
+    'riot_meta_crawler'
+  );
+  assert.equal(resolveLiveRankedSource(undefined, 'TFT19', '19.1'), null);
+  pass('Live ranked source prefers published Meta AI data and survives failed runs');
 
   console.log(`\nAudit Regression Suite PASSED: ${passed} invariants verified.`);
 }

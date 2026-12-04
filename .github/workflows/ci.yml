@@ -41,6 +41,11 @@ jobs:
       - name: Run Regression & Unit Tests
         run: npm test
 
+      - name: Check Meta AI checkpoint rules and Kaggle notebook sync
+        run: |
+          python3 scripts/kaggle/test_crawl_rollover.py
+          python3 scripts/kaggle/sync_notebook.py --check
+
       - name: Build Production Bundle
         env:
           NEXT_PUBLIC_ACTIVE_SET_ID: 'TFT19'

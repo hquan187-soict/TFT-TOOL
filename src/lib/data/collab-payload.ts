@@ -6,7 +6,8 @@ import {
   MetaComp,
   StaticEntity,
 } from '@/types/tft';
-import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
+import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
@@ -290,20 +291,25 @@ async function fetchCollabPayload(): Promise<{
     };
 
     try {
-      const [staticRows, compsRes, telRows] = await Promise.all([
+      const [staticRows, compsRes, telRows, syncStatus] = await Promise.all([
         fetchPagedStaticEntities(),
         supabase
           .from('meta_comps')
           .select('*')
           .eq('set_id', ACTIVE_SET_ID)
           .order('avg_placement', { ascending: true })
-          .limit(60),
+          .limit(120),
         fetchOptionalTelemetry(),
+        getSystemSyncStatuses(),
       ]);
+      // Same source rule as the homepage: live patch rows when published, else PBE reference rows
+      const patchLabel = getConfiguredPatch(ACTIVE_SET_ID);
+      const hasLiveData = Boolean(resolveLiveRankedSource(syncStatus?.byJob, ACTIVE_SET_ID, patchLabel));
 
       rawChampions = staticRows.filter((e) => e.entity_type === 'champion');
       rawTraits = staticRows.filter((e) => e.entity_type === 'trait');
-      telemetry = telRows;
+      const liveTelemetry = hasLiveData ? telRows.filter((row) => row.patch === patchLabel) : [];
+      telemetry = liveTelemetry.length > 0 ? liveTelemetry : telRows;
 
       if (
         !compsRes.error &&
@@ -316,8 +322,12 @@ async function fetchCollabPayload(): Promise<{
             !OUTDATED_MOCK_SIGNATURES.has(c.comp_signature) &&
             (!isSet19 || !/^tft18-/i.test(c.comp_signature))
         );
+        const ranked = hasLiveData
+          ? clean.filter((c) => c.patch === patchLabel && c.games_count > 0)
+          : [];
+        const reference = clean.filter((c) => /pbe/i.test(c.patch));
         if (clean.length > 0) {
-          rawComps = clean;
+          rawComps = ranked.length > 0 ? ranked : reference.length > 0 ? reference : clean;
         }
       }
     } catch {

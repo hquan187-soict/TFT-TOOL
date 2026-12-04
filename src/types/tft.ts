@@ -292,7 +292,83 @@ export interface CompTraitInfo {
   icon_url?: string;
 }
 
+/** Live tiers written by the Meta AI pipeline (`train_meta_v2.py`). */
+export type AiCompTier = 'S' | 'A' | 'B' | 'C' | 'D' | 'Spicy';
+
+export type AiPlaystyleKey = 'slow_roll_1g' | 'slow_roll_2g' | 'slow_roll_3g' | 'fast_8' | 'fast_9' | 'flex';
+
+export type CompDifficultyLevel = 'easy' | 'medium' | 'hard';
+
+export interface CompDifficulty {
+  level: CompDifficultyLevel;
+  score: number;                 // 0..100
+  /** Top reasons, e.g. { key: 'avg_level', value: 8.6 } */
+  reasons: { key: string; value: number }[];
+}
+
+export interface CompTrend {
+  avg_placement_delta: number;   // Negative = improved vs previous snapshot
+  play_rate_delta: number;       // Percentage points
+}
+
+export interface CompLiveBisItem {
+  item_id: string;
+  name_vi?: string;
+  icon_url?: string;
+  category?: string;
+  delta: number;                 // Bayesian placement delta (negative = better)
+  avg_placement?: number;
+  games?: number;
+}
+
+export interface CompLiveAugment {
+  augment_id: string;
+  name_vi?: string;
+  name_en?: string;
+  icon_url?: string;
+  delta: number;
+  avg_placement?: number;
+  games?: number;
+}
+
+/**
+ * AI-owned namespace inside `meta_comps.guide_notes.live`. Every field is optional so
+ * curated / older rows stay valid. `owned` holds fingerprints of the AI-written values the
+ * pipeline uses to detect admin edits; the web never needs it.
+ */
+export interface CompLiveStats {
+  source: 'ai_live' | 'curated_with_ai_stats';
+  tier?: AiCompTier;
+  playstyle?: AiPlaystyleKey | (string & {});
+  play_rate?: number;
+  bayesian_avg_placement?: number;
+  placement_dist?: number[];     // % of games finishing 1st..8th
+  placement_std?: number;
+  avg_level?: number;
+  avg_board_gold?: number;
+  avg_last_round?: number;
+  avg_elimination_stage?: string | null;
+  avg_damage_to_players?: number;
+  three_star_rate?: number;
+  emblem_rate?: number;
+  high_cost_share?: number;
+  contested_rate?: number;
+  difficulty?: CompDifficulty;
+  trend?: CompTrend | null;
+  best_augments?: CompLiveAugment[];
+  unit_bis?: Record<string, CompLiveBisItem[]>;
+  generated_at?: string;
+  sample_matches?: number;
+  window_days?: number;
+  sample_regions?: string[];
+  seed_rank_floor?: string;
+  model_auc?: number | null;
+  model_mae?: number | null;
+  owned?: Record<string, string>;
+}
+
 export interface CompGuideNotes {
+  live?: CompLiveStats;
   playstyle: PlaystyleTag | (string & {});
   category?:
     | 'hero_augment'
@@ -370,6 +446,13 @@ export interface ProcessedMatch {
 // 8. CHALLENGER ENTITY TELEMETRY (DATABASE: entity_telemetry)
 // ============================================================================
 
+/** Which pipeline published the live ranked data shown for the active set/patch. */
+export interface LiveRankedSource {
+  job: 'tft_meta_ai' | 'riot_meta_crawler';
+  matchCount: number;
+  lastUpdated: string | null;
+}
+
 export interface EntityTelemetryRelation {
   id: string;
   name: string;
@@ -379,6 +462,7 @@ export interface EntityTelemetryRelation {
   avg_placement: number;
   top4_rate?: number;
   win_rate?: number;
+  delta?: number;                // Bayesian placement delta vs the parent entity (Meta AI pipeline)
 }
 
 export interface EntityTelemetry {
