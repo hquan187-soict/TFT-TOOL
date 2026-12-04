@@ -501,10 +501,13 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeTooltipRef = useRef<ActiveTooltipPayload | null>(null);
+  const hasPageSyncedEntitiesRef = useRef(false);
+  const hasPageSyncedTelemetryRef = useRef(false);
+  const hasPageSyncedCompsRef = useRef(false);
 
-  // Sync incoming server props when they change meaningfully
+  // Sync incoming shell props only when page-level sync hasn't provided richer data
   useEffect(() => {
-    if (staticEntities && staticEntities.length > 0) {
+    if (!hasPageSyncedEntitiesRef.current && staticEntities && staticEntities.length > 0) {
       setEntitiesState((prev) =>
         isSameEntityDataset(prev, staticEntities) ? prev : staticEntities
       );
@@ -512,7 +515,7 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
   }, [staticEntities]);
 
   useEffect(() => {
-    if (entityTelemetry && entityTelemetry.length > 0) {
+    if (!hasPageSyncedTelemetryRef.current && entityTelemetry && entityTelemetry.length > 0) {
       setTelemetryState((prev) =>
         isSameEntityDataset(prev, entityTelemetry) ? prev : entityTelemetry
       );
@@ -520,7 +523,7 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
   }, [entityTelemetry]);
 
   useEffect(() => {
-    if (metaComps && metaComps.length > 0) {
+    if (!hasPageSyncedCompsRef.current && metaComps && metaComps.length > 0) {
       setMetaCompsState((prev) =>
         isSameCompDataset(prev, metaComps) ? prev : metaComps
       );
@@ -534,16 +537,19 @@ export const EntityTooltipProvider: React.FC<EntityTooltipProviderProps> = ({
       nextMetaComps?: MetaComp[]
     ) => {
       if (nextEntities && nextEntities.length > 0) {
+        hasPageSyncedEntitiesRef.current = true;
         setEntitiesState((prev) =>
           isSameEntityDataset(prev, nextEntities) ? prev : nextEntities
         );
       }
       if (nextTelemetry && nextTelemetry.length > 0) {
+        hasPageSyncedTelemetryRef.current = true;
         setTelemetryState((prev) =>
           isSameEntityDataset(prev, nextTelemetry) ? prev : nextTelemetry
         );
       }
       if (nextMetaComps && nextMetaComps.length > 0) {
+        hasPageSyncedCompsRef.current = true;
         setMetaCompsState((prev) =>
           isSameCompDataset(prev, nextMetaComps) ? prev : nextMetaComps
         );
