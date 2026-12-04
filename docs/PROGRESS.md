@@ -1,5 +1,22 @@
 # Project Progress Log
 
+## Audit Round 1 fixes: Phases 1–6 (4 Dec 2026)
+
+- **Branch `fix/audit-round-1` (6 commits + docs):** Fixed P0/P1 findings from `docs/AUDIT-2026-12-04.md` without altering Supabase schema, npm dependencies, Python/Kaggle scripts, workflows, or visual design. Full details in `docs/audit-fix/REPORT.md` and `docs/audit-fix/baseline.txt`.
+- **Phase 1 (`b620158`) & Phase 2 (`9b29615`):** Extracted `src/lib/comps/comp-display.ts` (`resolveCompDisplayTitle`, `resolveAiMetaCompTitles`, `localizePlaystyle`) and `src/lib/comps/select-comps.ts` (`selectDisplayComps` deduplicated by `comp_signature`). Unified `/`, `/tier-list`, `/items`, `/ai-meta`, and `⌘K` to the same `28` comps and titles (`0` `/[A-Za-z]19\b/` or `"Unique Trait"` leaks) and switched comp links to `/?comp=<signature>` (`28/28` links verified). Added `scripts/test-comp-display.ts` and `scripts/test-select-comps.ts` to `npm test`.
+- **Phase 3 (`8a4ad03`):** Wired live sync regions/floor (`VN2`), dynamic `COLLAB_RULES` copy (`+12%`, `+22%`, `20`), `deriveDailyTierShifts` changelog strip (`src/data/meta-changelog.ts` removed), honest null stats & `"Chưa có dữ liệu"` lane with null-last asc/desc sorting in Tier List (`derivePbeUnitBaseline` removed), locale `formatCount`/`formatPercent`, GM leaderboard fallback + estimated cutoffs label, and Flex include-on-click.
+- **Phase 4 (`a29f6cf`) & Phase 5 (`1a3ba80`) & Phase 6 (`0df7165`):** Removed dead UI/context shims/`scratch/`/14 one-off scripts (kept `verify-task10.ts` & `recompute-telemetry.ts`) and obsolete starfield/wing/clarity prefs; fixed `_activeSetId` lint warning. Slimmed `/database` payload from `2,107,120` to `1,229,770` bytes (zero 2 MB warnings); raised `revalidate` to `3600` across static pages and nested caches; added `images.qualities: [60, 75]` + `priority` on first homepage splash; moved `src/app/loading.tsx` -> `src/components/comps/HomeLoading.tsx` wrapped in `<Suspense>` so `/units/xyz` returns HTTP `404`; added `/items` metadata, Builder `0 / 10` counter + role auto-placement (`findRoleBasedBoardHex`), Tier List `checkAdminSession()` gate, Flex emblem `title` tooltips, and cached dynamic DDragon version; lazy-loaded `AppShell` catalog via `GET /api/floating-tools?source=shell` (`/` HTML `1.83 MB -> 866 KB`, `/player` `1.08 MB -> 131 KB`, `/admin` `1.00 MB -> 50.7 KB`).
+- **Verification:** `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm test` (12/12 suites incl. `verify-task10.ts` 33/33 & `test-audit-regressions.ts` 22/22), `npm run build` (15/15 pages, `1h` revalidate on static routes, zero >2 MB warnings), Playwright full regression across 12 routes + Shell (desktop `1440×800` & mobile `390×844`, dark/light, VI/EN, 0 console errors).
+- **Next step:** Owner reviews `fix/audit-round-1` and `docs/audit-fix/REPORT.md` (especially open questions on Sona `15` vs `20` inspirations and retiring TFT18 / legacy crawler / optional fonts) before merging/deploying; separately apply migration 008 and trigger "Update TFT Meta AI" with a fresh Riot key to populate `meta_tier_list`.
+
+## Full-site audit (4 Dec 2026)
+
+- Tested all 12 routes on the dev server (desktop), main flows, Supabase data (anon REST), `knip`, typecheck, tests. No code changed. Report: `docs/AUDIT-2026-12-04.md`.
+- Main finding: home, tier list, items and AI Meta each pick and name comps differently (68 vs 28 comps, three names per comp, about 40 dead tier-list links).
+- Also found: hardcoded region label and Collab rules that contradict data, hand-written changelog strip, `meta_tier_list` still empty, `/database` cache over the 2 MB limit, root layout shipping the full catalog to every page, starfield prefs left after `StarfieldBackground.tsx` was removed in `6ac13e9`.
+- Not checked: real 390 px viewport, light theme, admin login/save, production build size, Python pipeline.
+- Next step: hand `docs/prompts/antigravity-audit-fix.md` (fix prompt, phases 1–6) to the implementing agent; after it reports in `docs/audit-fix/REPORT.md`, re-test. Separately run "Update TFT Meta AI" to fill `meta_tier_list`.
+
 ## Comp title fix: set-number suffix and renamed traits (4 Dec 2026)
 
 - Cause: the Python catalog could not match Riot Set 19 IDs (`DA_Vladimir19`, `DA_Virtuosos19`) to `static_entities` (`TFT19_Vladimir`, `TFT19_Classical`), so the AI wrote `custom_name` values such as "Virtuosos19 Vladimir19", and the homepage preferred `custom_name`.

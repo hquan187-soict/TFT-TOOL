@@ -1,0 +1,293 @@
+=== TYPECHECK ===
+
+> tft-tool@0.1.0 typecheck
+> tsc --noEmit
+
+
+=== LINT ===
+
+> tft-tool@0.1.0 lint
+> next lint
+
+`next lint` is deprecated and will be removed in Next.js 16.
+For new projects, use create-next-app to choose your preferred linter.
+For existing projects, migrate to the ESLint CLI:
+npx @next/codemod@canary next-lint-to-eslint-cli .
+
+
+./src/app/units/[slug]/UnitDetailClient.tsx
+501:6  Warning: React Hook useMemo has a missing dependency: 'hasRankedStats'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./src/components/builder/BuilderClient.tsx
+262:6  Warning: React Hook useCallback has a duplicate dependency: 'activeSetId'. Either omit it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./src/components/builder/InteractiveHexBoard.tsx
+430:3  Warning: 'zone' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/components/player/ChallengerLeaderboard.tsx
+78:6  Warning: React Hook useEffect has a missing dependency: 'retryCountdown'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+78:7  Warning: React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.  react-hooks/exhaustive-deps
+
+./src/components/player/PlayerClient.tsx
+137:6  Warning: React Hook useEffect has a missing dependency: 'rateLimitCountdown'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+137:7  Warning: React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.  react-hooks/exhaustive-deps
+146:6  Warning: React Hook useEffect has a missing dependency: 'refreshCooldown'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+146:7  Warning: React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.  react-hooks/exhaustive-deps
+
+./src/components/wings/QuickRollOddsWidget.tsx
+114:17  Warning: 'costColor' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+
+./src/lib/adapters/set-mechanic.ts
+23:11  Warning: '_type' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+24:15  Warning: '_isLocked' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+25:21  Warning: '_unlockCategory' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+26:22  Warning: '_unlockCondition' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+27:24  Warning: '_unlockConditionVi' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+28:25  Warning: '_unlockConditionEn' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+29:25  Warning: '_unlockConditionViCanonical' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+30:20  Warning: '_isQuestReward' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+31:17  Warning: '_secretTier' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+32:21  Warning: '_questStepCount' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+
+./src/lib/adapters/set19-ground-truth.ts
+12:51  Warning: 'StaticEntity' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/lib/data/set-tables.ts
+473:38  Warning: '_activeSetId' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+
+=== TEST ===
+
+> tft-tool@0.1.0 test
+> tsx scripts/test-audit-regressions.ts && tsx scripts/test-trait-calc.ts && tsx scripts/test-builder-board-objects.ts && tsx scripts/test-equipment-sync.ts && tsx scripts/test-database-reference.ts && tsx scripts/test-set19-emblem-recipes.ts && tsx scripts/test-set19-reward-tables.ts && tsx scripts/test-floating-tools.ts && tsx scripts/test-flex-traits.ts && tsx scripts/verify-task10.ts
+
+--- Running Audit Regression Suite ---
+✓ 1. Domain-separated Admin Session Token round-trip & tamper/expiry rejection
+✓ 2. verifyAdminRequest accepts HTTP-only cookie & x-admin-key and rejects invalid credentials
+✓ 3. verifySameOriginCsrf checks host before x-forwarded-host and blocks cross-origin
+✓ 4. extractClientIp uses trusted rightmost hops & adminLockoutBuckets remain isolated
+✓ 5. validateRiotId supports Unicode tags and blocks traversal/query characters
+✓ 6. Builder token ReDoS guard handles 50KB payload in 0.03ms
+✓ 7. Items hub avoids synthetic delta/placement fabrication when live telemetry is absent
+✓ 8. Zero client-side admin key storage & legacy dead UI files purged
+✓ 9. End-to-end Kaggle / GitHub Actions / Crawler / Vercel / AI-Meta contracts verified
+✓ 10. AI Meta renders published analysis only for the selected set when snapshot metadata identifies its set
+✓ 11. AI Meta resolves live IDs and round-trips the displayed champion roster, stars, and items through the Builder
+✓ 12. Set 19 local champion art covers the roster and replaces stored portrait URLs
+✓ 13. Release patch is set-scoped and ranked counts require matching published crawler data
+✓ 14. Live ranked source prefers published Meta AI data and survives failed runs
+✓ 15. AI comps borrow the matching hand-curated guide without overwriting admin notes
+✓ 16. composeDailyTierComps keeps admin edits on S/A, applies Peak evidence, preserves order, and skips missing
+✓ 17. deriveCompTier honors admin tier_override over daily_tier and maps Peak to SPECIAL
+✓ 18. parseDailyTierListRow drops malformed entries and rejects Peak without peak/comp
+✓ 19. AI-owned Spicy yields to daily S/A while admin-edited Spicy stays SPECIAL
+✓ 20. formatDailyTierListDateLabel converts UTC timestamp to Asia/Ho_Chi_Minh date
+✓ 21. AI-owned raw-ID comp names fall back to resolver titles; admin names still win
+✓ 22. keepUneditedOwnedKeys drops only fields the admin changed (key order ignored)
+
+Audit Regression Suite PASSED: 22 invariants verified.
+Comp: Thần Rừng Ezreal & Hecarim -> Active Traits: [ '1 Đồng Quê (gold)', '2 Heartsteel (bronze)' ]
+Comp: Hoa Linh Sett & Ahri Phép Thuật -> Active Traits: [
+  '2 Tốc Kích (bronze)',
+  '2 Dũng Sĩ (bronze)',
+  '1 Heartsteel (bronze)'
+]
+Comp: Tiên Hắc Ám Morgana Rút Máu -> Active Traits: []
+Comp: Gai Đen Malphite & Azir Đao Phủ -> Active Traits: []
+Comp: Bài Dị: Tiên Linh Rakan Siêu Dũng Sĩ -> Active Traits: [ '1 Ban Nhạc Mỹ Nam (gold)' ]
+Comp: Lên 9 Exodia Thế Thần Lux -> Active Traits: [ '2 Heartsteel (bronze)' ]
+EN: Thần Rừng Ezreal & Hecarim -> [ '1 Country (gold)', '2 Heartsteel (bronze)' ]
+EN: Hoa Linh Sett & Ahri Phép Thuật -> [
+  '2 Swiftstriker (bronze)',
+  '2 Juggernaut (bronze)',
+  '1 Heartsteel (bronze)'
+]
+Builder board object checks passed
+Shared equipment and board rules passed
+Database reference and catalog search checks passed
+16 emblem recipes verified
+Set 19 reward table structure passed
+Floating tools fit the viewport and dock only on desktop edge drags.
+Level 8 with 4 optional emblems finished in 441 ms.
+Level 9 with 4 optional emblems finished in 371 ms.
+Level 10 with 4 optional emblems finished in 562 ms.
+Flex traits and Smeech transition passed.
+--- Starting Task 10 Automated Verification ---
+✓ Assertion 1: Set 18 contains 65 official team planner champions
+✓ Assertion 2: DA_18_Ezreal resolves to code 1023 (got 1023)
+✓ Assertion 3: DA_18_Hecarim resolves to code 1027 (got 1027)
+✓ Assertion 4: Case-insensitive name "sett" resolves to code 1066 (got 1066)
+✓ Assertion 5: TFT18_Ahri resolves to code 1001 (got 1001)
+Generated Team Planner Code: 023ff40342a3e9000000000000000000TFTSet18
+✓ Assertion 6: Code starts with version prefix "02"
+✓ Assertion 7: Code ends with set identifier "TFTSet18"
+✓ Assertion 8: Code total length is 40 characters (got 40)
+✓ Assertion 9: First slot is Ezreal (3ff) (got 3ff)
+✓ Assertion 10: Second slot is Hecarim (403) (got 403)
+✓ Assertion 11: Third slot is Sett (42a) (got 42a)
+✓ Assertion 12: Fourth slot is Ahri (3e9) (got 3e9)
+✓ Assertion 13: Remaining 6 slots are padded with 000
+✓ Assertion 14: Decoded version is "02"
+✓ Assertion 15: Decoded set ID is "TFTSet18"
+✓ Assertion 16: Decoded 4 champion codes (got 4)
+✓ Assertion 17: Decoded 4 champion records (got 4)
+✓ Assertion 18: First decoded champ is Ezreal
+✓ Assertion 19: Second decoded champ is Hecarim
+✓ Assertion 20: Third decoded champ is Sett
+✓ Assertion 21: Fourth decoded champ is Ahri
+✓ Assertion 22: CompCard imports encodeTeamPlannerCode
+✓ Assertion 23: CompCard defaultExpanded is false
+✓ Assertion 24: CompCard includes handleCopyTeamPlanner
+✓ Assertion 25: CompCard renders CompUnitPortrait avatars
+✓ Assertion 26: CompCard renders compact Trait Strip directly above champions
+✓ Assertion 27: CompCard renders copy toast notification
+✓ Assertion 28: CompListClient sets PAGE_SIZE = 10
+✓ Assertion 29: CompListClient passes defaultExpanded={false} strictly
+✓ Assertion 30: CompListClient slices displayedComps for pagination
+✓ Assertion 31: CompListClient renders "Xem thêm đội hình" button
+✓ Assertion 32: CompListClient renders "Thu gọn" button
+✓ Assertion 33: CompListClient renders "Hiển thị tất cả" button
+
+Verification Complete: 33/33 assertions passed (100%).
+
+=== BUILD ===
+
+> tft-tool@0.1.0 build
+> node -r ./scripts/patch-node24.js ./node_modules/next/dist/bin/next build
+
+   ▲ Next.js 15.5.29
+   - Environments: .env.local, .env
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 3.1s
+   Linting and checking validity of types ...
+
+./src/app/units/[slug]/UnitDetailClient.tsx
+501:6  Warning: React Hook useMemo has a missing dependency: 'hasRankedStats'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./src/components/builder/BuilderClient.tsx
+262:6  Warning: React Hook useCallback has a duplicate dependency: 'activeSetId'. Either omit it or remove the dependency array.  react-hooks/exhaustive-deps
+
+./src/components/builder/InteractiveHexBoard.tsx
+430:3  Warning: 'zone' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/components/player/ChallengerLeaderboard.tsx
+78:6  Warning: React Hook useEffect has a missing dependency: 'retryCountdown'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+78:7  Warning: React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.  react-hooks/exhaustive-deps
+
+./src/components/player/PlayerClient.tsx
+137:6  Warning: React Hook useEffect has a missing dependency: 'rateLimitCountdown'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+137:7  Warning: React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.  react-hooks/exhaustive-deps
+146:6  Warning: React Hook useEffect has a missing dependency: 'refreshCooldown'. Either include it or remove the dependency array.  react-hooks/exhaustive-deps
+146:7  Warning: React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.  react-hooks/exhaustive-deps
+
+./src/components/wings/QuickRollOddsWidget.tsx
+114:17  Warning: 'costColor' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+
+./src/lib/adapters/set-mechanic.ts
+23:11  Warning: '_type' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+24:15  Warning: '_isLocked' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+25:21  Warning: '_unlockCategory' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+26:22  Warning: '_unlockCondition' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+27:24  Warning: '_unlockConditionVi' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+28:25  Warning: '_unlockConditionEn' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+29:25  Warning: '_unlockConditionViCanonical' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+30:20  Warning: '_isQuestReward' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+31:17  Warning: '_secretTier' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+32:21  Warning: '_questStepCount' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+
+./src/lib/adapters/set19-ground-truth.ts
+12:51  Warning: 'StaticEntity' is defined but never used.  @typescript-eslint/no-unused-vars
+
+./src/lib/data/set-tables.ts
+473:38  Warning: '_activeSetId' is assigned a value but never used.  @typescript-eslint/no-unused-vars
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/app/api-reference/config/eslint#disabling-rules
+   Collecting page data ...
+   Generating static pages (0/15) ...
+   Generating static pages (3/15) 
+   Generating static pages (7/15) 
+   Generating static pages (11/15) 
+Failed to set Next.js data cache for unstable_cache /database c428bfd794e60d8a638aa14eaf8d7d0dead2a3875dace5327e1802addb360634, items over 2MB can not be cached (2107120 bytes)
+ ✓ Generating static pages (15/15)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS  Revalidate  Expire
+┌ ○ /                                    34.4 kB         323 kB          5m      1y
+├ ○ /_not-found                            179 B         103 kB          5m      1y
+├ ƒ /admin                               18.4 kB         276 kB
+├ ○ /ai-meta                             13.7 kB         357 kB          5m      1y
+├ ƒ /api/admin/riot-key                    179 B         103 kB
+├ ƒ /api/admin/sync-status                 179 B         103 kB
+├ ƒ /api/admin/tiers                       179 B         103 kB
+├ ƒ /api/floating-tools                    179 B         103 kB
+├ ƒ /api/leaderboard                       179 B         103 kB
+├ ƒ /api/player                            179 B         103 kB
+├ ○ /apple-icon.png                          0 B            0 B
+├ ○ /builder                             28.6 kB         305 kB          5m      1y
+├ ƒ /collab                              31.3 kB         309 kB
+├ ○ /database                            75.6 kB         374 kB          5m      1y
+├ ○ /flex-toc-he                         12.3 kB         281 kB          5m      1y
+├ ○ /icon.png                                0 B            0 B
+├ ○ /items                               21.5 kB         299 kB          5m      1y
+├ ƒ /player                              30.7 kB         305 kB
+├ ƒ /riot.txt                              179 B         103 kB
+├ ○ /tier-list                           20.9 kB         361 kB          5m      1y
+└ ƒ /units/[slug]                        14.6 kB         381 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-d8a1861c775d9bcc.js      46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
+  └ other shared chunks (total)          2.13 kB
+
+
+ƒ Middleware                             34.4 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+
+=== DEV SERVER BASELINE NUMBERS (4 Dec 2026) ===
+1. Homepage (/):
+   - Count shown: "28 đội hình"
+   - First 5 comp titles:
+     1) Cổ Điển Vladimir & Jhin
+     2) K/DA Sona & Zeri
+     3) Jazz Smeech & Jinx
+     4) Biên Đạo Nidalee & Ahri
+     5) K/DA Seraphine & Neeko
+   - Next 5 comp titles (page 1 = 10 total):
+     6) Hyperpop Seraphine & Ziggs
+     7) Xạ Thuật Sư Vayne & Yorick
+     8) Dũng Sĩ Graves & Vayne
+     9) EDM Zeri & Vi
+    10) EDM Smeech & Zeri
+
+2. /tier-list (tab "Đội hình"):
+   - Total comps count: 68
+   - Tier S names (16):
+     Virtuosos19 Vladimir19, Sona19 Unique Trait Sona19, Jazz19 Jinx19, Nidalee19 Unique Trait Nidalee19,
+     KDA19 Neeko19, Ahri Alune, Goth Baddie, Foxtrot Ahri, Lifeguard on Duty Renekton,
+     He's Electric Kennen, Gu Feng, Axe Crescendo Olaf, Bite Marks Elise, Punch Line Sett,
+     Dancin N Prancin Lillia, Tibbers, I Can't See the Stage Annie
+   - Duplicates present: e.g. "Ionic Spark19 Jinx19 & Shyvana19" in both C and D.
+
+3. /ai-meta:
+   - Count of "Đội hình AI": 28
+   - First 5 comp titles:
+     1) Cổ Điển Vladimir
+     2) Sona Unique Trait Sona
+     3) Jazz Jinx
+     4) Nidalee Unique Trait Nidalee
+     5) K/DA Neeko
+
+4. /items (after Kiếm B.F x2 + Găng Đấu Tập + Nước Mắt Nữ Thần):
+   - Matched comps count: 5
+   - First 5 suggested comp names:
+     1) Samira Qiyana (C · Slow Roll LvL 6)
+     2) Punch Line Sett (Dị · 1-Cost Reroll)
+     3) KDA19 Neeko19 (S · Slow Roll Lvl 5)
+     4) Bite Marks Elise (Dị · 1-Cost Reroll)
+     5) Rock Idol (B · Fast 8)

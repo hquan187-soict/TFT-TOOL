@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Full-site audit (4 Dec 2026):** report in `docs/AUDIT-2026-12-04.md` (no code changed).
+  - [x] P0: one shared comp selector (`src/lib/comps/select-comps.ts`) + title resolver (`src/lib/comps/comp-display.ts`) for home, tier list, items, AI Meta, and `⌘K` (`?comp=<signature>` deep links, `0` `"19"` / `"Unique Trait"` leaks, `28` unified comps).
+  - [x] P1: region label from sync status; Collab chips from `COLLAB_RULES`; changelog strip from `meta_tier_list`; `/database` cache slimmed `< 2 MB` (`1.23 MB`); leaderboard GM fallback + cutoff estimated label; Flex pick = `"Phải có"`.
+  - [x] Cleanup (Round 1): starfield/wing/surfaceClarity prefs, `trait-utils.ts`, `LeftWing`/`RightWing`, context shims, `scratch/`, 14 one-off scripts (kept `verify-task10.ts` & `recompute-telemetry.ts`), `_activeSetId` lint fix; **owner sign-off needed:** legacy TFT18 data (`tft18-codex.ts`, `baseline-telemetry.ts`, `seed-tft18-comps.ts`), `crawler.yml`/`crawl-meta.ts`, optional fonts.
+  - [x] Perf & UX: lazy-load `AppShell` catalog via `/api/floating-tools?source=shell`; `revalidate = 3600` across static routes; removed `derivePbeUnitBaseline` hash stats (`"—"` + bottom `"Chưa có dữ liệu"` lane); moved root `loading.tsx` into `HomePage` `<Suspense>` so `/units/xyz` returns HTTP `404`; `/items` metadata; Builder `0 / 10` & role auto-placement; Tier list admin button gate; Flex emblem `title`; dynamic cached DDragon version. See `docs/audit-fix/REPORT.md`.
+
 - [x] **Comp title fix (4 Dec 2026):** homepage names like "Virtuosos19 Vladimir19" now come from the resolver ("Cổ Điển Vladimir & Jhin" / "Classical Vladimir & Jhin").
   - [x] `resolveCompDisplayTitle` skips AI-owned `custom_name` / `custom_name_en` (still in `guide_notes.live.owned`).
   - [x] `saveComp` drops `live.owned` keys of fields the admin changed (`src/lib/meta/owned-fields.ts`), so admin names show at once.
