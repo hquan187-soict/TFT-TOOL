@@ -14,10 +14,10 @@ export const metadata: Metadata = {
     'Tra cứu tướng, trang bị, tộc hệ, nâng cấp, ma trận ghép đồ và tỉ lệ roll trong mùa giải TFT.',
 };
 
-export const revalidate = 300; // ISR: 5-minute edge cache
+export const revalidate = 3600; // ISR: 1-hour edge cache
 
 export default async function DatabasePage() {
-  const { champions, traits, catalogItems, catalogAugments, referenceVersion, augments, metaComps, isLiveDb } =
+  const { champions, traits, catalogItems, catalogAugments, referenceVersion, metaComps, isLiveDb } =
     await getDatabaseReferencePayload();
 
   const mechanicTables = getSetMechanicTables(ACTIVE_SET_ID);
@@ -36,7 +36,7 @@ export default async function DatabasePage() {
         specialIcons={specialIcons}
         catalogAugments={catalogAugments}
         referenceVersion={referenceVersion}
-        augments={augments}
+        augments={catalogAugments}
         metaComps={metaComps}
         mechanicTables={mechanicTables}
         activeSetId={ACTIVE_SET_ID}

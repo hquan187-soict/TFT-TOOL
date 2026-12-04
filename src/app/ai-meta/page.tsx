@@ -7,7 +7,7 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { StaticEntity } from '@/types/tft';
 import { AiMetaInsightsPanel } from '@/components/meta/AiMetaInsightsPanel';
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'AI Meta | TFT Tool',
@@ -60,7 +60,7 @@ const getCachedAiMetaPagePayload = unstable_cache(
     };
   },
   ['ai-meta-page-payload-v1'],
-  { revalidate: 300, tags: ['ai-meta', 'shell-data'] }
+  { revalidate: 3600, tags: ['ai-meta', 'shell-data'] }
 );
 
 export default async function AiMetaPage() {

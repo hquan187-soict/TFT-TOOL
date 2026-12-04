@@ -896,6 +896,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 comp={comp}
                 defaultExpanded={false}
                 forceExpanded={selectedCompSignature === comp.comp_signature}
+                priority={idx === 0}
                 isSpicy={computeIsSpicy(comp)}
                 isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
                 suppressEditorialBadge={idx >= 2}

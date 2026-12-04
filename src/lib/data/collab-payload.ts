@@ -360,5 +360,5 @@ async function fetchCollabPayload(): Promise<{
 export const getCachedCollabPayload = unstable_cache(
   async () => fetchCollabPayload(),
   ['collab-payload-v2', ACTIVE_SET_ID],
-  { revalidate: 300, tags: ['meta-comps', 'curated-tiers'] }
+  { revalidate: 3600, tags: ['meta-comps', 'curated-tiers'] }
 );

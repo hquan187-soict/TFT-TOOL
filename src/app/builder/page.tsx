@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     'Công cụ xếp đội hình TFT 28 ô, vật thể và ô đặc biệt Set 19, tự động tính mốc tộc/hệ, ghép trang bị và tạo link chia sẻ.',
 };
 
-export const revalidate = 300; // 5-minute ISR cache
+export const revalidate = 3600; // 1-hour ISR cache
 
 function isValidPngUrl(url?: string | null): boolean {
   if (!url || !isSafeHttpUrl(url)) return false;
@@ -158,7 +158,7 @@ function mergeTraitsWithGroundTruth(
 const getCachedBuilderPayload = unstable_cache(
   async (activeSetId: string) => fetchBuilderPayloadForSet(activeSetId),
   ['builder-payload-v1'],
-  { revalidate: 300, tags: ['meta-comps', 'curated-tiers'] }
+  { revalidate: 3600, tags: ['meta-comps', 'curated-tiers'] }
 );
 
 async function fetchBuilderPayloadForSet(activeSetId: string): Promise<{

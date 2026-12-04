@@ -4,8 +4,8 @@ import { canEquipBoardItem, countsTowardTeamSlots, equipBoardItem, findFreeBoard
 import { equipmentForSet } from '../src/lib/data/catalog/equipment';
 import { enrichSet19CompSpecialItems } from '../src/lib/data/baseline-comps';
 import { SET19_BASELINE_COMPS } from '../src/lib/adapters/set19-ground-truth';
-import { calculateSet19BoardTraits } from '../src/components/builder/builder-utils';
-import type { BoardUnit } from '../src/types/tft';
+import { calculateSet19BoardTraits, findRoleBasedBoardHex } from '../src/components/builder/builder-utils';
+import type { BoardUnit, StaticEntity } from '../src/types/tft';
 
 const units = [
   { champion_id: 'TFT19_Rakan', name: 'Rakan', row: 0, col: 0, items: ['TFT_Item_SupportZzrotPortal', 'TFT19_RockEmblem'] },
@@ -86,4 +86,34 @@ const comp = enrichSet19CompSpecialItems({
 assert.deepEqual(comp.core_units[0].bis_items, ['DA_SunfireCape', 'DA_Bard19_UniqueItem']);
 assert.deepEqual(comp.core_units[1].bis_items, ['DA_RedBuff']);
 assert.deepEqual(enrichSet19CompSpecialItems(comp).board_positioning, comp.board_positioning);
+
+const mkStaticChamp = (id: string, range: number, role?: string): StaticEntity => ({
+  id,
+  set_id: 'TFT19',
+  entity_type: 'champion',
+  name: id,
+  name_en: id,
+  icon_url: '',
+  cost: 4,
+  traits: [],
+  stats: { range },
+  mechanics: { type: 'standard', ...(role ? { role } : {}) },
+});
+const tankChamp = mkStaticChamp('TFT19_Tank', 1, 'Tank');
+const carryChamp = mkStaticChamp('TFT19_Carry', 4, 'Caster');
+const tankHex = findRoleBasedBoardHex(tankChamp, [], []);
+const carryHex = findRoleBasedBoardHex(carryChamp, [], []);
+assert.ok(tankHex && tankHex.row <= 1, 'Tank defaults to front row');
+assert.ok(carryHex && carryHex.row >= 2, 'Ranged carry defaults to back row');
+assert.deepEqual(
+  findRoleBasedBoardHex(carryChamp, [], [], { row: 1, col: 4 }),
+  { row: 1, col: 4 },
+  'Explicit unoccupied hex selection is preserved'
+);
+assert.equal(
+  findRoleBasedBoardHex(carryChamp, [{ row: 0, col: 3 }], [], { row: 0, col: 3 })?.row,
+  3,
+  'Occupied selected hex falls back to backline for ranged carry'
+);
+
 console.log('Builder board object checks passed');

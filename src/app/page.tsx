@@ -1,5 +1,6 @@
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
-import React from 'react';
+import React, { Suspense } from 'react';
+import HomeLoading from '@/components/comps/HomeLoading';
 import {
   CompUnit,
   EntityTelemetry,
@@ -32,7 +33,7 @@ import {
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
 
-export const revalidate = 300; // ISR: revalidate every 5 minutes
+export const revalidate = 3600; // ISR: 1-hour cache (invalidated on admin/crawler updates)
 
 // ─── Tier sort order ─────────────────────────────────────────────────────────
 
@@ -373,7 +374,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
 
 // ─── Page Component ──────────────────────────────────────────────────────────
 
-export default async function HomePage() {
+async function HomeContent() {
   const {
     comps,
     lastUpdated,
@@ -399,5 +400,13 @@ export default async function HomePage() {
       sampleRegions={sampleRegions}
       dailyTierList={dailyTierList}
     />
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<HomeLoading />}>
+      <HomeContent />
+    </Suspense>
   );
 }

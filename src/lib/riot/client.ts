@@ -1369,6 +1369,39 @@ export function mapRawRiotMatchToDetail(
 
 // ── Fetch Player Profile (Uncached Core Worker) ─────────────────────────────
 
+const DDRAGON_VERSION_CACHE_KEY = 'ddragon:versions:latest';
+const DDRAGON_VERSION_TTL_SECONDS = 86_400;
+const FALLBACK_DDRAGON_VERSION = '15.1.1';
+
+async function getLatestDdragonVersion(): Promise<string> {
+  try {
+    const cached = await getRiotCache<string>(DDRAGON_VERSION_CACHE_KEY);
+    if (cached.hit && typeof cached.payload === 'string' && cached.payload.trim()) {
+      return cached.payload.trim();
+    }
+  } catch {
+    // Ignore cache read error and fall back to network/default
+  }
+
+  try {
+    const res = await fetch('https://ddragon.leagueoflegends.com/api/versions.json', {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      const versions = (await res.json()) as unknown;
+      if (Array.isArray(versions) && typeof versions[0] === 'string' && versions[0].trim()) {
+        const latest = versions[0].trim();
+        await setRiotCache(DDRAGON_VERSION_CACHE_KEY, latest, DDRAGON_VERSION_TTL_SECONDS).catch(() => {});
+        return latest;
+      }
+    }
+  } catch {
+    // Fall back to pinned version on offline/timeout error
+  }
+
+  return FALLBACK_DDRAGON_VERSION;
+}
+
 export async function fetchRawPlayerProfile(
   region: RegionCode,
   gameName: string,
@@ -1418,15 +1451,16 @@ export async function fetchRawPlayerProfile(
     return [] as string[];
   });
 
-  const [sumData, matchIds, entityMaps] = await Promise.all([
+  const [sumData, matchIds, entityMaps, ddragonVersion] = await Promise.all([
     summonerPromise,
     matchIdsPromise,
     loadStaticEntityMaps(),
+    getLatestDdragonVersion(),
   ]);
 
   const profileIconId = sumData?.profileIconId || 3839;
   const summonerLevel = sumData?.summonerLevel || 1;
-  const profileIconUrl = `https://ddragon.leagueoflegends.com/cdn/15.1.1/img/profileicon/${profileIconId}.png`;
+  const profileIconUrl = `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${profileIconId}.png`;
 
   // Fetch Ranked info + 20 Match Details in parallel with controlled batching
   const [ranked, rawMatches] = await Promise.all([

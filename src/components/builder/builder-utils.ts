@@ -564,6 +564,11 @@ const BACKLINE_TRAIT_HINTS = new Set<string>([
 ]);
 
 function isFrontlineChampion(champ: StaticEntity): boolean {
+  const role = champ.mechanics?.role?.trim().toLowerCase() ?? '';
+  if (role) {
+    if (/(?:tank|fighter|frontline)/i.test(role)) return true;
+    if (/(?:caster|marksman|carry|specialist|backline)/i.test(role)) return false;
+  }
   if (typeof champ.stats?.range === 'number' && champ.stats.range > 0) {
     return champ.stats.range <= 2;
   }
@@ -573,6 +578,26 @@ function isFrontlineChampion(champ: StaticEntity): boolean {
   if (hasFrontline && !hasBackline) return true;
   if (hasBackline && !hasFrontline) return false;
   return hasFrontline;
+}
+
+export function findRoleBasedBoardHex(
+  champ: StaticEntity,
+  units: Array<{ row: number; col: number }>,
+  objects: Array<{ row: number; col: number }>,
+  preferred?: { row: number; col: number } | null
+): { row: number; col: number } | null {
+  const occupied = new Set([...units, ...objects].map(({ row, col }) => `${row}-${col}`));
+  if (preferred && !occupied.has(`${preferred.row}-${preferred.col}`)) {
+    return preferred;
+  }
+  const primarySlots = isFrontlineChampion(champ) ? FRONTLINE_SLOTS : BACKLINE_SLOTS;
+  const secondarySlots = isFrontlineChampion(champ) ? BACKLINE_SLOTS : FRONTLINE_SLOTS;
+  for (const slot of [...primarySlots, ...secondarySlots]) {
+    if (!occupied.has(`${slot.row}-${slot.col}`)) {
+      return { row: slot.row, col: slot.col };
+    }
+  }
+  return null;
 }
 
 const FRONTLINE_SLOTS: Array<{ row: number; col: number }> = [

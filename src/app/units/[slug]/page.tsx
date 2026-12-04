@@ -13,7 +13,7 @@ import {
   type ResolvedUnitTraitPill,
 } from './UnitDetailClient';
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
