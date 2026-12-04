@@ -119,7 +119,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
       </div>
 
       {/* Relative Portrait + Outside Crest Badges + Docked Sibling Items */}
-      <div className="relative">
+      <div className="relative isolate">
         <EntityTrigger
           type="unit"
           id={canonicalId}

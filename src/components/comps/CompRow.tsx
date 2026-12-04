@@ -68,7 +68,7 @@ export function CompRow({
   const tierLabel = normalized === 'SPECIAL' ? (language === 'en' ? 'X' : 'Dị') : normalized;
 
   return (
-    <article className={cn('relative border-b border-[var(--border-subtle)]', expanded && 'bg-[var(--bg-surface)]')}>
+    <article className={cn('relative isolate border-b border-[var(--border-subtle)]', expanded && 'bg-[var(--bg-surface)]')}>
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ background: `var(--tier-${key})` }} />
       <div
         onClick={(e) => {
