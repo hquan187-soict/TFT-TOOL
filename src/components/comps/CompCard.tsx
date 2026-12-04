@@ -57,18 +57,35 @@ export interface EarnedStatusBadge {
 
 export function deriveCompTier(comp: MetaComp): DerivedTier {
   const raw = (comp.tier_override || '').trim().toUpperCase();
-  if (
-    raw === 'SPECIAL' ||
-    raw === 'SPICY' ||
-    raw === 'DỊ' ||
-    raw === 'DI' ||
-    raw === 'PEAK'
-  ) {
-    return 'SPECIAL';
+  const isAiOwnedTier = Boolean(comp.guide_notes?.live?.owned?.tier_override);
+  const mapOverride = (val: string): DerivedTier | null => {
+    if (
+      val === 'SPECIAL' ||
+      val === 'SPICY' ||
+      val === 'DỊ' ||
+      val === 'DI' ||
+      val === 'PEAK'
+    ) {
+      return 'SPECIAL';
+    }
+    if (val === 'S' || val === 'A' || val === 'B' || val === 'C' || val === 'D') {
+      return val as DerivedTier;
+    }
+    return null;
+  };
+
+  // Explicit admin tier_override always wins over daily_tier.
+  if (!isAiOwnedTier) {
+    const adminTier = mapOverride(raw);
+    if (adminTier) return adminTier;
   }
-  if (raw === 'S' || raw === 'A' || raw === 'B' || raw === 'C' || raw === 'D') {
-    return raw as DerivedTier;
-  }
+
+  const dailyTier = comp.guide_notes?.live?.daily_tier;
+  if (dailyTier === 'Peak') return 'SPECIAL';
+  if (dailyTier === 'S' || dailyTier === 'A') return dailyTier;
+
+  const aiTier = mapOverride(raw);
+  if (aiTier) return aiTier;
 
   const sig = (comp.comp_signature || '').toLowerCase();
   const name = (comp.custom_name || '').toLowerCase();
@@ -249,12 +266,18 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   const isUserPinned = isPinned(comp.comp_signature);
   const isEditorialFeatured = Boolean(comp.is_pinned) && !suppressEditorialBadge;
-  const effectiveSpicy = Boolean(
-    isSpicy ??
-      (comp.guide_notes?.is_spicy ||
-        comp.tier_override === 'Spicy' ||
-        (comp.games_count < 600 && comp.avg_placement < 3.65))
-  );
+  const dailyTier = comp.guide_notes?.live?.daily_tier;
+  const isAiOwnedTier = Boolean(comp.guide_notes?.live?.owned?.tier_override);
+  const isAdminTierOverride = Boolean(comp.tier_override && !isAiOwnedTier);
+  const hasDailyWithAiTier = Boolean(dailyTier && !isAdminTierOverride);
+  const effectiveSpicy = hasDailyWithAiTier
+    ? dailyTier === 'Peak'
+    : Boolean(
+        isSpicy ??
+          (comp.guide_notes?.is_spicy ||
+            comp.tier_override === 'Spicy' ||
+            (comp.games_count < 600 && comp.avg_placement < 3.65))
+      );
 
   const tier = deriveCompTier(comp);
   const hasExplicitStandardOverride =
@@ -263,9 +286,11 @@ export const CompCard: React.FC<CompCardProps> = ({
     comp.tier_override === 'B' ||
     comp.tier_override === 'C' ||
     comp.tier_override === 'D';
-  const isSpecialCrest =
-    comp.tier_override === 'Spicy' ||
-    (effectiveSpicy && !hasExplicitStandardOverride);
+  const isSpecialCrest = hasDailyWithAiTier
+    ? tier === 'SPECIAL'
+    : tier === 'SPECIAL' ||
+      comp.tier_override === 'Spicy' ||
+      (effectiveSpicy && !hasExplicitStandardOverride);
   const crestTier = isSpecialCrest ? 'SPECIAL' : tier;
 
   const displayTitle = useMemo(
@@ -423,8 +448,8 @@ export const CompCard: React.FC<CompCardProps> = ({
       ? `${(comp.games_count / 1000).toFixed(1)}k`
       : String(comp.games_count);
 
-  // Honest stats: curated guides carry placeholder numbers, so they show "—" until ranked data exists.
-  const rank = !isPbeCurated;
+  // Honest stats: curated guides or 0-board watch rows show "—" until ranked boards exist.
+  const rank = !isPbeCurated && comp.games_count > 0;
   const stats: CompRowStat[] = [
     { label: isEn ? 'Avg place' : 'Hạng TB', value: rank ? avgNum.toFixed(2) : null, tone: avgPlacementTone(avgNum) },
     { label: 'Top 4', value: rank ? `${top4Num.toFixed(1)}%` : null },
@@ -438,9 +463,15 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   // Data source: AI-measured rows vs admin-curated rows that only receive AI stats. Live rows share one
   // sample (regions sit in the expanded panel), so the source replaces the region label to keep 84 px rows.
-  const liveSource = rank ? comp.guide_notes?.live?.source : undefined;
+  const livePeak = !isPbeCurated ? comp.guide_notes?.live?.peak : undefined;
+  const liveSource = !isPbeCurated ? comp.guide_notes?.live?.source : undefined;
   const sourceLabel = liveSource === 'ai_live' ? 'AI' : liveSource === 'curated_with_ai_stats' ? 'Admin' : undefined;
-  const liveDifficulty = liveSource ? comp.guide_notes?.live?.difficulty : undefined;
+  const liveDifficulty = liveSource && !livePeak ? comp.guide_notes?.live?.difficulty : undefined;
+  const peakStatusLabel = livePeak
+    ? livePeak.status === 'confirmed'
+      ? (isEn ? 'Confirmed' : 'Đã kiểm chứng')
+      : (isEn ? 'Needs data' : 'Chờ dữ liệu')
+    : null;
 
   const pinLabel = isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title');
   const copyLabel = isEn ? 'Copy Team Planner code' : 'Chép mã Team Planner';
@@ -453,8 +484,13 @@ export const CompCard: React.FC<CompCardProps> = ({
         title={displayTitle}
         meta={[playstyleLabel, isPbeCurated ? (isEn ? 'Guide' : 'Giáo án') : sourceLabel ?? regionLabel]}
         badge={
-          (statusPill || liveDifficulty) && (
+          (peakStatusLabel || statusPill || liveDifficulty) && (
             <>
+              {peakStatusLabel && (
+                <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-[var(--border-subtle)] px-1.5 text-caption font-semibold text-[var(--text-secondary)]">
+                  {peakStatusLabel}
+                </span>
+              )}
               {liveDifficulty && <DifficultyBadge difficulty={liveDifficulty} language={language} />}
               {statusPill && (
                 <span className={cn('whitespace-nowrap rounded-sm border px-1.5 text-caption font-semibold', statusPill.className)}>

@@ -16,6 +16,7 @@ import {
 } from '@/components/comps/CompListClient';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { attachReferenceGuides } from '@/lib/meta/attach-reference-guides';
+import { composeDailyTierComps, getDailyTierList } from '@/lib/meta/daily-tier-list';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import {
   buildItemEntityMap,
@@ -181,7 +182,8 @@ const OUTDATED_MOCK_SIGNATURES = new Set([
 function enrichCompsWithEntities(
   rawComps: MetaComp[],
   staticEntities: StaticEntity[],
-  activeSetId: string
+  activeSetId: string,
+  preserveOrder = false
 ): MetaComp[] {
   const championMap = new Map<string, StaticEntity>();
   const traitEntities: StaticEntity[] = [];
@@ -228,7 +230,7 @@ function enrichCompsWithEntities(
     ),
   }));
 
-  return sortComps(enriched);
+  return preserveOrder ? enriched : sortComps(enriched);
 }
 
 function computeLastUpdated(
@@ -267,6 +269,8 @@ interface HomePageData {
   totalGamesAnalyzed: number;
   patchLabel: string;
   dataSource: CompDataSource;
+  hasDailyTierList: boolean;
+  tierListDate: string | null;
 }
 
 async function getHomePageData(activeSetId: string): Promise<HomePageData> {
@@ -276,6 +280,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   let rawComps: MetaComp[] = [];
 
   const syncStatusPromise = getSystemSyncStatuses();
+  const dailyTierListPromise = getDailyTierList(activeSetId, patchLabel);
 
   try {
     const supabase = getSupabaseClient();
@@ -339,15 +344,28 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   }
 
   // Meta AI (tft_meta_ai) is the scheduled source; the legacy crawler only counts when run by hand
-  const liveSource = resolveLiveRankedSource((await syncStatusPromise)?.byJob, activeSetId, patchLabel);
+  const [syncStatusResult, dailyTierList] = await Promise.all([
+    syncStatusPromise,
+    dailyTierListPromise,
+  ]);
+  const liveSource = resolveLiveRankedSource(syncStatusResult?.byJob, activeSetId, patchLabel);
   const matchCount = liveSource?.matchCount ?? 0;
   const rankedComps = rawComps.filter((comp) => comp.patch === patchLabel && comp.games_count > 0);
   const hasRankedComps = matchCount > 0 && rankedComps.length > 0;
   const referenceComps = rawComps.filter((comp) => /pbe/i.test(comp.patch));
-  const sourceComps = hasRankedComps ? attachReferenceGuides(rankedComps, referenceComps)
-    : referenceComps.length > 0 ? referenceComps
-    : getBaselineComps(activeSetId);
-  const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId)
+  const dailyComps =
+    dailyTierList && hasRankedComps
+      ? composeDailyTierComps(dailyTierList, rankedComps, rawComps)
+      : [];
+  const hasDailyTierList = dailyComps.length > 0;
+  const sourceComps = hasDailyTierList
+    ? attachReferenceGuides(dailyComps, referenceComps)
+    : hasRankedComps
+      ? attachReferenceGuides(rankedComps, referenceComps)
+      : referenceComps.length > 0
+        ? referenceComps
+        : getBaselineComps(activeSetId);
+  const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId, hasDailyTierList)
     .map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const lastUpdated = hasRankedComps
     ? liveSource?.lastUpdated ?? computeLastUpdated(comps, entityTelemetry)
@@ -359,6 +377,8 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     totalGamesAnalyzed: hasRankedComps ? matchCount : 0,
     patchLabel,
     dataSource: hasRankedComps ? 'live_crawler' : 'pbe_curated',
+    hasDailyTierList,
+    tierListDate: hasDailyTierList && dailyTierList ? dailyTierList.generated_at : null,
   };
 }
 
@@ -371,6 +391,8 @@ export default async function HomePage() {
     totalGamesAnalyzed,
     patchLabel,
     dataSource,
+    hasDailyTierList,
+    tierListDate,
   } = await getHomePageData(ACTIVE_SET_ID);
 
   return (
@@ -381,6 +403,8 @@ export default async function HomePage() {
       patchLabel={patchLabel}
       activeSetId={ACTIVE_SET_ID}
       dataSource={dataSource}
+      hasDailyTierList={hasDailyTierList}
+      tierListDate={tierListDate}
     />
   );
 }

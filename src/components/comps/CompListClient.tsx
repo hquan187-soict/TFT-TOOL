@@ -43,6 +43,8 @@ export interface CompListClientProps {
   patchLabel: string;
   activeSetId: string;
   dataSource?: CompDataSource;
+  hasDailyTierList?: boolean;
+  tierListDate?: string | null;
 }
 
 export interface CompSearchHaystack {
@@ -65,6 +67,15 @@ export function normalizeSearchFold(input: string): string {
 
 export function computeIsSpicy(comp: MetaComp): boolean {
   const rawTier = (comp.tier_override || '').trim().toUpperCase();
+  const isAdminTierOverride = Boolean(
+    rawTier && !comp.guide_notes?.live?.owned?.tier_override
+  );
+  const dailyTier = comp.guide_notes?.live?.daily_tier;
+
+  if (dailyTier && !isAdminTierOverride) {
+    return dailyTier === 'Peak';
+  }
+
   if (
     rawTier === 'SPECIAL' ||
     rawTier === 'SPICY' ||
@@ -74,7 +85,7 @@ export function computeIsSpicy(comp: MetaComp): boolean {
   ) {
     return true;
   }
-  if (comp.guide_notes?.is_spicy) {
+  if (comp.guide_notes?.is_spicy || dailyTier === 'Peak') {
     return true;
   }
   const sig = (comp.comp_signature || '').toLowerCase();
@@ -83,6 +94,40 @@ export function computeIsSpicy(comp: MetaComp): boolean {
     return true;
   }
   return false;
+}
+
+export function formatDailyTierListDateLabel(
+  generatedAtOrDate: string | null | undefined,
+  language: 'vi' | 'en'
+): string | null {
+  if (!generatedAtOrDate || typeof generatedAtOrDate !== 'string') return null;
+  const raw = generatedAtOrDate.trim();
+  if (!raw) return null;
+
+  let ddmm: string | null = null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const parts = raw.split('-');
+    ddmm = `${parts[2]}/${parts[1]}`;
+  } else {
+    const ms = Date.parse(raw);
+    if (!Number.isNaN(ms)) {
+      const parts = new Intl.DateTimeFormat('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        day: '2-digit',
+        month: '2-digit',
+      }).formatToParts(new Date(ms));
+      const day = parts.find((p) => p.type === 'day')?.value;
+      const month = parts.find((p) => p.type === 'month')?.value;
+      if (day && month) {
+        ddmm = `${day}/${month}`;
+      }
+    }
+  }
+
+  if (!ddmm) return null;
+  return language === 'vi'
+    ? `Bảng xếp hạng ngày ${ddmm}`
+    : `Daily tier list ${ddmm}`;
 }
 
 export { deriveCompTier };
@@ -446,6 +491,18 @@ export function filterAndSortComps(params: {
 
   return [...filtered].sort((a, b) => {
     switch (filters.sort) {
+      case 'tier_list': {
+        const tierOrder: Record<string, number> = { S: 0, A: 1, Peak: 2 };
+        const tierA = a.guide_notes?.live?.daily_tier;
+        const tierB = b.guide_notes?.live?.daily_tier;
+        const groupA = tierA ? (tierOrder[tierA] ?? 3) : 3;
+        const groupB = tierB ? (tierOrder[tierB] ?? 3) : 3;
+        if (groupA !== groupB) return groupA - groupB;
+        const rankA = a.guide_notes?.live?.daily_rank ?? Number.MAX_SAFE_INTEGER;
+        const rankB = b.guide_notes?.live?.daily_rank ?? Number.MAX_SAFE_INTEGER;
+        if (rankA !== rankB) return rankA - rankB;
+        return Number(a.avg_placement) - Number(b.avg_placement);
+      }
       case 'pick_rate': {
         const diff =
           (Number(b.games_count) || 0) - (Number(a.games_count) || 0);
@@ -532,16 +589,19 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   patchLabel,
   activeSetId,
   dataSource,
+  hasDailyTierList = false,
+  tierListDate = null,
 }) => {
   const { t, language, isMounted } = usePreferences();
   const { isPinned } = usePinnedComps();
   const tooltipCtx = useOptionalEntityTooltip();
 
+  const defaultSort: SortOption = hasDailyTierList ? 'tier_list' : 'avg_placement';
   const [filters, setFilters] = useState<MetaFilterState>({
     tier: 'all',
     region: 'all',
     mode: 'all',
-    sort: 'avg_placement',
+    sort: defaultSort,
     search: '',
   });
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
@@ -583,10 +643,12 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     ];
     const resolvedInitialDataSource: CompDataSource =
       dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
-    const validSorts: SortOption[] =
-      resolvedInitialDataSource === 'pbe_curated'
-        ? ['avg_placement', 'win_rate', 'top4_rate']
-        : ['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'];
+    const validSorts: SortOption[] = [
+      ...(hasDailyTierList ? (['tier_list'] as const) : []),
+      ...(resolvedInitialDataSource === 'pbe_curated'
+        ? (['avg_placement', 'win_rate', 'top4_rate'] as const)
+        : (['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'] as const)),
+    ];
 
     setFilters((prev) => ({
       tier:
@@ -604,11 +666,11 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       sort:
         sortParam && validSorts.includes(sortParam as SortOption)
           ? (sortParam as SortOption)
-          : prev.sort,
+          : defaultSort,
       search: searchParam && searchParam.trim() ? searchParam : prev.search,
     }));
     hasHydratedQueryRef.current = true;
-  }, [dataSource, totalGamesAnalyzed]);
+  }, [dataSource, totalGamesAnalyzed, hasDailyTierList, defaultSort]);
 
   // Sync active filters to URL query string without navigation reload
   useEffect(() => {
@@ -617,14 +679,14 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     if (filters.tier !== 'all') params.set('tier', filters.tier);
     if (filters.region !== 'all') params.set('region', filters.region);
     if (filters.mode !== 'all') params.set('mode', filters.mode);
-    if (filters.sort !== 'avg_placement') params.set('sort', filters.sort);
+    if (filters.sort !== defaultSort) params.set('sort', filters.sort);
     if (filters.search.trim()) params.set('search', filters.search.trim());
     const qs = params.toString();
     const nextUrl = qs
       ? `${window.location.pathname}?${qs}`
       : window.location.pathname;
     window.history.replaceState(null, '', nextUrl);
-  }, [filters]);
+  }, [filters, defaultSort]);
 
   // Sync homepage entities & telemetry into global Singleton Tooltip Engine when explicitly provided
   const syncStaticData = tooltipCtx?.syncStaticData;
@@ -667,13 +729,15 @@ export const CompListClient: React.FC<CompListClientProps> = ({
 
   const resolvedDataSource: CompDataSource =
     dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
-  const effectiveFilters: MetaFilterState = useMemo(
-    () =>
-      resolvedDataSource === 'pbe_curated' && filters.sort === 'pick_rate'
-        ? { ...filters, sort: 'avg_placement' }
-        : filters,
-    [filters, resolvedDataSource]
-  );
+  const effectiveFilters: MetaFilterState = useMemo(() => {
+    if (resolvedDataSource === 'pbe_curated' && filters.sort === 'pick_rate') {
+      return { ...filters, sort: 'avg_placement' };
+    }
+    if (!hasDailyTierList && filters.sort === 'tier_list') {
+      return { ...filters, sort: 'avg_placement' };
+    }
+    return filters;
+  }, [filters, resolvedDataSource, hasDailyTierList]);
 
   const filteredAndSorted = useMemo(
     () =>
@@ -721,6 +785,9 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const isLiveCrawler =
     resolvedDataSource === 'live_crawler' && totalGamesAnalyzed > 0;
   const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
+  const tierDateLabel = hasDailyTierList
+    ? formatDailyTierListDateLabel(tierListDate, language)
+    : null;
   const referenceTooltip =
     language === 'vi'
       ? 'Đội hình tham khảo từ trước ngày ra mắt. Thống kê xếp hạng sẽ hiển thị khi đã tổng hợp trận của bản hiện tại.'
@@ -731,7 +798,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       tier: 'all',
       region: 'all',
       mode: 'all',
-      sort: 'avg_placement',
+      sort: defaultSort,
       search: '',
     });
   };
@@ -748,6 +815,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 'VN2 · KR · NA1 · EUW1',
                 `${language === 'vi' ? 'Cập nhật' : 'Updated'} ${formattedUpdated}`,
                 `${language === 'vi' ? 'Bản' : 'Patch'} ${cleanPatch}`,
+                ...(tierDateLabel ? [tierDateLabel] : []),
               ].join(' · ')
             ) : (
               <span title={referenceTooltip}>
@@ -812,6 +880,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           filteredCount={filteredAndSorted.length}
           onChange={setFilters}
           dataSource={resolvedDataSource}
+          hasDailyTierList={hasDailyTierList}
         />
       </div>
 

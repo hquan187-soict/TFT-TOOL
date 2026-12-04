@@ -542,6 +542,9 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
       if (gn.is_spicy !== undefined) {
         existingNotes.is_spicy = Boolean(gn.is_spicy);
       }
+      if (gn.peak_watch !== undefined) {
+        existingNotes.peak_watch = Boolean(gn.peak_watch);
+      }
       if (gn.category !== undefined) {
         existingNotes.category = gn.category;
       }

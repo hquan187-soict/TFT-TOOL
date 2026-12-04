@@ -374,7 +374,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
-              {crawlerRow?.job_name === 'riot_meta_crawler' ? 'Crawler Live Meta' : 'Meta AI (03:00 · 15:00)'}
+              {crawlerRow?.job_name === 'riot_meta_crawler' ? 'Crawler Live Meta' : 'Meta AI (03:00)'}
             </span>
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
@@ -394,6 +394,21 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
                 : '—'}
             </span>
           </div>
+          {(() => {
+            const tl = crawlerRow?.summary?.tier_list;
+            if (!tl || typeof tl !== 'object' || Array.isArray(tl)) return null;
+            const rec = tl as Record<string, unknown>;
+            const st = typeof rec.status === 'string' ? rec.status : '';
+            const text =
+              st === 'ok' && typeof rec.entries === 'number'
+                ? `Bảng ngày: ${rec.entries} đội hình`
+                : `Bảng ngày: ${typeof rec.reason === 'string' ? rec.reason : st || '—'}`;
+            return (
+              <div className="text-caption tabular-nums text-[var(--text-muted)] truncate">
+                {text}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

@@ -486,7 +486,7 @@ export const CompExpandedPanel: React.FC<CompExpandedPanelProps> = ({ comp }) =>
       )}
 
       {/* Ranked telemetry from the Meta AI pipeline (absent on curated guides) */}
-      {comp.guide_notes?.live && comp.games_count > 0 && (
+      {comp.guide_notes?.live && (comp.games_count > 0 || comp.guide_notes.live.peak) && (
         <CompLiveDetails
           live={comp.guide_notes.live}
           index={resolverIndex}

@@ -1,5 +1,15 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Daily tier list + Peak discovery (4 Dec 2026):** once-daily S / A / Peak tier list (`meta_tier_list`) built by the Meta AI pipeline and rendered on the homepage.
+  - [x] Phase A–B: `supabase/migrations/008_meta_tier_list.sql` (RLS matching 007) and TypeScript contract (`DailyTierList`, `DailyTierEntry`, `PeakInfo`, `PeakEvidence`, `CompLiveStats`, `CompGuideNotes.peak_watch`) in `src/types/tft.ts`.
+  - [x] Phase C: extracted `summarize_board_group`, exposed `ALL_CLUSTERS` / `ALL_CLUSTER_INDICES`, added `classify_item`, `is_artifact_item`, `is_hero_augment`, `comps_overlap` (canonicalized via catalog), S/A smoothing + hysteresis ranking with full `comp` snapshots on S/A/Peak entries, all 6 Peak detectors (`hidden_gem`, `off_role_build`, `hero_augment`, `artifact_spike`, `emerging`, `admin_watch`), CELL 5B Supabase upsert + 30-day retention + sync status summary, `DailyTierListTests` in `test_meta_pipeline.py` (23/23 pass), and regenerated `TFT-Meta-AI-v1.ipynb`.
+  - [x] Phase D: protected `peak_watch` in `ADMIN_ONLY_NOTE_KEYS` / `has_admin_guide_fields`, whitelisted `peak_watch` in `saveComp`, and added the Peak watch checkbox + summary badge in `CompEditor`.
+  - [x] Phase E: built `src/lib/meta/daily-tier-list.ts` (`getDailyTierList`, `parseDailyTierListRow`, `composeDailyTierComps`), wired `src/app/page.tsx` (`generated_at` formatted in `Asia/Ho_Chi_Minh`), updated `deriveCompTier` / `computeIsSpicy` (AI-owned `'Spicy'` yields to daily S/A) and Peak status chip (`"Chờ dữ liệu"` / `"Needs data"`) in `CompCard`, added `"Vì sao là Peak"` / `"Why Peak"` in `CompLiveDetails`, added `'tier_list'` sort and `"Peak · Bài dị"` label in `MetaFilterToolbar` / `CompListClient`, and added TS regression coverage (20/20 audit regressions).
+  - [x] Phase F: switched `.github/workflows/update-tft-meta.yml` to once-daily `0 20 * * *` (03:00 VN), uploaded `daily_tier_list.json` artifact, and updated `SystemHealthPanel` to show `"Meta AI (03:00)"` and `summary.tier_list`.
+  - [ ] Apply migration 008 in Supabase
+  - [ ] Tune tier thresholds after 3 days of real data
+  - [ ] Personal Riot API key (pending; dev key must be refreshed daily)
+
 - [x] Audit the UI/UX on production and against MetaTFT, tactics.tools, and TFT Academy. Write the redesign plan in `docs/UI-REDESIGN-PLAN.md`.
 - [x] Owner decisions for the UI redesign (plan §10): an industry-standard look with three signature elements, Google Sans Flex only, real AI stats preferred on the homepage, and full scope through Phase 9.
 - [x] UI redesign Phase 0: lock the direction, take baseline screenshots, and archive the conflicting specs.

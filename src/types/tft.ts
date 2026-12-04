@@ -365,6 +365,11 @@ export interface CompLiveStats {
   model_auc?: number | null;
   model_mae?: number | null;
   owned?: Record<string, string>;
+  // Display-only fields set in memory on the homepage when composed from meta_tier_list
+  daily_tier?: DailyTier;
+  daily_rank?: number;
+  days_in_list?: number;
+  peak?: PeakInfo;
 }
 
 /** Where a hand-curated guide came from (`guide_notes.reference`, written by reference SQL imports). */
@@ -399,6 +404,7 @@ export interface CompGuideNotes {
   item_priority?: string[];
   custom_name_en?: string;       // Optional English auto/curated title
   is_spicy?: boolean;            // Optional explicit low-sample Spicy flag
+  peak_watch?: boolean;          // Admin-flagged Peak hypothesis watched by Meta AI pipeline
   sona_unlock_viable?: boolean;  // Whether comp can realistically reach Lv 10 to unlock Sona
   sona_collab_tier?: TelemetryTier; // S-D rating for Sona Collab compatibility
   sona_collab_note?: string;     // Vietnamese note explaining Sona Lv 10 viability
@@ -532,4 +538,85 @@ export interface RiotParticipantDto {
     rarity: number;
     tier: number;
   }>;
+}
+
+// ============================================================================
+// 9. DAILY TIER LIST & PEAK DISCOVERY (DATABASE: meta_tier_list)
+// ============================================================================
+
+export type DailyTier = 'S' | 'A' | 'Peak';
+
+export type PeakKind =
+  | 'hidden_gem'
+  | 'off_role_build'
+  | 'hero_augment'
+  | 'artifact_spike'
+  | 'emerging'
+  | 'admin_watch';
+
+export type PeakStatus = 'needs_data' | 'confirmed' | 'not_working';
+
+export interface PeakEvidence {
+  boards: number;
+  avg_placement: number;
+  bayes_avg_placement: number;
+  baseline_avg_placement: number;
+  delta: number;
+  top4_rate?: number;
+  win_rate?: number;
+  play_rate?: number;
+  ci_upper?: number;
+  baseline_label_vi?: string;
+  baseline_label_en?: string;
+}
+
+export interface PeakInfo {
+  kind: PeakKind;
+  status: PeakStatus;
+  headline_vi: string;
+  headline_en: string;
+  evidence: PeakEvidence;
+  focus_champion_id?: string;
+  focus_item_ids?: string[];
+  focus_augment_id?: string;
+  days_seen?: number;
+}
+
+export interface DailyTierEntry {
+  rank: number;
+  tier: DailyTier;
+  comp_signature: string;
+  score: number;
+  smoothed_score: number;
+  prev_tier?: DailyTier | null;
+  days_in_list?: number;
+  peak?: PeakInfo;
+  comp?: MetaComp;
+}
+
+export interface DailyTierListContext {
+  generated_at: string;
+  sample_matches: number;
+  window_days: number;
+  sample_regions: string[];
+  seed_rank_floor: string;
+  augments_available: boolean;
+  detectors_skipped?: string[];
+  cluster_stats?: Record<string, { play_rate: number; bayes: number; games: number }>;
+  watch_results?: {
+    comp_signature: string;
+    status: PeakStatus;
+    boards: number;
+    avg_placement: number | null;
+  }[];
+  thresholds?: Record<string, number>;
+}
+
+export interface DailyTierList {
+  set_id: string;
+  list_date: string;
+  patch: string;
+  generated_at: string;
+  entries: DailyTierEntry[];
+  context: DailyTierListContext;
 }

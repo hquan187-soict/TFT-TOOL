@@ -217,6 +217,27 @@ CONFIG: Dict[str, Any] = {
     "BAYESIAN_M_RELATION": 15,         # Làm mượt Delta quan hệ Top 3 trong entity_telemetry
     "SPICY_MIN_GAMES": 30,             # Mẫu tối thiểu để một cụm ít người chơi được gắn Spicy
 
+    # Bảng xếp hạng ngày (S / A / Peak) — lưu vào public.meta_tier_list
+    "TIER_LIST_MAX": 25,
+    "TIER_S_MAX": 8,
+    "TIER_PEAK_MAX": 5,
+    "TIER_WATCH_MAX": 2,
+    "TIER_MIN_GAMES": 30,
+    "TIER_S_MAX_SCORE": 4.20,
+    "TIER_A_MAX_SCORE": 4.50,
+    "TIER_S_MIN_TOP4": 52.0,
+    "TIER_A_MIN_TOP4": 48.0,
+    "TIER_HYSTERESIS": 0.08,
+    "TIER_SMOOTH_TODAY": 0.6,
+    "TIER_CI_Z": 1.0,
+    "PEAK_MIN_BOARDS": 12,
+    "PEAK_CONFIRM_BOARDS": 25,
+    "PEAK_MAX_PLAY_RATE": 1.5,
+    "PEAK_MAX_BAYES": 4.30,
+    "PEAK_BAYES_M": 15,
+    "PEAK_EMERGING_GROWTH": 2.0,
+    "TIER_HISTORY_DAYS": 30,
+
     # Bật True để đẩy thẳng kết quả lên Supabase bảng public.tft_meta (id = 1)
     "PUSH_TO_SUPABASE": os.environ.get("PUSH_TO_SUPABASE", "true").lower() in ("1", "true", "yes"),
     "RANDOM_SEED": 42,
@@ -232,6 +253,7 @@ SKIPPED_IDS_PATH = WORK_DIR / "skipped_match_ids.txt"
 PARQUET_PATH = WORK_DIR / "participants_clean.parquet"
 MODEL_ARTIFACT_PATH = WORK_DIR / "tft_meta_models_v2.pkl"
 META_JSON_PATH = WORK_DIR / "meta_insights_v2.json"
+DAILY_TIER_LIST_JSON_PATH = WORK_DIR / "daily_tier_list.json"
 
 # Nếu có gắn Dataset checkpoint từ phiên Kaggle trước, tự động copy sang WORK_DIR để resume
 if CONFIG["RESUME_FROM_INPUT_DIR"]:
@@ -261,6 +283,7 @@ class StaticEntityCatalog:
         self.by_exact: Dict[Tuple[str, str], Dict[str, Any]] = {}
         self.by_slug: Dict[Tuple[str, str], Dict[str, Any]] = {}
         self.total_rows = len(rows)
+        self.has_hero_augment_flags = False
 
         for r in rows:
             etype = str(r.get("entity_type") or "").lower()
@@ -274,6 +297,10 @@ class StaticEntityCatalog:
             name_en = str(r.get("name_en") or "").strip()
             if name_en:
                 self.by_slug[(etype, normalize_entity_slug(name_en))] = r
+            if etype == "augment" and isinstance(r.get("mechanics"), dict):
+                mech = r["mechanics"]
+                if mech.get("isHeroAugment") or mech.get("is_hero_augment"):
+                    self.has_hero_augment_flags = True
 
     def get(self, raw_id: str, entity_type: str) -> Optional[Dict[str, Any]]:
         if not raw_id:
@@ -382,6 +409,27 @@ class StaticEntityCatalog:
                 if isinstance(v, (int, float)) and not math.isnan(float(v))
             }
         return {}
+
+    def get_augment_champion(self, aug_id: str) -> Optional[str]:
+        meta = self.get(aug_id, "augment")
+        if not meta:
+            return None
+        mech = meta.get("mechanics") if isinstance(meta.get("mechanics"), dict) else {}
+        assoc = mech.get("associated_units")
+        if isinstance(assoc, list):
+            for cid in assoc:
+                if isinstance(cid, str) and cid.strip():
+                    champ = self.get(cid.strip(), "champion")
+                    return str(champ["id"]) if champ and champ.get("id") else cid.strip()
+        for field in (meta.get("name_en"), meta.get("name")):
+            if not isinstance(field, str):
+                continue
+            m = re.search(r"\(([^)]+)\)", field)
+            if m:
+                champ = self.get(m.group(1).strip(), "champion")
+                if champ and champ.get("id"):
+                    return str(champ["id"])
+        return None
 
 
 def load_static_entities_from_supabase(set_number: int) -> StaticEntityCatalog:
@@ -1672,6 +1720,369 @@ def compute_top_champions_insights(
     return results[: CONFIG["TOP_CHAMPIONS_LIMIT"]]
 
 
+TANK_ITEM_KEYWORDS: Tuple[str, ...] = (
+    "warmog", "gargoyle", "bramble", "dragonclaw", "dragonsclaw",
+    "sunfire", "redemption", "steadfast", "evenshroud", "crownguard", "protectorsvow",
+)
+DAMAGE_ITEM_KEYWORDS: Tuple[str, ...] = (
+    "infinityedge", "jeweledgauntlet", "guinsoo", "rabadon", "bloodthirster",
+    "giantslayer", "lastwhisper", "archangel", "shojin", "nashor", "hextechgunblade",
+    "deathblade", "titansresolve", "handofjustice", "runaanshurricane", "statikk",
+)
+ALL_CLUSTERS: List[Dict[str, Any]] = []
+ALL_CLUSTER_INDICES: Dict[str, List[int]] = {}
+
+
+def classify_item(item_id: str, catalog: StaticEntityCatalog) -> str:
+    """Phân loại trang bị thành 'tank' | 'damage' | 'other' dựa trên stats trong catalog rồi fallback từ khóa."""
+    low = str(item_id or "").lower()
+    if not low or "quicksilver" in low:
+        return "other"
+    cat = catalog.classify_item(item_id)
+    if cat in ("component", "emblem", "support", "special"):
+        return "other"
+
+    tank_hits = 0
+    dmg_hits = 0
+    numeric_stats = catalog.get_item_stats(item_id)
+    for k, val in numeric_stats.items():
+        if val <= 0:
+            continue
+        if any(t in k for t in ("armor", "magicresist", "mr", "health", "hp")):
+            tank_hits += 1
+        elif any(d in k for d in ("attackdamage", "abilitypower", "attackspeed", "crit", "damageamp", "ad", "ap")):
+            dmg_hits += 1
+
+    meta = catalog.get(item_id, "item")
+    if meta:
+        bonuses: List[str] = []
+        if isinstance(meta.get("stats"), dict) and isinstance(meta["stats"].get("statBonuses"), list):
+            bonuses.extend(str(b) for b in meta["stats"]["statBonuses"])
+        if isinstance(meta.get("mechanics"), dict) and isinstance(meta["mechanics"].get("stat_bonuses_en"), list):
+            bonuses.extend(str(b) for b in meta["mechanics"]["stat_bonuses_en"])
+        for b in bonuses:
+            bl = b.lower()
+            if any(t in bl for t in ("armor", "magic resist", "health", "giáp", "kháng phép", "máu")):
+                tank_hits += 1
+            if any(d in bl for d in ("attack damage", "ability power", "attack speed", "crit", "damage amp",
+                                     "smck", "sức mạnh công kích", "sức mạnh phép thuật", "tốc độ đánh", "chí mạng", "khuếch đại")):
+                dmg_hits += 1
+
+    if tank_hits > 0 and dmg_hits == 0:
+        return "tank"
+    if dmg_hits > 0 and tank_hits == 0:
+        return "damage"
+    if any(k in low for k in TANK_ITEM_KEYWORDS):
+        return "tank"
+    if any(k in low for k in DAMAGE_ITEM_KEYWORDS):
+        return "damage"
+    if tank_hits > dmg_hits:
+        return "tank"
+    if dmg_hits > tank_hits:
+        return "damage"
+    return "other"
+
+
+def is_artifact_item(item_id: str, catalog: StaticEntityCatalog) -> bool:
+    return catalog.classify_item(item_id) == "artifact"
+
+
+def is_hero_augment(aug_id: str, catalog: StaticEntityCatalog) -> bool:
+    meta = catalog.get(aug_id, "augment")
+    if meta:
+        mech = meta.get("mechanics") if isinstance(meta.get("mechanics"), dict) else {}
+        if mech.get("isHeroAugment") or mech.get("is_hero_augment"):
+            return True
+        if getattr(catalog, "has_hero_augment_flags", False):
+            return False
+    return "hero" in str(aug_id or "").lower()
+
+
+def comps_overlap(
+    a_units: List[Dict[str, Any]],
+    b_units: List[Dict[str, Any]],
+    min_shared: int = 6,
+    catalog: Optional[StaticEntityCatalog] = None,
+) -> bool:
+    """True nếu mọi chủ lực của a đều có trong b và hai đội hình chung >= min_shared tướng."""
+    def _unit_id(u: Dict[str, Any]) -> str:
+        raw = str(u.get("character_id") or u.get("champion_id") or "").strip()
+        if not raw:
+            return ""
+        if catalog is not None:
+            raw = catalog.canonical_id(raw, "champion")
+        return raw.lower()
+
+    a_ids = {_unit_id(u) for u in a_units if _unit_id(u)}
+    b_ids = {_unit_id(u) for u in b_units if _unit_id(u)}
+    a_carries = {
+        _unit_id(u) for u in a_units
+        if _unit_id(u) and (u.get("role") == "carry" or u.get("is_carry"))
+    }
+    return a_carries.issubset(b_ids) and len(a_ids & b_ids) >= min_shared
+
+
+def summarize_board_group(
+    indices: List[int],
+    df: pd.DataFrame,
+    parsed_units: List[List[Dict[str, Any]]],
+    parsed_traits: List[List[Dict[str, Any]]],
+    parsed_augs: List[List[str]],
+    catalog: StaticEntityCatalog,
+    total_boards: int,
+    *,
+    precomputed: Optional[Dict[str, Any]] = None,
+    min_core_units: int = 5,
+) -> Optional[Dict[str, Any]]:
+    """Tổng hợp một tập bàn cờ thành dict đội hình đầy đủ (dùng chung cho clustering và Peak detectors)."""
+    c_size = len(indices)
+    if c_size == 0 or total_boards <= 0:
+        return None
+    idx_arr = np.asarray(indices)
+    if precomputed is not None:
+        placements = precomputed["placements"]
+        levels = precomputed["levels"]
+        last_rounds = precomputed["last_rounds"]
+        damages = precomputed["damages"]
+        board_regions = precomputed["board_regions"]
+        match_ids = precomputed["match_ids"]
+        board_gold = precomputed["board_gold"]
+        unit_counts = precomputed["unit_counts"]
+        high_cost_units = precomputed["high_cost_units"]
+        has_three_star = precomputed["has_three_star"]
+        has_emblem = precomputed["has_emblem"]
+    else:
+        n_rows = len(df)
+        star_mult = {1: 1, 2: 3, 3: 9, 4: 27}
+        placements = df["placement"].to_numpy(dtype=np.float32)
+        levels = df["level"].to_numpy(dtype=np.float64)
+        last_rounds = df["last_round"].to_numpy(dtype=np.float64)
+        damages = df["damage"].to_numpy(dtype=np.float64) if "damage" in df else np.zeros(n_rows)
+        board_regions = df["region"].to_numpy() if "region" in df else np.full(n_rows, CONFIG.get("PLATFORM_REGION", "vn2"))
+        match_ids = df["match_id"].to_numpy()
+        board_gold = np.zeros(n_rows)
+        unit_counts = np.zeros(n_rows)
+        high_cost_units = np.zeros(n_rows)
+        has_three_star = np.zeros(n_rows, dtype=bool)
+        has_emblem = np.zeros(n_rows, dtype=bool)
+        for r_i in indices:
+            units = parsed_units[r_i]
+            unit_counts[r_i] = len(units)
+            for u in units:
+                cost = catalog.get_champion_cost(u["cid"], u["rarity"])
+                board_gold[r_i] += cost * star_mult.get(u["tier"], 1)
+                has_three_star[r_i] |= u["tier"] >= 3
+                has_emblem[r_i] |= any(catalog.classify_item(it) == "emblem" for it in u["items"])
+                if cost >= 5 or catalog.is_unlockable(u["cid"]):
+                    high_cost_units[r_i] += 1
+
+    m_comp = CONFIG.get("BAYESIAN_M_COMP", 30)
+    m_item = CONFIG.get("BAYESIAN_M_ITEM", 15)
+    c_places = placements[idx_arr]
+    avg_place = float(c_places.mean())
+    top4_rate = float((c_places <= 4).mean() * 100.0)
+    win_rate = float((c_places == 1).mean() * 100.0)
+    play_rate = float(c_size / total_boards * 100.0)
+    bayes_avg = (c_size * avg_place + m_comp * 4.5) / (c_size + m_comp)
+    avg_level = float(levels[idx_arr].mean())
+    avg_board_gold = float(board_gold[idx_arr].mean())
+    high_cost_share = float((high_cost_units[idx_arr] / np.maximum(unit_counts[idx_arr], 1)).mean() * 100.0)
+    emblem_rate = float(has_emblem[idx_arr].mean() * 100.0)
+    board_three_star_rate = float(has_three_star[idx_arr].mean() * 100.0)
+    placement_std = float(c_places.std())
+    avg_last_round = float(last_rounds[idx_arr].mean())
+    same_match = Counter(match_ids[i] for i in indices)
+    contested_rate = float(np.mean([same_match[match_ids[i]] > 1 for i in indices]) * 100.0)
+
+    # Thống kê từng tướng trong cụm
+    u_count: Counter = Counter()
+    u_stars: defaultdict = defaultdict(list)
+    u_icnts: defaultdict = defaultdict(list)
+    u_places: defaultdict = defaultdict(list)
+    u_item_places: defaultdict = defaultdict(lambda: defaultdict(list))
+    u_rarities: Dict[str, int] = {}
+
+    t_active_cnt: Counter = Counter()
+    t_tiers: defaultdict = defaultdict(list)
+    t_units_num: defaultdict = defaultdict(list)
+    t_styles: defaultdict = defaultdict(list)
+
+    aug_places: defaultdict = defaultdict(list)
+
+    for idx in indices:
+        p_val = float(placements[idx])
+        for u in parsed_units[idx]:
+            cid = u["cid"]
+            u_count[cid] += 1
+            u_stars[cid].append(u["tier"])
+            u_icnts[cid].append(len(u["items"]))
+            u_places[cid].append(p_val)
+            u_rarities[cid] = u["rarity"]
+            # Đếm mỗi loại trang bị tối đa 1 lần/tướng/trận khi tính Delta để tránh lặp
+            for it in set(u["items"]):
+                if catalog.classify_item(it) != "component":
+                    u_item_places[cid][it].append(p_val)
+
+        for t in parsed_traits[idx]:
+            if t["tier_current"] > 0:
+                tn = t["name"]
+                t_active_cnt[tn] += 1
+                t_tiers[tn].append(t["tier_current"])
+                t_units_num[tn].append(t["num_units"])
+                t_styles[tn].append(t["style"])
+
+        for aug in set(parsed_augs[idx]):
+            aug_places[aug].append(p_val)
+
+    # Chọn khung 8–9 tướng cốt lõi
+    ranked_units = sorted(u_count.items(), key=lambda x: x[1], reverse=True)
+    core_units_raw = []
+    for cid, cnt in ranked_units:
+        freq = cnt / c_size
+        if len(core_units_raw) >= 9 or (len(core_units_raw) >= 8 and freq < 0.35) or freq < 0.22:
+            break
+        stars_arr = np.array(u_stars[cid], dtype=np.float32)
+        icnts_arr = np.array(u_icnts[cid], dtype=np.float32)
+        u_avg_place = float(np.mean(u_places[cid]))
+        cost = catalog.get_champion_cost(cid, u_rarities.get(cid, 0))
+
+        # Tính Top 3 BiS theo Bayesian Delta (delta càng âm càng tốt)
+        min_item_samples = max(6, int(cnt * 0.05))
+        bis_candidates = []
+        for it_id, it_plist in u_item_places[cid].items():
+            if len(it_plist) < min_item_samples:
+                continue
+            it_raw_avg = float(np.mean(it_plist))
+            it_bayes_avg = (len(it_plist) * it_raw_avg + m_item * u_avg_place) / (len(it_plist) + m_item)
+            delta = it_bayes_avg - u_avg_place
+            bis_candidates.append({
+                "item_id": it_id,
+                "name_vi": catalog.get_display_name(it_id, "item", "vi"),
+                "category": catalog.classify_item(it_id),
+                "delta": round(delta, 3),
+                "avg_placement": round(it_raw_avg, 2),
+                "games": int(len(it_plist)),
+            })
+        bis_candidates.sort(key=lambda x: x["delta"])
+
+        core_units_raw.append({
+            "character_id": cid,
+            "name_vi": catalog.get_display_name(cid, "champion", "vi"),
+            "name_en": catalog.get_display_name(cid, "champion", "en"),
+            "cost": cost,
+            "play_rate_in_comp": round(freq * 100.0, 1),
+            "avg_star": round(float(stars_arr.mean()), 2),
+            "three_star_rate": round(float((stars_arr >= 3).mean() * 100.0), 1),
+            "avg_items": round(float(icnts_arr.mean()), 2),
+            "role": "support",
+            "bis_items": bis_candidates[:3],
+        })
+
+    if len(core_units_raw) < min_core_units:
+        return None
+
+    # Tự động gán vai trò Carry (1-2 tướng) & Tank (1 tướng) dựa trên mật độ đồ & loại đồ
+    sorted_by_items = sorted(core_units_raw, key=lambda u: (u["avg_items"], u["cost"]), reverse=True)
+    carry_assigned = 0
+    tank_assigned = False
+    for u in sorted_by_items:
+        if u["avg_items"] < 1.0:
+            break
+        top_item_str = " ".join(it["item_id"].lower() for it in u["bis_items"])
+        is_tank_build = any(k in top_item_str for k in TANK_ITEM_KEYWORDS)
+        if is_tank_build and not tank_assigned:
+            u["role"] = "tank"
+            tank_assigned = True
+        elif carry_assigned < 2:
+            u["role"] = "carry"
+            carry_assigned += 1
+        elif not tank_assigned:
+            u["role"] = "tank"
+            tank_assigned = True
+
+    # Mốc Tộc/Hệ cốt lõi: hiển thị mốc đang kích hoạt, chặn số đơn vị vượt mốc tối đa của tộc
+    core_traits = []
+    for tn, tcnt in t_active_cnt.most_common():
+        if tcnt / c_size < 0.35:
+            continue
+        raw_units = int(round(float(np.median(t_units_num[tn]))))
+        core_traits.append({
+            "trait_id": tn,
+            "name_vi": catalog.get_display_name(tn, "trait", "vi"),
+            "name_en": catalog.get_display_name(tn, "trait", "en"),
+            "tier_current": int(round(float(np.median(t_tiers[tn])))),
+            "num_units": display_trait_count(raw_units, catalog.get_trait_breakpoints(tn)),
+            "style": int(round(float(np.median(t_styles[tn])))),
+            "active_rate": round(tcnt / c_size * 100.0, 1),
+        })
+    core_traits.sort(key=lambda x: (x["style"], x["num_units"], x["active_rate"]), reverse=True)
+
+    # Lõi nâng cấp tốt nhất (chỉ khi Match-v1 thật sự trả `augments`)
+    best_augments = []
+    if SCHEMA_DISCOVERY.get("augments_available"):
+        min_aug_n = max(5, int(c_size * 0.04))
+        for aug_id, aplist in aug_places.items():
+            if len(aplist) < min_aug_n:
+                continue
+            a_raw = float(np.mean(aplist))
+            a_bayes = (len(aplist) * a_raw + 10 * avg_place) / (len(aplist) + 10)
+            best_augments.append({
+                "augment_id": aug_id,
+                "name_vi": catalog.get_display_name(aug_id, "augment", "vi"),
+                "name_en": catalog.get_display_name(aug_id, "augment", "en"),
+                "delta": round(a_bayes - avg_place, 3),
+                "avg_placement": round(a_raw, 2),
+                "games": int(len(aplist)),
+            })
+        best_augments.sort(key=lambda x: x["delta"])
+        best_augments = best_augments[:5]
+
+    # Chữ ký & Tên tự động Set-Agnostic
+    key_units = sorted([u["character_id"] for u in sorted_by_items[:3]])
+    comp_sig = hashlib.md5("|".join(key_units).encode("utf-8")).hexdigest()[:12]
+    lead = next((u for u in core_units_raw if u["role"] == "carry"), core_units_raw[0])
+    lead_trait_vi = core_traits[0]["name_vi"] if core_traits else "Flex"
+    lead_trait_en = core_traits[0]["name_en"] if core_traits else "Flex"
+    auto_name = lead["name_vi"] if lead_trait_vi.lower() in lead["name_vi"].lower() else f"{lead_trait_vi} {lead['name_vi']}"
+    auto_name_en = lead["name_en"] if lead_trait_en.lower() in lead["name_en"].lower() else f"{lead_trait_en} {lead['name_en']}"
+
+    playstyle = classify_playstyle(
+        int(lead["cost"]), float(lead["three_star_rate"]), avg_level, float(high_cost_units[idx_arr].mean())
+    )
+
+    return {
+        "comp_signature": comp_sig,
+        "name": auto_name,
+        "name_en": auto_name_en,
+        "tier": "B",
+        "games_count": int(c_size),
+        "play_rate": round(play_rate, 2),
+        "avg_placement": round(avg_place, 2),
+        "bayesian_avg_placement": round(bayes_avg, 3),
+        "top4_rate": round(top4_rate, 1),
+        "win_rate": round(win_rate, 1),
+        "placement_dist": [round(float((c_places == p).mean() * 100.0), 1) for p in range(1, 9)],
+        "placement_std": round(placement_std, 3),
+        "avg_level": round(avg_level, 2),
+        "avg_board_gold": round(avg_board_gold, 1),
+        "avg_last_round": round(avg_last_round, 1),
+        "avg_elimination_stage": round_to_stage(avg_last_round),
+        "avg_damage_to_players": round(float(damages[idx_arr].mean()), 1),
+        "three_star_rate": round(board_three_star_rate, 1),
+        "emblem_rate": round(emblem_rate, 1),
+        "high_cost_share": round(high_cost_share, 1),
+        "contested_rate": round(contested_rate, 1),
+        "regions": sorted({str(r) for r in board_regions[idx_arr] if r}),
+        "playstyle": playstyle,
+        "difficulty": compute_difficulty(
+            avg_level, avg_board_gold, high_cost_share, emblem_rate, board_three_star_rate, placement_std
+        ),
+        "core_traits": core_traits[:6],
+        "core_units": core_units_raw,
+        "best_augments": best_augments,
+    }
+
+
 def cluster_meta_comps(
     df: pd.DataFrame,
     parsed_units: List[List[Dict[str, Any]]],
@@ -1679,6 +2090,7 @@ def cluster_meta_comps(
     parsed_augs: List[List[str]],
     catalog: StaticEntityCatalog,
 ) -> List[Dict[str, Any]]:
+    global ALL_CLUSTERS, ALL_CLUSTER_INDICES
     n_rows = len(df)
     placements = df["placement"].to_numpy(dtype=np.float32)
 
@@ -1761,225 +2173,51 @@ def cluster_meta_comps(
             if cost >= 5 or catalog.is_unlockable(u["cid"]):
                 high_cost_units[r_i] += 1
 
-    # Mức tranh bài: số người chơi cùng đội hình trong cùng một trận
-    tracked_clusters = valid_clusters[: CONFIG["TOP_COMPS_LIMIT"] * 2]
-    same_comp_in_match = Counter(
-        (match_ids[idx], ci) for ci, members in enumerate(tracked_clusters) for idx in members
-    )
+    precomputed = {
+        "placements": placements,
+        "levels": levels,
+        "last_rounds": last_rounds,
+        "damages": damages,
+        "board_regions": board_regions,
+        "match_ids": match_ids,
+        "board_gold": board_gold,
+        "unit_counts": unit_counts,
+        "high_cost_units": high_cost_units,
+        "has_three_star": has_three_star,
+        "has_emblem": has_emblem,
+    }
 
-    # 4. Trích xuất bộ khung 8–9 tướng, Carry/Tank, Top 3 BiS (Bayesian Delta) & Tộc/Hệ cốt lõi
-    m_comp = CONFIG["BAYESIAN_M_COMP"]
-    m_item = CONFIG["BAYESIAN_M_ITEM"]
-    comps_out: List[Dict[str, Any]] = []
+    # 4. Tổng hợp toàn bộ cụm hợp lệ để CELL 5B không bỏ sót hidden gems dưới Top 30
+    tracked_limit = CONFIG["TOP_COMPS_LIMIT"] * 2
+    tracked_out: List[Dict[str, Any]] = []
+    all_out: List[Dict[str, Any]] = []
+    all_indices_by_sig: Dict[str, List[int]] = {}
 
-    for ci, cluster_indices in enumerate(tracked_clusters):
-        c_size = len(cluster_indices)
-        idx_arr = np.asarray(cluster_indices)
-        c_places = placements[idx_arr]
-        avg_place = float(c_places.mean())
-        top4_rate = float((c_places <= 4).mean() * 100.0)
-        win_rate = float((c_places == 1).mean() * 100.0)
-        play_rate = float(c_size / n_rows * 100.0)
-        bayes_avg = (c_size * avg_place + m_comp * 4.5) / (c_size + m_comp)
-        avg_level = float(levels[idx_arr].mean())
-        avg_board_gold = float(board_gold[idx_arr].mean())
-        high_cost_share = float((high_cost_units[idx_arr] / np.maximum(unit_counts[idx_arr], 1)).mean() * 100.0)
-        emblem_rate = float(has_emblem[idx_arr].mean() * 100.0)
-        board_three_star_rate = float(has_three_star[idx_arr].mean() * 100.0)
-        placement_std = float(c_places.std())
-        avg_last_round = float(last_rounds[idx_arr].mean())
-        contested_rate = float(np.mean([same_comp_in_match[(match_ids[i], ci)] > 1 for i in cluster_indices]) * 100.0)
-
-        # Thống kê từng tướng trong cụm
-        u_count: Counter = Counter()
-        u_stars: defaultdict = defaultdict(list)
-        u_icnts: defaultdict = defaultdict(list)
-        u_places: defaultdict = defaultdict(list)
-        u_item_places: defaultdict = defaultdict(lambda: defaultdict(list))
-        u_rarities: Dict[str, int] = {}
-
-        t_active_cnt: Counter = Counter()
-        t_tiers: defaultdict = defaultdict(list)
-        t_units_num: defaultdict = defaultdict(list)
-        t_styles: defaultdict = defaultdict(list)
-
-        aug_places: defaultdict = defaultdict(list)
-
-        for idx in cluster_indices:
-            p_val = float(placements[idx])
-            for u in parsed_units[idx]:
-                cid = u["cid"]
-                u_count[cid] += 1
-                u_stars[cid].append(u["tier"])
-                u_icnts[cid].append(len(u["items"]))
-                u_places[cid].append(p_val)
-                u_rarities[cid] = u["rarity"]
-                # Đếm mỗi loại trang bị tối đa 1 lần/tướng/trận khi tính Delta để tránh lặp
-                for it in set(u["items"]):
-                    if catalog.classify_item(it) != "component":
-                        u_item_places[cid][it].append(p_val)
-
-            for t in parsed_traits[idx]:
-                if t["tier_current"] > 0:
-                    tn = t["name"]
-                    t_active_cnt[tn] += 1
-                    t_tiers[tn].append(t["tier_current"])
-                    t_units_num[tn].append(t["num_units"])
-                    t_styles[tn].append(t["style"])
-
-            for aug in set(parsed_augs[idx]):
-                aug_places[aug].append(p_val)
-
-        # Chọn khung 8–9 tướng cốt lõi
-        ranked_units = sorted(u_count.items(), key=lambda x: x[1], reverse=True)
-        core_units_raw = []
-        for cid, cnt in ranked_units:
-            freq = cnt / c_size
-            if len(core_units_raw) >= 9 or (len(core_units_raw) >= 8 and freq < 0.35) or freq < 0.22:
-                break
-            stars_arr = np.array(u_stars[cid], dtype=np.float32)
-            icnts_arr = np.array(u_icnts[cid], dtype=np.float32)
-            u_avg_place = float(np.mean(u_places[cid]))
-            cost = catalog.get_champion_cost(cid, u_rarities.get(cid, 0))
-
-            # Tính Top 3 BiS theo Bayesian Delta (delta càng âm càng tốt)
-            min_item_samples = max(6, int(cnt * 0.05))
-            bis_candidates = []
-            for it_id, it_plist in u_item_places[cid].items():
-                if len(it_plist) < min_item_samples:
-                    continue
-                it_raw_avg = float(np.mean(it_plist))
-                it_bayes_avg = (len(it_plist) * it_raw_avg + m_item * u_avg_place) / (len(it_plist) + m_item)
-                delta = it_bayes_avg - u_avg_place
-                bis_candidates.append({
-                    "item_id": it_id,
-                    "name_vi": catalog.get_display_name(it_id, "item", "vi"),
-                    "category": catalog.classify_item(it_id),
-                    "delta": round(delta, 3),
-                    "avg_placement": round(it_raw_avg, 2),
-                    "games": int(len(it_plist)),
-                })
-            bis_candidates.sort(key=lambda x: x["delta"])
-
-            core_units_raw.append({
-                "character_id": cid,
-                "name_vi": catalog.get_display_name(cid, "champion", "vi"),
-                "name_en": catalog.get_display_name(cid, "champion", "en"),
-                "cost": cost,
-                "play_rate_in_comp": round(freq * 100.0, 1),
-                "avg_star": round(float(stars_arr.mean()), 2),
-                "three_star_rate": round(float((stars_arr >= 3).mean() * 100.0), 1),
-                "avg_items": round(float(icnts_arr.mean()), 2),
-                "role": "support",
-                "bis_items": bis_candidates[:3],
-            })
-
-        if len(core_units_raw) < 5:
-            continue
-
-        # Tự động gán vai trò Carry (1-2 tướng) & Tank (1 tướng) dựa trên mật độ đồ & loại đồ
-        sorted_by_items = sorted(core_units_raw, key=lambda u: (u["avg_items"], u["cost"]), reverse=True)
-        carry_assigned = 0
-        tank_assigned = False
-        for u in sorted_by_items:
-            if u["avg_items"] < 1.0:
-                break
-            # Nhận diện đồ thủ dựa trên tên/chỉ số nếu có
-            top_item_str = " ".join(it["item_id"].lower() for it in u["bis_items"])
-            is_tank_build = any(k in top_item_str for k in ["warmog", "gargoyle", "bramble", "dragonclaw", "sunfire", "redemption", "steadfast", "evenshroud", "crownguard", "protectorsvow"])
-            if is_tank_build and not tank_assigned:
-                u["role"] = "tank"
-                tank_assigned = True
-            elif carry_assigned < 2:
-                u["role"] = "carry"
-                carry_assigned += 1
-            elif not tank_assigned:
-                u["role"] = "tank"
-                tank_assigned = True
-
-        # Mốc Tộc/Hệ cốt lõi: hiển thị mốc đang kích hoạt, chặn số đơn vị vượt mốc tối đa của tộc
-        core_traits = []
-        for tn, tcnt in t_active_cnt.most_common():
-            if tcnt / c_size < 0.35:
-                continue
-            raw_units = int(round(float(np.median(t_units_num[tn]))))
-            core_traits.append({
-                "trait_id": tn,
-                "name_vi": catalog.get_display_name(tn, "trait", "vi"),
-                "name_en": catalog.get_display_name(tn, "trait", "en"),
-                "tier_current": int(round(float(np.median(t_tiers[tn])))),
-                "num_units": display_trait_count(raw_units, catalog.get_trait_breakpoints(tn)),
-                "style": int(round(float(np.median(t_styles[tn])))),
-                "active_rate": round(tcnt / c_size * 100.0, 1),
-            })
-        core_traits.sort(key=lambda x: (x["style"], x["num_units"], x["active_rate"]), reverse=True)
-
-        # Lõi nâng cấp tốt nhất (chỉ khi Match-v1 thật sự trả `augments`)
-        best_augments = []
-        if SCHEMA_DISCOVERY["augments_available"]:
-            min_aug_n = max(5, int(c_size * 0.04))
-            for aug_id, aplist in aug_places.items():
-                if len(aplist) < min_aug_n:
-                    continue
-                a_raw = float(np.mean(aplist))
-                a_bayes = (len(aplist) * a_raw + 10 * avg_place) / (len(aplist) + 10)
-                best_augments.append({
-                    "augment_id": aug_id,
-                    "name_vi": catalog.get_display_name(aug_id, "augment", "vi"),
-                    "name_en": catalog.get_display_name(aug_id, "augment", "en"),
-                    "delta": round(a_bayes - avg_place, 3),
-                    "avg_placement": round(a_raw, 2),
-                    "games": int(len(aplist)),
-                })
-            best_augments.sort(key=lambda x: x["delta"])
-            best_augments = best_augments[:5]
-
-        # Chữ ký & Tên tự động Set-Agnostic
-        key_units = sorted([u["character_id"] for u in sorted_by_items[:3]])
-        comp_sig = hashlib.md5("|".join(key_units).encode("utf-8")).hexdigest()[:12]
-        lead = next((u for u in core_units_raw if u["role"] == "carry"), core_units_raw[0])
-        lead_trait_vi = core_traits[0]["name_vi"] if core_traits else "Flex"
-        lead_trait_en = core_traits[0]["name_en"] if core_traits else "Flex"
-        auto_name = lead["name_vi"] if lead_trait_vi.lower() in lead["name_vi"].lower() else f"{lead_trait_vi} {lead['name_vi']}"
-        auto_name_en = lead["name_en"] if lead_trait_en.lower() in lead["name_en"].lower() else f"{lead_trait_en} {lead['name_en']}"
-
-        playstyle = classify_playstyle(
-            int(lead["cost"]), float(lead["three_star_rate"]), avg_level, float(high_cost_units[idx_arr].mean())
+    for ci, cluster_indices in enumerate(valid_clusters):
+        comp_dict = summarize_board_group(
+            cluster_indices, df, parsed_units, parsed_traits, parsed_augs, catalog, n_rows,
+            precomputed=precomputed, min_core_units=5,
         )
+        if comp_dict is None:
+            continue
+        all_out.append((comp_dict, cluster_indices))
+        if ci < tracked_limit:
+            tracked_out.append(comp_dict)
 
-        comps_out.append({
-            "comp_signature": comp_sig,
-            "name": auto_name,
-            "name_en": auto_name_en,
-            "tier": "B",  # Sẽ phân hạng theo phân vị ngay bên dưới
-            "games_count": int(c_size),
-            "play_rate": round(play_rate, 2),
-            "avg_placement": round(avg_place, 2),
-            "bayesian_avg_placement": round(bayes_avg, 3),
-            "top4_rate": round(top4_rate, 1),
-            "win_rate": round(win_rate, 1),
-            "placement_dist": [round(float((c_places == p).mean() * 100.0), 1) for p in range(1, 9)],
-            "placement_std": round(placement_std, 3),
-            "avg_level": round(avg_level, 2),
-            "avg_board_gold": round(avg_board_gold, 1),
-            "avg_last_round": round(avg_last_round, 1),
-            "avg_elimination_stage": round_to_stage(avg_last_round),
-            "avg_damage_to_players": round(float(damages[idx_arr].mean()), 1),
-            "three_star_rate": round(board_three_star_rate, 1),
-            "emblem_rate": round(emblem_rate, 1),
-            "high_cost_share": round(high_cost_share, 1),
-            "contested_rate": round(contested_rate, 1),
-            "regions": sorted({str(r) for r in board_regions[idx_arr] if r}),
-            "playstyle": playstyle,
-            "difficulty": compute_difficulty(
-                avg_level, avg_board_gold, high_cost_share, emblem_rate, board_three_star_rate, placement_std
-            ),
-            "core_traits": core_traits[:6],
-            "core_units": core_units_raw,
-            "best_augments": best_augments,
-        })
+    all_out.sort(key=lambda pair: pair[0]["bayesian_avg_placement"])
+    all_unique_sigs: Set[str] = set()
+    ALL_CLUSTERS = []
+    ALL_CLUSTER_INDICES = {}
+    for comp_dict, cluster_indices in all_out:
+        sig = comp_dict["comp_signature"]
+        if sig in all_unique_sigs:
+            continue
+        all_unique_sigs.add(sig)
+        ALL_CLUSTERS.append(comp_dict)
+        ALL_CLUSTER_INDICES[sig] = cluster_indices
 
     # Sắp xếp theo Bayesian Avg Placement rồi phân 6 hạng S / A / B / C / D / Spicy
+    comps_out = tracked_out
     comps_out.sort(key=lambda c: c["bayesian_avg_placement"])
     # Hai cụm cùng 3 tướng chủ lực sinh cùng chữ ký -> giữ cụm tốt hơn (chữ ký là khóa của meta_comps)
     unique_sigs: Set[str] = set()
@@ -2044,7 +2282,7 @@ TRAIT_STYLE_NAMES = {1: "bronze", 2: "silver", 3: "gold", 4: "prismatic"}
 AI_OWNED_COLUMNS = ("custom_name", "tier_override", "board_positioning")
 AI_OWNED_NOTE_KEYS = ("playstyle", "category", "custom_name_en", "vietnamese_tips", "is_spicy")
 # Trường chỉ admin viết (AI không bao giờ ghi)
-ADMIN_ONLY_NOTE_KEYS = ("early_game", "roll_timing", "recommended_augments", "item_priority", "unlock_chains")
+ADMIN_ONLY_NOTE_KEYS = ("early_game", "roll_timing", "recommended_augments", "item_priority", "unlock_chains", "peak_watch")
 # Mẫu mẹo của crawler TS cũ (scripts/crawl-meta.ts → isAutoGeneratedLegacyComp)
 LEGACY_TIP_PREFIXES = ("khung đội hình xoay quanh chủ lực ", "đội hình xoay quanh chủ lực ")
 
@@ -2344,6 +2582,18 @@ TELEMETRY_JSON_PATH = WORK_DIR / "entity_telemetry.json"
 TELEMETRY_JSON_PATH.write_text(json.dumps(ENTITY_TELEMETRY, ensure_ascii=False), encoding="utf-8")
 
 sample_matches_cnt = int(META_PAYLOAD["sample_matches"])
+SET_ID = f"TFT{ACTIVE_SET}"
+LIVE_CONTEXT: Dict[str, Any] = {
+    "generated_at": META_PAYLOAD["generated_at"],
+    "sample_matches": sample_matches_cnt,
+    "window_days": CONFIG["WINDOW_DAYS"],
+    "sample_regions": SAMPLE_REGIONS,
+    "seed_rank_floor": SEED_RANK_FLOOR,
+    "model_auc": MODEL_METRICS.get("top4_roc_auc"),
+    "model_mae": MODEL_METRICS.get("placement_mae"),
+}
+MAIN_PUBLISH_OK = False
+PUBLISHED_SUMMARY: Dict[str, Any] = {}
 
 if CONFIG["PUSH_TO_SUPABASE"]:
     if sample_matches_cnt < CONFIG["MIN_MATCHES_TO_PUBLISH"]:
@@ -2379,16 +2629,6 @@ if CONFIG["PUSH_TO_SUPABASE"]:
             })
             raise SystemExit(1)
 
-        SET_ID = f"TFT{ACTIVE_SET}"
-        LIVE_CONTEXT = {
-            "generated_at": META_PAYLOAD["generated_at"],
-            "sample_matches": sample_matches_cnt,
-            "window_days": CONFIG["WINDOW_DAYS"],
-            "sample_regions": SAMPLE_REGIONS,
-            "seed_rank_floor": SEED_RANK_FLOOR,
-            "model_auc": MODEL_METRICS.get("top4_roc_auc"),
-            "model_mae": MODEL_METRICS.get("placement_mae"),
-        }
         run_summary: Dict[str, Any] = {
             "sample_matches": sample_matches_cnt,
             "sample_participants": META_PAYLOAD["sample_participants"],
@@ -2410,17 +2650,990 @@ if CONFIG["PUSH_TO_SUPABASE"]:
             print("[Supabase Error]:", " | ".join(sync_errors))
             report_sync_status("error", ACTIVE_SET, ACTIVE_PATCH, {**run_summary, "sync_errors": sync_errors})
             raise SystemExit(1)
-        # Khóa Riot hết hạn giữa chừng nhưng đủ mẫu: vẫn xuất bản, giữ trạng thái cảnh báo để admin thay khóa
-        report_sync_status("key_expired_403" if CRAWLER_KEY_EXPIRED else "ok", ACTIVE_SET, ACTIVE_PATCH, {
+
+        MAIN_PUBLISH_OK = True
+        PUBLISHED_SUMMARY = {
             **run_summary,
             "matches_processed": sample_matches_cnt,
             "published_set_id": SET_ID,
             "published_patch": ACTIVE_PATCH,
             "published_at": META_PAYLOAD["generated_at"],
-        })
-    run_security_cleanup()
+        }
 else:
     print("[Supabase] PUSH_TO_SUPABASE=False -> chỉ lưu JSON cục bộ, chưa ghi đè Supabase.")
+
+
+# %%
+# ==============================================================================
+# CELL 5B: BẢNG XẾP HẠNG NGÀY (S / A / PEAK) & PHÁT HIỆN PEAK
+# ==============================================================================
+def _tier_cfg(config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    src = config if config is not None else CONFIG
+    defaults = {
+        "TIER_LIST_MAX": 25,
+        "TIER_S_MAX": 8,
+        "TIER_PEAK_MAX": 5,
+        "TIER_WATCH_MAX": 2,
+        "TIER_MIN_GAMES": 30,
+        "TIER_S_MAX_SCORE": 4.20,
+        "TIER_A_MAX_SCORE": 4.50,
+        "TIER_S_MIN_TOP4": 52.0,
+        "TIER_A_MIN_TOP4": 48.0,
+        "TIER_HYSTERESIS": 0.08,
+        "TIER_SMOOTH_TODAY": 0.6,
+        "TIER_CI_Z": 1.0,
+        "PEAK_MIN_BOARDS": 12,
+        "PEAK_CONFIRM_BOARDS": 25,
+        "PEAK_MAX_PLAY_RATE": 1.5,
+        "PEAK_MAX_BAYES": 4.30,
+        "PEAK_BAYES_M": 15,
+        "PEAK_EMERGING_GROWTH": 2.0,
+        "TIER_HISTORY_DAYS": 30,
+    }
+    return {**defaults, **src}
+
+
+def score_peak_candidate(
+    indices: List[int],
+    placements: np.ndarray,
+    baseline_avg: float,
+    total_boards: int,
+    config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    cfg = _tier_cfg(config)
+    n = len(indices)
+    if n == 0:
+        return {
+            "boards": 0,
+            "avg_placement": 4.5,
+            "std": 0.0,
+            "bayes_avg_placement": round(baseline_avg, 3),
+            "baseline_avg_placement": round(baseline_avg, 2),
+            "delta": 0.0,
+            "ci_upper": 9.0,
+            "top4_rate": 0.0,
+            "win_rate": 0.0,
+            "play_rate": 0.0,
+            "peak_score": 0.0,
+        }
+    idx_arr = np.asarray(indices, dtype=int)
+    c_places = placements[idx_arr]
+    avg = float(c_places.mean())
+    std = float(c_places.std())
+    m = float(cfg["PEAK_BAYES_M"])
+    bayes = (n * avg + m * baseline_avg) / (n + m)
+    delta = bayes - baseline_avg
+    ci_upper = avg + float(cfg["TIER_CI_Z"]) * std / math.sqrt(n)
+    top4_rate = float((c_places <= 4).mean() * 100.0)
+    win_rate = float((c_places == 1).mean() * 100.0)
+    play_rate = float(n / max(1, total_boards) * 100.0)
+    peak_score = (baseline_avg - bayes) * min(1.0, n / 40.0)
+    return {
+        "boards": int(n),
+        "avg_placement": round(avg, 2),
+        "std": round(std, 3),
+        "bayes_avg_placement": round(bayes, 3),
+        "baseline_avg_placement": round(baseline_avg, 2),
+        "delta": round(delta, 3),
+        "ci_upper": round(ci_upper, 3),
+        "top4_rate": round(top4_rate, 1),
+        "win_rate": round(win_rate, 1),
+        "play_rate": round(play_rate, 2),
+        "peak_score": round(peak_score, 4),
+    }
+
+
+def _match_prev_entry(
+    comp_sig: str,
+    comp_units: List[Dict[str, Any]],
+    prev_entries: List[Dict[str, Any]],
+    catalog: Optional[StaticEntityCatalog] = None,
+) -> Optional[Dict[str, Any]]:
+    for e in prev_entries:
+        if isinstance(e, dict) and e.get("comp_signature") == comp_sig:
+            return e
+    for e in prev_entries:
+        if not isinstance(e, dict):
+            continue
+        prev_comp = e.get("comp") if isinstance(e.get("comp"), dict) else {}
+        prev_units = prev_comp.get("core_units") or e.get("core_units") or []
+        if prev_units and comps_overlap(comp_units, prev_units, min_shared=6, catalog=catalog):
+            return e
+    return None
+
+
+def rank_sa_candidates(
+    all_clusters: List[Dict[str, Any]],
+    prev_entries: List[Dict[str, Any]],
+    config: Optional[Dict[str, Any]] = None,
+    catalog: Optional[StaticEntityCatalog] = None,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    cfg = _tier_cfg(config)
+    min_games = int(cfg["TIER_MIN_GAMES"])
+    ci_z = float(cfg["TIER_CI_Z"])
+    alpha = float(cfg["TIER_SMOOTH_TODAY"])
+    h = float(cfg["TIER_HYSTERESIS"])
+    s_max = float(cfg["TIER_S_MAX_SCORE"])
+    a_max = float(cfg["TIER_A_MAX_SCORE"])
+    s_top4 = float(cfg["TIER_S_MIN_TOP4"])
+    a_top4 = float(cfg["TIER_A_MIN_TOP4"])
+    s_cap = int(cfg["TIER_S_MAX"])
+
+    prev_sa = [e for e in prev_entries if isinstance(e, dict) and e.get("tier") in ("S", "A")]
+    scored: List[Dict[str, Any]] = []
+    for c in all_clusters:
+        games = int(c.get("games_count") or 0)
+        if games < min_games:
+            continue
+        bayes = float(c.get("bayesian_avg_placement") or c.get("avg_placement") or 4.5)
+        std = float(c.get("placement_std") or 0.0)
+        score = bayes + ci_z * std / math.sqrt(games)
+        prev = _match_prev_entry(c["comp_signature"], c.get("core_units") or [], prev_sa, catalog=catalog)
+        if prev is not None and isinstance(prev.get("smoothed_score"), (int, float)):
+            smoothed = alpha * score + (1.0 - alpha) * float(prev["smoothed_score"])
+            prev_tier = prev.get("tier")
+            days_in_list = int(prev.get("days_in_list") or 1) + 1
+        else:
+            smoothed = score
+            prev_tier = None
+            days_in_list = 1
+        scored.append({
+            "comp": c,
+            "comp_signature": c["comp_signature"],
+            "score": round(score, 4),
+            "smoothed_score": round(smoothed, 4),
+            "prev_tier": prev_tier,
+            "days_in_list": days_in_list,
+        })
+
+    scored.sort(key=lambda x: x["smoothed_score"])
+    deduped: List[Dict[str, Any]] = []
+    for cand in scored:
+        units = cand["comp"].get("core_units") or []
+        if any(comps_overlap(units, kept["comp"].get("core_units") or [], min_shared=6, catalog=catalog) for kept in deduped):
+            continue
+        deduped.append(cand)
+
+    s_list: List[Dict[str, Any]] = []
+    a_list: List[Dict[str, Any]] = []
+    for cand in deduped:
+        prev_tier = cand["prev_tier"]
+        top4 = float(cand["comp"].get("top4_rate") or 0.0)
+        sm = cand["smoothed_score"]
+        s_thresh = s_max + (h if prev_tier == "S" else (-h if prev_tier is not None else 0.0))
+        a_thresh = a_max + (h if prev_tier in ("S", "A") else 0.0)
+        if sm <= s_thresh and top4 >= s_top4:
+            s_list.append({**cand, "tier": "S"})
+        elif sm <= a_thresh and top4 >= a_top4:
+            a_list.append({**cand, "tier": "A"})
+
+    if len(s_list) > s_cap:
+        overflow = [{**item, "tier": "A"} for item in s_list[s_cap:]]
+        s_list = s_list[:s_cap]
+        a_list = overflow + a_list
+    return s_list, a_list
+
+
+def _passes_peak_thresholds(ev: Dict[str, Any], baseline_avg: float, config: Dict[str, Any], *, ignore_play_rate: bool = False) -> bool:
+    return (
+        ev["boards"] >= int(config["PEAK_MIN_BOARDS"])
+        and ev["ci_upper"] < baseline_avg
+        and ev["bayes_avg_placement"] <= float(config["PEAK_MAX_BAYES"])
+        and (ignore_play_rate or ev["play_rate"] <= float(config["PEAK_MAX_PLAY_RATE"]))
+    )
+
+
+def detect_hidden_gems(
+    all_clusters: List[Dict[str, Any]],
+    cluster_indices: Dict[str, List[int]],
+    sa_sigs: Set[str],
+    placements: np.ndarray,
+    total_boards: int,
+    config: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    cfg = _tier_cfg(config)
+    out: List[Dict[str, Any]] = []
+    for c in all_clusters:
+        sig = c["comp_signature"]
+        if sig in sa_sigs:
+            continue
+        indices = cluster_indices.get(sig) or []
+        if not indices:
+            continue
+        ev = score_peak_candidate(indices, placements, 4.5, total_boards, cfg)
+        if not _passes_peak_thresholds(ev, 4.5, cfg):
+            continue
+        out.append({
+            "kind": "hidden_gem",
+            "comp_signature": sig,
+            "indices": indices,
+            "cluster_comp": c,
+            "evidence": {
+                **{k: ev[k] for k in ("boards", "avg_placement", "bayes_avg_placement", "baseline_avg_placement", "delta", "top4_rate", "win_rate", "play_rate", "ci_upper")},
+                "baseline_label_vi": "so với mức trung bình 4.5",
+                "baseline_label_en": "vs 4.5 baseline",
+            },
+            "peak_score": ev["peak_score"],
+            "headline_vi": f"{c['name']}: hạng TB {ev['avg_placement']:.2f} dù tỉ lệ chơi chỉ {ev['play_rate']:.2f}% ({ev['boards']} bàn).",
+            "headline_en": f"{c['name_en']}: averaging {ev['avg_placement']:.2f} at just {ev['play_rate']:.2f}% play rate ({ev['boards']} boards).",
+            "focus_champion_id": next((u["character_id"] for u in c.get("core_units") or [] if u.get("role") == "carry"), None),
+        })
+    return out
+
+
+def detect_off_role_builds(
+    parsed_units: List[List[Dict[str, Any]]],
+    catalog: StaticEntityCatalog,
+    placements: np.ndarray,
+    total_boards: int,
+    config: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    cfg = _tier_cfg(config)
+    champ_boards: defaultdict = defaultdict(int)
+    champ_total_items: defaultdict = defaultdict(int)
+    champ_tank_items: defaultdict = defaultdict(int)
+    champ_tank_indices: defaultdict = defaultdict(list)
+    champ_dmg_pairs: defaultdict = defaultdict(list)
+
+    for r_i, units in enumerate(parsed_units):
+        for u in units:
+            cid = u["cid"]
+            items = u.get("items") or []
+            champ_boards[cid] += 1
+            tank_cnt = 0
+            dmg_list: List[str] = []
+            for it in items:
+                role = classify_item(it, catalog)
+                champ_total_items[cid] += 1
+                if role == "tank":
+                    champ_tank_items[cid] += 1
+                    tank_cnt += 1
+                elif role == "damage":
+                    dmg_list.append(it)
+            if tank_cnt >= 2:
+                champ_tank_indices[cid].append(r_i)
+            if len(dmg_list) >= 2:
+                pair = tuple(sorted(dmg_list)[:2])
+                champ_dmg_pairs[(cid, pair)].append(r_i)
+
+    tank_champs: Dict[str, float] = {}
+    for cid, cnt in champ_boards.items():
+        tot_it = champ_total_items[cid]
+        if cnt >= 50 and tot_it > 0 and (champ_tank_items[cid] / tot_it) >= 0.60 and champ_tank_indices[cid]:
+            tank_champs[cid] = float(placements[np.asarray(champ_tank_indices[cid], dtype=int)].mean())
+
+    out: List[Dict[str, Any]] = []
+    for (cid, pair), indices in champ_dmg_pairs.items():
+        if cid not in tank_champs:
+            continue
+        baseline = tank_champs[cid]
+        ev = score_peak_candidate(indices, placements, baseline, total_boards, cfg)
+        if not _passes_peak_thresholds(ev, baseline, cfg):
+            continue
+        champ_vi = catalog.get_display_name(cid, "champion", "vi")
+        champ_en = catalog.get_display_name(cid, "champion", "en")
+        it1_vi = catalog.get_display_name(pair[0], "item", "vi")
+        it2_vi = catalog.get_display_name(pair[1], "item", "vi")
+        it1_en = catalog.get_display_name(pair[0], "item", "en")
+        it2_en = catalog.get_display_name(pair[1], "item", "en")
+        focus_cid = catalog.canonical_id(cid, "champion")
+        focus_items = [catalog.canonical_id(pair[0], "item"), catalog.canonical_id(pair[1], "item")]
+        sig = "peak-off-" + hashlib.md5(f"off_role|{focus_cid}|{'|'.join(pair)}".encode("utf-8")).hexdigest()[:10]
+        out.append({
+            "kind": "off_role_build",
+            "comp_signature": sig,
+            "indices": indices,
+            "evidence": {
+                **{k: ev[k] for k in ("boards", "avg_placement", "bayes_avg_placement", "baseline_avg_placement", "delta", "top4_rate", "win_rate", "play_rate", "ci_upper")},
+                "baseline_label_vi": f"khi {champ_vi} cầm đồ thủ",
+                "baseline_label_en": f"when {champ_en} builds tank",
+            },
+            "peak_score": ev["peak_score"],
+            "headline_vi": f"{champ_vi} cầm đồ sát thương ({it1_vi}, {it2_vi}): hạng TB {ev['avg_placement']:.2f} so với {baseline:.2f} khi cầm đồ thủ ({ev['boards']} bàn).",
+            "headline_en": f"{champ_en} with damage items ({it1_en}, {it2_en}): {ev['avg_placement']:.2f} avg vs {baseline:.2f} on tank build ({ev['boards']} boards).",
+            "focus_champion_id": focus_cid,
+            "focus_item_ids": focus_items,
+        })
+    return out
+
+
+def detect_hero_augments(
+    parsed_units: List[List[Dict[str, Any]]],
+    parsed_augs: List[List[str]],
+    catalog: StaticEntityCatalog,
+    placements: np.ndarray,
+    total_boards: int,
+    augments_available: bool,
+    config: Optional[Dict[str, Any]] = None,
+) -> Tuple[List[Dict[str, Any]], bool]:
+    cfg = _tier_cfg(config)
+    if not augments_available:
+        return [], True
+
+    hero_boards: defaultdict = defaultdict(list)
+    champ_boards_all: defaultdict = defaultdict(set)
+    for r_i, (units, augs) in enumerate(zip(parsed_units, parsed_augs)):
+        for u in units:
+            champ_boards_all[u["cid"]].add(r_i)
+        for aug in set(augs):
+            if is_hero_augment(aug, catalog):
+                hero_boards[aug].append(r_i)
+
+    if not hero_boards:
+        return [], not getattr(catalog, "has_hero_augment_flags", False)
+
+    out: List[Dict[str, Any]] = []
+    for aug_id, indices in hero_boards.items():
+        if len(indices) < int(cfg["PEAK_MIN_BOARDS"]):
+            continue
+        focus_cid = catalog.get_augment_champion(aug_id)
+        if focus_cid is None:
+            u_cnt: Counter = Counter()
+            u_items: defaultdict = defaultdict(list)
+            u_rarities: Dict[str, int] = {}
+            for r_i in indices:
+                seen_in_board: Set[str] = set()
+                for u in parsed_units[r_i]:
+                    cid = u["cid"]
+                    if cid not in seen_in_board:
+                        u_cnt[cid] += 1
+                        seen_in_board.add(cid)
+                    u_items[cid].append(len(u.get("items") or []))
+                    u_rarities[cid] = u.get("rarity", 0)
+            candidates = [
+                (float(np.mean(u_items[cid])), catalog.get_champion_cost(cid, u_rarities.get(cid, 0)), cid)
+                for cid, cnt in u_cnt.items()
+                if cnt / len(indices) >= 0.90
+            ]
+            if not candidates:
+                continue
+            candidates.sort(reverse=True)
+            focus_cid = candidates[0][2]
+
+        # Tìm các bàn có tướng chủ lực nhưng không lấy lõi anh hùng này
+        focus_slug = normalize_entity_slug(focus_cid)
+        matching_champ_boards: Set[int] = set()
+        for cid_key, bset in champ_boards_all.items():
+            if cid_key.lower() == focus_cid.lower() or normalize_entity_slug(cid_key) == focus_slug:
+                matching_champ_boards |= bset
+        baseline_indices = sorted(matching_champ_boards - set(indices))
+        if not baseline_indices:
+            continue
+        baseline = float(placements[np.asarray(baseline_indices, dtype=int)].mean())
+        ev = score_peak_candidate(indices, placements, baseline, total_boards, cfg)
+        if not _passes_peak_thresholds(ev, baseline, cfg):
+            continue
+
+        aug_vi = catalog.get_display_name(aug_id, "augment", "vi")
+        aug_en = catalog.get_display_name(aug_id, "augment", "en")
+        champ_vi = catalog.get_display_name(focus_cid, "champion", "vi")
+        champ_en = catalog.get_display_name(focus_cid, "champion", "en")
+        canon_cid = catalog.canonical_id(focus_cid, "champion")
+        canon_aug = catalog.canonical_id(aug_id, "augment")
+        sig = "peak-hero-" + hashlib.md5(f"hero|{canon_aug}".encode("utf-8")).hexdigest()[:10]
+        out.append({
+            "kind": "hero_augment",
+            "comp_signature": sig,
+            "indices": indices,
+            "evidence": {
+                **{k: ev[k] for k in ("boards", "avg_placement", "bayes_avg_placement", "baseline_avg_placement", "delta", "top4_rate", "win_rate", "play_rate", "ci_upper")},
+                "baseline_label_vi": f"khi {champ_vi} không có lõi này",
+                "baseline_label_en": f"when {champ_en} lacks this augment",
+            },
+            "peak_score": ev["peak_score"],
+            "headline_vi": f"Lõi anh hùng {aug_vi}: {champ_vi} thành chủ lực, hạng TB {ev['avg_placement']:.2f} ({ev['boards']} bàn).",
+            "headline_en": f"Hero augment {aug_en}: {champ_en} carry averages {ev['avg_placement']:.2f} ({ev['boards']} boards).",
+            "focus_champion_id": canon_cid,
+            "focus_augment_id": canon_aug,
+        })
+    return out, False
+
+
+def detect_artifact_spikes(
+    parsed_units: List[List[Dict[str, Any]]],
+    catalog: StaticEntityCatalog,
+    placements: np.ndarray,
+    total_boards: int,
+    config: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    cfg = _tier_cfg(config)
+    no_art_indices: defaultdict = defaultdict(list)
+    art_pair_indices: defaultdict = defaultdict(list)
+
+    for r_i, units in enumerate(parsed_units):
+        for u in units:
+            cid = u["cid"]
+            arts = [it for it in (u.get("items") or []) if is_artifact_item(it, catalog)]
+            if not arts:
+                no_art_indices[cid].append(r_i)
+            else:
+                for art in set(arts):
+                    art_pair_indices[(cid, art)].append(r_i)
+
+    out: List[Dict[str, Any]] = []
+    for (cid, art_id), indices in art_pair_indices.items():
+        base_idx = no_art_indices.get(cid)
+        if not base_idx:
+            continue
+        baseline = float(placements[np.asarray(base_idx, dtype=int)].mean())
+        ev = score_peak_candidate(indices, placements, baseline, total_boards, cfg)
+        if not _passes_peak_thresholds(ev, baseline, cfg):
+            continue
+        champ_vi = catalog.get_display_name(cid, "champion", "vi")
+        champ_en = catalog.get_display_name(cid, "champion", "en")
+        art_vi = catalog.get_display_name(art_id, "item", "vi")
+        art_en = catalog.get_display_name(art_id, "item", "en")
+        canon_cid = catalog.canonical_id(cid, "champion")
+        canon_art = catalog.canonical_id(art_id, "item")
+        sig = "peak-art-" + hashlib.md5(f"art|{canon_cid}|{canon_art}".encode("utf-8")).hexdigest()[:10]
+        out.append({
+            "kind": "artifact_spike",
+            "comp_signature": sig,
+            "indices": indices,
+            "evidence": {
+                **{k: ev[k] for k in ("boards", "avg_placement", "bayes_avg_placement", "baseline_avg_placement", "delta", "top4_rate", "win_rate", "play_rate", "ci_upper")},
+                "baseline_label_vi": f"khi {champ_vi} không có tạo tác",
+                "baseline_label_en": f"when {champ_en} has no artifact",
+            },
+            "peak_score": ev["peak_score"],
+            "headline_vi": f"{champ_vi} cầm tạo tác {art_vi}: hạng TB {ev['avg_placement']:.2f} so với {baseline:.2f} ({ev['boards']} bàn).",
+            "headline_en": f"{champ_en} with artifact {art_en}: {ev['avg_placement']:.2f} avg vs {baseline:.2f} ({ev['boards']} boards).",
+            "focus_champion_id": canon_cid,
+            "focus_item_ids": [canon_art],
+        })
+    return out
+
+
+def detect_emerging_comps(
+    all_clusters: List[Dict[str, Any]],
+    cluster_indices: Dict[str, List[int]],
+    prev_cluster_stats: Optional[Dict[str, Any]],
+    placements: np.ndarray,
+    total_boards: int,
+    config: Optional[Dict[str, Any]] = None,
+) -> Tuple[List[Dict[str, Any]], bool]:
+    cfg = _tier_cfg(config)
+    if not prev_cluster_stats or not isinstance(prev_cluster_stats, dict):
+        return [], True
+
+    growth_min = float(cfg["PEAK_EMERGING_GROWTH"])
+    out: List[Dict[str, Any]] = []
+    for c in all_clusters:
+        sig = c["comp_signature"]
+        prev = prev_cluster_stats.get(sig)
+        if not isinstance(prev, dict):
+            continue
+        prev_pr = float(prev.get("play_rate") or 0.0)
+        cur_pr = float(c.get("play_rate") or 0.0)
+        if prev_pr <= 0 or cur_pr < growth_min * prev_pr:
+            continue
+        indices = cluster_indices.get(sig) or []
+        if not indices:
+            continue
+        ev = score_peak_candidate(indices, placements, 4.5, total_boards, cfg)
+        if not _passes_peak_thresholds(ev, 4.5, cfg, ignore_play_rate=True):
+            continue
+        growth = cur_pr / prev_pr
+        out.append({
+            "kind": "emerging",
+            "comp_signature": sig,
+            "indices": indices,
+            "cluster_comp": c,
+            "evidence": {
+                **{k: ev[k] for k in ("boards", "avg_placement", "bayes_avg_placement", "baseline_avg_placement", "delta", "top4_rate", "win_rate", "play_rate", "ci_upper")},
+                "baseline_label_vi": "so với mức trung bình 4.5",
+                "baseline_label_en": "vs 4.5 baseline",
+            },
+            "peak_score": ev["peak_score"],
+            "headline_vi": f"{c['name']}: tỉ lệ chơi tăng {growth:.1f}x so với hôm qua, hạng TB {ev['avg_placement']:.2f} ({ev['boards']} bàn).",
+            "headline_en": f"{c['name_en']}: play rate up {growth:.1f}x vs yesterday, averaging {ev['avg_placement']:.2f} ({ev['boards']} boards).",
+            "focus_champion_id": next((u["character_id"] for u in c.get("core_units") or [] if u.get("role") == "carry"), None),
+        })
+    return out, False
+
+
+def evaluate_admin_watch(
+    watch_rows: List[Dict[str, Any]],
+    parsed_units: List[List[Dict[str, Any]]],
+    catalog: StaticEntityCatalog,
+    placements: np.ndarray,
+    total_boards: int,
+    config: Optional[Dict[str, Any]] = None,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    cfg = _tier_cfg(config)
+    confirm_boards = int(cfg["PEAK_CONFIRM_BOARDS"])
+    board_unit_keys: List[Set[str]] = []
+    for units in parsed_units:
+        keys: Set[str] = set()
+        for u in units:
+            cid = str(u.get("cid") or "").strip()
+            if cid:
+                keys.add(cid.lower())
+                keys.add(normalize_entity_slug(cid))
+        board_unit_keys.append(keys)
+
+    candidates: List[Dict[str, Any]] = []
+    watch_results: List[Dict[str, Any]] = []
+    for row in watch_rows:
+        sig = str(row.get("comp_signature") or "").strip()
+        if not sig:
+            continue
+        core_units = row.get("core_units") if isinstance(row.get("core_units"), list) else []
+        core_keys: List[Set[str]] = []
+        carry_keys: List[Set[str]] = []
+        for u in core_units:
+            if not isinstance(u, dict):
+                continue
+            raw_cid = str(u.get("champion_id") or u.get("character_id") or "").strip()
+            if not raw_cid:
+                continue
+            canon_cid = catalog.canonical_id(raw_cid, "champion")
+            ukeys = {raw_cid.lower(), canon_cid.lower(), normalize_entity_slug(raw_cid)}
+            core_keys.append(ukeys)
+            if u.get("is_carry") or u.get("role") == "carry":
+                carry_keys.append(ukeys)
+
+        matched_indices: List[int] = []
+        if core_keys:
+            min_shared = max(4, math.ceil(0.5 * len(core_keys)))
+            for r_i, bkeys in enumerate(board_unit_keys):
+                if carry_keys and not all(ck & bkeys for ck in carry_keys):
+                    continue
+                shared = sum(1 for ck in core_keys if ck & bkeys)
+                if shared >= min_shared:
+                    matched_indices.append(r_i)
+
+        n = len(matched_indices)
+        if n == 0:
+            ev = score_peak_candidate([], placements, 4.5, total_boards, cfg)
+            status = "needs_data"
+            watch_results.append({
+                "comp_signature": sig,
+                "status": status,
+                "boards": 0,
+                "avg_placement": None,
+            })
+        else:
+            ev = score_peak_candidate(matched_indices, placements, 4.5, total_boards, cfg)
+            if n < confirm_boards:
+                status = "needs_data"
+            elif ev["ci_upper"] < 4.5:
+                status = "confirmed"
+            elif ev["avg_placement"] > 4.5:
+                status = "not_working"
+            else:
+                status = "needs_data"
+            watch_results.append({
+                "comp_signature": sig,
+                "status": status,
+                "boards": n,
+                "avg_placement": ev["avg_placement"],
+            })
+
+        if status == "not_working":
+            continue
+
+        title_vi = str(row.get("custom_name") or sig)
+        title_en = str((row.get("guide_notes") or {}).get("custom_name_en") or title_vi)
+        if n == 0:
+            hl_vi = f"Đội hình đang theo dõi {title_vi}: chưa có bàn phù hợp trong cửa sổ hiện tại."
+            hl_en = f"Watched comp {title_en}: no matching boards in current window yet."
+        else:
+            hl_vi = f"Đội hình đang theo dõi {title_vi}: hạng TB {ev['avg_placement']:.2f} ({n} bàn)."
+            hl_en = f"Watched comp {title_en}: {ev['avg_placement']:.2f} avg placement ({n} boards)."
+
+        candidates.append({
+            "kind": "admin_watch",
+            "comp_signature": sig,
+            "indices": matched_indices,
+            "admin_row": row,
+            "forced_status": status,
+            "evidence": {
+                "boards": ev["boards"],
+                "avg_placement": ev["avg_placement"],
+                "bayes_avg_placement": ev["bayes_avg_placement"],
+                "baseline_avg_placement": ev["baseline_avg_placement"],
+                "delta": ev["delta"],
+                **({
+                    "top4_rate": ev["top4_rate"],
+                    "win_rate": ev["win_rate"],
+                    "play_rate": ev["play_rate"],
+                    "ci_upper": ev["ci_upper"],
+                } if n > 0 else {}),
+                "baseline_label_vi": "so với mức trung bình 4.5",
+                "baseline_label_en": "vs 4.5 baseline",
+            },
+            "peak_score": ev["peak_score"] if n > 0 else 0.0,
+            "headline_vi": hl_vi,
+            "headline_en": hl_en,
+            "focus_champion_id": next(
+                (str(u.get("champion_id") or u.get("character_id")) for u in core_units if isinstance(u, dict) and (u.get("is_carry") or u.get("role") == "carry")),
+                None,
+            ),
+        })
+    return candidates, watch_results
+
+
+def _match_prev_peak_days(cand: Dict[str, Any], prev_peak_entries: List[Dict[str, Any]]) -> int:
+    sig = cand["comp_signature"]
+    for pe in prev_peak_entries:
+        if pe.get("comp_signature") == sig:
+            peak = pe.get("peak") if isinstance(pe.get("peak"), dict) else {}
+            return int(peak.get("days_seen") or 1) + 1
+    c_key = (
+        cand.get("kind"),
+        cand.get("focus_champion_id"),
+        tuple(cand.get("focus_item_ids") or []),
+        cand.get("focus_augment_id"),
+    )
+    for pe in prev_peak_entries:
+        peak = pe.get("peak") if isinstance(pe.get("peak"), dict) else {}
+        p_key = (
+            peak.get("kind"),
+            peak.get("focus_champion_id"),
+            tuple(peak.get("focus_item_ids") or []),
+            peak.get("focus_augment_id"),
+        )
+        if p_key == c_key and c_key[1] is not None:
+            return int(peak.get("days_seen") or 1) + 1
+    return 1
+
+
+def build_daily_tier_list(
+    all_clusters: List[Dict[str, Any]],
+    cluster_indices: Dict[str, List[int]],
+    df: pd.DataFrame,
+    parsed_units: List[List[Dict[str, Any]]],
+    parsed_traits: List[List[Dict[str, Any]]],
+    parsed_augs: List[List[str]],
+    catalog: StaticEntityCatalog,
+    set_id: str,
+    patch: str,
+    live_context: Dict[str, Any],
+    *,
+    prev_list: Optional[Dict[str, Any]] = None,
+    watch_rows: Optional[List[Dict[str, Any]]] = None,
+    augments_available: bool = True,
+    config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    cfg = _tier_cfg(config)
+    n_rows = len(df)
+    placements = df["placement"].to_numpy(dtype=np.float32) if n_rows > 0 else np.array([], dtype=np.float32)
+
+    prev_entries = (prev_list or {}).get("entries") if isinstance((prev_list or {}).get("entries"), list) else []
+    prev_ctx = (prev_list or {}).get("context") if isinstance((prev_list or {}).get("context"), dict) else {}
+    prev_cluster_stats = prev_ctx.get("cluster_stats") if isinstance(prev_ctx.get("cluster_stats"), dict) else None
+
+    s_items, a_items = rank_sa_candidates(all_clusters, prev_entries, cfg, catalog=catalog)
+    max_total = int(cfg["TIER_LIST_MAX"])
+    peak_cap = int(cfg["TIER_PEAK_MAX"])
+    watch_cap = int(cfg["TIER_WATCH_MAX"])
+    confirm_boards = int(cfg["PEAK_CONFIRM_BOARDS"])
+
+    prelim_sa = s_items + a_items[: max(0, max_total - len(s_items))]
+    sa_sigs = {x["comp_signature"] for x in prelim_sa}
+
+    detectors_skipped: List[str] = []
+    watch_candidates, watch_results = evaluate_admin_watch(
+        watch_rows or [], parsed_units, catalog, placements, n_rows, cfg
+    )
+    hidden_candidates = detect_hidden_gems(all_clusters, cluster_indices, sa_sigs, placements, n_rows, cfg)
+    off_role_candidates = detect_off_role_builds(parsed_units, catalog, placements, n_rows, cfg)
+    artifact_candidates = detect_artifact_spikes(parsed_units, catalog, placements, n_rows, cfg)
+    hero_candidates, hero_skipped = detect_hero_augments(
+        parsed_units, parsed_augs, catalog, placements, n_rows, augments_available, cfg
+    )
+    if hero_skipped:
+        detectors_skipped.append("hero_augment")
+    emerging_candidates, emerging_skipped = detect_emerging_comps(
+        all_clusters, cluster_indices, prev_cluster_stats, placements, n_rows, cfg
+    )
+    if emerging_skipped:
+        detectors_skipped.append("emerging")
+
+    chosen_peak: List[Dict[str, Any]] = []
+    chosen_sigs: Set[str] = set(sa_sigs)
+    seen_focus_kind: Set[Tuple[str, Optional[str]]] = set()
+
+    # 1. Ưu tiên tối đa TIER_WATCH_MAX đội hình admin đang theo dõi
+    for wc in watch_candidates:
+        if len(chosen_peak) >= min(peak_cap, watch_cap):
+            break
+        if wc["comp_signature"] in chosen_sigs:
+            continue
+        chosen_peak.append(wc)
+        chosen_sigs.add(wc["comp_signature"])
+
+    # 2. Xếp các ứng viên Peak tự động theo peak_score, loại trùng S/A và trùng (focus_champion, kind)
+    auto_candidates = hidden_candidates + off_role_candidates + hero_candidates + artifact_candidates + emerging_candidates
+    auto_candidates.sort(key=lambda x: x["peak_score"], reverse=True)
+    sa_units_list = [x["comp"].get("core_units") or [] for x in prelim_sa]
+
+    for cand in auto_candidates:
+        if len(chosen_peak) >= peak_cap:
+            break
+        if cand["comp_signature"] in chosen_sigs:
+            continue
+        c_comp = cand.get("cluster_comp")
+        if c_comp is not None:
+            c_units = c_comp.get("core_units") or []
+            if any(comps_overlap(c_units, sa_u, min_shared=6, catalog=catalog) for sa_u in sa_units_list):
+                continue
+        focus_key = (cand["kind"], cand.get("focus_champion_id"))
+        if focus_key[1] is not None and focus_key in seen_focus_kind:
+            continue
+        chosen_peak.append(cand)
+        chosen_sigs.add(cand["comp_signature"])
+        if focus_key[1] is not None:
+            seen_focus_kind.add(focus_key)
+
+    prev_peak_entries = [e for e in prev_entries if isinstance(e, dict) and e.get("tier") == "Peak"]
+    peak_entries: List[Dict[str, Any]] = []
+    for idx, cand in enumerate(chosen_peak, 1):
+        days_seen = _match_prev_peak_days(cand, prev_peak_entries)
+        ev = cand["evidence"]
+        if cand["kind"] == "admin_watch":
+            status = cand["forced_status"]
+            comp_row = dict(cand["admin_row"])
+            notes = dict(comp_row.get("guide_notes") or {}) if isinstance(comp_row.get("guide_notes"), dict) else {}
+            live_obj = dict(notes.get("live") or {}) if isinstance(notes.get("live"), dict) else {"source": "curated_with_ai_stats"}
+            notes["live"] = live_obj
+            comp_row["guide_notes"] = notes
+            if ev["boards"] > 0:
+                comp_row["games_count"] = ev["boards"]
+                comp_row["avg_placement"] = ev["avg_placement"]
+                if "top4_rate" in ev:
+                    comp_row["top4_rate"] = ev["top4_rate"]
+                if "win_rate" in ev:
+                    comp_row["win_rate"] = ev["win_rate"]
+        else:
+            status = "confirmed" if ev["boards"] >= confirm_boards and days_seen >= 2 else "needs_data"
+            comp_dict = cand.get("cluster_comp")
+            if comp_dict is None:
+                comp_dict = summarize_board_group(
+                    cand["indices"], df, parsed_units, parsed_traits, parsed_augs, catalog, n_rows, min_core_units=3
+                )
+                if comp_dict is None:
+                    comp_dict = summarize_board_group(
+                        cand["indices"], df, parsed_units, parsed_traits, parsed_augs, catalog, n_rows, min_core_units=1
+                    )
+            if comp_dict is None:
+                continue
+            comp_copy = dict(comp_dict)
+            comp_copy["comp_signature"] = cand["comp_signature"]
+            comp_row = build_meta_comp_row(comp_copy, catalog, set_id, patch, live_context)
+            comp_row["tier_override"] = None
+
+        peak_info: Dict[str, Any] = {
+            "kind": cand["kind"],
+            "status": status,
+            "headline_vi": cand["headline_vi"],
+            "headline_en": cand["headline_en"],
+            "evidence": ev,
+            "days_seen": days_seen,
+        }
+        if cand.get("focus_champion_id"):
+            peak_info["focus_champion_id"] = cand["focus_champion_id"]
+        if cand.get("focus_item_ids"):
+            peak_info["focus_item_ids"] = cand["focus_item_ids"]
+        if cand.get("focus_augment_id"):
+            peak_info["focus_augment_id"] = cand["focus_augment_id"]
+
+        peak_entries.append({
+            "rank": len(peak_entries) + 1,
+            "tier": "Peak",
+            "comp_signature": cand["comp_signature"],
+            "score": round(float(ev["bayes_avg_placement"]), 4),
+            "smoothed_score": round(float(ev["bayes_avg_placement"]), 4),
+            "prev_tier": "Peak" if days_seen > 1 else None,
+            "days_in_list": days_seen,
+            "peak": peak_info,
+            "comp": comp_row,
+        })
+
+    remaining_a = max(0, max_total - len(s_items) - len(peak_entries))
+    a_items = a_items[:remaining_a]
+
+    entries: List[Dict[str, Any]] = []
+    for r_idx, item in enumerate(s_items, 1):
+        comp_row = build_meta_comp_row(dict(item["comp"]), catalog, set_id, patch, live_context)
+        comp_row["tier_override"] = None
+        entries.append({
+            "rank": r_idx,
+            "tier": "S",
+            "comp_signature": item["comp_signature"],
+            "score": item["score"],
+            "smoothed_score": item["smoothed_score"],
+            "prev_tier": item["prev_tier"],
+            "days_in_list": item["days_in_list"],
+            "comp": comp_row,
+        })
+    for r_idx, item in enumerate(a_items, 1):
+        comp_row = build_meta_comp_row(dict(item["comp"]), catalog, set_id, patch, live_context)
+        comp_row["tier_override"] = None
+        entries.append({
+            "rank": r_idx,
+            "tier": "A",
+            "comp_signature": item["comp_signature"],
+            "score": item["score"],
+            "smoothed_score": item["smoothed_score"],
+            "prev_tier": item["prev_tier"],
+            "days_in_list": item["days_in_list"],
+            "comp": comp_row,
+        })
+    entries.extend(peak_entries)
+
+    generated_at = str(live_context.get("generated_at") or datetime.now(timezone.utc).isoformat())
+    list_date = generated_at[:10]
+    cluster_stats = {
+        c["comp_signature"]: {
+            "play_rate": float(c["play_rate"]),
+            "bayes": float(c["bayesian_avg_placement"]),
+            "games": int(c["games_count"]),
+        }
+        for c in all_clusters
+    }
+    thresholds = {
+        k: float(cfg[k])
+        for k in (
+            "TIER_LIST_MAX", "TIER_S_MAX", "TIER_PEAK_MAX", "TIER_WATCH_MAX", "TIER_MIN_GAMES",
+            "TIER_S_MAX_SCORE", "TIER_A_MAX_SCORE", "TIER_S_MIN_TOP4", "TIER_A_MIN_TOP4",
+            "TIER_HYSTERESIS", "TIER_SMOOTH_TODAY", "TIER_CI_Z", "PEAK_MIN_BOARDS",
+            "PEAK_CONFIRM_BOARDS", "PEAK_MAX_PLAY_RATE", "PEAK_MAX_BAYES", "PEAK_BAYES_M",
+            "PEAK_EMERGING_GROWTH",
+        )
+    }
+
+    return {
+        "set_id": set_id,
+        "list_date": list_date,
+        "patch": patch,
+        "generated_at": generated_at,
+        "entries": entries,
+        "context": {
+            "generated_at": generated_at,
+            "sample_matches": int(live_context.get("sample_matches") or 0),
+            "window_days": int(live_context.get("window_days") or 4),
+            "sample_regions": list(live_context.get("sample_regions") or []),
+            "seed_rank_floor": str(live_context.get("seed_rank_floor") or "emerald"),
+            "augments_available": bool(augments_available),
+            "detectors_skipped": detectors_skipped,
+            "cluster_stats": cluster_stats,
+            "watch_results": watch_results,
+            "thresholds": thresholds,
+        },
+    }
+
+
+def is_missing_table_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        "404" in msg
+        or "pgrst205" in msg
+        or "42p01" in msg
+        or "schema cache" in msg
+        or "does not exist" in msg
+    )
+
+
+def fetch_previous_tier_list(set_id: str, today_date: str) -> Optional[Dict[str, Any]]:
+    resp = supabase_request(
+        "GET",
+        "meta_tier_list",
+        params={"set_id": f"eq.{set_id}", "list_date": f"lt.{today_date}", "order": "list_date.desc", "limit": "1"},
+    )
+    rows = resp.json()
+    return rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
+
+
+def fetch_peak_watch_comps(set_id: str) -> List[Dict[str, Any]]:
+    resp = supabase_request(
+        "GET",
+        "meta_comps",
+        params={"set_id": f"eq.{set_id}", "guide_notes->>peak_watch": "eq.true", "select": "*"},
+    )
+    rows = resp.json()
+    return rows if isinstance(rows, list) else []
+
+
+tier_list_summary: Dict[str, Any] = {"status": "skipped", "reason": "not_published"}
+try:
+    today_utc = str(LIVE_CONTEXT["generated_at"])[:10]
+    prev_tier_list = None
+    watch_comp_rows: List[Dict[str, Any]] = []
+    if CONFIG["PUSH_TO_SUPABASE"] and MAIN_PUBLISH_OK:
+        try:
+            prev_tier_list = fetch_previous_tier_list(SET_ID, today_utc)
+        except Exception as exc:
+            if is_missing_table_error(exc):
+                raise
+            print(f"[TierList] Không đọc được bảng ngày hôm qua ({exc}).")
+        try:
+            watch_comp_rows = fetch_peak_watch_comps(SET_ID)
+        except Exception as exc:
+            print(f"[TierList] Không đọc được danh sách Peak watch ({exc}).")
+
+    DAILY_TIER_LIST = build_daily_tier_list(
+        ALL_CLUSTERS,
+        ALL_CLUSTER_INDICES,
+        DF_PARTICIPANTS,
+        PARSED_UNITS,
+        PARSED_TRAITS,
+        PARSED_AUGS,
+        CATALOG,
+        SET_ID,
+        ACTIVE_PATCH,
+        LIVE_CONTEXT,
+        prev_list=prev_tier_list,
+        watch_rows=watch_comp_rows,
+        augments_available=bool(SCHEMA_DISCOVERY.get("augments_available")),
+        config=CONFIG,
+    )
+    DAILY_TIER_LIST_JSON_PATH.write_text(
+        json.dumps(DAILY_TIER_LIST, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    s_cnt = sum(1 for e in DAILY_TIER_LIST["entries"] if e["tier"] == "S")
+    a_cnt = sum(1 for e in DAILY_TIER_LIST["entries"] if e["tier"] == "A")
+    p_cnt = sum(1 for e in DAILY_TIER_LIST["entries"] if e["tier"] == "Peak")
+    print(f"[TierList] Đã dựng bảng ngày {today_utc}: {len(DAILY_TIER_LIST['entries'])} đội hình (S={s_cnt}, A={a_cnt}, Peak={p_cnt}).")
+
+    if CONFIG["PUSH_TO_SUPABASE"] and MAIN_PUBLISH_OK:
+        supabase_request(
+            "POST",
+            "meta_tier_list?on_conflict=set_id,list_date",
+            json=DAILY_TIER_LIST,
+            headers=UPSERT_HEADERS,
+        )
+        cutoff_date = (datetime.now(timezone.utc) - timedelta(days=int(CONFIG["TIER_HISTORY_DAYS"]))).strftime("%Y-%m-%d")
+        try:
+            supabase_request(
+                "DELETE",
+                "meta_tier_list",
+                params={"set_id": f"eq.{SET_ID}", "list_date": f"lt.{cutoff_date}"},
+            )
+        except Exception as cleanup_exc:
+            print(f"[TierList] Bỏ qua dọn lịch sử cũ ({cleanup_exc}).")
+        tier_list_summary = {
+            "status": "ok",
+            "entries": len(DAILY_TIER_LIST["entries"]),
+            "s": s_cnt,
+            "a": a_cnt,
+            "peak": p_cnt,
+        }
+except Exception as exc:
+    if is_missing_table_error(exc):
+        tier_list_summary = {"status": "skipped", "reason": "table_missing"}
+        print("[TierList] Bỏ qua ghi meta_tier_list (chưa chạy migration 008).")
+    else:
+        tier_list_summary = {"status": "error", "reason": str(exc)[:200]}
+        print(f"[TierList Error] {exc}")
+
+if CONFIG["PUSH_TO_SUPABASE"] and MAIN_PUBLISH_OK:
+    report_sync_status("key_expired_403" if CRAWLER_KEY_EXPIRED else "ok", ACTIVE_SET, ACTIVE_PATCH, {
+        **PUBLISHED_SUMMARY,
+        "tier_list": tier_list_summary,
+    })
+    run_security_cleanup()
 
 
 # %%

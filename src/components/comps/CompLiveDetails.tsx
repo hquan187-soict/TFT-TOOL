@@ -184,18 +184,67 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
     typeof live.model_mae === 'number' ? `MAE ${live.model_mae.toFixed(2)}` : null,
   ].filter((fact): fact is string => Boolean(fact));
 
-  if (!dist && !hasStats && bisRows.length === 0 && augments.length === 0 && !live.difficulty) return null;
+  if (!live.peak && !dist && !hasStats && bisRows.length === 0 && augments.length === 0 && !live.difficulty) {
+    return null;
+  }
+
+  const peak = live.peak;
+  const peakEv = peak?.evidence;
+  const peakBaselineLabel = peakEv
+    ? (en ? peakEv.baseline_label_en : peakEv.baseline_label_vi) || ''
+    : '';
+  const peakDays = peak?.days_seen ?? 1;
 
   return (
     <section aria-label={en ? 'Ranked statistics' : 'Số liệu xếp hạng'} className={cn('flex flex-col gap-3', className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <span className="text-label font-semibold text-[var(--text-muted)]">
-          {en ? 'Ranked statistics' : 'Số liệu xếp hạng'}
-        </span>
-        {sampleFacts.length > 0 && (
-          <span className="text-caption tabular-nums text-[var(--text-muted)]">{sampleFacts.join(' · ')}</span>
-        )}
-      </div>
+      {peak && peakEv && (
+        <div className="flex flex-col gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5">
+          <span className="text-label font-semibold text-[var(--tier-special)]">
+            {en ? 'Why Peak' : 'Vì sao là Peak'}
+          </span>
+          <p className="text-body-sm font-medium text-[var(--text-primary)]">
+            {en ? peak.headline_en : peak.headline_vi}
+          </p>
+          <p className="flex flex-wrap items-center gap-1.5 text-caption tabular-nums text-[var(--text-secondary)]">
+            {peakEv.boards > 0 ? (
+              <>
+                <span>
+                  {en
+                    ? `${peakEv.boards} boards · avg ${peakEv.avg_placement.toFixed(2)} · vs ${peakEv.baseline_avg_placement.toFixed(2)}${peakBaselineLabel ? ` ${peakBaselineLabel}` : ''} · delta`
+                    : `${peakEv.boards} bàn · hạng TB ${peakEv.avg_placement.toFixed(2)} · so với ${peakEv.baseline_avg_placement.toFixed(2)}${peakBaselineLabel ? ` ${peakBaselineLabel}` : ''} · chênh`}
+                </span>
+                <DeltaBadge delta={peakEv.delta} size="sm" className="min-w-0" />
+              </>
+            ) : (
+              <span>
+                {en
+                  ? '0 boards · no matching games in the current window'
+                  : '0 bàn · chưa có trận phù hợp trong cửa sổ hiện tại'}
+              </span>
+            )}
+          </p>
+          <p className="text-caption text-[var(--text-muted)]">
+            {peak.status === 'confirmed'
+              ? en
+                ? `Held performance across ${peakDays} days.`
+                : `Đã giữ hiệu quả qua ${peakDays} ngày.`
+              : en
+                ? 'Small sample, needs more games to confirm.'
+                : 'Mẫu còn nhỏ, cần thêm trận để kết luận.'}
+          </p>
+        </div>
+      )}
+
+      {(dist || hasStats || bisRows.length > 0 || augments.length > 0 || live.difficulty) && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <span className="text-label font-semibold text-[var(--text-muted)]">
+            {en ? 'Ranked statistics' : 'Số liệu xếp hạng'}
+          </span>
+          {sampleFacts.length > 0 && (
+            <span className="text-caption tabular-nums text-[var(--text-muted)]">{sampleFacts.join(' · ')}</span>
+          )}
+        </div>
+      )}
 
       {(dist || hasStats) && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">

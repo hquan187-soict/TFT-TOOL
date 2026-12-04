@@ -51,6 +51,13 @@ flowchart TD
 - **BiS Item Calculation:** Tracks item equipping frequency per champion across the cluster; top 3 most equipped become the carry/tank Best-in-Slot trio.
 - **Safe Upsert:** Queries existing `meta_comps` prior to upsert and merges data without overwriting admin-curated columns (`custom_name`, `tier_override`, `is_pinned`, `board_positioning`, `guide_notes`).
 
+### C. Daily Tier List & Peak Discovery (`public.meta_tier_list`)
+- **Schedule:** Executed once daily at `0 20 * * *` UTC (03:00 VN) inside `.github/workflows/update-tft-meta.yml` (`CELL 5B` of `scripts/kaggle/train_meta_v2.py`) immediately after `tft_meta`, `meta_comps`, and `entity_telemetry` publish successfully.
+- **Composition:** Produces at most 25 entries (`<= 8` S, remaining A, `<= 5` Peak) per `(set_id, list_date)` with 30-day retention:
+  - **S / A:** Sample-aware conservative score smoothed (`0.6 / 0.4`) against yesterday's `meta_tier_list` with hysteresis (`0.08`). Entries reference `meta_comps` rows by `comp_signature` so admin edits and attached guides remain intact.
+  - **Peak:** Discovery tier (`hidden_gem`, `off_role_build`, `hero_augment`, `artifact_spike`, `emerging`, and up to 2 admin-flagged `peak_watch` hypotheses) carrying full comp snapshots without writing Peak rows into `meta_comps`.
+- **Resilience:** `CELL 5B` is best-effort (`summary.tier_list` reports `ok`, `skipped` on missing table, or `error`). The homepage (`src/lib/meta/daily-tier-list.ts`) falls back cleanly to standard `meta_comps` / reference guides when the table is missing, patch-mismatched, or older than 3 days.
+
 ## 3. Set-Agnostic Architecture Strategy
 To transition smoothly from Set 18 to Set 19 (and all future sets) with zero schema changes:
 1. **Identifier Separation:** All database primary keys incorporate `set_id` (e.g., `PRIMARY KEY (id, set_id)` and `PRIMARY KEY (comp_signature, set_id, patch)`).
