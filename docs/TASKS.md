@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Comp title fix (4 Dec 2026):** homepage names like "Virtuosos19 Vladimir19" now come from the resolver ("Cổ Điển Vladimir & Jhin" / "Classical Vladimir & Jhin").
+  - [x] `resolveCompDisplayTitle` skips AI-owned `custom_name` / `custom_name_en` (still in `guide_notes.live.owned`).
+  - [x] `saveComp` drops `live.owned` keys of fields the admin changed (`src/lib/meta/owned-fields.ts`), so admin names show at once.
+  - [x] Python `StaticEntityCatalog` resolves `DA_<Name>19` champion/trait IDs and strips the set number in its name fallback; notebook rebuilt.
+  - [ ] Re-upload `TFT-Meta-AI-v1.ipynb` to Kaggle if the Kaggle copy is used
+
 - [x] **Daily tier list + Peak discovery (4 Dec 2026):** once-daily S / A / Peak tier list (`meta_tier_list`) built by the Meta AI pipeline and rendered on the homepage.
   - [x] Phase A–B: `supabase/migrations/008_meta_tier_list.sql` (RLS matching 007) and TypeScript contract (`DailyTierList`, `DailyTierEntry`, `PeakInfo`, `PeakEvidence`, `CompLiveStats`, `CompGuideNotes.peak_watch`) in `src/types/tft.ts`.
   - [x] Phase C: extracted `summarize_board_group`, exposed `ALL_CLUSTERS` / `ALL_CLUSTER_INDICES`, added `classify_item`, `is_artifact_item`, `is_hero_augment`, `comps_overlap` (canonicalized via catalog), S/A smoothing + hysteresis ranking with full `comp` snapshots on S/A/Peak entries, all 6 Peak detectors (`hidden_gem`, `off_role_build`, `hero_augment`, `artifact_spike`, `emerging`, `admin_watch`), CELL 5B Supabase upsert + 30-day retention + sync status summary, `DailyTierListTests` in `test_meta_pipeline.py` (23/23 pass), and regenerated `TFT-Meta-AI-v1.ipynb`.

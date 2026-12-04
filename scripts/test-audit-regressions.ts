@@ -8,7 +8,8 @@
 import assert from 'node:assert/strict';
 import { attachReferenceGuides } from '../src/lib/meta/attach-reference-guides';
 import { composeDailyTierComps, parseDailyTierListRow } from '../src/lib/meta/daily-tier-list';
-import { deriveCompTier } from '../src/components/comps/CompCard';
+import { deriveCompTier, resolveCompDisplayTitle } from '../src/components/comps/CompCard';
+import { keepUneditedOwnedKeys } from '../src/lib/meta/owned-fields';
 import { computeIsSpicy, formatDailyTierListDateLabel } from '../src/components/comps/CompListClient';
 import type { DailyTierList, MetaComp } from '../src/types/tft';
 import fs from 'node:fs';
@@ -706,6 +707,50 @@ async function runTests(): Promise<void> {
     assert.equal(formatDailyTierListDateLabel('2026-12-04T20:15:00Z', 'vi'), 'Bảng xếp hạng ngày 05/12');
     assert.equal(formatDailyTierListDateLabel('2026-12-04T20:15:00Z', 'en'), 'Daily tier list 05/12');
     pass('formatDailyTierListDateLabel converts UTC timestamp to Asia/Ho_Chi_Minh date');
+  }
+
+  {
+    const titleIndex = createEntityResolverIndex(undefined, 'TFT19');
+    const aiNamed = {
+      comp_signature: 'title-test',
+      custom_name: 'Virtuosos19 Vladimir19',
+      core_units: [
+        { champion_id: 'DA_Vladimir19', name: 'Vladimir19', cost: 4, star_level: 2, is_carry: true, bis_items: [] },
+        { champion_id: 'DA_Jhin19', name: 'Jhin19', cost: 4, star_level: 2, is_carry: false, bis_items: [] },
+      ],
+      core_traits: [{ trait_id: 'DA_Virtuosos19', name: 'Virtuosos19', count: 4, style: 'silver' }],
+      guide_notes: {
+        playstyle: 'Fast 8',
+        vietnamese_tips: [],
+        custom_name_en: 'Virtuosos19 Vladimir19',
+        live: { source: 'ai_live', owned: { custom_name: 'x', 'guide_notes.custom_name_en': 'y' } },
+      },
+    } as unknown as MetaComp;
+    const vi = resolveCompDisplayTitle(aiNamed, titleIndex, 'vi');
+    const en = resolveCompDisplayTitle(aiNamed, titleIndex, 'en');
+    assert.ok(!/19/.test(vi) && !/19/.test(en), `set digits leaked: ${vi} | ${en}`);
+    assert.ok(vi.includes('Cổ Điển') && vi.includes('Vladimir'), vi);
+    assert.ok(en.includes('Classical'), en);
+    const adminNamed = { ...aiNamed, custom_name: 'Vlad Cổ Điển', guide_notes: { ...aiNamed.guide_notes, live: { owned: {} } } } as MetaComp;
+    assert.equal(resolveCompDisplayTitle(adminNamed, titleIndex, 'vi'), 'Vlad Cổ Điển');
+    pass('AI-owned raw-ID comp names fall back to resolver titles; admin names still win');
+  }
+
+  {
+    const owned = { custom_name: 'a', tier_override: 'b', board_positioning: 'c', 'guide_notes.custom_name_en': 'd' };
+    const before = {
+      custom_name: 'AI', tier_override: null,
+      board_positioning: [{ row: 1, col: 2, unit_id: 'X' }],
+      guide_notes: { custom_name_en: 'AI en' },
+    };
+    const after = {
+      ...before,
+      custom_name: 'Admin',
+      board_positioning: [{ unit_id: 'X', col: 2, row: 1 }],
+      guide_notes: { custom_name_en: 'AI en' },
+    };
+    assert.deepEqual(keepUneditedOwnedKeys(owned, before, after), { tier_override: 'b', board_positioning: 'c', 'guide_notes.custom_name_en': 'd' });
+    pass('keepUneditedOwnedKeys drops only fields the admin changed (key order ignored)');
   }
 
   console.log(`\nAudit Regression Suite PASSED: ${passed} invariants verified.`);

@@ -1,5 +1,14 @@
 # Project Progress Log
 
+## Comp title fix: set-number suffix and renamed traits (4 Dec 2026)
+
+- Cause: the Python catalog could not match Riot Set 19 IDs (`DA_Vladimir19`, `DA_Virtuosos19`) to `static_entities` (`TFT19_Vladimir`, `TFT19_Classical`), so the AI wrote `custom_name` values such as "Virtuosos19 Vladimir19", and the homepage preferred `custom_name`.
+- Web: `resolveCompDisplayTitle` (`CompCard.tsx`) ignores names still listed in `guide_notes.live.owned` and uses `generateBilingualCompTitle`, which knows the trait aliases (Virtuosos → Cổ Điển / Classical, Glitter Bomb → Hyperpop). Checked against all 28 live `meta_comps` rows: no "19" left. Existing rows are fixed without a pipeline run.
+- Admin: `saveComp` now reads the row once and drops the `live.owned` key of every field the admin changed (`keepUneditedOwnedKeys`, key-order-insensitive), matching what the Python merge already does on its next run.
+- Python: `StaticEntityCatalog.get` retries champion/trait IDs without the set suffix (`SET_SUFFIX_RE`); `get_display_name` fallback strips it. `core_units[].champion_id`, `entity_telemetry` unit/trait IDs and AI names now use `TFT19_*` IDs; signatures still use raw IDs. Renamed traits (Virtuosos) remain unaliased in Python; the web title covers them.
+- Verification: audit regressions 22/22, `npm test` pass, lint (0 errors), typecheck, build, Python 28/28, notebook sync check.
+- Next step: re-upload the notebook to Kaggle if used, then check homepage titles after the next 03:00 run.
+
 ## Daily Tier List + Peak Discovery (4 Dec 2026)
 
 - **Database & Types:** Added `supabase/migrations/008_meta_tier_list.sql` (`public.meta_tier_list` keyed by `(set_id, list_date)`, RLS matching `007_tft_meta_and_constraints.sql`) and shared contract types (`DailyTier`, `PeakKind`, `PeakStatus`, `PeakEvidence`, `PeakInfo`, `DailyTierEntry`, `DailyTierListContext`, `DailyTierList`, `CompLiveStats` daily/peak display fields, `CompGuideNotes.peak_watch`) in `src/types/tft.ts`.
