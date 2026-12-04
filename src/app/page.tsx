@@ -14,6 +14,7 @@ import {
   CompDataSource,
   CompListClient,
 } from '@/components/comps/CompListClient';
+import { DailyTierList } from '@/types/tft';
 import { enrichSet19CompSpecialItems } from '@/lib/data/baseline-comps';
 import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { getDailyTierList } from '@/lib/meta/daily-tier-list';
@@ -271,6 +272,8 @@ interface HomePageData {
   dataSource: CompDataSource;
   hasDailyTierList: boolean;
   tierListDate: string | null;
+  sampleRegions: string[];
+  dailyTierList: DailyTierList | null;
 }
 
 async function getHomePageData(activeSetId: string): Promise<HomePageData> {
@@ -368,6 +371,8 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     dataSource: hasRankedComps ? 'live_crawler' : 'pbe_curated',
     hasDailyTierList,
     tierListDate: hasDailyTierList && dailyTierList ? dailyTierList.generated_at : null,
+    sampleRegions: hasRankedComps ? (liveSource?.regions ?? []) : [],
+    dailyTierList: hasDailyTierList ? dailyTierList : null,
   };
 }
 
@@ -382,6 +387,8 @@ export default async function HomePage() {
     dataSource,
     hasDailyTierList,
     tierListDate,
+    sampleRegions,
+    dailyTierList,
   } = await getHomePageData(ACTIVE_SET_ID);
 
   return (
@@ -394,6 +401,8 @@ export default async function HomePage() {
       dataSource={dataSource}
       hasDailyTierList={hasDailyTierList}
       tierListDate={tierListDate}
+      sampleRegions={sampleRegions}
+      dailyTierList={dailyTierList}
     />
   );
 }

@@ -199,7 +199,8 @@ export interface RegionalRankCutoffs {
 
 export interface ChallengerLeaderboardData {
   region: RegionCode;
-  tier: string;               // 'CHALLENGER'
+  tier: string;               // 'CHALLENGER' | 'GRANDMASTER'
+  displayTier?: 'CHALLENGER' | 'GRANDMASTER';
   leagueName: string;
   totalChallengers: number;
   cutoffs?: RegionalRankCutoffs;

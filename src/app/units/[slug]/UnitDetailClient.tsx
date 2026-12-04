@@ -44,7 +44,7 @@ import { TraitBadge } from '@/components/ui/TraitBadge';
 import { Tabs } from '@/components/ui/Tabs';
 import { StatCell, avgPlacementTone } from '@/components/ui/StatCell';
 import { ItemIcon } from '@/components/ui/ItemIcon';
-import { cn, getCostBorderColor } from '@/lib/utils';
+import { cn, formatCount, getCostBorderColor } from '@/lib/utils';
 import {
   deriveUnitHexHeatmap,
   deriveUnitTopItems,
@@ -271,7 +271,7 @@ function DeltaCell({ delta }: { delta: number | null }) {
   return <span className={d.className}>{d.label}</span>;
 }
 
-const pct = (v: number | null, digits = 0) =>
+const pct = (v: number | null, digits = 1) =>
   v === null ? '—' : `${(v * 100).toFixed(digits)}%`;
 
 const NUM_CELL = 'px-1 py-1.5 text-right tabular-nums text-caption sm:px-2 sm:text-xs';
@@ -654,7 +654,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             {/* Identity + Tier + Cost + Traits */}
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
-                {tierRow && (
+                {tierRow?.tier && (
                   <TierCrest tier={tierRow.tier} size="xs" isCurated={tierRow.isCurated} />
                 )}
 
@@ -742,7 +742,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             <StatCell label="Top 4" value={hasRankedStats && top4Rate !== null ? `${top4Rate.toFixed(1)}%` : null} />
             <StatCell
               label={isEn ? 'Games' : 'Trận'}
-              value={hasRankedStats ? gamesCount.toLocaleString('en-US') : null}
+              value={hasRankedStats ? formatCount(gamesCount, language) : null}
             />
             {!hasRankedStats && (
               <span className="pb-0.5 text-caption text-[var(--text-muted)]">
@@ -830,17 +830,17 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                 </div>
                 <div className="flex items-baseline gap-1 tabular-nums whitespace-nowrap">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {telemetry.hpByStar[0].toLocaleString('en-US')}
+                    {formatCount(telemetry.hpByStar[0], language)}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
-                    {telemetry.hpByStar[1].toLocaleString('en-US')}
+                    {formatCount(telemetry.hpByStar[1], language)}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span
                     className="text-sm font-bold text-[var(--text-primary)]"
                   >
-                    {telemetry.hpByStar[2].toLocaleString('en-US')}
+                    {formatCount(telemetry.hpByStar[2], language)}
                   </span>
                 </div>
               </div>
@@ -1276,7 +1276,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                               {name}
                             </div>
                             <div className="text-caption tabular-nums text-[var(--text-muted)]">
-                              {c.games_count.toLocaleString('en-US')} {isEn ? 'games' : 'trận'}
+                              {formatCount(c.games_count, language)} {isEn ? 'games' : 'trận'}
                             </div>
                           </div>
                         </div>

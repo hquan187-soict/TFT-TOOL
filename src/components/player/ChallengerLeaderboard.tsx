@@ -16,7 +16,7 @@ import {
   ChallengerLeaderboardEntry,
   ChallengerLeaderboardResult,
 } from '@/lib/riot/types';
-import { cn } from '@/lib/utils';
+import { cn, formatCount } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
 import { RankCrest } from '@/components/ui/RankCrest';
 import { RankCutoffsCard } from '@/components/player/RankCutoffsCard';
@@ -199,17 +199,26 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
       {/* Header Toolbar */}
       <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <RankCrest tier={data?.tier || 'CHALLENGER'} size="md" />
+          <RankCrest tier={data?.displayTier || data?.tier || 'CHALLENGER'} size="md" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="font-headline text-lg font-bold text-on-surface">
-                {getPlayerText(language, 'lb_title')}
+                {data?.displayTier === 'GRANDMASTER'
+                  ? getPlayerText(language, 'lb_title_gm')
+                  : getPlayerText(language, 'lb_title')}
               </h2>
               {data && (
                 <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-caption tabular-nums text-[var(--text-muted)]">
-                  {getPlayerText(language, 'lb_count', {
-                    count: data.totalChallengers,
-                  })}
+                  {data.displayTier === 'GRANDMASTER'
+                    ? getPlayerText(language, 'lb_count_gm', {
+                        count: formatCount(
+                          data.cutoffs?.grandmaster.totalPlayers || data.entries.length,
+                          language
+                        ),
+                      })
+                    : getPlayerText(language, 'lb_count', {
+                        count: formatCount(data.totalChallengers, language),
+                      })}
                 </span>
               )}
             </div>
@@ -479,7 +488,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                         </td>
 
                         <td className="py-2.5 px-2 text-right tabular-nums font-bold text-[var(--text-primary)]">
-                          {entry.leaguePoints.toLocaleString('en-US')}
+                          {formatCount(entry.leaguePoints, language)}
                         </td>
 
                         <td className="py-2.5 px-2 text-right tabular-nums text-caption text-[var(--text-secondary)] hidden sm:table-cell">

@@ -173,7 +173,7 @@ export interface TierCompRow {
 
 export interface TierUnitRow {
   id: string;
-  tier: TierRank;
+  tier: TierRank | null;
   isCurated: boolean;
   nameVi: string;
   nameEn: string;
@@ -186,10 +186,10 @@ export interface TierUnitRow {
   slotsRequired: number;
   traitsVi: string[];
   traitsEn: string[];
-  avgPlacement: number;
-  delta: number;
-  top4Rate: number;
-  winRate: number;
+  avgPlacement: number | null;
+  delta: number | null;
+  top4Rate: number | null;
+  winRate: number | null;
   gamesCount: number;
   dataSource: DataSourceMode;
   topBisItems: TierMiniIcon[];
@@ -197,7 +197,7 @@ export interface TierUnitRow {
 
 export interface TierItemRow {
   id: string;
-  tier: TierRank;
+  tier: TierRank | null;
   isCurated: boolean;
   nameVi: string;
   nameEn: string;
@@ -205,9 +205,9 @@ export interface TierItemRow {
   rawCategory: ItemCategory;
   filterCategory: ItemFilterCategoryKey;
   recipeIcons: TierMiniIcon[];
-  avgPlacement: number;
-  delta: number;
-  top4Rate: number;
+  avgPlacement: number | null;
+  delta: number | null;
+  top4Rate: number | null;
   gamesCount: number;
   dataSource: DataSourceMode;
   topHolders: TierMiniIcon[];
@@ -217,7 +217,7 @@ export interface TierItemRow {
 
 export interface TierTraitRow {
   id: string;
-  tier: TierRank;
+  tier: TierRank | null;
   isCurated: boolean;
   nameVi: string;
   nameEn: string;
@@ -225,9 +225,10 @@ export interface TierTraitRow {
   traitType: TraitCategoryKey;
   breakpoints: number[];
   unitCount: number;
-  avgPlacement: number;
-  delta: number;
-  top4Rate: number;
+  avgPlacement: number | null;
+  delta: number | null;
+  top4Rate: number | null;
+  winRate: number | null;
   gamesCount: number;
   dataSource: DataSourceMode;
   descVi: string;
@@ -354,8 +355,16 @@ export function getTierFrameClasses(tier: TierRank): TierFrameClasses {
   return TIER_FRAME_CLASSES_MAP[tier] ?? TIER_FRAME_CLASSES_MAP.D;
 }
 
-export function tierRankOrder(tier: TierRank): number {
+export function tierRankOrder(tier: TierRank | null): number {
+  if (!tier) return 99;
   return TIER_ORDER_MAP[tier] ?? 4;
+}
+
+function compareNullableMetricAsc(a: number | null, b: number | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a - b;
 }
 
 // ============================================================================
@@ -1404,61 +1413,6 @@ function buildCompsAndParticipation(
   return { compRows, unitCompStats, traitCompStats, itemCompStats };
 }
 
-function derivePbeUnitBaseline(
-  cost: ChampionCost,
-  unlockCategory: 'flexible' | 'capstone' | 'chase' | null,
-  id: string,
-  compStat?: CompParticipationStats
-): { avgPlacement: number; top4Rate: number; winRate: number } {
-  if (compStat && compStat.weightTotal > 0) {
-    const compMean = compStat.weightedPlacementSum / compStat.weightTotal;
-    const roleBoost =
-      compStat.carryAppearances > 0
-        ? -0.04
-        : compStat.tankAppearances > 0
-        ? 0.08
-        : cost >= 7
-        ? -0.08
-        : cost === 5
-        ? 0.16
-        : cost === 4
-        ? 0.30
-        : 0.54 + (3 - cost) * 0.12;
-    const avg = round2(Math.min(5.2, Math.max(3.35, compMean + roleBoost)));
-    const top4 = round1(
-      Math.min(78, Math.max(36, compStat.top4Sum / compStat.weightTotal - Math.max(0, roleBoost) * 16))
-    );
-    const win = round1(
-      Math.min(32, Math.max(6, compStat.winSum / compStat.weightTotal - Math.max(0, roleBoost) * 8))
-    );
-    return { avgPlacement: avg, top4Rate: top4, winRate: win };
-  }
-
-  const h = (stableHash(id) % 50) / 100; // 0.00..0.49
-  if (cost >= 7 || unlockCategory === 'chase') {
-    const avg = round2(3.62 + (stableHash(id) % 28) / 100);
-    return { avgPlacement: avg, top4Rate: round1(64.5 - (avg - 3.6) * 20), winRate: 23.4 };
-  }
-  if (cost === 5) {
-    const avg = round2(3.84 + h * 0.8);
-    return { avgPlacement: avg, top4Rate: round1(61 - (avg - 3.8) * 18), winRate: 19.2 };
-  }
-  if (cost === 4) {
-    const avg = round2(4.02 + h * 1.1);
-    return { avgPlacement: avg, top4Rate: round1(57 - (avg - 4.0) * 18), winRate: 15.4 };
-  }
-  if (cost === 3) {
-    const avg = round2(4.24 + h * 1.15);
-    return { avgPlacement: avg, top4Rate: round1(52 - (avg - 4.2) * 16), winRate: 11.8 };
-  }
-  if (cost === 2) {
-    const avg = round2(4.36 + h * 1.2);
-    return { avgPlacement: avg, top4Rate: round1(49 - (avg - 4.3) * 15), winRate: 10.2 };
-  }
-  const avg = round2(4.46 + h * 1.2);
-  return { avgPlacement: avg, top4Rate: round1(49 - (avg - 4.3) * 15), winRate: 9.4 };
-}
-
 function buildUnitRows(
   dbEntities: StaticEntity[],
   isSet19: boolean,
@@ -1610,9 +1564,9 @@ function buildUnitRows(
     ]);
     const compStat = unitCompStats.get(unitSlug);
 
-    let avgPlacement: number;
-    let top4Rate: number;
-    let winRate: number;
+    let avgPlacement: number | null;
+    let top4Rate: number | null;
+    let winRate: number | null;
     let gamesCount: number;
     let dataSource: DataSourceMode;
 
@@ -1623,28 +1577,25 @@ function buildUnitRows(
       gamesCount = Math.max(0, Math.round(Number(liveTel.games_count) || 0));
       dataSource = 'live_telemetry';
     } else {
-      const baseline = derivePbeUnitBaseline(
-        u.cost,
-        unlockCategory,
-        u.id,
-        compStat
-      );
-      avgPlacement = baseline.avgPlacement;
-      top4Rate = baseline.top4Rate;
-      winRate = baseline.winRate;
+      avgPlacement = null;
+      top4Rate = null;
+      winRate = null;
       gamesCount = 0;
       dataSource = 'pbe_curated';
     }
 
-    const delta = computeDelta(avgPlacement, globalMeanPlacement);
+    const delta =
+      liveTel && avgPlacement !== null
+        ? computeDelta(avgPlacement, globalMeanPlacement)
+        : null;
 
     const curated = findCuratedOverride(curatedMap, 'unit', u.id, unitSlug);
     const mechTier = extractMechanicsTier(u.dbEntity);
-    const tier: TierRank =
+    const tier: TierRank | null =
       curated?.tier ??
       mechTier ??
       (liveTel && isTierRank(liveTel.tier) ? liveTel.tier : null) ??
-      placementToTier(avgPlacement);
+      null;
     const isCurated = Boolean(curated || mechTier);
 
     // Derive topBisItems (up to 3) from live top_relations or meta_comps
@@ -1709,7 +1660,8 @@ function buildUnitRows(
   rows.sort((a, b) => {
     const tDiff = tierRankOrder(a.tier) - tierRankOrder(b.tier);
     if (tDiff !== 0) return tDiff;
-    if (a.avgPlacement !== b.avgPlacement) return a.avgPlacement - b.avgPlacement;
+    const pDiff = compareNullableMetricAsc(a.avgPlacement, b.avgPlacement);
+    if (pDiff !== 0) return pDiff;
     return b.cost - a.cost || a.nameVi.localeCompare(b.nameVi, 'vi');
   });
 
@@ -2008,8 +1960,8 @@ function buildItemRows(
     ]);
     const compStat = itemCompStats.get(it.canonicalSlug);
 
-    let avgPlacement: number;
-    let top4Rate: number;
+    let avgPlacement: number | null;
+    let top4Rate: number | null;
     let gamesCount: number;
     let dataSource: DataSourceMode;
 
@@ -2018,41 +1970,17 @@ function buildItemRows(
       top4Rate = normalizeRatePercent(Number(liveTel.top4_rate));
       gamesCount = Math.max(0, Math.round(Number(liveTel.games_count) || 0));
       dataSource = 'live_telemetry';
-    } else if (compStat && compStat.weightTotal > 0) {
-      avgPlacement = round2(
-        Math.min(4.85, Math.max(3.48, compStat.weightedPlacementSum / compStat.weightTotal))
-      );
-      top4Rate = round1(
-        Math.min(74, Math.max(44, compStat.top4Sum / compStat.weightTotal))
-      );
-      gamesCount = 0;
-      dataSource = 'pbe_curated';
     } else {
-      const preset = CURATED_PBE_ITEM_TIERS[it.canonicalSlug];
-      const h = (stableHash(it.id) % 30) / 100;
-      if (preset === 'S') {
-        avgPlacement = round2(3.68 + h * 0.45);
-      } else if (preset === 'A') {
-        avgPlacement = round2(3.96 + h * 0.45);
-      } else if (preset === 'B') {
-        avgPlacement = round2(4.22 + h * 0.5);
-      } else if (preset === 'C') {
-        avgPlacement = round2(4.52 + h * 0.45);
-      } else if (it.rawCategory === 'radiant') {
-        avgPlacement = round2(3.78 + h * 0.7);
-      } else if (it.rawCategory === 'artifact') {
-        avgPlacement = round2(3.92 + h * 1.1);
-      } else if (it.rawCategory === 'emblem') {
-        avgPlacement = round2(4.02 + h * 1.1);
-      } else {
-        avgPlacement = round2(4.24 + h * 1.1);
-      }
-      top4Rate = round1(Math.min(72, Math.max(40, 56 - (avgPlacement - 4.2) * 20)));
+      avgPlacement = null;
+      top4Rate = null;
       gamesCount = 0;
       dataSource = 'pbe_curated';
     }
 
-    const delta = computeDelta(avgPlacement, globalMeanPlacement);
+    const delta =
+      liveTel && avgPlacement !== null
+        ? computeDelta(avgPlacement, globalMeanPlacement)
+        : null;
 
     const curated = findCuratedOverride(
       curatedMap,
@@ -2062,13 +1990,12 @@ function buildItemRows(
     );
     const mechTier = extractMechanicsTier(it.dbEntity);
     const presetTier = CURATED_PBE_ITEM_TIERS[it.canonicalSlug];
-    const tier: TierRank =
+    const tier: TierRank | null =
       curated?.tier ??
       mechTier ??
       (liveTel && isTierRank(liveTel.tier) ? liveTel.tier : null) ??
-      (compStat && compStat.weightTotal > 0 ? placementToTier(avgPlacement) : null) ??
       presetTier ??
-      placementToTier(avgPlacement);
+      null;
     const isCurated = Boolean(curated || mechTier);
 
     // Derive topHolders (up to 3): live top_relations -> meta_comps -> db mechanics/stats -> deterministic Set 19 fallback
@@ -2151,7 +2078,8 @@ function buildItemRows(
   rows.sort((a, b) => {
     const tDiff = tierRankOrder(a.tier) - tierRankOrder(b.tier);
     if (tDiff !== 0) return tDiff;
-    if (a.avgPlacement !== b.avgPlacement) return a.avgPlacement - b.avgPlacement;
+    const pDiff = compareNullableMetricAsc(a.avgPlacement, b.avgPlacement);
+    if (pDiff !== 0) return pDiff;
     return a.nameVi.localeCompare(b.nameVi, 'vi');
   });
 
@@ -2170,11 +2098,7 @@ function buildTraitRows(
   isSet19: boolean,
   globalMeanPlacement: number,
   telemetryMap: Map<string, EntityTelemetry>,
-  curatedMap: Map<string, CuratedTierRecord>,
-  traitCompStats: Map<
-    string,
-    { weightedPlacementSum: number; weightTotal: number; top4Sum: number; winSum: number }
-  >
+  curatedMap: Map<string, CuratedTierRecord>
 ): {
   traitRows: TierTraitRow[];
   availableTraits: Array<{ id: string; nameVi: string; nameEn: string }>;
@@ -2316,12 +2240,11 @@ function buildTraitRows(
       tr.normKey,
       tr.nameEn,
     ]);
-    const compStat = traitCompStats.get(tr.normKey);
     const unitCount = unitCountByTrait.get(tr.normKey) ?? 0;
 
-    let avgPlacement: number;
-    let top4Rate: number;
-    let winRate: number;
+    let avgPlacement: number | null;
+    let top4Rate: number | null;
+    let winRate: number | null;
     let gamesCount: number;
     let dataSource: DataSourceMode;
 
@@ -2331,42 +2254,26 @@ function buildTraitRows(
       winRate = normalizeRatePercent(Number(liveTel.win_rate));
       gamesCount = Math.max(0, Math.round(Number(liveTel.games_count) || 0));
       dataSource = 'live_telemetry';
-    } else if (compStat && compStat.weightTotal > 0) {
-      avgPlacement = round2(
-        Math.min(4.8, Math.max(3.52, compStat.weightedPlacementSum / compStat.weightTotal))
-      );
-      top4Rate = round1(
-        Math.min(72, Math.max(44, compStat.top4Sum / compStat.weightTotal))
-      );
-      winRate = round1(
-        Math.min(28, Math.max(8, compStat.winSum / compStat.weightTotal))
-      );
-      gamesCount = 0;
-      dataSource = 'pbe_curated';
     } else {
-      const h = (stableHash(tr.id) % 55) / 100;
-      if (tr.traitType === 'solo') {
-        avgPlacement = round2(3.85 + h * 1.35);
-      } else if (tr.traitType === 'band') {
-        avgPlacement = round2(3.95 + h * 1.25);
-      } else {
-        avgPlacement = round2(4.08 + h * 1.2);
-      }
-      top4Rate = round1(Math.min(70, Math.max(40, 56 - (avgPlacement - 4.2) * 18)));
-      winRate = round1(Math.min(26, Math.max(8, 16 - (avgPlacement - 4.2) * 9)));
+      avgPlacement = null;
+      top4Rate = null;
+      winRate = null;
       gamesCount = 0;
       dataSource = 'pbe_curated';
     }
 
-    const delta = computeDelta(avgPlacement, globalMeanPlacement);
+    const delta =
+      liveTel && avgPlacement !== null
+        ? computeDelta(avgPlacement, globalMeanPlacement)
+        : null;
 
     const curated = findCuratedOverride(curatedMap, 'trait', tr.id, tr.normKey);
     const mechTier = extractMechanicsTier(tr.dbEntity);
-    const tier: TierRank =
+    const tier: TierRank | null =
       curated?.tier ??
       mechTier ??
       (liveTel && isTierRank(liveTel.tier) ? liveTel.tier : null) ??
-      placementToTier(avgPlacement);
+      null;
     const isCurated = Boolean(curated || mechTier);
 
     return {
@@ -2393,7 +2300,9 @@ function buildTraitRows(
   traitRows.sort((a, b) => {
     const tDiff = tierRankOrder(a.tier) - tierRankOrder(b.tier);
     if (tDiff !== 0) return tDiff;
-    return a.avgPlacement - b.avgPlacement || a.nameVi.localeCompare(b.nameVi, 'vi');
+    const pDiff = compareNullableMetricAsc(a.avgPlacement, b.avgPlacement);
+    if (pDiff !== 0) return pDiff;
+    return a.nameVi.localeCompare(b.nameVi, 'vi');
   });
 
   const typeOrder: Record<TraitCategoryKey, number> = {
@@ -2902,7 +2811,7 @@ export async function loadTierListHubData(
   const hasLiveProcessedMatches =
     !usedBaselineFallback && processedMatchesCount > 0;
 
-  const { compRows, unitCompStats, traitCompStats, itemCompStats } =
+  const { compRows, unitCompStats, itemCompStats } =
     buildCompsAndParticipation(
       rawComps,
       resolvedSetId,
@@ -2939,8 +2848,7 @@ export async function loadTierListHubData(
     isSet19,
     globalMeanPlacement,
     telemetryMap,
-    curatedMap,
-    traitCompStats
+    curatedMap
   );
 
   const augmentRows = buildAugmentRows(staticEntities, isSet19, curatedMap);

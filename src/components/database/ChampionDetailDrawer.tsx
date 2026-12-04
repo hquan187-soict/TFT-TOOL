@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import { StaticEntity, MetaComp } from '@/types/tft';
-import { getCostBorderColor } from '@/lib/utils';
+import { formatCount, getCostBorderColor } from '@/lib/utils';
 import {
   parseMechanicBadge,
   isUnlockableChampion,
@@ -565,15 +565,15 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 </div>
                 <div className="flex items-baseline gap-1.5 tabular-nums">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {telemetry.hpByStar[0].toLocaleString('en-US')}
+                    {formatCount(telemetry.hpByStar[0], language)}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
-                    {telemetry.hpByStar[1].toLocaleString('en-US')}
+                    {formatCount(telemetry.hpByStar[1], language)}
                   </span>
                   <span className="text-[var(--text-muted)]">/</span>
                   <span className="text-sm font-bold text-[var(--text-primary)]">
-                    {telemetry.hpByStar[2].toLocaleString('en-US')}
+                    {formatCount(telemetry.hpByStar[2], language)}
                   </span>
                 </div>
               </div>

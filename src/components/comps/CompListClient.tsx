@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
+  DailyTierList,
   EntityTelemetry,
   MetaComp,
   StaticEntity,
@@ -19,7 +20,8 @@ import {
 import { MetaChangelogStrip } from './MetaChangelogStrip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
-import { getMetaChangelog, MetaTierShift } from '@/data/meta-changelog';
+import { deriveDailyTierShifts } from '@/lib/meta/daily-tier-list';
+import { formatCount } from '@/lib/utils';
 import { ChevronDown, ChevronUp, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -46,6 +48,8 @@ export interface CompListClientProps {
   dataSource?: CompDataSource;
   hasDailyTierList?: boolean;
   tierListDate?: string | null;
+  sampleRegions?: string[];
+  dailyTierList?: DailyTierList | null;
 }
 
 export interface CompSearchHaystack {
@@ -218,93 +222,6 @@ export function buildCompSearchHaystack(
   const raw = Array.from(tokens).join(' | ');
   const folded = normalizeSearchFold(raw);
   return { raw, folded };
-}
-
-const SHIFT_STOP_WORDS = new Set([
-  'tft19',
-  'tft18',
-  'lv',
-  'lv11',
-  'level',
-  'cap',
-  '7g',
-  '7',
-  'vang',
-  'cost',
-  'va',
-]);
-
-export function resolveChangelogShiftQuery(
-  shift: MetaTierShift,
-  comps: MetaComp[],
-  haystackMap: Map<string, CompSearchHaystack>,
-  language: 'vi' | 'en'
-): string {
-  const exact = comps.find((c) => c.comp_signature === shift.compSignature);
-  if (exact) {
-    const title =
-      language === 'en'
-        ? exact.guide_notes?.custom_name_en || exact.custom_name
-        : exact.custom_name || exact.guide_notes?.custom_name_en;
-    if (title && title.trim()) return title.trim();
-    return exact.comp_signature;
-  }
-
-  const rawTokens = [
-    ...shift.compSignature.split(/[-_\s]+/),
-    ...shift.nameVi.split(/[\s&/(),]+/),
-    ...shift.nameEn.split(/[\s&/(),]+/),
-  ]
-    .map((tok) => normalizeSearchFold(tok))
-    .filter((tok) => tok.length >= 3 && !SHIFT_STOP_WORDS.has(tok));
-
-  const uniqueTokens = Array.from(new Set(rawTokens));
-
-  let bestComp: MetaComp | null = null;
-  let bestScore = 0;
-  let bestHitToken = '';
-
-  for (const comp of comps) {
-    const haystack = haystackMap.get(comp.comp_signature);
-    if (!haystack) continue;
-    let score = 0;
-    let hitTok = '';
-    for (const tok of uniqueTokens) {
-      if (haystack.folded.includes(tok)) {
-        score += 1;
-        if (!hitTok || tok.length > hitTok.length) {
-          hitTok = tok;
-        }
-      }
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestComp = comp;
-      bestHitToken = hitTok;
-    }
-  }
-
-  if (bestComp) {
-    const title =
-      language === 'en'
-        ? bestComp.guide_notes?.custom_name_en || bestComp.custom_name
-        : bestComp.custom_name || bestComp.guide_notes?.custom_name_en;
-    if (title && title.trim()) return title.trim();
-    if (bestHitToken) return bestHitToken;
-    return bestComp.comp_signature;
-  }
-
-  for (const tok of uniqueTokens) {
-    if (
-      comps.some((c) => haystackMap.get(c.comp_signature)?.folded.includes(tok))
-    ) {
-      return tok;
-    }
-  }
-
-  return (language === 'en' ? shift.nameEn : shift.nameVi)
-    .split('&')[0]
-    .trim();
 }
 
 export function matchesCompSearch(
@@ -600,6 +517,8 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   dataSource,
   hasDailyTierList = false,
   tierListDate = null,
+  sampleRegions = [],
+  dailyTierList = null,
 }) => {
   const { t, language, isMounted } = usePreferences();
   const { isPinned } = usePinnedComps();
@@ -779,20 +698,23 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     });
   }, [comps, effectiveFilters, haystackMap, isPinned, resolverIndex, selectedCompSignature]);
 
-  const activeChangelog = useMemo(
-    () => getMetaChangelog(activeSetId),
-    [activeSetId]
+  const dailyShifts = useMemo(
+    () => deriveDailyTierShifts(dailyTierList, comps, resolverIndex),
+    [dailyTierList, comps, resolverIndex]
   );
   const activeShiftSignature = useMemo(() => {
     const current = effectiveFilters.search.trim();
+    if (!current && selectedCompSignature) {
+      const match = dailyShifts.find((s) => s.compSignature === selectedCompSignature);
+      return match?.compSignature ?? null;
+    }
     if (!current) return null;
-    const match = activeChangelog.tierShifts.find(
+    const match = dailyShifts.find(
       (shift) =>
-        resolveChangelogShiftQuery(shift, comps, haystackMap, language) ===
-        current
+        (language === 'en' ? shift.nameEn : shift.nameVi) === current
     );
     return match?.compSignature ?? null;
-  }, [activeChangelog, comps, effectiveFilters.search, haystackMap, language]);
+  }, [dailyShifts, effectiveFilters.search, selectedCompSignature, language]);
 
   const displayedComps = useMemo(
     () => filteredAndSorted.slice(0, visibleCount),
@@ -812,7 +734,11 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const formattedUpdated = formatLastUpdated(lastUpdated, language, isMounted);
   const isLiveCrawler =
     resolvedDataSource === 'live_crawler' && totalGamesAnalyzed > 0;
-  const formattedGames = totalGamesAnalyzed.toLocaleString('en-US');
+  const formattedGames = formatCount(totalGamesAnalyzed, language);
+  const regionMetaLabel =
+    sampleRegions.length > 0
+      ? sampleRegions.map((r) => r.toUpperCase()).join(' · ')
+      : null;
   const tierDateLabel = hasDailyTierList
     ? formatDailyTierListDateLabel(tierListDate, language)
     : null;
@@ -855,11 +781,13 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             isLiveCrawler ? (
               [
                 `${formattedGames} ${language === 'vi' ? 'trận' : 'games'}`,
-                'VN2 · KR · NA1 · EUW1',
+                regionMetaLabel,
                 `${language === 'vi' ? 'Cập nhật' : 'Updated'} ${formattedUpdated}`,
                 `${language === 'vi' ? 'Bản' : 'Patch'} ${cleanPatch}`,
                 ...(tierDateLabel ? [tierDateLabel] : []),
-              ].join(' · ')
+              ]
+                .filter(Boolean)
+                .join(' · ')
             ) : (
               <span title={referenceTooltip}>
                 {[
@@ -874,57 +802,25 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         />
 
         <MetaChangelogStrip
-          changelog={activeChangelog}
-          resolverIndex={resolverIndex}
+          shifts={dailyShifts}
+          listDate={tierListDate}
           language={language}
           activeShiftSignature={activeShiftSignature}
-          onSelectCompName={(compName) => {
-            setSelectedCompSignature(null);
-            setFilters((prev) => {
-              const next: MetaFilterState = {
-                ...prev,
-                tier: 'all',
-                region: 'all',
-                mode: 'all',
-                search: prev.search.trim() === compName.trim() ? '' : compName,
-              };
-              syncUrlParams(null, next);
-              return next;
-            });
-          }}
           onSelectShift={(shift) => {
-            setSelectedCompSignature(null);
             if (shift.compSignature === activeShiftSignature) {
-              setFilters((prev) => {
-                const next: MetaFilterState = {
-                  ...prev,
-                  tier: 'all',
-                  region: 'all',
-                  mode: 'all',
-                  search: '',
-                };
-                syncUrlParams(null, next);
-                return next;
-              });
+              resetFilters();
               return;
             }
-            const query = resolveChangelogShiftQuery(
-              shift,
-              comps,
-              haystackMap,
-              language
-            );
-            setFilters((prev) => {
-              const next: MetaFilterState = {
-                ...prev,
-                tier: 'all',
-                region: 'all',
-                mode: 'all',
-                search: query,
-              };
-              syncUrlParams(null, next);
-              return next;
-            });
+            const nextFilters: MetaFilterState = {
+              tier: 'all',
+              region: 'all',
+              mode: 'all',
+              sort: defaultSort,
+              search: '',
+            };
+            setSelectedCompSignature(shift.compSignature);
+            setFilters(nextFilters);
+            syncUrlParams(shift.compSignature, nextFilters);
           }}
         />
       </section>

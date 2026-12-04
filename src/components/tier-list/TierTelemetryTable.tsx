@@ -52,7 +52,7 @@ export interface TierTelemetryTableProps {
     entityType: CuratedEntityType,
     id: string,
     name: string,
-    currentTier: TierRank
+    currentTier: TierRank | null
   ) => void;
 }
 
@@ -160,16 +160,38 @@ function compareMiniIconLists(
   return compareText(aFirst, bFirst, language);
 }
 
-function sortRowsWithTieBreaker<T extends { tier: TierRank; nameVi: string; nameEn: string }>(
+function compareNullableMetric(
+  a: number | null,
+  b: number | null,
+  dir: SortDir
+): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return dir === 'asc' ? a - b : b - a;
+}
+
+function compareNullableTier(
+  a: TierRank | null,
+  b: TierRank | null,
+  dir: SortDir
+): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  const diff = tierRankOrder(a) - tierRankOrder(b);
+  return dir === 'asc' ? diff : -diff;
+}
+
+function sortRowsWithTieBreaker<T extends { tier: TierRank | null; nameVi: string; nameEn: string }>(
   rows: T[],
   language: SupportedLanguage,
   dir: SortDir,
-  primaryCompare: (a: T, b: T) => number
+  directedCompare: (a: T, b: T, dir: SortDir) => number
 ): T[] {
-  const factor = dir === 'asc' ? 1 : -1;
   return [...rows].sort((a, b) => {
-    const primary = primaryCompare(a, b);
-    if (primary !== 0) return primary * factor;
+    const primary = directedCompare(a, b, dir);
+    if (primary !== 0) return primary;
     const tierTie = tierRankOrder(a.tier) - tierRankOrder(b.tier);
     if (tierTie !== 0) return tierTie;
     return compareText(
@@ -398,29 +420,35 @@ const FallbackThumb: React.FC<FallbackThumbProps> = ({
   );
 };
 
-// `real` is false when no ranked games back the row: its figures are the curated fallback, so show "—".
-const PlacementCell: React.FC<{ avgPlacement: number; real: boolean }> = ({ avgPlacement, real }) => (
+// `real` is false when no ranked games back the row: its figures are absent, so show "—".
+const PlacementCell: React.FC<{ avgPlacement: number | null; real: boolean }> = ({ avgPlacement, real }) => (
   <td className="px-2.5 py-2.5 align-middle text-right tabular-nums text-body-sm font-semibold whitespace-nowrap">
-    {real ? <span className={PLACEMENT_TONE_CLASS[avgPlacementTone(avgPlacement)]}>{avgPlacement.toFixed(2)}</span> : NO_DATA}
+    {real && avgPlacement !== null ? (
+      <span className={PLACEMENT_TONE_CLASS[avgPlacementTone(avgPlacement)]}>
+        {avgPlacement.toFixed(2)}
+      </span>
+    ) : (
+      NO_DATA
+    )}
   </td>
 );
 
-const DeltaCell: React.FC<{ delta: number; real: boolean }> = ({ delta, real }) => (
+const DeltaCell: React.FC<{ delta: number | null; real: boolean }> = ({ delta, real }) => (
   <td className="px-2.5 py-2.5 align-middle text-right whitespace-nowrap">
     <div className="flex justify-end">
-      {real ? <DeltaBadge delta={delta} size="sm" /> : NO_DATA}
+      {real && delta !== null ? <DeltaBadge delta={delta} size="sm" /> : NO_DATA}
     </div>
   </td>
 );
 
-const RateCell: React.FC<{ value: number; real: boolean; muted?: boolean }> = ({ value, real, muted }) => (
+const RateCell: React.FC<{ value: number | null; real: boolean; muted?: boolean }> = ({ value, real, muted }) => (
   <td
     className={cn(
       'px-2.5 py-2.5 align-middle text-right tabular-nums text-body-sm font-semibold whitespace-nowrap',
       muted ? 'text-on-surface-muted' : 'text-on-surface'
     )}
   >
-    {real ? `${value.toFixed(1)}%` : NO_DATA}
+    {real && value !== null ? `${value.toFixed(1)}%` : NO_DATA}
   </td>
 );
 
@@ -624,24 +652,25 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
   const sortedComps = useMemo(() => {
     if (activeTab !== 'comps') return [];
-    return sortRowsWithTieBreaker(comps, language, activeSort.dir, (a, b) => {
+    return sortRowsWithTieBreaker(comps, language, activeSort.dir, (a, b, dir) => {
+      const factor = dir === 'asc' ? 1 : -1;
       switch (activeSort.key) {
         case 'tier':
-          return tierRankOrder(a.tier) - tierRankOrder(b.tier) || a.avgPlacement - b.avgPlacement;
+          return compareNullableTier(a.tier, b.tier, dir) || compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'name':
-          return compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
+          return factor * compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
         case 'coreUnits':
-          return a.coreUnits.length - b.coreUnits.length || a.unlockCount - b.unlockCount;
+          return factor * (a.coreUnits.length - b.coreUnits.length || a.unlockCount - b.unlockCount);
         case 'avgPlacement':
-          return a.avgPlacement - b.avgPlacement;
+          return factor * (a.avgPlacement - b.avgPlacement);
         case 'top4Rate':
-          return a.top4Rate - b.top4Rate;
+          return factor * (a.top4Rate - b.top4Rate);
         case 'winRate':
-          return a.winRate - b.winRate;
+          return factor * (a.winRate - b.winRate);
         case 'actions': {
           const aPin = isPinned(a.metaComp.comp_signature) || isPinned(a.id) ? 1 : 0;
           const bPin = isPinned(b.metaComp.comp_signature) || isPinned(b.id) ? 1 : 0;
-          return aPin - bPin;
+          return factor * (aPin - bPin);
         }
         default:
           return 0;
@@ -651,22 +680,23 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
   const sortedUnits = useMemo(() => {
     if (activeTab !== 'units') return [];
-    return sortRowsWithTieBreaker(units, language, activeSort.dir, (a, b) => {
+    return sortRowsWithTieBreaker(units, language, activeSort.dir, (a, b, dir) => {
+      const factor = dir === 'asc' ? 1 : -1;
       switch (activeSort.key) {
         case 'tier':
-          return tierRankOrder(a.tier) - tierRankOrder(b.tier) || a.avgPlacement - b.avgPlacement;
+          return compareNullableTier(a.tier, b.tier, dir) || compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'name':
-          return compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
+          return factor * compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
         case 'avgPlacement':
-          return a.avgPlacement - b.avgPlacement;
+          return compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'delta':
-          return a.delta - b.delta;
+          return compareNullableMetric(a.delta, b.delta, dir);
         case 'top4Rate':
-          return a.top4Rate - b.top4Rate;
+          return compareNullableMetric(a.top4Rate, b.top4Rate, dir);
         case 'winRate':
-          return a.winRate - b.winRate;
+          return compareNullableMetric(a.winRate, b.winRate, dir);
         case 'topBisItems':
-          return compareMiniIconLists(a.topBisItems, b.topBisItems, language);
+          return factor * compareMiniIconLists(a.topBisItems, b.topBisItems, language);
         default:
           return 0;
       }
@@ -675,24 +705,28 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
   const sortedItems = useMemo(() => {
     if (activeTab !== 'items') return [];
-    return sortRowsWithTieBreaker(items, language, activeSort.dir, (a, b) => {
+    return sortRowsWithTieBreaker(items, language, activeSort.dir, (a, b, dir) => {
+      const factor = dir === 'asc' ? 1 : -1;
       switch (activeSort.key) {
         case 'tier':
-          return tierRankOrder(a.tier) - tierRankOrder(b.tier) || a.avgPlacement - b.avgPlacement;
+          return compareNullableTier(a.tier, b.tier, dir) || compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'name':
-          return compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
+          return factor * compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
         case 'category':
-          return compareText(
-            getItemCategoryMeta(a.filterCategory, language).label,
-            getItemCategoryMeta(b.filterCategory, language).label,
-            language
+          return (
+            factor *
+            compareText(
+              getItemCategoryMeta(a.filterCategory, language).label,
+              getItemCategoryMeta(b.filterCategory, language).label,
+              language
+            )
           );
         case 'avgPlacement':
-          return a.avgPlacement - b.avgPlacement;
+          return compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'delta':
-          return a.delta - b.delta;
+          return compareNullableMetric(a.delta, b.delta, dir);
         case 'topHolders':
-          return compareMiniIconLists(a.topHolders, b.topHolders, language);
+          return factor * compareMiniIconLists(a.topHolders, b.topHolders, language);
         default:
           return 0;
       }
@@ -701,18 +735,19 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
   const sortedTraits = useMemo(() => {
     if (activeTab !== 'traits') return [];
-    return sortRowsWithTieBreaker(traits, language, activeSort.dir, (a, b) => {
+    return sortRowsWithTieBreaker(traits, language, activeSort.dir, (a, b, dir) => {
+      const factor = dir === 'asc' ? 1 : -1;
       switch (activeSort.key) {
         case 'tier':
-          return tierRankOrder(a.tier) - tierRankOrder(b.tier) || a.avgPlacement - b.avgPlacement;
+          return compareNullableTier(a.tier, b.tier, dir) || compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'name':
-          return compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
+          return factor * compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
         case 'avgPlacement':
-          return a.avgPlacement - b.avgPlacement;
+          return compareNullableMetric(a.avgPlacement, b.avgPlacement, dir);
         case 'delta':
-          return a.delta - b.delta;
+          return compareNullableMetric(a.delta, b.delta, dir);
         case 'top4Rate':
-          return a.top4Rate - b.top4Rate;
+          return compareNullableMetric(a.top4Rate, b.top4Rate, dir);
         default:
           return 0;
       }
@@ -721,23 +756,25 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
   const sortedAugments = useMemo(() => {
     if (activeTab !== 'augments') return [];
-    return sortRowsWithTieBreaker(augments, language, activeSort.dir, (a, b) => {
+    return sortRowsWithTieBreaker(augments, language, activeSort.dir, (a, b, dir) => {
+      const factor = dir === 'asc' ? 1 : -1;
       switch (activeSort.key) {
         case 'tier':
-          return tierRankOrder(a.tier) - tierRankOrder(b.tier);
+          return compareNullableTier(a.tier, b.tier, dir);
         case 'name':
-          return compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
+          return factor * compareText(getLocalizedName(a, language), getLocalizedName(b, language), language);
         case 'category':
           return (
-            getAugmentCategoryMeta(a.category, language).sortOrder -
-            getAugmentCategoryMeta(b.category, language).sortOrder
+            factor *
+            (getAugmentCategoryMeta(a.category, language).sortOrder -
+              getAugmentCategoryMeta(b.category, language).sortOrder)
           );
         case 'stage':
-          return compareText(a.stages.join(','), b.stages.join(','), language);
+          return factor * compareText(a.stages.join(','), b.stages.join(','), language);
         case 'effect': {
           const aEff = language === 'en' ? a.shortEffectEn || a.shortEffectVi : a.shortEffectVi || a.shortEffectEn;
           const bEff = language === 'en' ? b.shortEffectEn || b.shortEffectVi : b.shortEffectVi || b.shortEffectEn;
-          return compareText(aEff, bEff, language);
+          return factor * compareText(aEff, bEff, language);
         }
         default:
           return 0;
@@ -749,7 +786,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
     entityType: CuratedEntityType,
     id: string,
     name: string,
-    tier: TierRank
+    tier: TierRank | null
   ) => {
     const isSelected = adminMode && selectedEntityId === id;
     return {
@@ -987,7 +1024,11 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       {...getRowInteractiveProps('unit', row.id, unitName, row.tier)}
                     >
                       <td className="px-2.5 py-2.5 text-center align-middle">
-                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                        {row.tier ? (
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                        ) : (
+                          NO_DATA
+                        )}
                       </td>
 
                       <td className="px-2.5 py-2.5 align-middle max-w-0">
@@ -1121,7 +1162,11 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       {...getRowInteractiveProps('item', row.id, itemName, row.tier)}
                     >
                       <td className="px-2.5 py-2.5 text-center align-middle">
-                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                        {row.tier ? (
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                        ) : (
+                          NO_DATA
+                        )}
                       </td>
 
                       <td className="px-2.5 py-2.5 align-middle max-w-0">
@@ -1256,7 +1301,11 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       {...getRowInteractiveProps('trait', row.id, traitName, row.tier)}
                     >
                       <td className="px-2.5 py-2.5 text-center align-middle">
-                        <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                        {row.tier ? (
+                          <TierCrest tier={row.tier} size="sm" isCurated={row.isCurated} />
+                        ) : (
+                          NO_DATA
+                        )}
                       </td>
 
                       <td className="px-2.5 py-2.5 align-middle max-w-0">

@@ -15,7 +15,7 @@ import {
   resolveItem,
   resolveUnit,
 } from '@/lib/adapters/entity-resolver';
-import { cn } from '@/lib/utils';
+import { cn, formatCount } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { StatCell } from '@/components/ui/StatCell';
 import DeltaBadge from '@/components/ui/DeltaBadge';
@@ -176,8 +176,8 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
   }) ?? [];
   const sampleScope = formatSampleScope(live.sample_regions, live.seed_rank_floor, language);
   const sampleFacts = [
-    gamesCount && gamesCount > 0 ? `${gamesCount.toLocaleString(en ? 'en-US' : 'vi-VN')} ${en ? 'boards' : 'bàn'}` : null,
-    live.sample_matches ? `${en ? 'of' : 'trong'} ${live.sample_matches.toLocaleString(en ? 'en-US' : 'vi-VN')} ${en ? 'games' : 'trận'}` : null,
+    gamesCount && gamesCount > 0 ? `${formatCount(gamesCount, language)} ${en ? 'boards' : 'bàn'}` : null,
+    live.sample_matches ? `${en ? 'of' : 'trong'} ${formatCount(live.sample_matches, language)} ${en ? 'games' : 'trận'}` : null,
     live.window_days ? (en ? `last ${live.window_days} days` : `${live.window_days} ngày gần nhất`) : null,
     sampleScope,
     typeof live.model_auc === 'number' ? `AUC ${live.model_auc.toFixed(2)}` : null,

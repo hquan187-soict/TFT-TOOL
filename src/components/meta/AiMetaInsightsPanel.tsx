@@ -14,7 +14,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
 import { avgPlacementTone } from '@/components/ui/StatCell';
-import { cn } from '@/lib/utils';
+import { cn, formatCount } from '@/lib/utils';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import {
   fetchTftMetaRow,
@@ -137,8 +137,8 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
     ? [
         parsed.updatedAt ? `${en ? 'Updated' : 'Cập nhật'} ${formatIsoVi(parsed.updatedAt)}` : null,
         parsed.sampleMatches !== null
-          ? `${parsed.sampleMatches.toLocaleString(en ? 'en-US' : 'vi-VN')} ${en ? 'games' : 'trận'}`
-          : null,
+        ? `${formatCount(parsed.sampleMatches, language)} ${en ? 'games' : 'trận'}`
+        : null,
         sampleScope ?? parsed.server,
         parsed.windowDays !== null ? (en ? `last ${parsed.windowDays} days` : `${parsed.windowDays} ngày gần nhất`) : null,
         parsed.patch ? `${en ? 'Patch' : 'Bản'} ${parsed.patch}` : null,
@@ -167,7 +167,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                   <>
                     <dt className="text-[var(--text-muted)]">{en ? 'Sample' : 'Mẫu'}</dt>
                     <dd className="tabular-nums text-[var(--text-primary)]">
-                      {parsed.sampleMatches.toLocaleString(en ? 'en-US' : 'vi-VN')} {en ? 'games' : 'trận'}
+                      {formatCount(parsed.sampleMatches, language)} {en ? 'games' : 'trận'}
                       {parsed.windowDays !== null && ` · ${parsed.windowDays} ${en ? 'days' : 'ngày'}`}
                     </dd>
                   </>
@@ -308,14 +308,14 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                         <span className="flex shrink-0 items-center gap-2.5 text-caption tabular-nums text-[var(--text-secondary)]">
                           {hasExtraMetrics.avg && unit.avgPlacement !== null && (
                             <span title={en ? 'Average placement' : 'Hạng trung bình'} className={avgPlacementTone(unit.avgPlacement) === 'good' ? 'text-[var(--delta-good)]' : avgPlacementTone(unit.avgPlacement) === 'bad' ? 'text-[var(--delta-bad)]' : undefined}>
-                              {en ? 'Avg' : 'Hạng TB'} {unit.avgPlacement}
+                              {en ? 'Avg' : 'Hạng TB'} {unit.avgPlacement.toFixed(2)}
                             </span>
                           )}
                           {hasExtraMetrics.top4 && unit.top4Rate !== null && (
-                            <span title={en ? 'Top 4 rate' : 'Tỉ lệ Top 4'}>Top 4 {unit.top4Rate}%</span>
+                            <span title={en ? 'Top 4 rate' : 'Tỉ lệ Top 4'}>Top 4 {unit.top4Rate.toFixed(1)}%</span>
                           )}
                           {hasExtraMetrics.win && unit.winRate !== null && (
-                            <span title={en ? 'Win rate' : 'Tỉ lệ thắng'}>{en ? 'Win' : 'Thắng'} {unit.winRate}%</span>
+                            <span title={en ? 'Win rate' : 'Tỉ lệ thắng'}>{en ? 'Win' : 'Thắng'} {unit.winRate.toFixed(1)}%</span>
                           )}
                           {unit.importance !== null && (
                             <span title={parsed.metricLabel} className="font-semibold text-[var(--text-primary)]">

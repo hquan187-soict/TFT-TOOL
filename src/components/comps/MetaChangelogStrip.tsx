@@ -1,46 +1,23 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import Image from 'next/image';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react';
-import { SupportedLanguage, TierRating } from '@/types/tft';
-import {
-  MetaBalanceChange,
-  MetaChangelogRelease,
-  MetaTierShift,
-} from '@/data/meta-changelog';
-import {
-  EntityResolverIndex,
-  resolveItem,
-  resolveTrait,
-  resolveUnit,
-} from '@/lib/adapters/entity-resolver';
-import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import type { DailyTier, SupportedLanguage, TierRating } from '@/types/tft';
+import type { DailyTierShiftItem } from '@/lib/meta/daily-tier-list';
 import { TierCrest } from '@/components/ui/TierCrest';
-import { TraitIcon } from '@/components/ui/TraitIcon';
 import { cn } from '@/lib/utils';
 
-function normalizeShiftCrestTier(
-  tier: TierRating
-): Exclude<TierRating, 'Spicy'> | 'SPECIAL' {
-  return tier === 'Spicy' ? 'SPECIAL' : tier;
-}
-
-function formatShiftTierLabel(tier: TierRating, isEn: boolean): string {
-  if (tier === 'Spicy') {
-    return isEn ? 'SPEC' : 'DỊ';
-  }
-  return tier;
+function mapDailyTierToCrest(tier: DailyTier): Exclude<TierRating, 'Spicy'> | 'SPECIAL' {
+  return tier === 'Peak' ? 'SPECIAL' : tier;
 }
 
 export interface MetaChangelogStripProps {
-  changelog: MetaChangelogRelease;
-  resolverIndex: EntityResolverIndex;
+  shifts: DailyTierShiftItem[];
+  listDate?: string | null;
   language: SupportedLanguage;
   activeShiftSignature?: string | null;
-  onSelectCompName?: (compName: string) => void;
-  onSelectShift?: (shift: MetaTierShift) => void;
+  onSelectShift?: (shift: DailyTierShiftItem) => void;
 }
 
 /** Crisp directional shift glyph (zero emoji) */
@@ -79,151 +56,30 @@ const ShiftArrowBadge: React.FC<{ direction: 'up' | 'down' }> = ({
   );
 };
 
-/** Flat monospace balance tag (Buff / Nerf / Adjust) */
-const BalanceTagBadge: React.FC<{
-  type: MetaBalanceChange['changeType'];
-  isEn: boolean;
-}> = ({ type, isEn }) => {
-  const spec =
-    type === 'buff'
-      ? {
-          label: isEn ? 'BUFF' : 'TĂNG',
-          className: 'text-delta-good bg-surface-container border-hairline',
-        }
-      : type === 'nerf'
-        ? {
-            label: isEn ? 'NERF' : 'GIẢM',
-            className: 'text-delta-bad bg-surface-container border-hairline',
-          }
-        : {
-            label: isEn ? 'REWORK' : 'ĐỔI',
-            className:
-              'text-secondary bg-secondary-container border-hairline-strong',
-          };
-
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center px-1.5 py-0.5 rounded-sm border tabular-nums text-caption font-bold uppercase shrink-0 leading-none',
-        spec.className
-      )}
-    >
-      {spec.label}
-    </span>
-  );
-};
-
-interface EntityMiniThumbProps {
-  change: MetaBalanceChange;
-  index: EntityResolverIndex;
-  lang: SupportedLanguage;
-}
-
-const BalanceEntityChip: React.FC<EntityMiniThumbProps> = ({
-  change,
-  index,
-  lang,
-}) => {
-  const [imgErr, setImgErr] = useState(false);
-
-  const resolved = useMemo(() => {
-    if (change.entityType === 'champion') {
-      const u = resolveUnit(change.entityId, { index, lang });
-      return {
-        id: u?.id ?? change.entityId,
-        name: u?.name ?? (lang === 'en' ? change.nameEn : change.nameVi),
-        iconUrl: u?.iconUrl ?? '',
-        triggerType: 'unit' as const,
-      };
-    }
-    if (change.entityType === 'item') {
-      const it = resolveItem(change.entityId, { index, lang });
-      return {
-        id: it?.id ?? change.entityId,
-        name: it?.name ?? (lang === 'en' ? change.nameEn : change.nameVi),
-        iconUrl: it?.iconUrl ?? '',
-        triggerType: 'item' as const,
-      };
-    }
-    const tr = resolveTrait(change.entityId, { index, lang });
-    return {
-      id: tr?.id ?? change.entityId,
-      name: tr?.name ?? (lang === 'en' ? change.nameEn : change.nameVi),
-      iconUrl: tr?.iconUrl ?? '',
-      triggerType: 'trait' as const,
-    };
-  }, [change, index, lang]);
-
-  return (
-    <EntityTrigger
-      type={resolved.triggerType}
-      id={resolved.id}
-      ariaLabel={resolved.name}
-    >
-      <span className="inline-flex items-center gap-1.5 pr-2 rounded-sm bg-surface-low hover:bg-surface-container border border-hairline transition-colors duration-100">
-        <span className="w-6 h-6 overflow-hidden bg-surface-lowest border-r border-hairline shrink-0 flex items-center justify-center">
-          {change.entityType === 'trait' ? (
-            <TraitIcon
-              iconUrl={resolved.iconUrl}
-              name={resolved.name}
-              size={20}
-              variant="bare"
-              tone="adaptive"
-            />
-          ) : !imgErr && resolved.iconUrl ? (
-            <Image
-              src={resolved.iconUrl}
-              alt={resolved.name}
-              width={24}
-              height={24}
-              className="w-full h-full object-cover"
-              unoptimized
-              onError={() => setImgErr(true)}
-            />
-          ) : (
-            <span className="tabular-nums text-caption font-bold text-on-surface-muted">
-              {resolved.name.slice(0, 2).toUpperCase()}
-            </span>
-          )}
-        </span>
-        <span className="text-xs font-semibold text-on-surface whitespace-nowrap">
-          {resolved.name}
-        </span>
-      </span>
-    </EntityTrigger>
-  );
-};
-
 export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
-  changelog,
-  resolverIndex,
+  shifts,
+  listDate,
   language,
   activeShiftSignature = null,
-  onSelectCompName,
   onSelectShift,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const isEn = language === 'en';
 
-  const previewShifts = changelog.tierShifts.slice(0, 3);
-  const previewChanges = changelog.balanceChanges.slice(0, 2);
+  if (shifts.length === 0) {
+    return null;
+  }
 
-  const handleShiftSelect = (
-    shift: MetaChangelogRelease['tierShifts'][number]
-  ) => {
-    if (onSelectShift) {
-      onSelectShift(shift);
-      return;
-    }
-    const shortTitle = (isEn ? shift.nameEn : shift.nameVi)
-      .split('&')[0]
-      .trim();
-    onSelectCompName?.(shortTitle);
-  };
+  const previewShifts = shifts.slice(0, 3);
+  const dateLabel = listDate
+    ? new Date(listDate).toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+      })
+    : null;
 
   return (
     <section
-      aria-label={isEn ? 'Meta Changelog' : 'Biến Động Meta'}
+      aria-label={isEn ? 'Meta Changelog' : 'Biến động bản'}
       className="bg-surface-low border border-hairline rounded-sm"
     >
       {/* Slim Single-Line Meta Changelog Ticker */}
@@ -253,7 +109,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                 <button
                   key={shift.compSignature}
                   type="button"
-                  onClick={() => handleShiftSelect(shift)}
+                  onClick={() => onSelectShift?.(shift)}
                   aria-pressed={isActive}
                   className={cn(
                     idx === 0
@@ -271,9 +127,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                       ? isEn
                         ? 'Click again to clear filter'
                         : 'Bấm lần nữa để hủy lọc'
-                      : isEn
-                        ? shift.reasonEn
-                        : shift.reasonVi
+                      : `${isEn ? shift.nameEn : shift.nameVi}: ${shift.fromTier} → ${shift.toTier}`
                   }
                 >
                   <ShiftArrowBadge direction={shift.direction} />
@@ -297,44 +151,9 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                           : 'text-delta-bad'
                     )}
                   >
-                    {formatShiftTierLabel(shift.fromTier, isEn)}→
-                    {formatShiftTierLabel(shift.toTier, isEn)}
+                    {shift.fromTier}→{shift.toTier}
                   </span>
                 </button>
-              );
-            })}
-
-            {previewChanges.map((chg) => {
-              const unitOrItem =
-                chg.entityType === 'champion'
-                  ? resolveUnit(chg.entityId, {
-                      index: resolverIndex,
-                      lang: language,
-                    })
-                  : chg.entityType === 'item'
-                    ? resolveItem(chg.entityId, {
-                        index: resolverIndex,
-                        lang: language,
-                      })
-                    : null;
-              const triggerType =
-                chg.entityType === 'champion' ? 'unit' : chg.entityType;
-              const label =
-                unitOrItem?.name ?? (isEn ? chg.nameEn : chg.nameVi);
-              return (
-                <EntityTrigger
-                  key={chg.id}
-                  type={triggerType}
-                  id={unitOrItem?.id ?? chg.entityId}
-                  ariaLabel={label}
-                >
-                  <span className="hidden xl:inline-flex items-center gap-1.5 h-10 md:h-7 px-2 rounded-sm bg-surface-lowest border border-hairline hover:border-hairline-strong text-xs transition-colors duration-100 shrink-0 cursor-help">
-                    <BalanceTagBadge type={chg.changeType} isEn={isEn} />
-                    <span className="font-medium text-on-surface-muted truncate max-w-[96px]">
-                      {label}
-                    </span>
-                  </span>
-                </EntityTrigger>
               );
             })}
           </div>
@@ -386,117 +205,70 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
         </div>
       </div>
 
-      {/* Expanded 2-Column Editorial Drawer (Flat Hairline Split) */}
+      {/* Expanded Tier Shifts Drawer */}
       {isOpen && (
-        <div className="border-t border-hairline bg-surface-lowest grid grid-cols-1 lg:grid-cols-12">
-          {/* Left Column: Tier Shifts */}
-          <div className="lg:col-span-6 p-3.5 sm:px-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-label text-xs font-semibold text-on-surface-muted">
-                {isEn ? 'Composition tier shifts' : 'Thay đổi hạng đội hình'}
-              </span>
-              <span className="tabular-nums text-caption text-on-surface-subtle">
-                {changelog.dateIso}
-              </span>
-            </div>
-
-            <div className="divide-y divide-hairline">
-              {changelog.tierShifts.map((shift) => {
-                const displayName = isEn ? shift.nameEn : shift.nameVi;
-                const reason = isEn ? shift.reasonEn : shift.reasonVi;
-                const isActive = activeShiftSignature === shift.compSignature;
-                return (
-                  <div
-                    key={shift.compSignature}
-                    className="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <button
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => handleShiftSelect(shift)}
-                        className={cn(
-                          'text-xs font-semibold transition-colors duration-100 text-left truncate block max-w-full cursor-pointer',
-                          isActive
-                            ? 'text-on-surface underline underline-offset-4'
-                            : 'text-on-surface hover:underline underline-offset-4'
-                        )}
-                      >
-                        {displayName}
-                      </button>
-                      <p className="text-xs text-on-surface-muted leading-snug">
-                        {reason}
-                      </p>
-                    </div>
-
-                    <div className="inline-flex items-center gap-1 shrink-0 pt-0.5">
-                      <TierCrest
-                        tier={normalizeShiftCrestTier(shift.fromTier)}
-                        size="xs"
-                      />
-                      <ChevronRight
-                        className="w-3 h-3 text-on-surface-subtle"
-                        aria-hidden="true"
-                      />
-                      <TierCrest
-                        tier={normalizeShiftCrestTier(shift.toTier)}
-                        size="xs"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+        <div className="border-t border-hairline bg-surface-lowest p-3.5 sm:px-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-label text-xs font-semibold text-on-surface-muted">
+              {isEn ? 'Daily tier shifts' : 'Thay đổi hạng đội hình'}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              {dateLabel && (
+                <span className="tabular-nums text-caption text-on-surface-subtle">
+                  {dateLabel}
+                </span>
+              )}
+              <Link
+                href="/ai-meta"
+                prefetch={true}
+                className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline text-xs font-semibold text-on-surface"
+              >
+                <span>AI Meta</span>
+                <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+              </Link>
             </div>
           </div>
 
-          {/* Right Column: Notable Buffs & Nerfs */}
-          <div className="lg:col-span-6 p-3.5 sm:px-4 border-t lg:border-t-0 lg:border-l border-hairline space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-label text-xs font-semibold text-on-surface-muted">
-                {isEn ? 'Notable balance changes' : 'Điều chỉnh cân bằng đáng chú ý'}
-              </span>
-              <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  href="/ai-meta"
-                  prefetch={true}
-                  className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline text-xs font-semibold text-on-surface"
-                >
-                  <span>AI Meta</span>
-                  <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-                </Link>
-                <span className="hidden sm:inline text-caption text-on-surface-subtle">
-                  {isEn
-                    ? 'Hover or tap entity for stats'
-                    : 'Rê chuột / chạm xem chỉ số'}
-                </span>
-              </div>
-            </div>
-
-            <div className="divide-y divide-hairline">
-              {changelog.balanceChanges.map((chg) => (
+          <div className="divide-y divide-hairline">
+            {shifts.map((shift) => {
+              const displayName = isEn ? shift.nameEn : shift.nameVi;
+              const isActive = activeShiftSignature === shift.compSignature;
+              return (
                 <div
-                  key={chg.id}
-                  className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2.5"
+                  key={shift.compSignature}
+                  className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
-                    <BalanceEntityChip
-                      change={chg}
-                      index={resolverIndex}
-                      lang={language}
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onSelectShift?.(shift)}
+                    className={cn(
+                      'text-xs font-semibold transition-colors duration-100 text-left truncate block max-w-full cursor-pointer',
+                      isActive
+                        ? 'text-on-surface underline underline-offset-4'
+                        : 'text-on-surface hover:underline underline-offset-4'
+                    )}
+                  >
+                    {displayName}
+                  </button>
+
+                  <div className="inline-flex items-center gap-1 shrink-0">
+                    <TierCrest
+                      tier={mapDailyTierToCrest(shift.fromTier)}
+                      size="xs"
                     />
-                    <span className="sm:hidden">
-                      <BalanceTagBadge type={chg.changeType} isEn={isEn} />
-                    </span>
+                    <ChevronRight
+                      className="w-3 h-3 text-on-surface-subtle"
+                      aria-hidden="true"
+                    />
+                    <TierCrest
+                      tier={mapDailyTierToCrest(shift.toTier)}
+                      size="xs"
+                    />
                   </div>
-                  <span className="text-xs text-on-surface-muted leading-snug line-clamp-2 sm:truncate sm:flex-1">
-                    {isEn ? chg.summaryEn : chg.summaryVi}
-                  </span>
-                  <span className="hidden sm:inline-flex shrink-0">
-                    <BalanceTagBadge type={chg.changeType} isEn={isEn} />
-                  </span>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       )}

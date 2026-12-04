@@ -5,6 +5,7 @@ import { RegionCode } from '@/types/tft';
 import { RegionalRankCutoffs } from '@/lib/riot/types';
 import { usePreferences } from '@/context/PreferencesContext';
 import { RankCrest } from '@/components/ui/RankCrest';
+import { formatCount } from '@/lib/utils';
 
 export interface RankCutoffsCardProps {
   region: RegionCode;
@@ -54,8 +55,11 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
 
   const challengerLp = cutoffs?.challenger.cutoffLp;
   const challengerCount = cutoffs?.challenger.totalPlayers;
+  const challengerEstimated = Boolean(cutoffs?.challenger.isEstimated);
   const gmLp = cutoffs?.grandmaster.cutoffLp;
   const gmCount = cutoffs?.grandmaster.totalPlayers;
+  const gmEstimated = Boolean(cutoffs?.grandmaster.isEstimated);
+  const estimatedLabel = isEn ? 'estimated' : 'ước tính';
 
   return (
     <section
@@ -73,16 +77,23 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
               </div>
               <div className="text-sm font-bold tabular-nums text-[var(--text-primary)] leading-tight mt-0.5">
                 {typeof challengerLp === 'number' && !hasError
-                  ? `↑ ${challengerLp.toLocaleString('en-US')} LP`
+                  ? `↑ ${formatCount(challengerLp, language)} LP`
                   : hasError
                   ? '— LP'
                   : '↑ 500+ LP'}
+                {!hasError && challengerEstimated && (
+                  <span className="ml-1.5 text-caption font-normal text-[var(--text-muted)]">
+                    ({estimatedLabel})
+                  </span>
+                )}
               </div>
             </div>
           </div>
           <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
             {typeof challengerCount === 'number' && challengerCount > 0 && !hasError
-              ? `${challengerCount} ${isEn ? 'slots' : 'suất'}`
+              ? `${formatCount(challengerCount, language)} ${isEn ? 'slots' : 'suất'}`
+              : challengerEstimated && !hasError
+              ? estimatedLabel
               : isEn
               ? 'Cutoff'
               : 'Ngưỡng'}
@@ -101,20 +112,23 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
                 className="text-sm font-bold tabular-nums leading-tight mt-0.5 text-[var(--text-primary)]"
               >
                 {typeof gmLp === 'number' && !hasError
-                  ? `↑ ${gmLp.toLocaleString('en-US')} LP`
+                  ? `↑ ${formatCount(gmLp, language)} LP`
                   : hasError
                   ? '— LP'
                   : '↑ 200+ LP'}
+                {!hasError && gmEstimated && (
+                  <span className="ml-1.5 text-caption font-normal text-[var(--text-muted)]">
+                    ({estimatedLabel})
+                  </span>
+                )}
               </div>
             </div>
           </div>
           <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
             {typeof gmCount === 'number' && gmCount > 0 && !hasError
-              ? `${gmCount} ${isEn ? 'slots' : 'suất'}`
-              : cutoffs?.grandmaster.isEstimated
-              ? isEn
-                ? 'Min LP'
-                : 'Tối thiểu'
+              ? `${formatCount(gmCount, language)} ${isEn ? 'slots' : 'suất'}`
+              : gmEstimated && !hasError
+              ? estimatedLabel
               : isEn
               ? 'Cutoff'
               : 'Ngưỡng'}

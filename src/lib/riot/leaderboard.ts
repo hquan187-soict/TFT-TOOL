@@ -172,7 +172,15 @@ export async function fetchRawChallengerLeaderboard(
 
   const rawEntries = Array.isArray(league.entries) ? league.entries : [];
   const gmEntries = gmResult && Array.isArray(gmResult.entries) ? gmResult.entries : [];
-  const sortedAll = [...rawEntries].sort(
+  const useGrandmasterFallback = rawEntries.length === 0 && gmEntries.length > 0;
+  const sourceEntries = useGrandmasterFallback ? gmEntries : rawEntries;
+  const displayTier: 'CHALLENGER' | 'GRANDMASTER' = useGrandmasterFallback
+    ? 'GRANDMASTER'
+    : 'CHALLENGER';
+  const entryTier = useGrandmasterFallback
+    ? gmResult?.tier || 'GRANDMASTER'
+    : league.tier || 'CHALLENGER';
+  const sortedAll = [...sourceEntries].sort(
     (a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
   );
   const sortedTop = sortedAll.slice(0, safeLimit);
@@ -208,7 +216,7 @@ export async function fetchRawChallengerLeaderboard(
           gameName: identity.gameName,
           tagLine: identity.tagLine,
           riotId: `${identity.gameName}#${identity.tagLine}`,
-          tier: league.tier || 'CHALLENGER',
+          tier: entryTier,
           leaguePoints: Math.max(0, entry.leaguePoints ?? 0),
           wins,
           losses,
@@ -230,8 +238,11 @@ export async function fetchRawChallengerLeaderboard(
 
   return {
     region,
-    tier: league.tier || 'CHALLENGER',
-    leagueName: league.name || `${region.toUpperCase()} Challenger`,
+    tier: entryTier,
+    displayTier,
+    leagueName: useGrandmasterFallback
+      ? gmResult?.name || `${region.toUpperCase()} Grandmaster`
+      : league.name || `${region.toUpperCase()} Challenger`,
     totalChallengers: rawEntries.length,
     cutoffs,
     entries: resolvedEntries,

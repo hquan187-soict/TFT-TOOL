@@ -483,7 +483,13 @@ async function runTests(): Promise<void> {
   // A failed AI run keeps the last published data live; the AI job wins over the legacy crawler
   assert.deepEqual(
     resolveLiveRankedSource({ tft_meta_ai: aiJob, riot_meta_crawler: crawler }, 'TFT19', '19.1'),
-    { job: 'tft_meta_ai', matchCount: 900, lastUpdated: '2026-12-04T08:20:00Z' }
+    {
+      job: 'tft_meta_ai',
+      matchCount: 900,
+      lastUpdated: '2026-12-04T08:20:00Z',
+      regions: [],
+      seedRankFloor: null,
+    }
   );
   assert.equal(
     resolveLiveRankedSource({ tft_meta_ai: aiJob, riot_meta_crawler: crawler }, 'TFT19', '19.2'),

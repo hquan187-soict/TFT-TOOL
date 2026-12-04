@@ -28,7 +28,9 @@ export const playerTranslations = {
     // Leaderboard
     lb_aria: 'Bảng xếp hạng cao thủ TFT',
     lb_title: 'Bảng xếp hạng cao thủ (Top 25)',
+    lb_title_gm: 'Bảng xếp hạng Đại Cao Thủ (Top 25)',
     lb_count: '{count} Thách Đấu',
+    lb_count_gm: '{count} Đại Cao Thủ',
     lb_subtitle:
       'Nhấp vào kỳ thủ bất kỳ để xem hồ sơ, biểu đồ radar và lịch sử 20 trận.',
     lb_region_aria: 'Chọn khu vực bảng xếp hạng',
@@ -106,7 +108,9 @@ export const playerTranslations = {
     // Leaderboard
     lb_aria: 'TFT Challenger Leaderboard',
     lb_title: 'Challenger Leaderboard (Top 25)',
+    lb_title_gm: 'Grandmaster Leaderboard (Top 25)',
     lb_count: '{count} Challengers',
+    lb_count_gm: '{count} Grandmasters',
     lb_subtitle:
       'Click any player to inspect their profile, playstyle radar, and last 20 matches.',
     lb_region_aria: 'Select leaderboard region',
