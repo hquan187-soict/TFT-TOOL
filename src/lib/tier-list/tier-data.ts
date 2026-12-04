@@ -22,6 +22,8 @@ import {
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getConfiguredPatch } from '@/lib/config/set';
 import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { getDailyTierList } from '@/lib/meta/daily-tier-list';
+import { OUTDATED_MOCK_SIGNATURES, selectDisplayComps } from '@/lib/comps/select-comps';
 import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
@@ -362,11 +364,6 @@ export function tierRankOrder(tier: TierRank): number {
 
 const VALID_TIER_SET = new Set<string>(TIER_RANKS);
 const VALID_STAGE_SET = new Set<AugmentStageTag>(['2-1', '3-2', '4-2']);
-
-const OUTDATED_MOCK_SIGNATURES = new Set<string>([
-  'corki-rumble-gangplank-vi',
-  'silco-sevika-singed-warwick',
-]);
 
 const PURGED_ITEM_IDS = new Set<string>([
   'tft18_item_darkfairyfruit',
@@ -2769,6 +2766,7 @@ export async function loadTierListHubData(
   let rawComps: MetaComp[] = fallbackComps;
   let usedBaselineFallback = true;
   let processedMatchesCount = 0;
+  let dailyTierList: Awaited<ReturnType<typeof getDailyTierList>> = null;
   let entityTelemetry: EntityTelemetry[] = isSet19
     ? []
     : TFT18_BASELINE_TELEMETRY_UNITS;
@@ -2810,8 +2808,7 @@ export async function loadTierListHubData(
           .select('*')
           .eq('set_id', resolvedSetId)
           .order('is_pinned', { ascending: false })
-          .order('avg_placement', { ascending: true })
-          .limit(80);
+          .order('avg_placement', { ascending: true });
         if (!error && Array.isArray(data) && data.length > 0) {
           const clean = (data as MetaComp[]).filter(
             (c) =>
@@ -2867,12 +2864,14 @@ export async function loadTierListHubData(
       fetchedTelemetry,
       fetchedCurated,
       syncStatus,
+      fetchedDailyTierList,
     ] = await Promise.all([
       fetchAllStaticEntities(),
       fetchMetaComps(),
       fetchTelemetry(),
       fetchCuratedTiers(),
       getSystemSyncStatuses(),
+      getDailyTierList(resolvedSetId, patchLabel),
     ]);
 
     dbEntities = fetchedEntities;
@@ -2880,6 +2879,7 @@ export async function loadTierListHubData(
     usedBaselineFallback = !fetchedCompsResult.fromDb;
     entityTelemetry = fetchedTelemetry;
     curatedRecords = fetchedCurated;
+    dailyTierList = fetchedDailyTierList;
     processedMatchesCount =
       resolveLiveRankedSource(syncStatus?.byJob, resolvedSetId, patchLabel)?.matchCount ?? 0;
   }
@@ -2889,7 +2889,12 @@ export async function loadTierListHubData(
     resolvedSetId,
     isSet19
   );
-  rawComps = rawComps.map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
+  rawComps = selectDisplayComps(rawComps, {
+    patchLabel,
+    matchCount: processedMatchesCount,
+    dailyTierList,
+    activeSetId: resolvedSetId,
+  }).comps.map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const resolverIndex = createEntityResolverIndex(staticEntities, resolvedSetId);
   const globalMeanPlacement = computeGlobalWeightedMean(entityTelemetry);
   const telemetryMap = buildTelemetryLookup(entityTelemetry, resolvedSetId);

@@ -1266,7 +1266,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
                     return (
                       <Link
                         key={c.comp_signature}
-                        href={`/?search=${encodeURIComponent(name)}`}
+                        href={`/?comp=${encodeURIComponent(c.comp_signature)}`}
                         className="p-2.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2.5 transition-colors"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">

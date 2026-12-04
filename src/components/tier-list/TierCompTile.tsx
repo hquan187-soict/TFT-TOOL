@@ -128,7 +128,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
         </button>
       ) : (
         <Link
-          href={`/?search=${encodeURIComponent(displayName)}`}
+          href={`/?comp=${encodeURIComponent(comp.id)}`}
           prefetch={false}
           onClick={() => tooltipCtx?.closeImmediately()}
           className={tileClass}

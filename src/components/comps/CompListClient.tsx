@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   EntityTelemetry,
   MetaComp,
@@ -573,6 +574,19 @@ function formatLastUpdated(
   return `${hh}:${mm} ${day}/${month}`;
 }
 
+function CompQuerySync({
+  onSync,
+}: {
+  onSync: (params: URLSearchParams) => void;
+}) {
+  const searchParams = useSearchParams();
+  const serialized = searchParams.toString();
+  useEffect(() => {
+    onSync(new URLSearchParams(serialized));
+  }, [serialized, onSync]);
+  return null;
+}
+
 // ─── Client Component ────────────────────────────────────────────────────────
 
 export const CompListClient: React.FC<CompListClientProps> = ({
@@ -599,89 +613,107 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     sort: defaultSort,
     search: '',
   });
+  const [selectedCompSignature, setSelectedCompSignature] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
-  const hasHydratedQueryRef = useRef(false);
+  const lastQueryStringRef = useRef<string | null>(null);
+
+  const syncUrlParams = useCallback(
+    (nextSignature: string | null, nextFilters: MetaFilterState) => {
+      const params = new URLSearchParams();
+      if (nextSignature) params.set('comp', nextSignature);
+      if (nextFilters.tier !== 'all') params.set('tier', nextFilters.tier);
+      if (nextFilters.region !== 'all') params.set('region', nextFilters.region);
+      if (nextFilters.mode !== 'all') params.set('mode', nextFilters.mode);
+      if (nextFilters.sort !== defaultSort) params.set('sort', nextFilters.sort);
+      if (nextFilters.search.trim()) params.set('search', nextFilters.search.trim());
+      const qs = params.toString();
+      if (qs === lastQueryStringRef.current) return;
+      lastQueryStringRef.current = qs;
+      const nextUrl = qs
+        ? `${window.location.pathname}?${qs}`
+        : window.location.pathname;
+      window.history.replaceState(null, '', nextUrl);
+    },
+    [defaultSort]
+  );
+
+  const applyUrlParams = useCallback(
+    (params: URLSearchParams) => {
+      const serialized = params.toString();
+      if (serialized === lastQueryStringRef.current) {
+        return;
+      }
+      lastQueryStringRef.current = serialized;
+
+      const compParam = params.get('comp')?.trim() || '';
+      const tierParam = params.get('tier');
+      const regionParam = params.get('region');
+      const modeParam = params.get('mode');
+      const sortParam = params.get('sort');
+      const searchParam = params.get('search');
+
+      const validTiers: TierFilter[] = [
+        'all',
+        'spicy',
+        'SPECIAL',
+        'S',
+        'A',
+        'B',
+        'C',
+        'D',
+      ];
+      const validRegions: RegionFilter[] = ['all', 'vn2', 'kr', 'na1', 'euw1'];
+      const validModes: ModeFilter[] = [
+        'all',
+        'hero_augment',
+        'reroll_1g',
+        'reroll_2g',
+        'reroll_3g',
+        'fast8',
+        'fast9',
+        'cost7',
+        'unlock',
+        'spicy',
+        'pinned',
+      ];
+      const resolvedInitialDataSource: CompDataSource =
+        dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
+      const validSorts: SortOption[] = [
+        ...(hasDailyTierList ? (['tier_list'] as const) : []),
+        ...(resolvedInitialDataSource === 'pbe_curated'
+          ? (['avg_placement', 'win_rate', 'top4_rate'] as const)
+          : (['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'] as const)),
+      ];
+
+      setSelectedCompSignature(compParam || null);
+      setFilters({
+        tier:
+          tierParam && validTiers.includes(tierParam as TierFilter)
+            ? (tierParam as TierFilter)
+            : 'all',
+        region:
+          regionParam && validRegions.includes(regionParam as RegionFilter)
+            ? (regionParam as RegionFilter)
+            : 'all',
+        mode:
+          modeParam && validModes.includes(modeParam as ModeFilter)
+            ? (modeParam as ModeFilter)
+            : 'all',
+        sort:
+          sortParam && validSorts.includes(sortParam as SortOption)
+            ? (sortParam as SortOption)
+            : defaultSort,
+        search: searchParam && searchParam.trim() ? searchParam : '',
+      });
+    },
+    [dataSource, totalGamesAnalyzed, hasDailyTierList, defaultSort]
+  );
 
   // Hydrate URL query params on mount (client-side so `/` stays ISR-cacheable)
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tierParam = params.get('tier');
-    const regionParam = params.get('region');
-    const modeParam = params.get('mode');
-    const sortParam = params.get('sort');
-    const searchParam = params.get('search');
-
-    const validTiers: TierFilter[] = [
-      'all',
-      'spicy',
-      'SPECIAL',
-      'S',
-      'A',
-      'B',
-      'C',
-      'D',
-    ];
-    const validRegions: RegionFilter[] = ['all', 'vn2', 'kr', 'na1', 'euw1'];
-    const validModes: ModeFilter[] = [
-      'all',
-      'hero_augment',
-      'reroll_1g',
-      'reroll_2g',
-      'reroll_3g',
-      'fast8',
-      'fast9',
-      'cost7',
-      'unlock',
-      'spicy',
-      'pinned',
-    ];
-    const resolvedInitialDataSource: CompDataSource =
-      dataSource ?? (totalGamesAnalyzed > 0 ? 'live_crawler' : 'pbe_curated');
-    const validSorts: SortOption[] = [
-      ...(hasDailyTierList ? (['tier_list'] as const) : []),
-      ...(resolvedInitialDataSource === 'pbe_curated'
-        ? (['avg_placement', 'win_rate', 'top4_rate'] as const)
-        : (['avg_placement', 'pick_rate', 'win_rate', 'top4_rate'] as const)),
-    ];
-
-    setFilters((prev) => ({
-      tier:
-        tierParam && validTiers.includes(tierParam as TierFilter)
-          ? (tierParam as TierFilter)
-          : prev.tier,
-      region:
-        regionParam && validRegions.includes(regionParam as RegionFilter)
-          ? (regionParam as RegionFilter)
-          : prev.region,
-      mode:
-        modeParam && validModes.includes(modeParam as ModeFilter)
-          ? (modeParam as ModeFilter)
-          : prev.mode,
-      sort:
-        sortParam && validSorts.includes(sortParam as SortOption)
-          ? (sortParam as SortOption)
-          : defaultSort,
-      search: searchParam && searchParam.trim() ? searchParam : prev.search,
-    }));
-    hasHydratedQueryRef.current = true;
-  }, [dataSource, totalGamesAnalyzed, hasDailyTierList, defaultSort]);
-
-  // Sync active filters to URL query string without navigation reload
-  useEffect(() => {
-    if (!hasHydratedQueryRef.current) return;
-    const params = new URLSearchParams();
-    if (filters.tier !== 'all') params.set('tier', filters.tier);
-    if (filters.region !== 'all') params.set('region', filters.region);
-    if (filters.mode !== 'all') params.set('mode', filters.mode);
-    if (filters.sort !== defaultSort) params.set('sort', filters.sort);
-    if (filters.search.trim()) params.set('search', filters.search.trim());
-    const qs = params.toString();
-    const nextUrl = qs
-      ? `${window.location.pathname}?${qs}`
-      : window.location.pathname;
-    window.history.replaceState(null, '', nextUrl);
-  }, [filters, defaultSort]);
+    applyUrlParams(new URLSearchParams(window.location.search));
+  }, [applyUrlParams]);
 
   // Sync homepage entities & telemetry into global Singleton Tooltip Engine when explicitly provided
   const syncStaticData = tooltipCtx?.syncStaticData;
@@ -734,17 +766,18 @@ export const CompListClient: React.FC<CompListClientProps> = ({
     return filters;
   }, [filters, resolvedDataSource, hasDailyTierList]);
 
-  const filteredAndSorted = useMemo(
-    () =>
-      filterAndSortComps({
-        comps,
-        filters: effectiveFilters,
-        haystackMap,
-        isPinnedFn: isPinned,
-        resolverIndex,
-      }),
-    [comps, effectiveFilters, haystackMap, isPinned, resolverIndex]
-  );
+  const filteredAndSorted = useMemo(() => {
+    if (selectedCompSignature) {
+      return comps.filter((comp) => comp.comp_signature === selectedCompSignature);
+    }
+    return filterAndSortComps({
+      comps,
+      filters: effectiveFilters,
+      haystackMap,
+      isPinnedFn: isPinned,
+      resolverIndex,
+    });
+  }, [comps, effectiveFilters, haystackMap, isPinned, resolverIndex, selectedCompSignature]);
 
   const activeChangelog = useMemo(
     () => getMetaChangelog(activeSetId),
@@ -789,17 +822,32 @@ export const CompListClient: React.FC<CompListClientProps> = ({
       : 'Pre-release reference comps. Ranked stats appear once matches for the current patch have been aggregated.';
 
   const resetFilters = () => {
-    setFilters({
+    const nextFilters: MetaFilterState = {
       tier: 'all',
       region: 'all',
       mode: 'all',
       sort: defaultSort,
       search: '',
-    });
+    };
+    setSelectedCompSignature(null);
+    setFilters(nextFilters);
+    syncUrlParams(null, nextFilters);
   };
+
+  const handleFiltersChange = useCallback(
+    (next: MetaFilterState) => {
+      setSelectedCompSignature(null);
+      setFilters(next);
+      syncUrlParams(null, next);
+    },
+    [syncUrlParams]
+  );
 
   return (
     <div className="flex flex-col gap-4">
+      <Suspense fallback={null}>
+        <CompQuerySync onSync={applyUrlParams} />
+      </Suspense>
       <section aria-label={language === 'vi' ? 'Tổng quan meta' : 'Meta overview'} className="flex flex-col gap-3">
         <PageHeader
           title={language === 'vi' ? `Đội hình meta Mùa ${setNumber}` : `Set ${setNumber} meta comps`}
@@ -830,24 +878,34 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           resolverIndex={resolverIndex}
           language={language}
           activeShiftSignature={activeShiftSignature}
-          onSelectCompName={(compName) =>
-            setFilters((prev) => ({
-              ...prev,
-              tier: 'all',
-              region: 'all',
-              mode: 'all',
-              search: prev.search.trim() === compName.trim() ? '' : compName,
-            }))
-          }
-          onSelectShift={(shift) => {
-            if (shift.compSignature === activeShiftSignature) {
-              setFilters((prev) => ({
+          onSelectCompName={(compName) => {
+            setSelectedCompSignature(null);
+            setFilters((prev) => {
+              const next: MetaFilterState = {
                 ...prev,
                 tier: 'all',
                 region: 'all',
                 mode: 'all',
-                search: '',
-              }));
+                search: prev.search.trim() === compName.trim() ? '' : compName,
+              };
+              syncUrlParams(null, next);
+              return next;
+            });
+          }}
+          onSelectShift={(shift) => {
+            setSelectedCompSignature(null);
+            if (shift.compSignature === activeShiftSignature) {
+              setFilters((prev) => {
+                const next: MetaFilterState = {
+                  ...prev,
+                  tier: 'all',
+                  region: 'all',
+                  mode: 'all',
+                  search: '',
+                };
+                syncUrlParams(null, next);
+                return next;
+              });
               return;
             }
             const query = resolveChangelogShiftQuery(
@@ -856,13 +914,17 @@ export const CompListClient: React.FC<CompListClientProps> = ({
               haystackMap,
               language
             );
-            setFilters((prev) => ({
-              ...prev,
-              tier: 'all',
-              region: 'all',
-              mode: 'all',
-              search: query,
-            }));
+            setFilters((prev) => {
+              const next: MetaFilterState = {
+                ...prev,
+                tier: 'all',
+                region: 'all',
+                mode: 'all',
+                search: query,
+              };
+              syncUrlParams(null, next);
+              return next;
+            });
           }}
         />
       </section>
@@ -873,10 +935,28 @@ export const CompListClient: React.FC<CompListClientProps> = ({
           filters={effectiveFilters}
           totalCount={comps.length}
           filteredCount={filteredAndSorted.length}
-          onChange={setFilters}
+          onChange={handleFiltersChange}
           dataSource={resolvedDataSource}
           hasDailyTierList={hasDailyTierList}
         />
+        {selectedCompSignature && (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-label text-[var(--text-secondary)]">
+            <span>
+              {language === 'vi'
+                ? 'Đang mở đội hình đã chọn'
+                : 'Viewing selected composition'}
+            </span>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="font-semibold text-[var(--text-primary)] hover:underline"
+            >
+              {language === 'vi'
+                ? `Xem tất cả (${comps.length})`
+                : `Show all (${comps.length})`}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── High-Clarity Composition Feed (Hairline-Separated Rows) ── */}
@@ -919,6 +999,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 key={comp.comp_signature}
                 comp={comp}
                 defaultExpanded={false}
+                forceExpanded={selectedCompSignature === comp.comp_signature}
                 isSpicy={computeIsSpicy(comp)}
                 isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
                 suppressEditorialBadge={idx >= 2}

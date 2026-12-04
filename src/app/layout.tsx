@@ -7,6 +7,9 @@ import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
 import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
 import { OPTIONAL_FONT_LINK_ID, OPTIONAL_FONT_SPECS } from '@/lib/fonts';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { getDailyTierList } from '@/lib/meta/daily-tier-list';
+import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import { referenceAugments } from '@/lib/data/catalog/database-reference';
@@ -30,11 +33,6 @@ function withReferencedAugments(activeSetId: string, entities: StaticEntity[], c
   return [...entities, ...referenceAugments(activeSetId, refs).filter((augment) => !known.has(augment.id.toLowerCase()))];
 }
 
-const OUTDATED_MOCK_SIGNATURES = new Set([
-  'corki-rumble-gangplank-vi',
-  'silco-sevika-singed-warwick',
-]);
-
 const getCachedShellData = unstable_cache(
   async (activeSetId: string, patchLabel: string): Promise<ShellData> => {
     const fallbackComps = getBaselineComps(activeSetId);
@@ -50,8 +48,10 @@ const getCachedShellData = unstable_cache(
     }
 
     let staticEntities: StaticEntity[] = [];
-    let metaComps: MetaComp[] = fallbackComps;
+    let rawComps: MetaComp[] = fallbackComps;
     let entityTelemetry: EntityTelemetry[] = [];
+    let matchCount = 0;
+    let dailyTierList: Awaited<ReturnType<typeof getDailyTierList>> = null;
 
     try {
       const fetchAllStaticEntities = async (): Promise<StaticEntity[]> => {
@@ -73,30 +73,35 @@ const getCachedShellData = unstable_cache(
         return all;
       };
 
-      const [allEntities, compsRes] = await Promise.all([
+      const [allEntities, compsRes, syncStatus, fetchedDailyTierList] = await Promise.all([
         fetchAllStaticEntities(),
         supabase
           .from('meta_comps')
           .select('*')
           .eq('set_id', activeSetId)
           .order('is_pinned', { ascending: false })
-          .order('avg_placement', { ascending: true })
-          .limit(40),
+          .order('avg_placement', { ascending: true }),
+        getSystemSyncStatuses(),
+        getDailyTierList(activeSetId, patchLabel),
       ]);
 
       staticEntities = allEntities;
+      dailyTierList = fetchedDailyTierList;
+      matchCount = resolveLiveRankedSource(syncStatus?.byJob, activeSetId, patchLabel)?.matchCount ?? 0;
 
       if (!compsRes.error && Array.isArray(compsRes.data) && compsRes.data.length > 0) {
-        const filtered = (compsRes.data as MetaComp[]).filter(
-          (c) => !OUTDATED_MOCK_SIGNATURES.has(c.comp_signature)
-        );
-        if (filtered.length > 0) {
-          metaComps = filtered;
-        }
+        rawComps = compsRes.data as MetaComp[];
       }
     } catch {
       // Fall back gracefully to baseline comps when DB is unreachable
     }
+
+    const metaComps = selectDisplayComps(rawComps, {
+      patchLabel,
+      matchCount,
+      dailyTierList,
+      activeSetId,
+    }).comps;
 
     try {
       const telemetryRes = await supabase
@@ -123,7 +128,7 @@ const getCachedShellData = unstable_cache(
       patchLabel,
     };
   },
-  ['app-shell-data-v5'],
+  ['app-shell-data-v6'],
   { revalidate: 300, tags: ['shell-data', 'meta-comps', 'curated-tiers'] }
 );
 

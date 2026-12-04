@@ -861,7 +861,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             </span>
                           ) : (
                             <Link
-                              href={`/?search=${encodeURIComponent(compName)}`}
+                              href={`/?comp=${encodeURIComponent(row.id)}`}
                               prefetch={true}
                               className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4 truncate"
                               title={compName}

@@ -14,9 +14,9 @@ import {
   CompDataSource,
   CompListClient,
 } from '@/components/comps/CompListClient';
-import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
-import { attachReferenceGuides } from '@/lib/meta/attach-reference-guides';
-import { composeDailyTierComps, getDailyTierList } from '@/lib/meta/daily-tier-list';
+import { enrichSet19CompSpecialItems } from '@/lib/data/baseline-comps';
+import { selectDisplayComps } from '@/lib/comps/select-comps';
+import { getDailyTierList } from '@/lib/meta/daily-tier-list';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
 import {
   buildItemEntityMap,
@@ -334,9 +334,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
       }
 
       if (!compsResult.error && Array.isArray(compsResult.data) && compsResult.data.length > 0) {
-        rawComps = (compsResult.data as MetaComp[]).filter(
-          (comp) => !OUTDATED_MOCK_SIGNATURES.has(comp.comp_signature)
-        );
+        rawComps = compsResult.data as MetaComp[];
       }
     }
   } catch {
@@ -350,21 +348,12 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
   ]);
   const liveSource = resolveLiveRankedSource(syncStatusResult?.byJob, activeSetId, patchLabel);
   const matchCount = liveSource?.matchCount ?? 0;
-  const rankedComps = rawComps.filter((comp) => comp.patch === patchLabel && comp.games_count > 0);
-  const hasRankedComps = matchCount > 0 && rankedComps.length > 0;
-  const referenceComps = rawComps.filter((comp) => /pbe/i.test(comp.patch));
-  const dailyComps =
-    dailyTierList && hasRankedComps
-      ? composeDailyTierComps(dailyTierList, rankedComps, rawComps)
-      : [];
-  const hasDailyTierList = dailyComps.length > 0;
-  const sourceComps = hasDailyTierList
-    ? attachReferenceGuides(dailyComps, referenceComps)
-    : hasRankedComps
-      ? attachReferenceGuides(rankedComps, referenceComps)
-      : referenceComps.length > 0
-        ? referenceComps
-        : getBaselineComps(activeSetId);
+  const { comps: sourceComps, hasRankedComps, hasDailyTierList } = selectDisplayComps(rawComps, {
+    patchLabel,
+    matchCount,
+    dailyTierList,
+    activeSetId,
+  });
   const comps = enrichCompsWithEntities(sourceComps, staticEntities, activeSetId, hasDailyTierList)
     .map((comp) => enrichSet19CompSpecialItems(comp, staticEntities));
   const lastUpdated = hasRankedComps
