@@ -9,6 +9,7 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { SET19_CHAMPIONS } from '@/lib/adapters/set19-ground-truth';
 import { isNonPlayableUnit } from '@/lib/adapters/entity-resolver';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { keepUneditedOwnedKeys } from '@/lib/meta/owned-fields';
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_SESSION_TTL_SECONDS,
@@ -495,17 +496,17 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
       updateData.board_positioning = cleanBoard;
     }
 
-    if (payload.guide_notes !== undefined && payload.guide_notes && typeof payload.guide_notes === 'object') {
-      const { data: existingComp } = await supabase
-        .from('meta_comps')
-        .select('guide_notes')
-        .eq('comp_signature', signature)
-        .eq('set_id', activeSetId)
-        .maybeSingle();
+    const { data: existingComp } = await supabase
+      .from('meta_comps')
+      .select('custom_name, tier_override, board_positioning, guide_notes')
+      .eq('comp_signature', signature)
+      .eq('set_id', activeSetId)
+      .maybeSingle();
+    const existingRow = (existingComp ?? {}) as Record<string, unknown>;
+    const oldNotes = (existingRow.guide_notes as Record<string, unknown> | null) ?? {};
 
-      const existingNotes: Record<string, unknown> = {
-        ...((existingComp?.guide_notes as Record<string, unknown>) ?? {}),
-      };
+    if (payload.guide_notes !== undefined && payload.guide_notes && typeof payload.guide_notes === 'object') {
+      const existingNotes: Record<string, unknown> = { ...oldNotes };
       const gn = payload.guide_notes;
 
       if (typeof gn.playstyle === 'string') {
@@ -555,6 +556,16 @@ export async function saveComp(payload: SaveCompPayload): Promise<{
       }
 
       updateData.guide_notes = existingNotes;
+    }
+
+    // Admin edits take ownership now: drop the AI fingerprint of every field whose value changed.
+    const live = oldNotes.live as { owned?: Record<string, string> } | undefined;
+    if (live?.owned) {
+      const newNotes = (updateData.guide_notes as Record<string, unknown> | undefined) ?? oldNotes;
+      const owned = keepUneditedOwnedKeys(live.owned, existingRow, { ...existingRow, ...updateData, guide_notes: newNotes });
+      if (Object.keys(owned).length !== Object.keys(live.owned).length) {
+        updateData.guide_notes = { ...newNotes, live: { ...live, owned } };
+      }
     }
 
     const { error } = await supabase

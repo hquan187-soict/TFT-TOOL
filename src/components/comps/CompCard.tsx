@@ -180,15 +180,17 @@ export function resolveCompDisplayTitle(
     index
   );
 
+  // Names the Meta AI pipeline wrote (still listed in live.owned) use raw Riot IDs; the resolver names them better.
+  const owned = comp.guide_notes?.live?.owned;
   if (language === 'en') {
     const curatedEn = comp.guide_notes?.custom_name_en;
-    if (curatedEn && !isGarbageCompTitle(curatedEn)) {
+    if (curatedEn && !owned?.['guide_notes.custom_name_en'] && !isGarbageCompTitle(curatedEn)) {
       return sanitizeCompDisplayTitle(curatedEn, language);
     }
     return auto.en;
   }
 
-  if (comp.custom_name && !isGarbageCompTitle(comp.custom_name)) {
+  if (comp.custom_name && !owned?.custom_name && !isGarbageCompTitle(comp.custom_name)) {
     return sanitizeCompDisplayTitle(comp.custom_name, language);
   }
   return auto.vi;

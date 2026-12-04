@@ -50,7 +50,7 @@ def load(names: Set[str], **extra: Any) -> Dict[str, Any]:
     return scope
 
 
-CATALOG_NAMES = {"normalize_entity_slug", "StaticEntityCatalog"}
+CATALOG_NAMES = {"normalize_entity_slug", "SET_SUFFIX_RE", "StaticEntityCatalog"}
 
 
 class PureHelperTests(unittest.TestCase):
@@ -62,6 +62,17 @@ class PureHelperTests(unittest.TestCase):
             s["parse_regions"]("vn2,br1")
         self.assertEqual(s["match_region"]("EUW1_7001"), "euw1")
         self.assertEqual(s["match_region"]("weird"), "")
+
+    def test_catalog_resolves_set_suffixed_riot_ids(self):
+        cat = load(CATALOG_NAMES)["StaticEntityCatalog"]([
+            {"id": "TFT19_Vladimir", "entity_type": "champion", "name": "Vladimir", "name_en": "Vladimir"},
+            {"id": "TFT19_Jazz", "entity_type": "trait", "name": "Jazz", "name_en": "Jazz"},
+        ])
+        self.assertEqual(cat.canonical_id("DA_Vladimir19", "champion"), "TFT19_Vladimir")
+        self.assertEqual(cat.canonical_id("DA_Jazz19", "trait"), "TFT19_Jazz")
+        # Unknown IDs keep the Riot ID but display without the set number
+        self.assertEqual(cat.get_display_name("DA_Virtuosos19", "trait"), "Virtuosos")
+        self.assertEqual(cat.get_display_name("DA_Sona19_UniqueTrait", "trait"), "Sona Unique Trait")
 
     def test_prune_checkpoint_keeps_newest_matches_inside_window(self):
         prune = load({"prune_checkpoint"})["prune_checkpoint"]

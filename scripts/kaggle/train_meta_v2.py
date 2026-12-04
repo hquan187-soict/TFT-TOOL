@@ -277,6 +277,8 @@ def normalize_entity_slug(raw_id: str) -> str:
     s = re.sub(r"[^a-z0-9]", "", s.lower())
     return s
 
+SET_SUFFIX_RE = re.compile(r"\d+(?=_|$)")
+
 # ── 1.4 Tải metadata `static_entities` từ Supabase (Set-Agnostic) ──
 class StaticEntityCatalog:
     def __init__(self, rows: List[Dict[str, Any]]):
@@ -306,10 +308,11 @@ class StaticEntityCatalog:
         if not raw_id:
             return None
         etype = entity_type.lower()
-        hit = self.by_exact.get((etype, raw_id.lower()))
-        if hit:
+        hit = self.by_exact.get((etype, raw_id.lower())) or self.by_slug.get((etype, normalize_entity_slug(raw_id)))
+        if hit or etype not in ("champion", "trait"):
             return hit
-        return self.by_slug.get((etype, normalize_entity_slug(raw_id)))
+        # Riot Set 19 IDs carry the set number as a suffix (DA_Vladimir19 ↔ TFT19_Vladimir)
+        return self.by_slug.get((etype, normalize_entity_slug(SET_SUFFIX_RE.sub("", raw_id))))
 
     def canonical_id(self, raw_id: str, entity_type: str) -> str:
         """ID chuẩn trong static_entities (web đọc lại bằng chính ID này); không khớp thì giữ ID Riot gốc."""
@@ -362,6 +365,8 @@ class StaticEntityCatalog:
                 return str(meta["name"])
         cleaned = re.sub(r"^(?:TFT\d+_|TFT_|DA_\d+_|DA_)", "", str(raw_id), flags=re.IGNORECASE)
         cleaned = re.sub(r"^(?:Item_|Trait_|Augment_)", "", cleaned, flags=re.IGNORECASE)
+        if entity_type.lower() in ("champion", "trait"):
+            cleaned = SET_SUFFIX_RE.sub("", cleaned)
         cleaned = re.sub(r"([a-z])([A-Z])", r"\1 \2", cleaned).replace("_", " ").strip()
         return cleaned or str(raw_id)
 
