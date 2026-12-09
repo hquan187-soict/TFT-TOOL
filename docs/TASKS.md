@@ -1,5 +1,12 @@
 # Project Tasks & Verification Checklist
 
+- [ ] **Live patch sync (9 Dec 2026):** branch `feat/live-patch-sync`, uncommitted. Spec: `docs/prompts/live-patch-sync-master-prompt.md`.
+  - [x] Rename the PBE sync to Live Static Sync. Static data from Data Dragon + official patch notes.
+  - [x] Display patch 19.1C (data patch stays 19.1). Apply the 19.1B/19.1C balance changes to every numeric source (0 manual).
+  - [x] Header strip lists balance changes per release. Official Riot art with local fallbacks only where Data Dragon has none.
+  - [x] `scripts/test-live-patch-sync.ts` in `npm test`; typecheck + 14 suites pass; UI checked at 1440px and 390px.
+  - [ ] Owner: review and commit, enable "Allow GitHub Actions to create and approve pull requests", run `supabase/migrations/009_live_static_sync.sql`, then dispatch Live Static Sync once.
+
 - [x] **Full-site audit (4 Dec 2026):** report in `docs/AUDIT-2026-12-04.md` (no code changed).
   - [x] P0: one shared comp selector (`src/lib/comps/select-comps.ts`) + title resolver (`src/lib/comps/comp-display.ts`) for home, tier list, items, AI Meta, and `⌘K` (`?comp=<signature>` deep links, `0` `"19"` / `"Unique Trait"` leaks, `28` unified comps).
   - [x] P1: region label from sync status; Collab chips from `COLLAB_RULES`; changelog strip from `meta_tier_list`; `/database` cache slimmed `< 2 MB` (`1.23 MB`); leaderboard GM fallback + cutoff estimated label; Flex pick = `"Phải có"`.

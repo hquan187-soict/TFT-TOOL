@@ -5,7 +5,7 @@ import { COLLAB_RULES } from '@/lib/collab/types';
 import { SET19_PRODUCER_TRAITS } from '@/lib/adapters/set-mechanic';
 import { getChampionBuildReference } from '@/lib/data/catalog/set19-champion-build-reference';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
-import championRoles from '@/lib/data/catalog/tft19-pbe-11-18-champions.json';
+import { PATCHED_SET19_CATALOG_CHAMPIONS as championRoles } from '@/lib/data/catalog/patched-catalog';
 
 export function makeFlexCatalog() {
   const traitsByName = new Map(SET19_TRAITS.map((entry) => [entry.nameEn, entry]));

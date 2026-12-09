@@ -1,9 +1,12 @@
 import type { ChampionAbility, StaticEntity } from '@/types/tft';
+import { officialArt } from '@/lib/assets/official-art';
 import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { equipmentForSet } from './equipment';
-import units from './tft19-pbe-11-18-champions.json';
-import traits from './tft19-pbe-11-18-traits.json';
-import augments from './tft19-pbe-11-18-augments.json';
+import {
+  PATCHED_SET19_CATALOG_AUGMENTS,
+  PATCHED_SET19_CATALOG_CHAMPIONS,
+  PATCHED_SET19_CATALOG_TRAITS,
+} from './patched-catalog';
 
 type TraitReference = {
   id: string;
@@ -16,11 +19,11 @@ type TraitReference = {
 
 const references = {
   TFT19: {
-    version: '2026-12-01',
-    publishedThrough: Date.parse('2026-12-01T23:59:59.999+07:00'),
-    units: new Map(units.map((unit) => [unit.id, unit])),
-    traits: traits as TraitReference[],
-    augments: augments as StaticEntity[],
+    version: '2026-12-08',
+    publishedThrough: Date.parse('2026-12-08T23:59:59.999+07:00'),
+    units: new Map(PATCHED_SET19_CATALOG_CHAMPIONS.map((unit) => [unit.id, unit])),
+    traits: [...PATCHED_SET19_CATALOG_TRAITS] as TraitReference[],
+    augments: [...PATCHED_SET19_CATALOG_AUGMENTS] as StaticEntity[],
   },
 };
 
@@ -30,8 +33,8 @@ const EXTRA_TRAIT_ICONS: Record<string, string> = {
 };
 const fallbackTraits = new Map(SET19_TRAITS.map((trait) => [trait.id, trait]));
 
-function starStats(values: number[]): [number, number, number] | undefined {
-  return values.length === 3 ? [values[0], values[1], values[2]] : undefined;
+function starStats(values?: number[]): [number, number, number] | undefined {
+  return values && values.length === 3 ? [values[0], values[1], values[2]] : undefined;
 }
 
 export function applyDatabaseReference(activeSetId: string, data: {
@@ -81,7 +84,10 @@ export function applyDatabaseReference(activeSetId: string, data: {
     referenceVersion: reference.version,
     champions: data.champions.map((champion) => {
       const row = reference.units.get(champion.id);
-      if (!row) return champion;
+      const ddIcon = officialArt('champion', champion.id);
+      if (!row) {
+        return ddIcon ? { ...champion, icon_url: ddIcon } : champion;
+      }
       const { ability, hpByStar, adByStar, ...stats } = row.stats;
       const currentAbility = champion.stats.ability;
       const abilityIcon = currentAbility && (
@@ -94,6 +100,9 @@ export function applyDatabaseReference(activeSetId: string, data: {
         : champion.traits;
       return {
         ...champion,
+        // no Data Dragon asset for this if ddIcon is undefined
+        icon_url: ddIcon ?? champion.icon_url,
+        cost: row.cost && row.cost > 0 ? row.cost : champion.cost,
         traits: localizedTraits,
         stats: {
           ...champion.stats,
@@ -116,6 +125,9 @@ export function applyDatabaseReference(activeSetId: string, data: {
       const fallback = fallbackTraits.get(row.id);
       const descriptionVi = row.stats.descriptionVi || live?.mechanics.desc_vi || fallback?.descriptionVi;
       const descriptionEn = row.stats.descriptionEn || live?.mechanics.desc_en || fallback?.descriptionEn;
+      // no Data Dragon asset for this when EXTRA_TRAIT_ICONS/local fallback is used
+      const traitIcon =
+        officialArt('trait', row.id) ?? fallback?.iconUrl ?? live?.icon_url ?? EXTRA_TRAIT_ICONS[row.id] ?? '';
       return {
         ...live,
         id: row.id,
@@ -123,7 +135,7 @@ export function applyDatabaseReference(activeSetId: string, data: {
         entity_type: 'trait',
         name: row.nameVi,
         name_en: row.nameEn,
-        icon_url: live?.icon_url || EXTRA_TRAIT_ICONS[row.id] || '',
+        icon_url: traitIcon,
         cost: 0,
         traits: live?.traits ?? [],
         stats: { ...live?.stats, ...row.stats, descriptionVi, descriptionEn },

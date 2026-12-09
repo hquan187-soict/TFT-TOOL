@@ -622,3 +622,47 @@ export interface DailyTierList {
   entries: DailyTierEntry[];
   context: DailyTierListContext;
 }
+
+// ============================================================================
+// 10. PATCH RELEASES & BALANCE CHANGES (19.1 / 19.1B / 19.1C)
+// ============================================================================
+
+export type PatchChangeCategory = 'trait' | 'champion' | 'augment' | 'item' | 'system';
+export type PatchChangeDirection = 'buff' | 'nerf' | 'adjust';
+export type PatchApplyStatus = 'applied' | 'already-applied' | 'manual' | 'display-only';
+
+export interface PatchChange {
+  id: string; // `${label}:${entityId ?? 'system'}:${slug(statLabelEn)}`
+  category: PatchChangeCategory;
+  entityId: string | null;
+  entityNameEn: string;
+  statLabelEn: string;
+  statLabelVi: string;
+  before: string;
+  after: string;
+  direction: PatchChangeDirection;
+  unitCost?: number;
+  applyStatus: PatchApplyStatus;
+}
+
+export interface PatchRelease {
+  label: string;         // "19.1", "19.1B", "19.1C"
+  basePatch: string;     // "19.1"
+  publishedDate: string; // "2026-12-08"
+  sourceUrl: string;
+  changes: PatchChange[];
+  bugFixCount: number;
+}
+
+export interface PatchReleaseFile {
+  setId: 'TFT19';
+  currentLabel: string;
+  releases: PatchRelease[];
+}
+
+export type SyncJobName =
+  | 'live_static_sync'
+  | 'cdragon_pbe_sync'
+  | 'riot_meta_crawler'
+  | 'riot_api_health'
+  | 'tft_meta_ai';

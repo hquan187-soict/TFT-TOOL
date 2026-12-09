@@ -9,7 +9,8 @@
  * while filtering out hidden, internal, or unlocalized dummy traits.
  */
 
-import { StaticEntity, CompTraitInfo } from '@/types/tft';
+import { StaticEntity, CompTraitInfo, TraitEffectTier } from '@/types/tft';
+import { officialArt } from '@/lib/assets/official-art';
 import { SET19_TRAITS } from './set19-ground-truth';
 
 interface CanonicalTraitSeed {
@@ -18,21 +19,24 @@ interface CanonicalTraitSeed {
   name_en?: string;
   icon_url: string;
   breakpoints?: number[];
+  traitEffects?: TraitEffectTier[];
   descriptionVi?: string;
   descriptionEn?: string;
   isUnique?: boolean;
 }
 
 /**
- * Verified CommunityDragon Set 19 ("Nhạc Hội Muôn Màu / Prismatic Tour") trait catalog,
- * unified directly with `SET19_TRAITS` ground truth (47 traits, verified HTTP 200 `.png` URLs).
+ * Official Riot Data Dragon / ground-truth Set 19 ("Nhạc Hội Muôn Màu / Prismatic Tour") trait catalog,
+ * unified directly with `SET19_TRAITS` patched ground truth.
  */
 export const CANONICAL_SET19_TRAITS: CanonicalTraitSeed[] = SET19_TRAITS.map((tr) => ({
   id: tr.id,
   name: tr.name,
   name_en: tr.nameEn,
-  icon_url: tr.iconUrl,
+  // no Data Dragon asset for this when officialArt returns undefined
+  icon_url: officialArt('trait', tr.id) ?? tr.iconUrl,
   breakpoints: tr.breakpoints,
+  traitEffects: tr.traitEffects,
   descriptionVi: tr.descriptionVi,
   descriptionEn: tr.descriptionEn,
   isUnique: tr.isUnique,
@@ -167,10 +171,12 @@ export const TRAIT_KEY_ALIASES: Record<string, string> = {
   taidien: 'encore',
   frontman: 'frontman',
   chuxuong: 'frontman',
+  hatchinh: 'frontman',
   hitmaker: 'hitmaker',
   taohit: 'hitmaker',
   prodigy: 'prodigy',
   thandong: 'prodigy',
+  phithuong: 'prodigy',
   renegade: 'renegade',
   ngoaidao: 'renegade',
   dote: 'slayer',
@@ -189,6 +195,7 @@ export const TRAIT_KEY_ALIASES: Record<string, string> = {
   // ── Set 19 Unique / Solo traits (EN & VI folded) ─────────────────────────────
   onemonsterband: 'onemonsterband',
   doctauquaivat: 'onemonsterband',
+  quaivatsolo: 'onemonsterband',
   boyband: 'boyband',
   bannhacmynam: 'boyband',
   producer: 'producer',
@@ -196,31 +203,38 @@ export const TRAIT_KEY_ALIASES: Record<string, string> = {
   tango: 'tango',
   recordmogul: 'recordmogul',
   trumphathanh: 'recordmogul',
+  hangdia: 'recordmogul',
   '8bit': '8bit',
   eightbit: '8bit',
   mariachi: 'mariachi',
   beatmaster: 'beatmaster',
   bacthaytiettau: 'beatmaster',
+  phoinhip: 'beatmaster',
   disco: 'disco',
   goth: 'goth',
   windblessed: 'windblessed',
   phongchuc: 'windblessed',
+  anphong: 'windblessed',
   freestyle: 'freestyle',
   phongcachtudo: 'freestyle',
   hypeman: 'hypeman',
   hoatnaovien: 'hypeman',
+  khuaydong: 'hypeman',
   melodicheart: 'melodicheart',
   traitimgiaidieu: 'melodicheart',
+  duduong: 'melodicheart',
   country: 'country',
   dongque: 'country',
   synthwave: 'synthwave',
   composer: 'composer',
   nhactruong: 'composer',
+  nhacsi: 'composer',
   emo: 'emo',
   camxuc: 'emo',
   indie: 'indie',
   indiengoisaomoi: 'indie',
   ngoisaomoi: 'indie',
+  tanbinh: 'indie',
   risingstar: 'indie',
   superstar: 'indie',
 };
@@ -365,6 +379,7 @@ export function buildTraitEntityMap(
         traits: [seed.name],
         stats: {
           breakpoints: seed.breakpoints,
+          ...(seed.traitEffects ? { traitEffects: seed.traitEffects } : {}),
           descriptionVi: seed.descriptionVi,
           descriptionEn: seed.descriptionEn,
         },
@@ -378,15 +393,36 @@ export function buildTraitEntityMap(
     }
   }
 
-  // 2. Index live `static_entities` rows on top (authoritative source of truth)
+  // 2. Index live `static_entities` rows on top (authoritative identity + patched telemetry/icons)
   for (const entity of entities) {
     if (entity.entity_type && entity.entity_type !== 'trait') continue;
     // Skip any corrupted/dummy DB row whose localized `name` is itself internal
     if (!entity.name || isHiddenOrDummyTrait(entity.name)) continue;
-    const localIcon = activeSetId.toUpperCase().includes('19')
-      ? CANONICAL_SET19_TRAITS.find((trait) => trait.id.toLowerCase() === entity.id.toLowerCase())?.icon_url
+    const canonicalSeed = activeSetId.toUpperCase().includes('19')
+      ? CANONICAL_SET19_TRAITS.find(
+          (trait) => trait.id.toLowerCase() === entity.id.toLowerCase()
+        )
       : undefined;
-    indexTraitEntity(map, localIcon ? { ...entity, icon_url: localIcon } : entity);
+    if (canonicalSeed) {
+      indexTraitEntity(map, {
+        ...entity,
+        icon_url: canonicalSeed.icon_url || entity.icon_url,
+        stats: {
+          ...entity.stats,
+          ...(canonicalSeed.breakpoints ? { breakpoints: canonicalSeed.breakpoints } : {}),
+          ...(canonicalSeed.traitEffects ? { traitEffects: canonicalSeed.traitEffects } : {}),
+          ...(canonicalSeed.descriptionVi ? { descriptionVi: canonicalSeed.descriptionVi } : {}),
+          ...(canonicalSeed.descriptionEn ? { descriptionEn: canonicalSeed.descriptionEn } : {}),
+        },
+        mechanics: {
+          ...entity.mechanics,
+          ...(canonicalSeed.descriptionVi ? { desc_vi: canonicalSeed.descriptionVi } : {}),
+          ...(canonicalSeed.descriptionEn ? { desc_en: canonicalSeed.descriptionEn } : {}),
+        },
+      });
+    } else {
+      indexTraitEntity(map, entity);
+    }
   }
 
   return map;

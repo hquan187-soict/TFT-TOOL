@@ -1,5 +1,14 @@
 # Project Progress Log
 
+## Live Patch Sync Audit (9 Dec 2026)
+
+- Audit only, no code changed. CommunityDragon has no Set 19, because TFT moved to the Unreal client. The `CDragon PBE Static Sync` workflow re-uploads the 18 Nov PBE snapshot (`set19-ground-truth.ts`), so 19.1B/19.1C balance changes are missing (for example, Seraphine 3★ is still 1240 instead of 1160). `getConfiguredPatch` rejects lettered patches. Champion icons in the DB are League portraits, and the UI uses third-party local art.
+- Official sources: Data Dragon `16.24.1` (names, cost, icons for 94 Set 19 units, no stats) and the 19.1 patch-notes article (dated mid-patch sections Dec 2 / Dec 7 / Dec 8).
+- Implemented on `feat/live-patch-sync` (Antigravity, then finished here): Data Dragon art map (`src/lib/data/generated/ddragon-tft19.json`, 94/94 champions), patch-notes parser and applier (`src/lib/data/patches/`), `getDisplayPatch` (19.1C) vs `getConfiguredPatch` (19.1), workflow `Live Static Sync`, SQL `009_live_static_sync.sql`, and per-release balance tables in the "Biến động bản" strip.
+- Fixes made while finishing: unclosed legacy block in `sync-live-static.ts`; the tuple regex now accepts a sentence-ending period (VI Illbeats stayed 65%); an override `append` no longer duplicates a clause it already replaced; entities missing from a dataset no longer count as manual; 6 ground-truth overrides (Wukong, Akali TD, Aphelios, Smeech, Twisted Fate x2); the sync reports `19.1C`.
+- Dry run: 670 entities; DB items 3 → 152; 372 old `TFT_Augment_*` rows are replaced by `DA_*` ids, and all 30 augment ids referenced by `meta_comps` exist in the new set.
+- Next step: owner review and commit, run SQL 009, dispatch Live Static Sync.
+
 ## Audit Round 1 fixes: Phases 1–6 (4 Dec 2026)
 
 - **Branch `fix/audit-round-1` (6 commits + docs):** Fixed P0/P1 findings from `docs/AUDIT-2026-12-04.md` without altering Supabase schema, npm dependencies, Python/Kaggle scripts, workflows, or visual design. Full details in `docs/audit-fix/REPORT.md` and `docs/audit-fix/baseline.txt`.

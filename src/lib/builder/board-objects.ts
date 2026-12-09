@@ -3,7 +3,7 @@ import { isProducerUnit } from '@/lib/adapters/set-mechanic';
 import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { normalizeTraitKey } from '@/lib/adapters/trait-resolver';
 import { findSetEquipment, SET19_EQUIPMENT } from '@/lib/data/catalog/equipment';
-import referenceTraits from '@/lib/data/catalog/tft19-pbe-11-18-traits.json';
+import { PATCHED_SET19_CATALOG_TRAITS as referenceTraits } from '@/lib/data/catalog/patched-catalog';
 
 type ObjectPosition = NonNullable<BuilderSpecialState['boardObjects']>[number];
 type BoardChampion = { champion_id: string; name: string; row: number; col: number; items: string[] };

@@ -45,4 +45,4 @@ If any sub-task, subagent, or external call shows **no meaningful progress for ~
 1. **Never Expose Secrets:** `RIOT_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_SECRET_KEY` belong strictly in server/script environments.
 2. **Set-Agnostic Engine:** Never hardcode set numbers or champion names in UI. Filter by `NEXT_PUBLIC_ACTIVE_SET_ID` and parse dynamic mechanics via `src/lib/adapters/set-mechanic.ts`.
 3. **Cost Border Mandate:** Every champion icon MUST render its cost border (`1g=#64748b`, `2g=#22c55e`, `3g=#3b82f6`, `4g=#a855f7`, `5g=#eab308`).
-4. **No Broken Assets or Outdated Set Mock Data:** Never ship hardcoded dummy URLs (`assets/items/tft/` which 404) or outdated set mock data (Set 13 `Corki`, `Rumble`, `Tái Chế`). All fallbacks must strictly mirror live active set data (`TFT18`).
+4. **No Broken Assets or Outdated Set Mock Data:** Never ship hardcoded dummy URLs (`assets/items/tft/` which 404) or outdated set mock data (Set 13 `Corki`, `Rumble`, `Tái Chế`). All fallbacks must strictly mirror live active set data (`NEXT_PUBLIC_ACTIVE_SET_ID`, currently `TFT19`).

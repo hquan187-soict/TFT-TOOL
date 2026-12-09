@@ -389,8 +389,8 @@ function buildUnavailableAbility(
   champion: StaticEntity,
   lang: SupportedLanguage = 'vi'
 ): ChampionAbility {
-  const nameVi = 'Kỹ Năng Đang Cập Nhật (PBE)';
-  const nameEn = 'PBE Ability Pending';
+  const nameVi = 'Kỹ Năng Đang Cập Nhật';
+  const nameEn = 'Ability Pending';
   const descVi =
     'Thông tin kỹ năng chính thức của tướng này chưa có trong gói dữ liệu hiện tại.';
   const descEn =

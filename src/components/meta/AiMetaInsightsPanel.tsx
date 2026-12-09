@@ -9,7 +9,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { AiMetaCompRow } from './AiMetaCompRow';
 import { formatSampleScope } from '@/components/comps/CompLiveDetails';
 import { createEntityResolverIndex } from '@/lib/adapters/entity-resolver';
-import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { ACTIVE_SET_ID, getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
 import { Tabs } from '@/components/ui/Tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
@@ -141,7 +141,13 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
         : null,
         sampleScope ?? parsed.server,
         parsed.windowDays !== null ? (en ? `last ${parsed.windowDays} days` : `${parsed.windowDays} ngày gần nhất`) : null,
-        parsed.patch ? `${en ? 'Patch' : 'Bản'} ${parsed.patch}` : null,
+        parsed.patch
+          ? `${en ? 'Patch' : 'Bản'} ${
+              parsed.patch === getConfiguredPatch(activeSetId)
+                ? getDisplayPatch(activeSetId)
+                : parsed.patch
+            }`
+          : null,
       ].filter((fact): fact is string => Boolean(fact))
     : [];
   const showMoreClass = buttonClass({ variant: 'ghost', size: 'md' });

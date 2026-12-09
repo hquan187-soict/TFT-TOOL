@@ -2,7 +2,7 @@
  * TFT Tool — System Sync Status Helpers (`public.system_sync_status`)
  *
  * Reads and updates job telemetry for:
- * - `cdragon_pbe_sync`
+ * - `live_static_sync` (with read fallback for legacy `cdragon_pbe_sync`)
  * - `riot_meta_crawler` (legacy, manual only)
  * - `tft_meta_ai` (Meta AI pipeline, the scheduled source of ranked data)
  * - `riot_api_health`
@@ -13,11 +13,11 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { LiveRankedSource } from '@/types/tft';
+import type { LiveRankedSource, SyncJobName } from '@/types/tft';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
-export type SyncJobName = 'cdragon_pbe_sync' | 'riot_meta_crawler' | 'riot_api_health' | 'tft_meta_ai';
+export type { SyncJobName };
 
 export type SyncJobStatus =
   | 'ok'
@@ -127,6 +127,7 @@ export interface UpsertSyncStatusInput {
 }
 
 const VALID_JOB_NAMES: ReadonlySet<SyncJobName> = new Set<SyncJobName>([
+  'live_static_sync',
   'cdragon_pbe_sync',
   'riot_meta_crawler',
   'riot_api_health',

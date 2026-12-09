@@ -17,8 +17,8 @@ Fetches, sanitizes, and normalizes complete TFT static assets (champions, traits
 
 ## Execution CLI
 ```bash
-npm run sync:cdragon
-# or: npx tsx scripts/sync-cdragon.ts
+npm run sync:static
+# or: npx tsx scripts/sync-live-static.ts --dry-run
 ```
 
 ## Schema Transformation Workflow

@@ -21,6 +21,7 @@ import { MetaChangelogStrip } from './MetaChangelogStrip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
 import { deriveDailyTierShifts } from '@/lib/meta/daily-tier-list';
+import { getPatchReleases } from '@/lib/config/set';
 import { formatCount } from '@/lib/utils';
 import { ChevronDown, ChevronUp, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -803,6 +804,8 @@ export const CompListClient: React.FC<CompListClientProps> = ({
 
         <MetaChangelogStrip
           shifts={dailyShifts}
+          releases={getPatchReleases(activeSetId)}
+          resolverIndex={resolverIndex}
           listDate={tierListDate}
           language={language}
           activeShiftSignature={activeShiftSignature}

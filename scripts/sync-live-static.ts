@@ -1,32 +1,36 @@
 /**
- * scripts/sync-cdragon.ts
+ * scripts/sync-live-static.ts
  *
- * Ground-Truth Bilingual Synchronizer for TFT Static Entities
- * (Champions, Traits, Items, Augments) from CommunityDragon (`vi_vn.json` + `en_us.json`)
+ * Live Static Entity Synchronizer for TFT (Champions, Traits, Items, Augments)
  * into Supabase `public.static_entities`.
  *
- * Phase 1 Hardened Guarantees:
- * - Bilingual (`vi_vn` + `en_us`) extraction with dynamic `name_en` column probe
- *   so sync succeeds both before and after `002_telemetry_and_bilingual.sql` is applied.
- * - Champions (`entity_type: 'champion'`): Playable/recruitable active-set units ONLY.
- *   Purges PvE dummies, neutral monsters (`TFT_Krug`, `TFT_BlueGolem`, `SLIME_Crab`),
- *   anvils/chests, and elemental form clones while keeping Set 18 recruitable Riftbeast
- *   units (`DA_Krug18`, `DA_CrimsonRaptor18`, `DA_Sentinel18`, etc.) once with VI+EN metadata.
- * - Items (`entity_type: 'item'`): Strictly active Set 18 equipable items categorized into
- *   `component` (exact 10), `craftable`, `emblem` (Set 18 craftable + uncraftable ONLY),
- *   `artifact` (Ornn artifacts with verified lowercase `.png` URLs), `radiant`, and `support`,
- *   storing exact 2-component `apiName` recipes in `mechanics.composition`.
- * - Formula & Variable Interpolation: Resolves `@Variable@`, math expressions (`@Var*100@`),
- *   `{{TFT_Keyword_*}}`, and `{hash}` keys via 32-bit FNV-1a (`0x811c9dc5`, prime `0x01000193`)
- *   so ZERO raw `@...@` or `{...}` hashes or `.tex`/`.dds` URLs ever leak to Supabase or UI.
- * - Stale Garbage Purge: Deletes obsolete/garbage `static_entities` rows for `ACTIVE_SET_ID`
- *   that are not part of the verified synced catalog.
+ * Set 19+ static data comes from official Riot Data Dragon (names, costs, icons,
+ * augment text) combined with patch-adjusted ground truth & catalog data
+ * (stats, abilities, traits, items). Never reads or requires `RIOT_API_KEY`.
  *
  * Usage:
- *   npx tsx --env-file=.env scripts/sync-cdragon.ts
+ *   npx tsx scripts/sync-live-static.ts --dry-run
+ *   npx tsx scripts/sync-live-static.ts --generate-only
+ *   npx tsx --env-file=.env scripts/sync-live-static.ts
  */
 
+import { createClient } from '@supabase/supabase-js';
 import { equipmentForSet, findSetEquipment } from '../src/lib/data/catalog/equipment';
+import {
+  PATCHED_SET19_CATALOG_AUGMENTS,
+  PATCHED_SET19_CATALOG_CHAMPIONS,
+  PATCHED_SET19_CATALOG_ITEMS,
+  PATCHED_SET19_CATALOG_TRAITS,
+  SET19_CATALOG_PATCH_SUMMARY,
+} from '../src/lib/data/catalog/patched-catalog';
+import {
+  buildDDragonSet19Map,
+  writeDDragonSet19MapFile,
+  type DDragonGenerationSeed,
+} from '../src/lib/data/generated/ddragon-generator';
+import existingDDragonMap from '../src/lib/data/generated/ddragon-tft19.json';
+import { officialArt } from '../src/lib/assets/official-art';
+import { getDisplayPatch } from '../src/lib/config/set';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -45,6 +49,7 @@ import {
   SET19_AUGMENTS,
   SET19_CHAMPIONS,
   SET19_EMBLEMS,
+  SET19_GROUND_TRUTH_PATCH_SUMMARY,
   SET19_HERO_AUGMENT_IDS,
   SET19_REWORKED_ITEMS,
   SET19_TRAITS,
@@ -191,10 +196,9 @@ interface CDragonRoot {
 
 const ACTIVE_SET_ID = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 const SET_NUM = ACTIVE_SET_ID.replace(/\D/g, '') || '19';
-const CDRAGON_BRANCH = process.env.CDRAGON_BRANCH || (SET_NUM === '19' ? 'pbe' : 'latest');
-const DETECTED_PATCH = (
-  process.env.CURRENT_PATCH || (CDRAGON_BRANCH === 'pbe' ? `${SET_NUM}.1 PBE` : `${SET_NUM}.1`)
-).trim();
+const CDRAGON_BRANCH = process.env.CDRAGON_BRANCH || 'latest';
+// Same label the UI shows (e.g. "19.1C"), so the admin panel and navbar always agree.
+const DETECTED_PATCH = getDisplayPatch(ACTIVE_SET_ID);
 const CDRAGON_VI_VN_URL = `https://raw.communitydragon.org/${CDRAGON_BRANCH}/cdragon/tft/vi_vn.json`;
 const CDRAGON_EN_US_URL = `https://raw.communitydragon.org/${CDRAGON_BRANCH}/cdragon/tft/en_us.json`;
 const CDRAGON_FALLBACK_VI_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json';
@@ -1129,17 +1133,422 @@ function extractStatBonusesVi(effects?: Record<string, number | null>): string[]
   return bonuses;
 }
 
+function buildSet19DDragonSeed(): DDragonGenerationSeed {
+  const champSeen = new Map<string, { id: string; nameEn: string; cost: number }>();
+  for (const c of SET19_CHAMPIONS) {
+    champSeen.set(c.id, { id: c.id, nameEn: c.nameEn, cost: c.cost });
+  }
+
+  const traitSeen = new Map<string, { id: string; nameEn: string }>();
+  for (const tr of PATCHED_SET19_CATALOG_TRAITS) {
+    traitSeen.set(tr.id, { id: tr.id, nameEn: tr.nameEn });
+  }
+  for (const tr of SET19_TRAITS) {
+    if (!traitSeen.has(tr.id)) {
+      traitSeen.set(tr.id, { id: tr.id, nameEn: tr.nameEn });
+    }
+  }
+
+  const itemSeen = new Map<string, { id: string; nameEn?: string }>();
+  for (const it of PATCHED_SET19_CATALOG_ITEMS) {
+    itemSeen.set(it.id, { id: it.id, nameEn: it.name_en || it.name });
+  }
+  for (const emb of SET19_EMBLEMS) {
+    if (!itemSeen.has(emb.id)) {
+      itemSeen.set(emb.id, { id: emb.id, nameEn: emb.nameEn });
+    }
+  }
+  for (const rew of Object.values(SET19_REWORKED_ITEMS)) {
+    if (!itemSeen.has(rew.id)) {
+      itemSeen.set(rew.id, { id: rew.id, nameEn: rew.nameEn });
+    }
+  }
+
+  const augSeen = new Map<string, { id: string; nameEn?: string }>();
+  for (const aug of PATCHED_SET19_CATALOG_AUGMENTS) {
+    augSeen.set(aug.id, { id: aug.id, nameEn: aug.name_en || aug.name });
+  }
+  for (const aug of SET19_AUGMENTS) {
+    if (!augSeen.has(aug.id)) {
+      augSeen.set(aug.id, { id: aug.id, nameEn: aug.nameEn });
+    }
+  }
+
+  return {
+    champions: Array.from(champSeen.values()),
+    traits: Array.from(traitSeen.values()),
+    items: Array.from(itemSeen.values()),
+    augments: Array.from(augSeen.values()),
+  };
+}
+
+function buildSet19StaticEntities(hasNameEnColumn: boolean): StaticEntity[] {
+  const nowIso = new Date().toISOString();
+  const entities: StaticEntity[] = [];
+  const catalogChampMap = new Map(
+    PATCHED_SET19_CATALOG_CHAMPIONS.map((c) => [c.id, c])
+  );
+  const catalogTraitMap = new Map(
+    PATCHED_SET19_CATALOG_TRAITS.map((t) => [t.id, t])
+  );
+  const gtTraitMap = new Map(SET19_TRAITS.map((t) => [t.id, t]));
+
+  // 1. Champions (94)
+  for (const u of SET19_CHAMPIONS) {
+    const catChamp = catalogChampMap.get(u.id);
+    const baseMechanic = resolveChampionMechanic(
+      { apiName: u.id, name: u.name, cost: u.cost, traits: u.traits },
+      ACTIVE_SET_ID,
+      u
+    );
+    const st = u.stats ?? catChamp?.stats;
+    const ab = u.ability
+      ? { ...u.ability, icon_url: u.ability.icon_url || u.icon }
+      : undefined;
+    const baseHp = st?.hp ?? 1000;
+    const baseAd = st?.attackDamage ?? 50;
+
+    entities.push({
+      id: u.id,
+      set_id: ACTIVE_SET_ID,
+      entity_type: 'champion',
+      name: u.name,
+      ...(hasNameEnColumn ? { name_en: u.nameEn } : {}),
+      icon_url: officialArt('champion', u.id) ?? u.icon,
+      cost: u.cost,
+      traits: u.traits,
+      stats: {
+        hp: baseHp,
+        armor: st?.armor ?? 40,
+        magicResist: st?.magicResist ?? 40,
+        attackDamage: baseAd,
+        attackSpeed: st?.attackSpeed ?? 0.75,
+        range: st?.range ?? u.range ?? 1,
+        initialMana: st?.initialMana ?? 0,
+        maxMana: st?.maxMana ?? 80,
+        ...(st?.critChance !== undefined ? { critChance: st.critChance } : {}),
+        ...(st?.critMultiplier !== undefined ? { critMultiplier: st.critMultiplier } : {}),
+        hpByStar: st?.hpByStar ?? [baseHp, Math.round(baseHp * 1.8), Math.round(baseHp * 3.24)],
+        adByStar: st?.adByStar ?? [baseAd, Math.round(baseAd * 1.5), Math.round(baseAd * 2.25)],
+        ...(ab ? { ability: ab } : {}),
+        ...(ab?.description ? { descriptionVi: ab.description } : {}),
+        ...(ab?.description_en || ab?.description
+          ? { descriptionEn: ab.description_en || ab.description }
+          : {}),
+      },
+      mechanics: {
+        ...baseMechanic,
+        role: catChamp?.role ?? baseMechanic.role,
+        name_en: u.nameEn,
+        traits_en: u.traitsEn,
+        ...(ab?.name_en || ab?.name ? { ability_name_en: ab.name_en || ab.name } : {}),
+        ...(ab?.description ? { desc_vi: ab.description } : {}),
+        ...(ab?.description_en || ab?.description
+          ? { desc_en: ab.description_en || ab.description }
+          : {}),
+      },
+      updated_at: nowIso,
+    });
+  }
+
+  // 2. Traits (merged SET19_TRAITS + catalog traits such as Superstar/Rising Star)
+  const seenTraitIds = new Set<string>();
+  const orderedTraits = [
+    ...SET19_TRAITS.map((tr) => ({
+      id: tr.id,
+      nameVi: tr.name,
+      nameEn: tr.nameEn,
+      descriptionVi: tr.descriptionVi,
+      descriptionEn: tr.descriptionEn,
+      breakpoints: tr.breakpoints,
+      traitEffects: catalogTraitMap.get(tr.id)?.stats.traitEffects ?? tr.traitEffects,
+      category: catalogTraitMap.get(tr.id)?.category,
+      championIds: catalogTraitMap.get(tr.id)?.championIds,
+      iconFallback: tr.iconUrl,
+    })),
+    ...PATCHED_SET19_CATALOG_TRAITS.filter(
+      (cat) => !SET19_TRAITS.some((t) => t.id === cat.id)
+    ).map((cat) => ({
+      id: cat.id,
+      nameVi: cat.nameVi,
+      nameEn: cat.nameEn,
+      descriptionVi: cat.stats.descriptionVi || '',
+      descriptionEn: cat.stats.descriptionEn || '',
+      breakpoints: cat.stats.breakpoints ?? [],
+      traitEffects: cat.stats.traitEffects,
+      category: cat.category,
+      championIds: cat.championIds,
+      iconFallback: gtTraitMap.get(cat.id)?.iconUrl || '',
+    })),
+  ];
+
+  for (const tr of orderedTraits) {
+    if (seenTraitIds.has(tr.id)) continue;
+    seenTraitIds.add(tr.id);
+    // no Data Dragon asset for this when officialArt returns undefined
+    const iconUrl = officialArt('trait', tr.id) ?? tr.iconFallback;
+    entities.push({
+      id: tr.id,
+      set_id: ACTIVE_SET_ID,
+      entity_type: 'trait',
+      name: tr.nameVi,
+      ...(hasNameEnColumn ? { name_en: tr.nameEn } : {}),
+      icon_url: iconUrl,
+      cost: 0,
+      traits: [tr.nameVi],
+      stats: {
+        descriptionVi: tr.descriptionVi,
+        descriptionEn: tr.descriptionEn,
+        breakpoints: tr.breakpoints,
+        ...(tr.traitEffects ? { traitEffects: tr.traitEffects } : {}),
+      },
+      mechanics: {
+        type: 'standard',
+        name_en: tr.nameEn,
+        desc_vi: tr.descriptionVi,
+        desc_en: tr.descriptionEn,
+        ...(tr.category ? { trait_category: tr.category } : {}),
+        ...(tr.championIds ? { associated_units: tr.championIds } : {}),
+      },
+      updated_at: nowIso,
+    });
+  }
+
+  // 3. Items (all Set 19 catalog items + emblems with Data Dragon icons & patched effects)
+  for (const item of equipmentForSet(ACTIVE_SET_ID, [])) {
+    const { name_en, ...row } = item;
+    entities.push({
+      ...row,
+      ...(hasNameEnColumn && name_en ? { name_en } : {}),
+      mechanics: {
+        ...row.mechanics,
+        catalog_source: 'active-set',
+      },
+      updated_at: nowIso,
+    });
+  }
+
+  // 4. Augments (all patched catalog augments + any missing SET19_AUGMENTS)
+  const augByNormName = new Map<string, string>();
+  for (const aug of PATCHED_SET19_CATALOG_AUGMENTS) {
+    const gtHeroOrQuest = SET19_AUGMENTS.find(
+      (g) => normalizeAugmentApiName(g.id) === normalizeAugmentApiName(aug.id)
+    );
+    const { name_en, ...row } = aug;
+    const descVi = aug.mechanics.desc_vi || aug.stats.descriptionVi || '';
+    const descEn = aug.mechanics.desc_en || aug.stats.descriptionEn || descVi;
+    // no Data Dragon asset for this when officialArt returns undefined
+    const iconUrl = officialArt('augment', aug.id) ?? aug.icon_url;
+    entities.push({
+      ...row,
+      ...(hasNameEnColumn && name_en ? { name_en } : {}),
+      icon_url: iconUrl,
+      stats: { ...row.stats, descriptionVi: descVi, descriptionEn: descEn },
+      mechanics: {
+        ...row.mechanics,
+        desc_vi: descVi,
+        desc_en: descEn,
+        ...(gtHeroOrQuest?.isPrismaticQuest
+          ? { is_prismatic_quest: true, isPrismaticQuest: true }
+          : {}),
+        ...(gtHeroOrQuest?.isHeroAugment
+          ? { is_hero_augment: true, isHeroAugment: true }
+          : {}),
+      },
+      updated_at: nowIso,
+    });
+    augByNormName.set(normalizeAugmentApiName(aug.id), aug.id);
+  }
+  for (const aug of SET19_AUGMENTS) {
+    if (augByNormName.has(normalizeAugmentApiName(aug.id))) continue;
+    // no Data Dragon asset for this when officialArt returns undefined
+    const iconUrl = officialArt('augment', aug.id) ?? aug.iconUrl;
+    entities.push({
+      id: aug.id,
+      set_id: ACTIVE_SET_ID,
+      entity_type: 'augment',
+      name: aug.name,
+      ...(hasNameEnColumn ? { name_en: aug.nameEn } : {}),
+      icon_url: iconUrl,
+      cost: 0,
+      traits: [],
+      stats: {
+        descriptionVi: aug.descriptionVi,
+        descriptionEn: aug.descriptionEn,
+      },
+      mechanics: {
+        type: 'standard',
+        name_en: aug.nameEn,
+        desc_vi: aug.descriptionVi,
+        desc_en: aug.descriptionEn,
+        rarity: aug.tier,
+        stage_tags: [aug.tier],
+        ...(aug.isPrismaticQuest ? { is_prismatic_quest: true, isPrismaticQuest: true } : {}),
+        ...(aug.isHeroAugment ? { is_hero_augment: true, isHeroAugment: true } : {}),
+      },
+      updated_at: nowIso,
+    });
+  }
+
+  return entities;
+}
+
+function isSet18LeftoverRow(
+  row: { id: string; name?: string; icon_url?: string },
+  cleanIdSet: Set<string>
+): boolean {
+  if (SET_NUM !== '19' || cleanIdSet.has(row.id)) return false;
+  const idLower = row.id.toLowerCase();
+  const nameLower = (row.name || '').trim().toLowerCase();
+  const iconLower = (row.icon_url || '').toLowerCase();
+  return (
+    idLower.startsWith('tft18_') ||
+    idLower.startsWith('da_') ||
+    iconLower.includes('set18_mechanicicon') ||
+    iconLower.includes('zaps/wands') ||
+    nameLower.includes('tinh linh') ||
+    [
+      'ấn tiên linh',
+      'ấn hỏa ngục',
+      'ấn hoa linh',
+      'ấn mặt trăng',
+      'ấn thần rừng',
+      'ấn gai đen',
+    ].includes(nameLower)
+  );
+}
+
+async function printDryRunDiff(
+  nextEntities: StaticEntity[],
+  ddVersion: string,
+  patchLabel: string
+): Promise<void> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !anonKey) {
+    console.log(
+      `[Live Static Sync] --dry-run (offline: missing SUPABASE_URL or ANON_KEY): patch_label=${patchLabel}, ddragon_version=${ddVersion}`
+    );
+    return;
+  }
+
+  const anon = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } });
+  const existing: Array<{
+    id: string;
+    entity_type: EntityType;
+    name?: string;
+    icon_url?: string;
+    cost?: number;
+  }> = [];
+
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await anon
+      .from('static_entities')
+      .select('id, entity_type, name, icon_url, cost')
+      .eq('set_id', ACTIVE_SET_ID)
+      .order('id', { ascending: true })
+      .range(offset, offset + 999);
+    if (error) {
+      console.warn(`[Live Static Sync] --dry-run DB read skipped: ${error.message}`);
+      console.log(`[Live Static Sync] patch_label=${patchLabel} ddragon_version=${ddVersion}`);
+      return;
+    }
+    if (!data || data.length === 0) break;
+    existing.push(
+      ...(data as Array<{
+        id: string;
+        entity_type: EntityType;
+        name?: string;
+        icon_url?: string;
+        cost?: number;
+      }>)
+    );
+    if (data.length < 1000) break;
+  }
+
+  const existingById = new Map(existing.map((r) => [r.id, r]));
+  const cleanIdSet = new Set(nextEntities.map((e) => e.id));
+  const entityTypes: EntityType[] = ['champion', 'trait', 'item', 'augment'];
+
+  console.log(`[Live Static Sync] Dry-run DB Diff vs ${ACTIVE_SET_ID} (read-only via anon key):`);
+  console.log(`  patch_label=${patchLabel}, ddragon_version=${ddVersion}`);
+  for (const type of entityTypes) {
+    const prevRows = existing.filter((r) => r.entity_type === type);
+    const nextRows = nextEntities.filter((r) => r.entity_type === type);
+    let added = 0;
+    let updated = 0;
+    let iconChanged = 0;
+    for (const row of nextRows) {
+      const prev = existingById.get(row.id);
+      if (!prev) {
+        added++;
+      } else {
+        const iconDiff = (prev.icon_url || '') !== (row.icon_url || '');
+        const metaDiff = (prev.name || '') !== (row.name || '') || (prev.cost ?? 0) !== (row.cost ?? 0);
+        if (iconDiff) iconChanged++;
+        if (iconDiff || metaDiff) updated++;
+      }
+    }
+    const stale = prevRows.filter(
+      (r) => !cleanIdSet.has(r.id) || isSet18LeftoverRow(r, cleanIdSet)
+    ).length;
+    console.log(
+      `  - ${type.padEnd(8)} : db=${prevRows.length} -> next=${nextRows.length} | add=${added}, update=${updated}, icon_changed=${iconChanged}, purge=${stale}`
+    );
+  }
+  console.log('[Live Static Sync] Dry-run verification completed (0 DB writes).');
+}
+
 async function main(): Promise<void> {
   const equipmentOnly = process.argv.includes('--equipment-only');
+  const generateOnly = process.argv.includes('--generate-only');
+  const isDryRun = process.argv.includes('--dry-run');
   const setNum = SET_NUM;
+  const isSet19 = setNum === '19';
 
-  console.log(`[CDragon Sync] ====================================================`);
-  console.log(`[CDragon Sync] Active Set: ${ACTIVE_SET_ID} (Set Number: ${setNum}, Branch: ${CDRAGON_BRANCH})`);
-  console.log(`[CDragon Sync] VI Source : ${CDRAGON_VI_VN_URL}`);
-  console.log(`[CDragon Sync] EN Source : ${CDRAGON_EN_US_URL}`);
-  console.log(`[CDragon Sync] ====================================================`);
+  console.log(`[Live Static Sync] ====================================================`);
+  console.log(`[Live Static Sync] Active Set: ${ACTIVE_SET_ID} (Set ${setNum}, Patch: ${DETECTED_PATCH})`);
+  console.log(`[Live Static Sync] ====================================================`);
 
-  const hasSupabaseCreds = !process.argv.includes('--dry-run') && Boolean(
+  if (isSet19 && (SET19_CATALOG_PATCH_SUMMARY.manualCount > 0 || SET19_GROUND_TRUTH_PATCH_SUMMARY.manualCount > 0)) {
+    throw new Error(
+      `Unresolved manual patch changes: catalog=${SET19_CATALOG_PATCH_SUMMARY.unresolvedManualIds.join(',')} gt=${SET19_GROUND_TRUTH_PATCH_SUMMARY.unresolvedManualIds.join(',')}`
+    );
+  }
+
+  let ddVersion = existingDDragonMap.version;
+  if (isSet19) {
+    try {
+      const report = await buildDDragonSet19Map(buildSet19DDragonSeed());
+      ddVersion = report.map.version;
+      if (report.unmatchedChampions.length > 0) {
+        throw new Error(`Data Dragon unmatched champions: ${report.unmatchedChampions.join(', ')}`);
+      }
+      if (!isDryRun) {
+        const wrote = writeDDragonSet19MapFile(report.map);
+        console.log(
+          `[Live Static Sync] Data Dragon v${ddVersion}: champions=94/94, costDiffs=${report.costDiffs.length}, traitsUnmatched=${report.unmatchedTraits.length}, fileUpdated=${wrote}`
+        );
+      } else {
+        console.log(
+          `[Live Static Sync] Data Dragon v${ddVersion} verified: champions=94/94, costDiffs=${report.costDiffs.length}`
+        );
+      }
+    } catch (err) {
+      if (!isDryRun) throw err;
+      console.warn(
+        `[Live Static Sync] Data Dragon live fetch skipped in --dry-run (${err instanceof Error ? err.message : String(err)}); using committed v${ddVersion}.`
+      );
+    }
+  }
+
+  if (generateOnly) {
+    console.log(`[Live Static Sync] --generate-only finished (patch_label=${DETECTED_PATCH}, ddragon_version=${ddVersion}).`);
+    return;
+  }
+
+  const hasSupabaseCreds = !isDryRun && Boolean(
     process.env.SUPABASE_SERVICE_ROLE_KEY &&
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
   );
@@ -1147,53 +1556,51 @@ async function main(): Promise<void> {
   let hasNameEnColumn = false;
   if (hasSupabaseCreds) {
     hasNameEnColumn = await runDiagnosticProbe();
-  } else {
-    console.log('[CDragon Sync] No Supabase credentials found — running dry-run verification.');
+  } else if (!isDryRun) {
+    console.log('[Live Static Sync] No service-role credentials found — running dry-run verification.');
   }
 
-  // 1. Fetch both Vietnamese & English CDragon payloads sequentially to avoid bandwidth contention
-  const viRoot = await fetchJsonWithRetry(CDRAGON_VI_VN_URL, CDRAGON_FALLBACK_VI_URL, 'vi_vn.json');
-  const enRoot = await fetchJsonWithRetry(CDRAGON_EN_US_URL, CDRAGON_FALLBACK_EN_URL, 'en_us.json');
+  const entityMap = new Map<string, StaticEntity>();
+  let viRoot: CDragonRoot = {};
+  let enRoot: CDragonRoot = {};
+  let viChampions: CDragonChampion[] = [];
+  let enChampions: CDragonChampion[] = [];
+  let viTraits: CDragonTrait[] = [];
+  let enTraits: CDragonTrait[] = [];
+  let viSetData: CDragonSetData | undefined;
+  let enSetData: CDragonSetData | undefined;
+  let hasLiveSetData = false;
 
-  console.log('[CDragon Sync] Downloaded both vi_vn.json and en_us.json payloads.');
+  if (!isSet19) {
+    viRoot = await fetchJsonWithRetry(CDRAGON_VI_VN_URL, CDRAGON_FALLBACK_VI_URL, 'vi_vn.json');
+    enRoot = await fetchJsonWithRetry(CDRAGON_EN_US_URL, CDRAGON_FALLBACK_EN_URL, 'en_us.json');
 
-  // 2. Locate exact canonical SetData (`TFTSet19` / `TFTSet18`) and `sets[setNum]`
-  const targetMutator = `tftset${setNum}`;
-  const viSetData =
-    viRoot.setData?.find((s) => s.mutator?.toLowerCase() === targetMutator) ||
-    viRoot.setData?.find((s) => s.number === Number(setNum) && !s.mutator?.includes('_'));
-  const enSetData =
-    enRoot.setData?.find((s) => s.mutator?.toLowerCase() === targetMutator) ||
-    enRoot.setData?.find((s) => s.number === Number(setNum) && !s.mutator?.includes('_'));
+    console.log('[Live Static Sync] Downloaded both vi_vn.json and en_us.json payloads.');
 
-  const viChampions = viRoot.sets?.[setNum]?.champions || viSetData?.champions || [];
-  const enChampions = enRoot.sets?.[setNum]?.champions || enSetData?.champions || [];
-  const viTraits = viRoot.sets?.[setNum]?.traits || viSetData?.traits || [];
-  const enTraits = enRoot.sets?.[setNum]?.traits || enSetData?.traits || [];
+    const targetMutator = `tftset${setNum}`;
+    viSetData =
+      viRoot.setData?.find((s) => s.mutator?.toLowerCase() === targetMutator) ||
+      viRoot.setData?.find((s) => s.number === Number(setNum) && !s.mutator?.includes('_'));
+    enSetData =
+      enRoot.setData?.find((s) => s.mutator?.toLowerCase() === targetMutator) ||
+      enRoot.setData?.find((s) => s.number === Number(setNum) && !s.mutator?.includes('_'));
 
-  const isSet19 = setNum === '19';
-  const hasLiveSetData = viChampions.length > 0 && viTraits.length > 0;
+    viChampions = viRoot.sets?.[setNum]?.champions || viSetData?.champions || [];
+    enChampions = enRoot.sets?.[setNum]?.champions || enSetData?.champions || [];
+    viTraits = viRoot.sets?.[setNum]?.traits || viSetData?.traits || [];
+    enTraits = enRoot.sets?.[setNum]?.traits || enSetData?.traits || [];
+    hasLiveSetData = viChampions.length > 0 && viTraits.length > 0;
 
-  if (!hasLiveSetData && !isSet19) {
-    throw new Error(`[CDragon Sync] Empty champions/traits for set ${ACTIVE_SET_ID}`);
-  }
-
-  if (isSet19) {
-    console.log(
-      `[CDragon Inspect] Live CDragon ${CDRAGON_BRANCH} sets["19"]/TFTSet19 counts: ` +
-        `champions=${viChampions.length} (groundTruth=${SET19_CHAMPIONS.length}), ` +
-        `traits=${viTraits.length} (groundTruth=${SET19_TRAITS.length}), ` +
-        `setItems=${viSetData?.items?.length ?? 0}, setAugments=${viSetData?.augments?.length ?? 0}`
-    );
     if (!hasLiveSetData) {
-      console.warn(
-        `[CDragon Inspect] Live CDragon ${CDRAGON_BRANCH} JSON does not yet publish sets["19"] / TFTSet19. ` +
-          `Merging verified set19-ground-truth.ts (94 champions, 47 traits, 16 Set 19 emblems, 18 Set 19 augments, 3 reworked items) ` +
-          `with live CDragon evergreen items & augments.`
-      );
+      throw new Error(`[Live Static Sync] Empty champions/traits for set ${ACTIVE_SET_ID}`);
     }
   }
 
+  if (isSet19) {
+    for (const ent of buildSet19StaticEntities(hasNameEnColumn)) {
+      entityMap.set(ent.id, ent);
+    }
+  } else {
   const enChampMap = new Map<string, CDragonChampion>();
   for (const c of enChampions) {
     if (c.apiName) enChampMap.set(c.apiName.trim(), c);
@@ -1229,8 +1636,6 @@ async function main(): Promise<void> {
       donorByIconFile.set(iconFn, it);
     }
   }
-
-  const entityMap = new Map<string, StaticEntity>();
 
   // ── A. Process Traits (`entity_type: 'trait'`) ─────────────────────────────
   const traitByNormSuffix = new Map<string, { vi: string; en: string }>();
@@ -1964,65 +2369,10 @@ async function main(): Promise<void> {
       });
     }
   }
+  } // end legacy (non-Set-19) CommunityDragon path
 
-  // ── E. Asset 404 Verification & Zero-Leak Pre-Flight Check ─────────────────
+  // ── E. Zero-Leak Pre-Flight Check & Dry-Run Diff ─────────────────────────
   const deduplicatedEntities = Array.from(entityMap.values());
-  if (isSet19) {
-    const authoritativeIds = new Set(viSetData?.items ?? []);
-    const liveItems = equipmentForSet(ACTIVE_SET_ID, []).flatMap((reference) => {
-      const id = reference.id;
-      const vi = viItemMap.get(id);
-      const en = enItemMap.get(id);
-      if (!hasLiveSetData || !authoritativeIds.has(id) || !vi || vi.isAugment) return [];
-      const readDescription = (row: CDragonItem | undefined, lang: 'vi' | 'en') => {
-        if (!row?.desc || (row.desc.includes('@') && !Object.keys(row.effects ?? {}).length)) return undefined;
-        const result = interpolateCDragonText(row.desc, row.effects, lang);
-        return result && !/[@{}]/.test(result) ? result : undefined;
-      };
-      const descVi = readDescription(vi, 'vi');
-      const descEn = readDescription(en, 'en');
-      const updatedStats = extractStatBonusesVi(vi.effects);
-      const recipe = vi.composition?.map((component) => findSetEquipment(ACTIVE_SET_ID, component)?.id);
-      const composition = recipe?.length === 2 && recipe.every((component) => Boolean(component))
-        ? recipe.filter((component): component is string => Boolean(component))
-        : reference.mechanics.composition;
-      return [{
-        ...reference,
-        stats: { ...reference.stats, ...(updatedStats.length > 0 && { statBonuses: updatedStats }) },
-        mechanics: {
-          ...reference.mechanics,
-          catalog_source: 'active-set' as const,
-          desc_vi: descVi || reference.mechanics.desc_vi,
-          desc_en: descEn || reference.mechanics.desc_en,
-          composition,
-          ...(updatedStats.length > 0 && { stat_bonuses_en: undefined }),
-        },
-      }];
-    });
-    const liveIds = new Set(liveItems.map((item) => item.id));
-    let previousItems: StaticEntity[] = [];
-    if (hasSupabaseCreds) {
-      const { data, error } = await getSupabaseAdmin()
-        .from('static_entities')
-        .select('*')
-        .eq('set_id', ACTIVE_SET_ID)
-        .eq('entity_type', 'item')
-        .eq('mechanics->>catalog_source', 'active-set')
-        .returns<StaticEntity[]>();
-      if (error) throw new Error(`Could not read previously verified equipment: ${error.message}`);
-      previousItems = data.filter((item) => !liveIds.has(item.id));
-    }
-    const setItems = equipmentForSet(ACTIVE_SET_ID, [...previousItems, ...liveItems]).map((item) => {
-      const { name_en, ...row } = item;
-      return { ...row, ...(hasNameEnColumn ? { name_en } : {}), updated_at: new Date().toISOString() };
-    });
-    deduplicatedEntities.splice(0, deduplicatedEntities.length,
-      ...deduplicatedEntities.filter((entity) => entity.entity_type !== 'item'), ...setItems);
-    console.log(`[Equipment] ${setItems.length} canonical rows, ${liveItems.length} refreshed and ${previousItems.length} retained from prior verified pulls.`);
-  }
-  if (isSet19) {
-    await verifyPbeIconsWithLatestFallback(deduplicatedEntities);
-  }
 
   const leakDiagnostics: string[] = [];
 
@@ -2091,14 +2441,14 @@ async function main(): Promise<void> {
     if (cat) itemByCategory[cat]++;
   }
 
-  console.log(`[CDragon Sync] Verified ${deduplicatedEntities.length} clean entities (0 leaked @...@/{...} tokens, 0 .tex/.dds URLs):`);
+  console.log(`[Live Static Sync] Verified ${deduplicatedEntities.length} clean entities (0 leaked @...@/{...} tokens, 0 .tex/.dds URLs):`);
   console.log(`  - Champions : ${champsCount}`);
   console.log(`  - Traits    : ${traitsCount}`);
   console.log(`  - Items     : ${itemsList.length} (component=${itemByCategory.component}, craftable=${itemByCategory.craftable}, emblem=${itemByCategory.emblem}, artifact=${itemByCategory.artifact}, radiant=${itemByCategory.radiant}, support=${itemByCategory.support}, special=${itemByCategory.special})`);
   console.log(`  - Augments  : ${augsCount}`);
 
-  if (!hasSupabaseCreds) {
-    console.log('[CDragon Sync] Dry-run verification completed cleanly.');
+  if (isDryRun || !hasSupabaseCreds) {
+    await printDryRunDiff(deduplicatedEntities, ddVersion, DETECTED_PATCH);
     return;
   }
 
@@ -2108,7 +2458,7 @@ async function main(): Promise<void> {
   const batches = chunkArray(rowsToPublish, BATCH_SIZE);
   let upsertedCount = 0;
 
-  console.log(`[CDragon Sync] Upserting ${batches.length} batches (${BATCH_SIZE} rows/batch)...`);
+  console.log(`[Live Static Sync] Upserting ${batches.length} batches (${BATCH_SIZE} rows/batch)...`);
 
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
@@ -2124,7 +2474,7 @@ async function main(): Promise<void> {
       if (!error) {
         ok = true;
       } else if (attempt < MAX_RETRIES) {
-        console.warn(`[CDragon Sync] Batch ${i + 1}/${batches.length} retry ${attempt}/${MAX_RETRIES} (HTTP ${status}): ${error.message}`);
+        console.warn(`[Live Static Sync] Batch ${i + 1}/${batches.length} retry ${attempt}/${MAX_RETRIES} (HTTP ${status}): ${error.message}`);
         await new Promise((res) => setTimeout(res, attempt * 1000));
       } else {
         throw new Error(`Batch ${i + 1} failed after ${MAX_RETRIES} attempts: ${error.message}`);
@@ -2132,7 +2482,7 @@ async function main(): Promise<void> {
     }
 
     upsertedCount += batch.length;
-    console.log(`[CDragon Sync] Batch ${i + 1}/${batches.length} upserted (${upsertedCount}/${rowsToPublish.length}).`);
+    console.log(`[Live Static Sync] Batch ${i + 1}/${batches.length} upserted (${upsertedCount}/${rowsToPublish.length}).`);
   }
 
   if (equipmentOnly) {
@@ -2174,31 +2524,9 @@ async function main(): Promise<void> {
     offset += pageSize;
   }
 
-  const SET18_LEFTOVER_NAMES = new Set([
-    'ấn tiên linh',
-    'ấn hỏa ngục',
-    'ấn hoa linh',
-    'ấn mặt trăng',
-    'ấn thần rừng',
-    'ấn gai đen',
-  ]);
-
-  const isSet18Leftover = (row: { id: string; name?: string; icon_url?: string }): boolean => {
-    if (!isSet19) return false;
-    const idLower = row.id.toLowerCase();
-    const nameLower = (row.name || '').trim().toLowerCase();
-    const iconLower = (row.icon_url || '').toLowerCase();
-    return (
-      idLower.startsWith('tft18_') ||
-      idLower.startsWith('da_') ||
-      iconLower.includes('set18_mechanicicon') ||
-      iconLower.includes('zaps/wands') ||
-      nameLower.includes('tinh linh') ||
-      SET18_LEFTOVER_NAMES.has(nameLower)
-    );
-  };
-
-  const set18PurgeIds = existingRows.filter(isSet18Leftover).map((r) => r.id);
+  const set18PurgeIds = existingRows
+    .filter((r) => isSet18LeftoverRow(r, cleanIdSet))
+    .map((r) => r.id);
   const staleIds = Array.from(
     new Set([
       ...existingRows.filter((r) => !cleanIdSet.has(r.id)).map((r) => r.id),
@@ -2208,7 +2536,7 @@ async function main(): Promise<void> {
 
   if (staleIds.length > 0) {
     console.log(
-      `[CDragon Sync] Purging ${staleIds.length} stale/Set 18 leftover static_entities rows for ${ACTIVE_SET_ID} (Set 18 flagged: ${set18PurgeIds.length})...`
+      `[Live Static Sync] Purging ${staleIds.length} stale/Set 18 leftover static_entities rows for ${ACTIVE_SET_ID} (Set 18 flagged: ${set18PurgeIds.length})...`
     );
     const delChunks = chunkArray(staleIds, DELETE_CHUNK_SIZE);
     for (const chunk of delChunks) {
@@ -2222,9 +2550,9 @@ async function main(): Promise<void> {
         throw new Error(`Failed deleting stale static_entities chunk: ${delErr.message}`);
       }
     }
-    console.log(`[CDragon Sync] Purged ${staleIds.length} stale/Set 18 rows cleanly.`);
+    console.log(`[Live Static Sync] Purged ${staleIds.length} stale/Set 18 rows cleanly.`);
   } else {
-    console.log('[CDragon Sync] 0 stale or Set 18 leftover rows found in static_entities.');
+    console.log('[Live Static Sync] 0 stale or Set 18 leftover rows found in static_entities.');
   }
 
   const { count: finalCount } = await admin
@@ -2232,17 +2560,23 @@ async function main(): Promise<void> {
     .select('id', { count: 'exact', head: true })
     .eq('set_id', ACTIVE_SET_ID);
 
-  console.log(`[CDragon Sync] COMPLETE: ${finalCount ?? upsertedCount} clean rows live in public.static_entities for ${ACTIVE_SET_ID}.`);
+  console.log(`[Live Static Sync] COMPLETE: ${finalCount ?? upsertedCount} clean rows live in public.static_entities for ${ACTIVE_SET_ID}.`);
 
   const nowIso = new Date().toISOString();
   await upsertSystemSyncStatus({
-    job_name: 'cdragon_pbe_sync',
+    job_name: 'live_static_sync',
     active_set_id: ACTIVE_SET_ID,
     detected_patch: DETECTED_PATCH,
     status: 'ok',
     last_success_at: nowIso,
     last_run_at: nowIso,
     summary: {
+      ddragon_version: ddVersion,
+      patch_label: DETECTED_PATCH,
+      applied_changes: SET19_CATALOG_PATCH_SUMMARY.appliedCount,
+      already_applied_changes: SET19_CATALOG_PATCH_SUMMARY.alreadyAppliedCount,
+      manual_changes: SET19_CATALOG_PATCH_SUMMARY.manualCount,
+      display_only_changes: SET19_CATALOG_PATCH_SUMMARY.displayOnlyCount,
       champions: champsCount,
       items: itemsList.length,
       traits: traitsCount,
@@ -2252,15 +2586,15 @@ async function main(): Promise<void> {
 }
 
 main().catch(async (err) => {
-  console.error('[CDragon Sync Fatal Error]', err);
-  const hasSupabaseCreds = !process.argv.includes('--dry-run') && !process.argv.includes('--equipment-only') && Boolean(
+  console.error('[Live Static Sync Fatal Error]', err);
+  const hasSupabaseCreds = !process.argv.includes('--dry-run') && !process.argv.includes('--equipment-only') && !process.argv.includes('--generate-only') && Boolean(
     process.env.SUPABASE_SERVICE_ROLE_KEY &&
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)
   );
   if (hasSupabaseCreds) {
     try {
       await upsertSystemSyncStatus({
-        job_name: 'cdragon_pbe_sync',
+        job_name: 'live_static_sync',
         active_set_id: ACTIVE_SET_ID,
         detected_patch: DETECTED_PATCH,
         status: 'error',

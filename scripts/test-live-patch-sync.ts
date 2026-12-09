@@ -1,0 +1,139 @@
+/**
+ * Live patch sync regression suite: official patch-notes parsing (19.1 → 19.1B → 19.1C),
+ * patch application into every numeric export the UI reads, Data Dragon art coverage,
+ * and display vs data patch labels. Runs offline against the committed article fixture.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { buildPatchReleaseFile } from '../src/lib/data/patches/parse-patch-notes';
+import { applyPatchChanges, type ManualOverridesMap } from '../src/lib/data/patches/apply-patch-changes';
+import manualOverrides from '../src/lib/data/patches/tft19-manual-overrides.json';
+import releasesJson from '../src/lib/data/patches/tft19-releases.json';
+import ddragon from '../src/lib/data/generated/ddragon-tft19.json';
+import {
+  SET19_CHAMPIONS,
+  SET19_GROUND_TRUTH_PATCH_SUMMARY,
+} from '../src/lib/adapters/set19-ground-truth';
+import {
+  PATCHED_SET19_CATALOG_AUGMENTS,
+  PATCHED_SET19_CATALOG_TRAITS,
+  SET19_CATALOG_PATCH_SUMMARY,
+} from '../src/lib/data/catalog/patched-catalog';
+import { equipmentForSet, findSetEquipment } from '../src/lib/data/catalog/equipment';
+import { getConfiguredPatch, getDisplayPatch, getPatchReleases } from '../src/lib/config/set';
+import type { PatchReleaseFile } from '../src/types/tft';
+
+const pass = (msg: string) => console.log(`✓ ${msg}`);
+
+// 1. Release history parsed from the official article
+const html = fs.readFileSync(path.join(process.cwd(), 'scripts/fixtures/tft-patch-19-1.html'), 'utf8');
+const parsed = buildPatchReleaseFile([
+  { html, basePatch: '19.1', sourceUrl: 'https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1' },
+]);
+assert.deepEqual(parsed.file.releases.map((r) => r.label), ['19.1', '19.1B', '19.1C']);
+assert.deepEqual(parsed.file.releases.map((r) => r.publishedDate), ['2026-12-01', '2026-12-02', '2026-12-08']);
+assert.equal(parsed.file.currentLabel, '19.1C');
+// Dec 7 shipped bug fixes only, so it folds into 19.1B instead of taking a letter.
+assert.ok(parsed.file.releases[1].bugFixCount > 7, 'Dec 7 bug fixes fold into 19.1B');
+assert.deepEqual(parsed.unmappedEntities, []);
+const committed = releasesJson as PatchReleaseFile;
+assert.deepEqual(
+  committed.releases.map((r) => [r.label, r.changes.length]),
+  parsed.file.releases.map((r) => [r.label, r.changes.length]),
+  'committed releases JSON matches the fixture parse'
+);
+pass('Official notes parse to 19.1 → 19.1B (Dec 2) → 19.1C (Dec 8)');
+
+// 2. Both line formats and system rows
+const all = parsed.file.releases.flatMap((r) => r.changes);
+const find = (entityId: string | null, label: RegExp) =>
+  all.find((c) => c.entityId === entityId && label.test(c.statLabelEn));
+const illaoi = find('TFT19_Illaoi', /Base Fame Per Cast/);
+assert.equal(illaoi?.before, '2');
+assert.equal(illaoi?.after, '3');
+const seraphine = find('TFT19_Seraphine', /3-star Ability Damage/);
+assert.match(seraphine?.before ?? '', /^1240/);
+assert.match(seraphine?.after ?? '', /^1160/);
+assert.ok(all.some((c) => c.category === 'system' && /Collab/i.test(c.entityNameEn + c.statLabelEn)));
+assert.equal(find('TFT19_Garen', /Shield Amount/)?.direction, 'nerf');
+assert.equal(find('TFT19_Aphelios', /^Mana/)?.direction, 'nerf');
+assert.equal(find('TFT19_Sona', /Total Mana/)?.direction, 'nerf');
+pass('Nested and flat change lines, system rows, and buff/nerf direction');
+
+// 3. Patched values reach the exports every page imports
+const champ = (id: string) => {
+  const c = SET19_CHAMPIONS.find((x) => x.id === id);
+  assert.ok(c?.ability, id);
+  return `${c.ability.description_en} ${(c.ability.scaling ?? []).map((s) => s.values).join(' | ')}`;
+};
+const champStat = (id: string) => SET19_CHAMPIONS.find((x) => x.id === id)?.stats;
+assert.match(champ('TFT19_Seraphine'), /550\/825\/1160/);
+assert.match(champ('TFT19_Ahri'), /27 \/ 40/);
+assert.equal(champStat('TFT19_Sona')?.maxMana, 240);
+assert.match(champ('TFT19_Yone'), /235 \/ 350/); // 19.1B 185/280 → 200/300, then 19.1C → 235/350
+assert.match(champ('TFT19_Illaoi'), /gains 3 Fame/);
+assert.match(champ('TFT19_Illaoi'), /\b175\b/);
+assert.match(champ('TFT19_KaiSa'), /35\/53\/85/);
+assert.match(champ('TFT19_Vayne'), /40%/);
+assert.equal(champStat('TFT19_LeeSin')?.hp, 1300);
+assert.match(champ('TFT19_LeeSin'), /200 \/ 320/);
+assert.match(champ('TFT19_Smeech'), /225\/350\/4000/);
+assert.match(champ('TFT19_Smeech'), /200\/300\/2600/);
+assert.match(champ('TFT19_Aphelios'), /9\/14\/200/);
+assert.match(champ('TFT19_NgoKhong'), /508\/608\/2108/);
+
+const traitEffects = (id: string) =>
+  JSON.stringify(PATCHED_SET19_CATALOG_TRAITS.find((t) => t.id === id)?.stats.traitEffects ?? []);
+assert.match(traitEffects('TFT19_Illbeats'), /16 Decibel/);
+assert.match(traitEffects('TFT19_Illbeats'), /mạnh hơn 50%/);
+assert.doesNotMatch(traitEffects('TFT19_Illbeats'), /65%/);
+assert.match(traitEffects('TFT19_Pentakill'), /35% SMCK/);
+assert.match(traitEffects('TFT19_Pentakill'), /40% SMCK/);
+assert.match(traitEffects('TFT19_KDA'), /8% less Mana/);
+
+assert.match(findSetEquipment('TFT19', 'TFT19_Item_ProdigyEmblemItem')?.mechanics.desc_en ?? '', /each 15 Mana/);
+const collector = equipmentForSet('TFT19', []).find((e) => e.id === 'DA_Artifact_GoldCollector');
+assert.match(collector?.mechanics.desc_en ?? '', /25% chance/);
+const lifeguard = PATCHED_SET19_CATALOG_AUGMENTS.find((a) => a.id === 'DA_Renekton19_HeroAugment');
+assert.match(lifeguard?.mechanics.desc_en ?? '', /9% AD per second/);
+pass('19.1B and 19.1C numbers reach champions, traits, items, and augments');
+
+// 4. Every change is resolved, and applying twice equals applying once
+for (const summary of [SET19_GROUND_TRUTH_PATCH_SUMMARY, SET19_CATALOG_PATCH_SUMMARY]) {
+  assert.equal(summary.manualCount, 0, `unresolved: ${summary.unresolvedManualIds.join(', ')}`);
+  assert.equal(summary.currentLabel, '19.1C');
+}
+const once = applyPatchChanges(
+  { catalogTraits: PATCHED_SET19_CATALOG_TRAITS.map((t) => structuredClone(t)) },
+  committed.releases,
+  manualOverrides as ManualOverridesMap
+);
+assert.equal(once.appliedCount, 0, 'already-patched traits must not change again');
+assert.equal(once.manualCount, 0);
+pass('0 manual changes; applying an already-patched dataset is a no-op');
+
+// 5. Official Data Dragon art
+const champions = Object.values(ddragon.champions);
+assert.equal(champions.length, 94);
+for (const c of SET19_CHAMPIONS) {
+  const dd = ddragon.champions[c.id as keyof typeof ddragon.champions];
+  assert.ok(dd, `${c.id} has Data Dragon art`);
+  assert.equal(dd.cost, c.cost, `${c.id} cost`);
+}
+assert.ok(Object.values(ddragon.items).some((i) => i.ddId === 'DA_Bard19_UniqueItem'), "Bard's horn");
+for (const emblemId of ['DA_Heartsteel19_Emblem', 'DA_Oceansong19_Emblem', 'DA_KDA19_Emblem']) {
+  assert.ok(Object.values(ddragon.items).some((i) => i.ddId === emblemId), emblemId);
+}
+assert.match(ddragon.version, /^\d+\.\d+\.\d+$/);
+pass('Data Dragon covers 94/94 champions with matching costs, emblems, and Bard\'s horn');
+
+// 6. Display vs data patch
+assert.equal(getDisplayPatch('TFT19', '19.1'), '19.1C');
+assert.equal(getConfiguredPatch('TFT19', '19.1C'), '19.1');
+assert.equal(getConfiguredPatch('TFT19', '19.1'), '19.1');
+assert.equal(getDisplayPatch('TFT19', '19.2'), '19.2', 'a newer data patch never shows a stale letter');
+assert.deepEqual(getPatchReleases('TFT18'), []);
+pass('Display patch 19.1C, data patch 19.1');
+
+console.log('Live patch sync checks passed');

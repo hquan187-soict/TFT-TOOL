@@ -212,7 +212,12 @@ export function isAuthenticSet19EmblemPng(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return false;
   if (isProxySet18EmblemUrl(url)) return false;
   const lower = url.toLowerCase();
-  return lower.startsWith('/emblem/') || lower.includes('/spatula/set19/') || lower.includes('tft19_emblem_');
+  return (
+    lower.startsWith('/emblem/') ||
+    lower.includes('ddragon.leagueoflegends.com/cdn/') && lower.includes('/img/tft-item/') ||
+    lower.includes('/spatula/set19/') ||
+    lower.includes('tft19_emblem_')
+  );
 }
 
 function foldEmblemKey(input: string): string {

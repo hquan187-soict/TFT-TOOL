@@ -3,7 +3,7 @@ import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 import { PreferencesProvider } from '@/context/PreferencesContext';
 import { PinnedCompsProvider } from '@/contexts/PinnedCompsContext';
-import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
+import { ACTIVE_SET_ID, getDisplayPatch } from '@/lib/config/set';
 import { OPTIONAL_FONT_LINK_ID, OPTIONAL_FONT_SPECS } from '@/lib/fonts';
 
 export const viewport: Viewport = {
@@ -40,7 +40,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const patchLabel = getConfiguredPatch(ACTIVE_SET_ID);
+  const patchLabel = getDisplayPatch(ACTIVE_SET_ID);
 
   return (
     <html
