@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { foldDDragonName as foldKey } from '@/lib/assets/ddragon-name';
 
 export interface DDragonChampionEntry {
   ddId: string;
@@ -28,6 +29,7 @@ export interface DDragonSet19Map {
   traits: Record<string, DDragonSimpleEntry>;
   items: Record<string, DDragonSimpleEntry>;
   augments: Record<string, DDragonAugmentEntry>;
+  regalia: Record<string, string>;
 }
 
 interface RawDDragonImage {
@@ -49,17 +51,6 @@ interface RawDDragonEntity {
   name: string;
   description?: string;
   image: RawDDragonImage;
-}
-
-function foldKey(input: string): string {
-  return input
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'd')
-    .replace(/[’‘`]/g, "'")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
 }
 
 function normalizeDdChampionSlug(ddId: string): string {
@@ -254,7 +245,7 @@ export async function buildDDragonSet19Map(
   const version = explicitVersion || (await resolveNewestSetDDragonVersion('19'));
   const base = `https://ddragon.leagueoflegends.com/cdn/${version}/data`;
 
-  const [enChamp, viChamp, enTrait, viTrait, enItem, viItem, enAug, viAug] = await Promise.all([
+  const [enChamp, viChamp, enTrait, viTrait, enItem, viItem, enAug, viAug, regalia] = await Promise.all([
     fetchJson<{ data: Record<string, RawDDragonChampion> }>(`${base}/en_US/tft-champion.json`),
     fetchJson<{ data: Record<string, RawDDragonChampion> }>(`${base}/vi_VN/tft-champion.json`),
     fetchJson<{ data: Record<string, RawDDragonEntity> }>(`${base}/en_US/tft-trait.json`),
@@ -263,6 +254,9 @@ export async function buildDDragonSet19Map(
     fetchJson<{ data: Record<string, RawDDragonEntity> }>(`${base}/vi_VN/tft-item.json`),
     fetchJson<{ data: Record<string, RawDDragonEntity> }>(`${base}/en_US/tft-augments.json`),
     fetchJson<{ data: Record<string, RawDDragonEntity> }>(`${base}/vi_VN/tft-augments.json`),
+    fetchJson<{ data: { RANKED_TFT: Record<string, { image: RawDDragonImage }> } }>(
+      `${base}/en_US/tft-regalia.json`
+    ),
   ]);
 
   // 1. Champions
@@ -490,6 +484,9 @@ export async function buildDDragonSet19Map(
       traits: sortRecord(traits),
       items: sortRecord(items),
       augments: sortRecord(augments),
+      regalia: sortRecord(Object.fromEntries(
+        Object.entries(regalia.data.RANKED_TFT).map(([tier, { image }]) => [tier, image.full])
+      )),
     },
     unmatchedChampions,
     unmatchedTraits,

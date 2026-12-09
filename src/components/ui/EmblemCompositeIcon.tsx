@@ -7,7 +7,7 @@ import {
   isAuthenticSet19EmblemPng,
   Set19EmblemVisual,
 } from '@/lib/adapters/item-resolver';
-import { officialArt } from '@/lib/assets/official-art';
+import { officialArt, officialItemByName } from '@/lib/assets/official-art';
 import { SET19_TRAITS, Set19TraitDef } from '@/lib/adapters/set19-ground-truth';
 import { cn } from '@/lib/utils';
 
@@ -356,9 +356,8 @@ export function resolveEmblemCrestVisual(
         TRAIT_PALETTES[trait.id.toLowerCase()] ??
         (trait.type === 'band' ? DEFAULT_BAND_PALETTE : DEFAULT_CLASS_PALETTE);
       const canonicalEmblemId = `TFT19_Item_${trait.id.replace(/^TFT19_/i, '')}EmblemItem`;
-      const officialItemUrl =
-        officialArt('item', canonicalEmblemId) ??
-        officialArt('item', `DA_${trait.id.replace(/^TFT19_/i, '')}19_Emblem`);
+      const officialItemUrl = officialArt('item', canonicalEmblemId)
+        ?? officialItemByName(`${trait.nameEn} Emblem`)?.url;
       const officialTraitUrl = officialArt('trait', trait.id);
       return {
         id: canonicalEmblemId,
@@ -366,12 +365,9 @@ export function resolveEmblemCrestVisual(
         nameEn: `${trait.nameEn} Emblem`,
         traitId: trait.id,
         traitIconUrl: officialTraitUrl ?? trait.iconUrl,
-        iconUrl:
-          officialItemUrl ??
-          // no Data Dragon asset for this (e.g. Hyperpop emblem)
-          (({ tft19_choreographer: '/emblem/choreographer.png', tft19_hyperpop: '/emblem/hyperpop.png', tft19_jazz: '/emblem/jazz.png', tft19_juggernaut: '/emblem/juggernaut.png', tft19_manager: '/emblem/manager.png', tft19_truedamage: '/emblem/true-damage.png' } as Record<string, string>)[trait.id.toLowerCase()] ??
-          officialTraitUrl ??
-          trait.iconUrl),
+        iconUrl: officialItemUrl
+          ?? (trait.id === 'TFT19_Hyperpop' ? '/emblem/hyperpop.png' : undefined)
+          ?? officialTraitUrl ?? trait.iconUrl,
         baseComponentId: 'Uncraftable',
         accentType: trait.type,
         isCraftable: false,

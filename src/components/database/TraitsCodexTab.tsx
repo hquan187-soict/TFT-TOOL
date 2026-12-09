@@ -1,5 +1,7 @@
 'use client';
 
+import { officialItemByName } from '@/lib/assets/official-art';
+
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
@@ -100,15 +102,6 @@ const QUEST_STARTER_IDS: Record<string, [string, string]> = {
 const EMBLEM_BY_TRAIT_ID = new Map<string, Set19EmblemDef>(
   SET19_EMBLEMS.map((e) => [e.traitId.toLowerCase(), e])
 );
-
-const UNCRAFTABLE_EMBLEM_ICONS: Record<string, string> = {
-  tft19_choreographer: '/emblem/choreographer.png',
-  tft19_hyperpop: '/emblem/hyperpop.png',
-  tft19_jazz: '/emblem/jazz.png',
-  tft19_juggernaut: '/emblem/juggernaut.png',
-  tft19_manager: '/emblem/manager.png',
-  tft19_truedamage: '/emblem/true-damage.png',
-};
 
 const TRAIT_ICON_BY_ID = new Map<string, string>(
   SET19_TRAITS.map((t) => [t.id.toLowerCase(), t.iconUrl])
@@ -712,7 +705,10 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                   : `Activate ${count} ${st.nameEn}`,
               })),
         emblem,
-        uncraftableEmblemIcon: UNCRAFTABLE_EMBLEM_ICONS[st.id.toLowerCase()],
+        uncraftableEmblemIcon: EMBLEM_BY_TRAIT_ID.has(st.id.toLowerCase())
+          ? undefined
+          : officialItemByName(`${st.nameEn} Emblem`)?.url
+            ?? (st.id === 'TFT19_Hyperpop' ? '/emblem/hyperpop.png' : undefined),
         champions: associated,
       };
     });

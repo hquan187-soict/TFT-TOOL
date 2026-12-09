@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, ChevronDown, Layers, ListOrdered, Rows3, Search, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChevronDown, Gift, Layers, ListOrdered, Rows3, Search, Shuffle, UserRound, Wrench, type LucideIcon } from 'lucide-react';
 import { IS_SET_19 } from '@/lib/config/set';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -24,14 +24,15 @@ export interface NavbarProps {
 interface NavGroup {
   labelKey: TranslationKey;
   icon: LucideIcon;
-  links: Array<{ href: string; labelKey: TranslationKey }>;
+  links: Array<{ href: string; labelKey: TranslationKey; mobileOnly?: boolean }>;
+  desktopOnly?: boolean;
   /** Extra route prefixes that belong to the group without a link of their own. */
   prefixes?: string[];
   /** Desktop shows the links as a dropdown instead of linking to the first one. */
   menu?: boolean;
 }
 
-/** Five groups; every route keeps its URL. Groups with 2+ links get the section bar. */
+/** Five mobile groups, with direct desktop links to Rewards and Collab. */
 const NAV_GROUPS: NavGroup[] = [
   {
     labelKey: 'nav_comps',
@@ -42,6 +43,14 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   { labelKey: 'nav_tier_list', icon: ListOrdered, links: [{ href: '/tier-list', labelKey: 'nav_tier_list' }] },
+  ...(IS_SET_19 ? [{
+    labelKey: 'nav_rewards', icon: Gift, desktopOnly: true,
+    links: [{ href: '/rewards', labelKey: 'nav_rewards' }],
+  } satisfies NavGroup] : []),
+  {
+    labelKey: 'nav_collab', icon: Shuffle, desktopOnly: true,
+    links: [{ href: '/collab', labelKey: 'nav_collab' }],
+  },
   {
     labelKey: 'nav_tools',
     icon: Wrench,
@@ -49,7 +58,8 @@ const NAV_GROUPS: NavGroup[] = [
     links: [
       { href: '/builder', labelKey: 'nav_builder' },
       ...(IS_SET_19 ? [{ href: '/flex-toc-he', labelKey: 'nav_flex_traits' as const }] : []),
-      { href: '/collab', labelKey: 'nav_collab' },
+      { href: '/collab', labelKey: 'nav_collab', mobileOnly: true },
+      ...(IS_SET_19 ? [{ href: '/rewards', labelKey: 'nav_rewards' as const, mobileOnly: true }] : []),
       { href: '/items', labelKey: 'nav_items' },
     ],
   },
@@ -60,15 +70,16 @@ const NAV_GROUPS: NavGroup[] = [
 const isActivePath = (pathname: string | null, href: string) =>
   href === '/' ? pathname === '/' : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
-const isGroupActive = (pathname: string | null, group: NavGroup) =>
-  [...group.links.map((link) => link.href), ...(group.prefixes ?? [])].some((href) => isActivePath(pathname, href));
+const isGroupActive = (pathname: string | null, group: NavGroup, desktop = false) =>
+  group.links.some((link) => (!desktop || !link.mobileOnly) && isActivePath(pathname, link.href)) ||
+  group.prefixes?.some((href) => isActivePath(pathname, href)) === true;
 
 /** In-page sibling links for the current group (Giáo án / AI Meta, the four tools). Scrolls away with the page. */
 export const SectionNav: React.FC = () => {
   const pathname = usePathname();
   const { t } = usePreferences();
   const navRef = useRef<HTMLElement | null>(null);
-  const group = NAV_GROUPS.find((g) => isGroupActive(pathname, g));
+  const group = NAV_GROUPS.find((g) => !g.desktopOnly && isGroupActive(pathname, g));
 
   // On narrow screens the current link can sit past the right edge; scroll the bar (never the page) to it.
   useEffect(() => {
@@ -82,7 +93,7 @@ export const SectionNav: React.FC = () => {
   if (!group || group.links.length < 2) return null;
 
   return (
-    <div className="border-b border-[var(--border-subtle)] bg-[var(--header-bg)]">
+    <div className={cn("border-b border-[var(--border-subtle)] bg-[var(--header-bg)]", !isGroupActive(pathname, group, true) && "lg:hidden")}>
       <nav
         ref={navRef}
         aria-label={t(group.labelKey)}
@@ -94,7 +105,7 @@ export const SectionNav: React.FC = () => {
             href={link.href}
             prefetch={true}
             aria-current={isActivePath(pathname, link.href) ? 'page' : undefined}
-            className="-mb-px inline-flex shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0.5 text-body-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[120ms] hover:text-[var(--text-primary)] aria-[current=page]:border-[var(--season-accent)] aria-[current=page]:text-[var(--text-primary)]"
+            className={cn("-mb-px inline-flex shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-0.5 text-body-sm font-semibold text-[var(--text-secondary)] transition-colors duration-[120ms] hover:text-[var(--text-primary)] aria-[current=page]:border-[var(--season-accent)] aria-[current=page]:text-[var(--text-primary)]", link.mobileOnly && "lg:hidden")}
           >
             {t(link.labelKey)}
           </Link>
@@ -192,10 +203,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <nav
             aria-label={language === 'en' ? 'Primary navigation' : 'Điều hướng chính'}
-            className="hidden lg:flex items-stretch self-stretch gap-6 ml-4"
+            className="hidden lg:flex items-stretch self-stretch gap-4 xl:gap-6 xl:ml-4"
           >
             {NAV_GROUPS.map((group) => {
-              const active = isGroupActive(pathname, group);
+              const active = isGroupActive(pathname, group, true);
               if (!group.menu) {
                 const href = group.links[0].href;
                 return (
@@ -206,7 +217,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     aria-current={isActivePath(pathname, href) ? 'page' : undefined}
                     className={groupItemClass(active)}
                   >
-                    {t(group.labelKey)}
+                    {group.desktopOnly && <group.icon className="size-3.5" aria-hidden="true" />}
+                    {group.labelKey === 'nav_collab' ? (
+                      <>
+                        <span className="xl:hidden">Collab</span>
+                        <span className="hidden xl:inline">{t(group.labelKey)}</span>
+                      </>
+                    ) : t(group.labelKey)}
                   </Link>
                 );
               }
@@ -235,7 +252,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       aria-label={t(group.labelKey)}
                       className="absolute top-full left-0 z-50 mt-px flex w-52 flex-col rounded-lg border border-[var(--border-strong)] bg-[var(--dropdown-bg)] p-1 shadow-[var(--shadow-popover)]"
                     >
-                      {group.links.map((link) => {
+                      {group.links.filter((link) => !link.mobileOnly).map((link) => {
                         const current = isActivePath(pathname, link.href);
                         return (
                           <Link
@@ -270,7 +287,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-label={t('search_trigger')}
               className={cn(
                 iconButtonClass,
-                'lg:w-56 lg:justify-between lg:gap-2 lg:px-2.5 lg:bg-[var(--bg-surface)]'
+                'lg:w-40 lg:justify-between lg:gap-2 lg:px-2.5 lg:bg-[var(--bg-surface)] xl:w-56'
               )}
             >
               <span className="inline-flex min-w-0 items-center gap-2">
@@ -309,7 +326,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         aria-label={language === 'en' ? 'Primary navigation' : 'Điều hướng chính'}
         className="lg:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--header-bg)] pb-[env(safe-area-inset-bottom,0px)]"
       >
-        {NAV_GROUPS.map((group) => {
+        {NAV_GROUPS.filter((group) => !group.desktopOnly).map((group) => {
           const active = isGroupActive(pathname, group);
           const Icon = group.icon;
           const href = group.links[0].href;

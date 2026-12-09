@@ -189,26 +189,74 @@
       "replaceBefore": "100 / 150 / 4000"
     }
   },
-  "19.1C:TFT19_TwistedFate:4-of-a-kind-cashouts": {
-    "reason": "The tooltip only says Mystery Box; append the 19.1C 4-of-a-kind contents.",
-    "target": "champion",
-    "entityId": "TFT19_TwistedFate",
-    "append": {
-      "marker": "(4 of a Kind:",
-      "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
-      "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+  "19.1C:TFT19_TwistedFate:4-of-a-kind-cashouts": [
+    {
+      "reason": "The tooltip only says Mystery Box; append the 19.1C 4-of-a-kind contents.",
+      "target": "champion",
+      "entityId": "TFT19_TwistedFate",
+      "append": {
+        "marker": "(4 of a Kind:",
+        "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
+        "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+      }
+    },
+    {
+      "reason": "Apply the 19.1C 4-of-a-kind cashout contents to the reference table.",
+      "target": "rewardTable",
+      "entityId": "twisted-fate",
+      "rewardReplacements": [
+        {
+          "group": "4 lá cùng giá",
+          "find": "2 Tướng 4 vàng",
+          "replace": [
+            "Tướng 4 vàng",
+            "Tướng 3 vàng"
+          ]
+        },
+        {
+          "group": "4 lá cùng giá",
+          "find": "8 vàng",
+          "replace": [
+            "6 vàng"
+          ]
+        }
+      ]
     }
-  },
-  "19.1C:TFT19_TwistedFate:4-of-a-kind-cashouts-2": {
-    "reason": "Same appended clause as the cashout change above (8 -> 6 gold).",
-    "target": "champion",
-    "entityId": "TFT19_TwistedFate",
-    "append": {
-      "marker": "(4 of a Kind:",
-      "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
-      "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+  ],
+  "19.1C:TFT19_TwistedFate:4-of-a-kind-cashouts-2": [
+    {
+      "reason": "Same appended clause as the cashout change above (8 -> 6 gold).",
+      "target": "champion",
+      "entityId": "TFT19_TwistedFate",
+      "append": {
+        "marker": "(4 of a Kind:",
+        "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
+        "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+      }
+    },
+    {
+      "reason": "Apply the 19.1C 4-of-a-kind cashout contents to the reference table.",
+      "target": "rewardTable",
+      "entityId": "twisted-fate",
+      "rewardReplacements": [
+        {
+          "group": "4 lá cùng giá",
+          "find": "2 Tướng 4 vàng",
+          "replace": [
+            "Tướng 4 vàng",
+            "Tướng 3 vàng"
+          ]
+        },
+        {
+          "group": "4 lá cùng giá",
+          "find": "8 vàng",
+          "replace": [
+            "6 vàng"
+          ]
+        }
+      ]
     }
-  },
+  ],
   "19.1C:DA_Renekton19_HeroAugment:passive-ad-per-second": {
     "reason": "Augment tooltip text does not state the 12% passive AD/s number; append the 19.1C 9% value.",
     "target": "augment",

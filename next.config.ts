@@ -71,6 +71,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: '/database',
+        has: [{ type: 'query', key: 'tab', value: 'rewards' }],
+        destination: '/rewards',
+        permanent: false,
+      },
+      {
         source: '/team-builder',
         destination: '/builder',
         permanent: true,

@@ -14,11 +14,10 @@ import { ItemCodexTab } from './ItemCodexTab';
 import { ItemDirectoryTab } from './ItemDirectoryTab';
 import { AugmentDirectoryTab } from './AugmentDirectoryTab';
 import { Set19SpecialsTab } from './Set19SpecialsTab';
-import { Set19RewardsTab } from './Set19RewardsTab';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
 
-export type DatabaseTabKey = 'odds' | 'rewards' | 'items' | 'matrix' | 'champions' | 'traits' | 'augments' | 'specials';
+export type DatabaseTabKey = 'odds' | 'items' | 'matrix' | 'champions' | 'traits' | 'augments' | 'specials';
 
 interface DatabaseHubClientProps {
   champions: StaticEntity[];
@@ -42,7 +41,6 @@ function resolveTabParam(rawTab: string | null): DatabaseTabKey {
   if (normalized === 'champions' || normalized === 'unlocks') return 'champions';
   if (normalized === 'traits') return 'traits';
   if (normalized === 'specials') return 'specials';
-  if (normalized === 'rewards') return 'rewards';
   return 'odds';
 }
 
@@ -173,10 +171,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
       label: language === 'en' ? 'Odds' : 'Tỉ lệ roll',
     },
     {
-      value: 'rewards',
-      label: language === 'en' ? 'Rewards' : 'Phần thưởng',
-    },
-    {
       value: 'specials',
       label: language === 'en' ? 'Specials' : 'Cơ chế riêng',
     },
@@ -189,8 +183,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         meta={`${t('db_set_badge', { set: setNumber })} · ${
           referenceVersion && ['champions', 'items', 'traits', 'augments'].includes(activeTab)
             ? `${referenceVersion} · ${language === 'en' ? 'Reference' : 'Bản đối chiếu'}`
-            : activeTab === 'rewards'
-            ? t('db_source_rewards')
             : isLiveDb
             ? t('db_source_live', { set: setNumber })
             : t('db_source_truth', { set: setNumber })
@@ -265,7 +257,6 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         )}
 
         {activeTab === 'specials' && <Set19SpecialsTab entities={items} localIcons={specialIcons} />}
-        {activeTab === 'rewards' && <Set19RewardsTab items={items} champions={orderedChampions} />}
       </div>
 
       {/* ── Universal Slide-Over Deep Champion Inspector Drawer ── */}
