@@ -5,6 +5,9 @@ import re
 import tempfile
 import time
 import unittest
+from collections import defaultdict, deque
+from threading import Event, Lock
+from urllib.parse import urlsplit
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -23,7 +26,9 @@ class CrawlRolloverTests(unittest.TestCase):
             "SKIPPED_IDS_PATH": raw_matches.with_name("skipped_match_ids.txt"),
         }
         names = {"extract_major_minor_patch", "patch_to_tuple", "match_patch", "load_existing_checkpoint",
-                 "build_ranked_match_queue", "RiotTFTClient"}
+                 "build_ranked_match_queue", "RiotTFTClient", "DualWindowRateLimiter", "HostRateLimiter",
+                 "load_player_tiers", "CrawlStopped"}
+        scope.update(Event=Event, Lock=Lock, urlsplit=urlsplit, deque=deque, defaultdict=defaultdict)
         definitions = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in names]
         exec(compile(ast.Module(body=definitions, type_ignores=[]), source, "exec"), scope)
         return scope
@@ -40,6 +45,7 @@ class CrawlRolloverTests(unittest.TestCase):
             raw_matches.write_text("".join(json.dumps({
                 "metadata": {"match_id": match_id},
                 "info": {"tft_set_number": season, "game_version": version},
+                "_tool": {"seed_tier": "MASTER"} if match_id == "current" else {},
             }) + "\n" for match_id, season, version in rows), encoding="utf-8")
             scope = self.load_crawler_functions(raw_matches)
             saved, _, _ = scope["load_existing_checkpoint"](19, "19.1")
@@ -98,10 +104,24 @@ class CrawlRolloverTests(unittest.TestCase):
                 build_queue = self.load_crawler_functions(Path("unused"), config)["build_ranked_match_queue"]
                 client = Client()
                 with redirect_stdout(StringIO()):
-                    self.assertEqual(build_queue(client, {"old"}, set()), expected)
+                    self.assertEqual([mid for mid, _ in build_queue(client, {"old"}, set())], expected)
                 self.assertEqual(client.queries[:3], [(tier, None) for tier in ("challenger", "grandmaster", "master")])
+                self.assertEqual(client.queries[3:7], [("diamond", div) for div in ("I", "II", "III", "IV")])
                 self.assertEqual(("gold", "I") in client.queries, floor == "gold")
                 self.assertNotIn(("silver", "I"), client.queries)
+
+    def test_host_limits_and_deadline(self):
+        scope = self.load_crawler_functions(Path("unused"))
+        registry = scope["HostRateLimiter"]()
+        asia = registry.for_url("https://asia.api.riotgames.com/tft/match")
+        vn2 = registry.for_url("https://vn2.api.riotgames.com/tft/league")
+        self.assertIs(asia, registry.for_url("https://asia.api.riotgames.com/tft/another-endpoint"))
+        self.assertIsNot(asia, vn2)
+        asia.update({"X-App-Rate-Limit": "1:1,1000:120", "X-App-Rate-Limit-Count": "1:1,1:120"})
+        self.assertEqual(asia.limits, {1: 1, 120: 98})
+        with self.assertRaises(scope["CrawlStopped"]):
+            asia.wait(time.monotonic() + .01, Event())
+        vn2.wait(time.monotonic() + 1, Event())
 
 
 if __name__ == "__main__":

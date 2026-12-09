@@ -1,5 +1,55 @@
 # Project Progress Log
 
+## Champion Builds acceptance review and Actions budget (9 Dec 2026)
+
+- Claude reviewed Codex's uncommitted `feat/champion-builds-live` work. Typecheck, lint (no errors, no warnings in new files), all `npm test` scripts, `npm run build`, `test_meta_pipeline.py` (29 tests, current wheels on Python 3.14 locally; CI uses 3.11 with the pinned versions), `test_crawl_rollover.py`, the notebook check, and the champion-builds fixture tests pass. Playwright with Chrome at 1440×800, 1024×768 and 390×844 (VI/EN, both themes at 1440) found no overflow, no text under 11 px, no broken images and no console errors on the list, all five detail tabs and the item page. The navbar shows "Đồ theo tướng" between Dữ liệu and Người chơi ("Đồ tướng" below 1280 px).
+- Fixed in review: `src/lib/champion-builds/queries.ts` reads 1,000 rows per Supabase request instead of 100.
+- Noted, not blocking: "Biến động thứ hạng" here is the row's average minus the champion's average under the same filters. MetaTFT uses a per-row baseline (their deltas imply baselines from 3.81 to 4.16 for one champion), so numbers will not match MetaTFT one to one. Old-set rows are never removed by retention (it filters on the current set); match IDs that return 404 are not written to the skip list, so they are fetched again next run.
+- Owner budget: about 1,500 Actions minutes/month for the whole account. 1–9 Dec used 273 minutes (update-tft-meta 178/23 runs, ci 68/28, sync-cdragon 16/13, crawler 6, sync-live-static 5). Applied: `update-tft-meta.yml` timeout 40, `CRAWL_TIME_BUDGET_MIN` default 25 (workflow and Python), `TARGET_MATCHES` default 3,000, summary warning above 1,000 projected minutes; prompt §9 budget table and §11 owner steps updated. `sync-cdragon.yml` was already deleted in `a0636b8`.
+- Follow-up (owner approved): deleted `.github/workflows/crawler.yml`; `scripts/test-audit-regressions.ts` now asserts it stays deleted (`scripts/crawl-meta.ts` stays because `recompute-telemetry.ts` imports it). `ci.yml` runs `npm run build` only on pull requests, with `.next/cache` cached, because Vercel builds every push to `main`. Audit suite (22 invariants) and all `npm test` scripts pass; both workflow files parse. The owner ran migration 010.
+- Next step: owner commits and merges to `main`, sets repo variables, starts one manual run, runs `verify-champion-builds.ts`, then watches 3–5 scheduled runs. If a run exceeds 33 minutes, the options are a lower crawl budget, fewer matches, or a run every 2 days.
+
+## Champion Builds implementation handoff (9 Dec 2026)
+
+Implemented on `feat/champion-builds-live` from `main` at `f71e8e1`. Claude acceptance and the live rollout are pending. The branch has no new commits.
+
+| Phase | Changes |
+| --- | --- |
+| 1 | `supabase/migrations/010_champion_build_daily.sql` and `src/types/tft.ts` add the public read model, service-role writes, and shared row and filter types. |
+| 2 | `scripts/kaggle/train_meta_v2.py`, `test_meta_pipeline.py`, and the synced notebook add final-board aggregates, patch and rank scopes, unresolved-ID reporting, and independent upload and retention. |
+| 3 | The same pipeline and `test_crawl_rollover.py` add independent host quotas, parallel region workers, a bounded crawl budget, checkpoint metadata, and the 14-day rank cache. |
+| 4 | `update-tft-meta.yml` retains the one daily schedule, rate-check preflight and three-day artifacts. It now defaults to four regions and 4,000 matches, honors dispatch overrides and repository variables, sets a 75-minute job timeout and 40-minute crawl budget, caches player tiers, and reports pipeline timing and the projected monthly Actions minutes. The pre-existing daily static sync and docs-only CI exclusions remain in the working tree. |
+| 5 | `src/lib/champion-builds/`, `scripts/test-champion-builds.ts`, `scripts/verify-champion-builds.ts`, the fixtures and `package.json` add paged reads, additive merges, cohort filters, tier scoring and an anon-key invariant check for the owner. The champion-list query omits build tuples. |
+| 6 | `src/app/builds/` and `src/components/builds/` implement the three bilingual routes. Shared UI changes extract the ability card and comp-tier logic, retain the cost-bordered portrait, and add a range-based board to `UnitPositioningMap`. |
+| 7 | `Navbar.tsx`, `CommandPalette.tsx`, `ChampionBuildLookup.tsx`, the floating-tools API, unit detail, `i18n.ts` and `DESIGN.md` add desktop, mobile, search and reference-tool entry points. |
+| 8 | Verified the browser matrix and interactions below, recorded release limits, and updated this log and `docs/TASKS.md`. |
+
+- `npm run typecheck` exited 0. `npm run lint` exited 0 with 17 existing warnings. All 14 `npm test` scripts passed, including 30 Champion Builds assertions, 22 audit invariants and 61 Task 10 assertions. `npm run build` generated 17/17 static pages and registered all three dynamic Builds routes with cached reads.
+- The production server returned 200 for all three Builds pages and displayed the empty state before migration. The floating API returned `hasData: false` with `CHAMPION_BUILDS_FIXTURE=1` set in the production process. Unknown champion and item slugs returned 404.
+- `test_meta_pipeline.py` passed 29 tests and `test_crawl_rollover.py` passed 5. `sync_notebook.py` rebuilt 9 cells and `--check` confirms it matches the script. The offline dry run used the production parser and aggregate helper with `PUSH_TO_SUPABASE=false` and the three-match fixture. The artifact contained 107 rows from 24 boards, covering 19.1B, transition and 19.1C.
+- All three modified Actions files parsed with js-yaml. `actionlint` was unavailable. The runner-minute and DB-size measurements require the owner's first live run.
+- Playwright passed 84 renders across 1440×800, 1024×768, and 390×844, VI/EN and light/dark. Each included the list, 4-cost Leona's five tabs and the radiant Deathblade page. It reported zero console errors, broken image requests, document overflow, or text styled below 11 px. Each viewport requested 121 distinct image URLs. At 1440×800, 15 champion rows and six build-table rows fit above the fold in all four language/theme combinations. The navbar also fit at 1280 px in all four combinations.
+- Interaction checks passed for folded search, entry into Leona's detail, URL tabs, a second-copy item, keyboard item filtering, artifact/star/size controls, server rank scope, the palette, three ranked builds in the floating lookup, five mobile tabs and access via Tools. Unknown champion and item slugs returned HTTP 404.
+- The default fixture scope had 48 matches and 384 boards. Leona averaged 384/96 = 4.00 with 0/96 wins, 96/384 = 25.0% frequency and tier S. Seraphine averaged 288/96 = 3.00 with 48/96 = 50.0% wins, 96/384 = 25.0% frequency and tier S. Olaf averaged 273/70 = 3.90 with 13/70 = 18.6% wins, 70/384 = 18.2% frequency and tier S.
+- A fourth star chip appears when that star was observed. Identical subsets on one unit count once per build row. Copy rows track the second and third item separately. A daily rebuild preserves the entire existing UTC day if any stored row would shrink, so totals and rank bands stay aligned when a checkpoint gets pruned. The migration guards per-row monotonicity during concurrent upserts. Item queries read champion placement totals to calculate the per-champion baseline. At narrower widths the detail filter line scrolls within its container and uses native selects so the controls remain operable. In GitHub Actions the crawler uses the same key the workflow preflight checked. UTC transition labels apply to mid-patch releases within the selected base patch.
+- Match-v1 supplies final boards. Positioning is a range-based suggestion and the item page has no stage-performance section. Rank is an estimate. New release labels take effect after the corresponding Live Static Sync PR reaches `main`.
+- Claude reviews the uncommitted feature branch next. After review and the owner's commit, the owner runs migration 010, starts one manual workflow run, verifies the published rows and checks Actions usage.
+
+| Workflow | Runs/month | Minutes/run | Minutes/month |
+| --- | ---: | ---: | ---: |
+| update-tft-meta | 30 | Pending first run | Pending |
+| sync-live-static | 30 (1/day, 2 jobs) | ~4 | ~120 |
+| ci | Per push | Pending | Pending |
+| **Total (limit 2,000)** | | | Pending |
+
+## Champion Builds live-data plan (9 Dec 2026)
+
+- Wrote the Codex plan `docs/prompts/champion-builds-live-data-master-prompt.md`: a new `champion_build_daily` table (migration 010) filled by the existing daily Meta AI run, `/builds`, `/builds/[slug]` and `/builds/items/[slug]` pages, and a desktop navbar group between Dữ liệu and Người chơi.
+- Riot match data has no board positions or per-stage results, so the plan shows positions only as a range-based suggestion and drops the item stage-performance section. Rank filters are estimated from known ladder ranks in each lobby.
+- Budget risk: the repo is private (2,000 Actions minutes/month). The plan rate-limits each Riot host separately, crawls regions in parallel, caps crawling at 40 minutes, and adds a per-run minutes summary.
+- The owner set the Personal API Key and approved the Actions budget measures. Already applied: a Riot key check before Python setup in `update-tft-meta.yml` (a rejected key fails in seconds), artifacts kept 3 days, Live Static Sync once a day at 09:00 VN instead of three times, and CI skips docs-only changes. YAML parses with js-yaml; no workflow has run since.
+- Next step: Codex runs Phases 1–8, then Claude reviews before the owner commits.
+
 ## Official rewards, navigation and rank emblems (9 Dec 2026)
 
 - On `feat/rewards-official-data`, `/rewards` serves the Set 19 reference tables and redirects legacy Database reward links. Rewards and Collab are direct desktop links and appear under Tools on the five-tab mobile bar. The command palette also links to Rewards.

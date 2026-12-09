@@ -6,22 +6,46 @@ import type { UnitHexHeatmap } from '@/lib/units/unit-analytics';
 const ROWS = 4;
 const COLS = 7;
 
-interface UnitPositioningMapProps {
-  heatmap: UnitHexHeatmap;
-  isEn: boolean;
-}
+type UnitPositioningMapProps = { isEn: boolean } & (
+  { heatmap: UnitHexHeatmap; suggestedRow?: never }
+  | { heatmap?: never; suggestedRow: 0 | 1 | 2 | 3 | null }
+);
 
 /** 4x7 honeycomb board heatmap: warm-gold fill per hex by normalized placement intensity. */
 export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
   heatmap,
   isEn,
+  suggestedRow,
 }) => {
   const [hover, setHover] = useState<string | null>(null);
   const byKey = useMemo(
-    () => new Map(heatmap.cells.map((c) => [`${c.row}-${c.col}`, c])),
-    [heatmap.cells]
+    () => new Map(heatmap?.cells.map((c) => [`${c.row}-${c.col}`, c])),
+    [heatmap]
   );
 
+  if (!heatmap) {
+    return (
+      <figure>
+        <div className="mx-auto max-w-[280px] py-2" aria-hidden="true">
+          {Array.from({ length: ROWS }, (_, row) => (
+            <div key={row} className="grid w-[93.33%] grid-cols-7 gap-0.5"
+              style={{ marginTop: row ? '-3%' : 0, marginLeft: row % 2 ? '6.67%' : 0 }}>
+              {Array.from({ length: COLS }, (_, col) => (
+                <span key={col} className="hex-cell aspect-[1/1.12]"
+                  style={{ backgroundColor: row === suggestedRow ? 'var(--text-muted)' : 'var(--bg-highest)' }} />
+              ))}
+            </div>
+          ))}
+        </div>
+        <figcaption className="text-caption text-[var(--text-muted)]">
+          {isEn ? 'Suggested from attack range, not match data' : 'Gợi ý theo tầm đánh, không phải số liệu trận'}
+          {suggestedRow === null ? ' · —' : ' · ' + (isEn
+            ? ['Front row', 'Second row', 'Third row', 'Back row'][suggestedRow]
+            : ['Hàng trước', 'Hàng thứ hai', 'Hàng thứ ba', 'Hàng sau'][suggestedRow])}
+        </figcaption>
+      </figure>
+    );
+  }
   if (heatmap.totalPlacements === 0) {
     return (
       <p className="text-xs text-[var(--text-muted)] py-6 text-center">

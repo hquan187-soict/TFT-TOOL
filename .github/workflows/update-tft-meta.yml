@@ -1,7 +1,6 @@
 name: Update TFT Meta AI (Daily LightGBM + Tier List)
 
-# Pipeline tự động DUY NHẤT ghi dữ liệu ranked (tft_meta, meta_comps, entity_telemetry, meta_tier_list).
-# crawler.yml chỉ còn chạy tay.
+# Pipeline DUY NHẤT ghi dữ liệu ranked (tft_meta, meta_comps, entity_telemetry, meta_tier_list, champion_build_daily).
 on:
   schedule:
     # 03:00 giờ Việt Nam (GMT+7) = 20:00 UTC
@@ -9,9 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       target_matches:
-        description: 'Số lượng trận Ranked mục tiêu cần thu thập (VD: 2500)'
+        description: 'Số lượng trận Ranked mục tiêu cần thu thập (để trống = biến repo TARGET_MATCHES, mặc định 3000)'
         required: false
-        default: '2500'
       min_matches_to_publish:
         description: 'Ngưỡng trận sạch tối thiểu mới cho phép ghi đè public.tft_meta'
         required: false
@@ -24,19 +22,17 @@ on:
         description: 'Bậc thấp nhất để lấy mẫu (emerald = Lục Bảo, gold = Vàng)'
         type: choice
         required: false
-        default: 'emerald'
         options:
+          - repo-default
           - master
           - emerald
           - gold
       crawl_regions:
         description: 'Khu vực crawl, phân tách bằng dấu phẩy (vn2, kr, na1, euw1)'
         required: false
-        default: 'vn2'
       window_days:
         description: 'Cửa sổ trượt theo ngày chơi (1-14, khuyến nghị 3-5)'
         required: false
-        default: '4'
       push_to_supabase:
         description: 'Đẩy kết quả JSON lên bảng public.tft_meta (id = 1)'
         type: boolean
@@ -53,9 +49,13 @@ concurrency:
 jobs:
   train-and-sync-meta:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # Budget: ≤ 33 runner minutes per scheduled run (≤ 1,000/month). Crawl stops at CRAWL_TIME_BUDGET_MIN.
+    timeout-minutes: 40
 
     steps:
+      - name: Record job start
+        run: echo "TFT_JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -63,7 +63,7 @@ jobs:
         id: target
         env:
           REQUESTED_SET: ${{ inputs.target_set_number || 'auto' }}
-          SEED_RANK_FLOOR: ${{ inputs.seed_rank_floor || vars.SEED_RANK_FLOOR || 'emerald' }}
+          SEED_RANK_FLOOR: ${{ inputs.seed_rank_floor != 'repo-default' && inputs.seed_rank_floor || vars.SEED_RANK_FLOOR || 'emerald' }}
           CONFIGURED_SET: ${{ vars.NEXT_PUBLIC_ACTIVE_SET_ID }}
           CONFIGURED_PATCH: ${{ vars.CURRENT_PATCH }}
         run: |
@@ -97,8 +97,25 @@ jobs:
             echo "patch=$patch"
             echo "work_dir=$work_dir"
             echo "cache_prefix=$cache_prefix"
+            echo "rank_floor=$SEED_RANK_FLOOR"
           } >> "$GITHUB_OUTPUT"
           echo "Target set: $target_set, patch: $patch, seed rank floor: $SEED_RANK_FLOOR"
+
+      - name: Preflight Riot API key
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${RIOT_API_KEY:-}" ]]; then
+            echo "::error::RIOT_API_KEY secret is empty. Add it in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20             -H "X-Riot-Token: ${RIOT_API_KEY}"             "https://vn2.api.riotgames.com/tft/status/v1/platform-data" || echo 000)
+          case "$code" in
+            200) echo "Riot API key OK." ;;
+            401|403) echo "::error::RIOT_API_KEY was rejected (HTTP $code). Replace the secret with a valid Personal API Key."; exit 1 ;;
+            *) echo "::warning::Riot status endpoint returned HTTP $code; continuing (the crawler retries on its own)." ;;
+          esac
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
@@ -127,6 +144,7 @@ jobs:
           path: |
             ${{ steps.target.outputs.work_dir }}/matches_raw.jsonl
             ${{ steps.target.outputs.work_dir }}/skipped_match_ids.txt
+            ${{ steps.target.outputs.work_dir }}/player_tiers.json
           key: ${{ steps.target.outputs.cache_prefix }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ steps.target.outputs.cache_prefix }}-
@@ -136,12 +154,13 @@ jobs:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          TARGET_MATCHES: ${{ github.event.inputs.target_matches || '2500' }}
+          TARGET_MATCHES: ${{ inputs.target_matches || vars.TARGET_MATCHES || '3000' }}
           MIN_MATCHES_TO_PUBLISH: ${{ github.event.inputs.min_matches_to_publish || '200' }}
           TARGET_SET_NUMBER: ${{ steps.target.outputs.set }}
           TARGET_PATCH_MODE: ${{ steps.target.outputs.patch }}
-          SEED_RANK_FLOOR: ${{ inputs.seed_rank_floor || vars.SEED_RANK_FLOOR || 'emerald' }}
-          CRAWL_REGIONS: ${{ inputs.crawl_regions || vars.CRAWL_REGIONS || 'vn2' }}
+          SEED_RANK_FLOOR: ${{ steps.target.outputs.rank_floor }}
+          CRAWL_REGIONS: ${{ inputs.crawl_regions || vars.CRAWL_REGIONS || 'vn2,kr,na1,euw1' }}
+          CRAWL_TIME_BUDGET_MIN: ${{ vars.CRAWL_TIME_BUDGET_MIN || '25' }}
           WINDOW_DAYS: ${{ inputs.window_days || vars.WINDOW_DAYS || '4' }}
           PUSH_TO_SUPABASE: ${{ github.event_name == 'schedule' && 'true' || format('{0}', github.event.inputs.push_to_supabase) }}
           PYTHONUNBUFFERED: '1'
@@ -155,6 +174,7 @@ jobs:
           path: |
             ${{ steps.target.outputs.work_dir }}/matches_raw.jsonl
             ${{ steps.target.outputs.work_dir }}/skipped_match_ids.txt
+            ${{ steps.target.outputs.work_dir }}/player_tiers.json
           key: ${{ steps.target.outputs.cache_prefix }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload meta_insights_v2.json artifact
@@ -165,5 +185,37 @@ jobs:
           path: |
             ${{ steps.target.outputs.work_dir }}/meta_insights_v2.json
             ${{ steps.target.outputs.work_dir }}/daily_tier_list.json
+            ${{ steps.target.outputs.work_dir }}/champion_build_daily.json*
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
+
+      - name: Report pipeline and Actions minutes
+        if: always()
+        env:
+          TFT_RUN_DIR: ${{ steps.target.outputs.work_dir }}
+        run: |
+          python3 - <<'PY'
+          import json, math, os, time
+          from pathlib import Path
+
+          path = Path(os.environ["TFT_RUN_DIR"]) / "pipeline_run_summary.json"
+          data = json.loads(path.read_text()) if path.is_file() else {}
+          minutes = math.ceil((time.time() - int(os.environ["TFT_JOB_STARTED"])) / 60)
+          estimated = minutes * 30
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              print("### Meta AI and Champion Builds", file=summary)
+              print(f"\nElapsed runner minutes: **{minutes}** · Projected for 30 runs: **{estimated}**\n", file=summary)
+              print("| Stage | Minutes |\n| --- | ---: |", file=summary)
+              for stage in ("crawl", "train", "cluster", "builds", "upload"):
+                  duration = data.get("minutes", {}).get(stage)
+                  print(f"| {stage} | {format(duration, '.2f') if duration is not None else '—'} |", file=summary)
+              builds = data.get("champion_builds", {})
+              print("\nMatches by region:", json.dumps(data.get("matches_per_region", {})), file=summary)
+              print("\nFinal boards:", builds.get("boards", "—"), file=summary)
+              print("\nChampion build rows written:", builds.get("rows", "—"), file=summary)
+              print("\nUnresolved IDs:", json.dumps(builds.get("unresolved", {})), file=summary)
+              if builds.get("error"):
+                  print("\nChampion Builds upload or aggregation error. See the pipeline log.", file=summary)
+          if estimated > 1000:
+              print(f"::warning::This run projects to {estimated} Actions minutes per month.")
+          PY

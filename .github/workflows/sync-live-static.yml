@@ -2,8 +2,8 @@ name: Live Static Sync
 
 on:
   schedule:
-    # Run every 12 hours plus 02:00 UTC (~09:00 VN) to catch overnight Riot patch updates
-    - cron: '0 */12 * * *'
+    # Once a day at 02:00 UTC (09:00 VN) to catch overnight Riot patch updates.
+    # Private repo: 2,000 Actions minutes/month, so no extra daily runs. Use workflow_dispatch on patch day.
     - cron: '0 2 * * *'
   workflow_dispatch:
   push:

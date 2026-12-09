@@ -261,7 +261,7 @@ Three radii: 4 px for chips and badges, 6 px for controls and portraits, and 8 p
 - **Focus:** border shifts to the muted text color.
 
 ### Navigation
-- Five groups (Đội hình, Tier list, Công cụ, Dữ liệu, Người chơi) in a season-tinted header with the active group underlined in the season accent. ⌘K opens the command palette. On phones the same groups move to a bottom tab bar.
+- Five groups (Đội hình, Tier list, Công cụ, Dữ liệu, Người chơi) in a season-tinted header with the active group underlined in the season accent. ⌘K opens the command palette. On phones the same groups move to a bottom tab bar. Rewards, Collab, and Champion Builds are direct links on desktop and appear in the mobile Tools menu.
 
 ### Comp Row (signature)
 The one row for the homepage and AI Meta: a 3 px tier rail, a 28 px tier cell, the comp name over the carry's faded splash art, one clipped line of trait hexes, the full board of cost-bordered portraits with stars and items, four `StatCell`s, and ghost icon actions. About 84 px tall at 1440. On Peak rows, a neutral Peak status chip ("Chờ dữ liệu" / "Đã kiểm chứng", styled like the difficulty chip) replaces `DifficultyBadge` to keep the row on one line without wrapping.

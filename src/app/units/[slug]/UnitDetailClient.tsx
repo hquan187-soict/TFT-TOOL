@@ -50,6 +50,8 @@ import {
   deriveUnitTopItems,
   selectCompsFeaturingUnit,
 } from '@/lib/units/unit-analytics';
+import { ChampionAbilityCard } from '@/components/units/ChampionAbilityCard';
+import { buildsHref } from '@/lib/champion-builds/presentation';
 import { UnitPositioningMap } from './UnitPositioningMap';
 
 export interface ResolvedUnitTraitPill {
@@ -96,42 +98,6 @@ function formatDelta(delta: number): { label: string; className: string } {
     label: `${sign}${delta.toFixed(2)}`,
     className: 'text-[var(--text-secondary)]',
   };
-}
-
-function DamageTypeBadge({
-  type,
-  label,
-}: {
-  type?: 'physical' | 'magic' | 'true' | 'utility';
-  label: string;
-}) {
-  switch (type) {
-    case 'physical':
-      return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30 whitespace-nowrap">
-          {label}
-        </span>
-      );
-    case 'true':
-      return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
-          {label}
-        </span>
-      );
-    case 'utility':
-      return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
-          {label}
-        </span>
-      );
-    case 'magic':
-    default:
-      return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-500/30 whitespace-nowrap">
-          {label}
-        </span>
-      );
-  }
 }
 
 type ExplorerTab = 'builds' | 'items' | 'positioning' | 'comps';
@@ -319,7 +285,6 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
   const syncStaticData = tooltipCtx?.syncStaticData;
 
   const [avatarErr, setAvatarErr] = useState(false);
-  const [abilityImgErr, setAbilityImgErr] = useState(false);
 
   useEffect(() => {
     syncStaticData?.(staticEntities, entityTelemetry, metaComps);
@@ -327,7 +292,6 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
 
   useEffect(() => {
     setAvatarErr(false);
-    setAbilityImgErr(false);
   }, [unit.id]);
 
   const resolverIndex = useMemo(
@@ -401,14 +365,6 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
       ? Math.min(100, Math.round((telemetry.manaStart / telemetry.manaMax) * 100))
       : 0;
 
-  const dmgTypeLabel =
-    telemetry.ability.damageType === 'physical'
-      ? t('db_drawer_dmg_physical')
-      : telemetry.ability.damageType === 'true'
-      ? t('db_drawer_dmg_true')
-      : telemetry.ability.damageType === 'utility'
-      ? t('db_drawer_dmg_utility')
-      : t('db_drawer_dmg_magic');
 
   const avgPlacement =
     unitTelemetry?.avg_placement ?? tierRow?.avgPlacement ?? null;
@@ -583,7 +539,11 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
           </span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={buildsHref(normalizeEntitySlug(unit.id, 'unit'))}
+            className="inline-flex min-h-10 items-center text-label font-semibold hover:underline">
+            {isEn ? 'Item statistics' : 'Số liệu trang bị'} →
+          </Link>
           <span className="px-2 py-1 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums text-[var(--text-muted)]">
             {isEn ? `Set ${setNumber}` : `Mùa ${setNumber}`} · {patchLabel}
           </span>
@@ -941,78 +901,7 @@ export const UnitDetailClient: React.FC<UnitDetailClientProps> = ({
             </div>
           </section>
 
-          {/* Ability Card */}
-          <section className="surface-card rounded-sm overflow-hidden">
-            <div className="px-4 py-3 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0">
-                  {!abilityImgErr && telemetry.ability.icon_url ? (
-                    <Image
-                      src={telemetry.ability.icon_url}
-                      alt={telemetry.ability.name}
-                      width={40}
-                      height={40}
-                      className="w-full h-full object-cover"
-                      unoptimized
-                      onError={() => setAbilityImgErr(true)}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-[var(--text-primary)] bg-[var(--bg-slot)]">
-                      {telemetry.ability.name.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <div className="text-caption font-bold text-[var(--text-muted)]">
-                    {t('db_drawer_ability')}
-                  </div>
-                  <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
-                    {telemetry.ability.name}
-                  </h2>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <DamageTypeBadge
-                  type={telemetry.ability.damageType}
-                  label={dmgTypeLabel}
-                />
-                <span className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
-                  {telemetry.manaStart}/{telemetry.manaMax}{' '}
-                  {t('db_champ_mana_short')}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-3">
-              <p className="text-xs sm:text-body-sm text-[var(--text-primary)] leading-relaxed">
-                {telemetry.ability.description}
-              </p>
-
-              {telemetry.ability.scaling &&
-                telemetry.ability.scaling.length > 0 && (
-                  <div className="rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-                    {telemetry.ability.scaling.map((row, idx) => (
-                      <div
-                        key={idx}
-                        className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
-                      >
-                        <span className="text-[var(--text-secondary)] font-medium">
-                          {isEn ? row.label.replace(/Sát Thương/gi, 'Damage').replace(/Máu/gi, 'Health').replace(/Lá Chắn/gi, 'Shield') : row.label}
-                        </span>
-                        <span
-                          className="tabular-nums font-bold text-right"
-                          style={{ color: 'var(--text-primary)' }}
-                        >
-                          {row.values}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-            </div>
-          </section>
+          <ChampionAbilityCard telemetry={telemetry} />
         </div>
 
         {/* Explorer */}

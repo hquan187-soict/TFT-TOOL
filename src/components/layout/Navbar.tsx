@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, ChevronDown, Gift, Layers, ListOrdered, Rows3, Search, Shuffle, UserRound, Wrench, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChevronDown, Gift, Layers, ListOrdered, Rows3, Search, Shuffle, Swords, UserRound, Wrench, type LucideIcon } from 'lucide-react';
 import { IS_SET_19 } from '@/lib/config/set';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -32,7 +32,7 @@ interface NavGroup {
   menu?: boolean;
 }
 
-/** Five mobile groups, with direct desktop links to Rewards and Collab. */
+/** Five mobile groups, with direct desktop links to Rewards, Collab, and Champion Builds. */
 const NAV_GROUPS: NavGroup[] = [
   {
     labelKey: 'nav_comps',
@@ -61,9 +61,11 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/collab', labelKey: 'nav_collab', mobileOnly: true },
       ...(IS_SET_19 ? [{ href: '/rewards', labelKey: 'nav_rewards' as const, mobileOnly: true }] : []),
       { href: '/items', labelKey: 'nav_items' },
+      { href: '/builds', labelKey: 'nav_champion_builds', mobileOnly: true },
     ],
   },
   { labelKey: 'nav_database', icon: BookOpen, links: [{ href: '/database', labelKey: 'nav_database' }], prefixes: ['/units'] },
+  { labelKey: 'nav_champion_builds', icon: Swords, desktopOnly: true, links: [{ href: '/builds', labelKey: 'nav_champion_builds' }] },
   { labelKey: 'nav_player', icon: UserRound, links: [{ href: '/player', labelKey: 'nav_player' }] },
 ];
 
@@ -188,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] border-b border-[var(--border-subtle)] safe-area-header">
-        <div className="max-w-[1440px] w-full mx-auto px-4 lg:px-6 h-12 lg:h-14 flex items-center gap-4">
+        <div className="max-w-[1440px] w-full mx-auto px-4 xl:px-6 h-12 lg:h-14 flex items-center gap-2 xl:gap-4">
           <div className="flex items-center gap-2 shrink-0">
             <Link href="/" prefetch={true} className="flex items-center rounded-sm py-0.5">
               <BrandLogo size="md" />
@@ -203,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <nav
             aria-label={language === 'en' ? 'Primary navigation' : 'Điều hướng chính'}
-            className="hidden lg:flex items-stretch self-stretch gap-4 xl:gap-6 xl:ml-4"
+            className="hidden lg:flex items-stretch self-stretch gap-2 xl:gap-4 xl:ml-2"
           >
             {NAV_GROUPS.map((group) => {
               const active = isGroupActive(pathname, group, true);
@@ -213,7 +215,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <Link
                     key={group.labelKey}
                     href={href}
-                    prefetch={true}
+                    prefetch={href === '/builds' ? false : true}
+                    aria-label={group.labelKey === 'nav_champion_builds' ? t(group.labelKey) : undefined}
                     aria-current={isActivePath(pathname, href) ? 'page' : undefined}
                     className={groupItemClass(active)}
                   >
@@ -221,6 +224,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {group.labelKey === 'nav_collab' ? (
                       <>
                         <span className="xl:hidden">Collab</span>
+                        <span className="hidden xl:inline">{t(group.labelKey)}</span>
+                      </>
+                    ) : group.labelKey === 'nav_champion_builds' ? (
+                      <>
+                        <span className="xl:hidden">{language === 'en' ? 'Builds' : 'Đồ tướng'}</span>
                         <span className="hidden xl:inline">{t(group.labelKey)}</span>
                       </>
                     ) : t(group.labelKey)}

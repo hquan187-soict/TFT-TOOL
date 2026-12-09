@@ -19,7 +19,11 @@ import random
 import hashlib
 import warnings
 from collections import Counter, defaultdict, deque
-from itertools import zip_longest
+from concurrent.futures import ThreadPoolExecutor
+from queue import Empty, Full, Queue
+from threading import Event, Lock
+from urllib.parse import urlsplit
+from statistics import median
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -74,6 +78,8 @@ def sanitize_riot_key(raw: Optional[str]) -> str:
 
 def resolve_riot_api_key() -> str:
     """Ưu tiên đọc khóa Riot xoay vòng từ bảng public.admin_secrets (đồng bộ với /admin), fallback sang Secrets."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        return sanitize_riot_key(os.environ.get("RIOT_API_KEY"))
     try:
         resp = requests.get(
             f"{SUPABASE_URL}/rest/v1/admin_secrets?select=value&key=eq.riot_api_key",
@@ -254,6 +260,9 @@ PARQUET_PATH = WORK_DIR / "participants_clean.parquet"
 MODEL_ARTIFACT_PATH = WORK_DIR / "tft_meta_models_v2.pkl"
 META_JSON_PATH = WORK_DIR / "meta_insights_v2.json"
 DAILY_TIER_LIST_JSON_PATH = WORK_DIR / "daily_tier_list.json"
+PLAYER_TIERS_PATH = WORK_DIR / "player_tiers.json"
+CHAMPION_BUILD_JSON_PATH = WORK_DIR / "champion_build_daily.json"
+STAGE_MINUTES = {}
 
 # Nếu có gắn Dataset checkpoint từ phiên Kaggle trước, tự động copy sang WORK_DIR để resume
 if CONFIG["RESUME_FROM_INPUT_DIR"]:
@@ -477,93 +486,139 @@ print(f"Khởi tạo xong! WORK_DIR = {WORK_DIR}")
 # ==============================================================================
 # CELL 2: CHECKPOINT 3.1 — RIOT API CRAWLER (2.000–5.000 TRẬN, RESUME-SAFE)
 # ==============================================================================
+
+RIOT_KEY_ERROR = (
+    "RIOT_API_KEY không hợp lệ hoặc đã bị thu hồi. Cập nhật secret RIOT_API_KEY "
+    "trong GitHub → Settings → Secrets and variables → Actions."
+)
+
+
 class RiotKeyExpiredError(RuntimeError):
     pass
 
 
+class CrawlStopped(RuntimeError):
+    pass
+
+
 class DualWindowRateLimiter:
-    """Quản lý chính xác giới hạn Riot Development Key: 20 req/s & 100 req/2 phút."""
-    def __init__(self, per_sec: int = 19, per_2min: int = 98):
-        self.per_sec = per_sec
-        self.per_2min = per_2min
-        self.win_sec: deque = deque()
-        self.win_2min: deque = deque()
+    """Conservative rolling windows shared only by clients on the same host."""
+    def __init__(self, per_sec=19, per_2min=98):
+        self.limits = {1: per_sec, 120: per_2min}
+        self.windows = defaultdict(deque)
+        self.blocked_until = 0.0
+        self.lock = Lock()
 
-    def wait(self) -> None:
-        while True:
+    def wait(self, deadline, stop):
+        while not stop.is_set():
+            with self.lock:
+                now = time.monotonic()
+                if now >= deadline:
+                    break
+                delay = self.blocked_until - now
+                for seconds, limit in self.limits.items():
+                    window = self.windows[seconds]
+                    while window and now - window[0] >= seconds + 0.05:
+                        window.popleft()
+                    if len(window) >= limit:
+                        delay = max(delay, window[len(window) - limit] + seconds + 0.05 - now)
+                if delay <= 0:
+                    for seconds in self.limits:
+                        self.windows[seconds].append(now)
+                    return
+            stop.wait(min(delay, max(0, deadline - time.monotonic())))
+        raise CrawlStopped
+
+    def update(self, headers):
+        def pairs(key):
+            for entry in headers.get(key, "").split(","):
+                left, _, right = entry.strip().partition(":")
+                if left.isdecimal() and right.isdecimal() and int(right) > 0:
+                    yield int(right), int(left)
+        counts = dict(pairs("X-App-Rate-Limit-Count"))
+        with self.lock:
             now = time.monotonic()
-            while self.win_sec and now - self.win_sec[0] >= 1.05:
-                self.win_sec.popleft()
-            while self.win_2min and now - self.win_2min[0] >= 122.0:
-                self.win_2min.popleft()
+            for seconds, limit in pairs("X-App-Rate-Limit"):
+                if limit > 0:
+                    self.limits[seconds] = min(self.limits.get(seconds, limit), limit)
+                    window = self.windows[seconds]
+                    # Account for requests made before the local window began.
+                    if seconds in counts:
+                        reported = min(counts[seconds], self.limits[seconds])
+                        window.extend([now] * max(0, reported - len(window)))
 
-            sleep_sec = 0.0
-            if len(self.win_sec) >= self.per_sec:
-                sleep_sec = max(sleep_sec, 1.05 - (now - self.win_sec[0]))
-            if len(self.win_2min) >= self.per_2min:
-                sleep_sec = max(sleep_sec, 122.0 - (now - self.win_2min[0]))
+    def pause(self, seconds):
+        with self.lock:
+            self.blocked_until = max(self.blocked_until, time.monotonic() + seconds)
 
-            if sleep_sec > 0:
-                time.sleep(sleep_sec + 0.05)
-            else:
-                ts = time.monotonic()
-                self.win_sec.append(ts)
-                self.win_2min.append(ts)
-                return
+
+class HostRateLimiter:
+    def __init__(self):
+        self.hosts = {}
+        self.lock = Lock()
+
+    def for_url(self, url):
+        host = urlsplit(url).hostname
+        with self.lock:
+            if host not in self.hosts:
+                self.hosts[host] = DualWindowRateLimiter()
+            return self.hosts[host]
 
 
 class RiotTFTClient:
-    def __init__(
-        self,
-        api_key: str,
-        platform: str = "vn2",
-        regional: str = "sea",
-        limiter: Optional["DualWindowRateLimiter"] = None,
-    ):
+    def __init__(self, api_key, platform="vn2", regional="sea", limiter=None, deadline=math.inf, stop=None):
         self.platform_base = f"https://{platform}.api.riotgames.com"
         self.regional_base = f"https://{regional}.api.riotgames.com"
         self.session = requests.Session()
         self.session.headers.update({"X-Riot-Token": api_key})
-        # Dùng chung 1 limiter cho mọi khu vực: chặt hơn giới hạn thật của Riot (tính riêng từng khu vực)
-        self.limiter = limiter or DualWindowRateLimiter()
+        self.limiter = limiter or HostRateLimiter()
+        self.deadline = deadline
+        self.stop = stop or Event()
         self.request_count = 0
 
-    def _get(self, url: str, params: Optional[Dict[str, Any]] = None, max_retries: int = 5) -> Optional[Any]:
-        for attempt in range(max_retries):
-            self.limiter.wait()
-            try:
-                resp = self.session.get(url, params=params, timeout=20)
-                self.request_count += 1
-            except requests.RequestException as exc:
-                wait_s = min(30, 2 ** attempt)
-                print(f"  [NetErr] {exc} -> thử lại sau {wait_s}s...")
-                time.sleep(wait_s)
-                continue
+    def _wait(self, seconds):
+        if self.stop.wait(min(seconds, max(0, self.deadline - time.monotonic()))):
+            raise CrawlStopped
 
+    def _get(self, url: str, params: Optional[Dict[str, Any]] = None, max_retries: int = 5) -> Optional[Any]:
+        limiter = self.limiter.for_url(url)
+        for attempt in range(max_retries):
+            limiter.wait(self.deadline, self.stop)
+            remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise CrawlStopped
+            try:
+                timeout = min(10, remaining / 2)
+                resp = self.session.get(url, params=params, timeout=timeout)
+                self.request_count += 1
+            except requests.RequestException:
+                self._wait(min(30, 2 ** attempt))
+                continue
+            limiter.update(resp.headers)
             if resp.status_code == 200:
                 return resp.json()
             if resp.status_code == 429:
-                retry_after = float(resp.headers.get("Retry-After", 5)) + random.uniform(0.5, 1.5)
-                print(f"  [429 Rate Limit] Đợi {retry_after:.1f}s...")
-                time.sleep(retry_after)
+                try:
+                    retry_after = max(0, float(resp.headers.get("Retry-After", 5))) + 0.5
+                except ValueError:
+                    retry_after = 5
+                limit_type = resp.headers.get("X-Rate-Limit-Type", "service")
+                print(f"[429 {limit_type}] {urlsplit(url).hostname}: {retry_after:.1f}s")
+                if limit_type == "method":
+                    self._wait(retry_after)
+                else:
+                    limiter.pause(retry_after)
                 continue
             if resp.status_code in (401, 403):
-                raise RiotKeyExpiredError(
-                    f"HTTP {resp.status_code}: RIOT_API_KEY hết hạn hoặc không hợp lệ. "
-                    "Hãy cập nhật key mới trong Kaggle Secrets rồi chạy lại (dữ liệu đã được checkpoint)."
-                )
+                raise RiotKeyExpiredError(f"HTTP {resp.status_code}: {RIOT_KEY_ERROR}")
             if resp.status_code == 404:
                 return None
             if resp.status_code >= 500:
-                wait_s = min(30, 2 ** (attempt + 1))
-                print(f"  [HTTP {resp.status_code}] Đợi {wait_s}s...")
-                time.sleep(wait_s)
+                self._wait(min(30, 2 ** (attempt + 1)))
                 continue
-
-            print(f"  [HTTP {resp.status_code}] Bỏ qua URL: {url}")
+            print(f"[HTTP {resp.status_code}] {urlsplit(url).hostname}")
             return None
         return None
-
     def get_league_entries(self, tier: str, division: Optional[str] = None) -> List[Dict[str, Any]]:
         base = f"{self.platform_base}/tft/league/v1"
         if division is not None:
@@ -593,32 +648,46 @@ class RiotTFTClient:
         return data if isinstance(data, dict) else None
 
 
-def build_ranked_match_queue(
-    client: RiotTFTClient, saved_ids: Set[str], skipped_ids: Set[str], target: Optional[int] = None
-) -> List[str]:
-    target_matches = target or CONFIG["TARGET_MATCHES"]
-    if len(saved_ids) >= target_matches:
-        return []
 
+def build_ranked_match_queue(
+    client: RiotTFTClient, saved_ids: Set[str], skipped_ids: Set[str], target: Optional[int] = None,
+    player_tiers=None,
+):
+    """Yield matches as soon as a player's history is available."""
+    target_matches = target or CONFIG["TARGET_MATCHES"]
     floor = CONFIG["SEED_RANK_FLOOR"]
     divisions = ("I", "II", "III", "IV")
-    ladders: List[Tuple[str, Optional[str]]] = [(tier, None) for tier in ("challenger", "grandmaster", "master")]
+    apex = [(tier, None) for tier in ("challenger", "grandmaster", "master")]
+    diamond = [("diamond", division) for division in divisions]
+    now_ms = int(time.time() * 1000)
+    player_tiers = player_tiers if player_tiers is not None else {}
+
+    def fetch_ladder(tier, division):
+        entries = client.get_league_entries(tier, division)
+        for entry in entries:
+            if entry.get("puuid"):
+                player_tiers[entry["puuid"]] = (tier.upper(), now_ms)
+        return entries
+
+    ladders = {key: fetch_ladder(*key) for key in apex + diamond}
+    if len(saved_ids) >= target_matches:
+        return
+    eligibility = list(apex)
     if floor != "master":
-        for tier in ("diamond", "emerald", "platinum", "gold"):
-            ladders.extend((tier, division) for division in divisions)
+        eligibility += diamond
+        for tier in ("emerald", "platinum", "gold"):
+            eligibility.extend((tier, division) for division in divisions)
             if tier == floor:
                 break
 
     start_time = int(time.time()) - CONFIG["WINDOW_DAYS"] * 86400
     needed_ids = math.ceil(target_matches * 1.45) - len(saved_ids)
-    seen_players: Set[str] = set()
+    seen_players = set()
     seen_matches = saved_ids | skipped_ids
-    match_queue: List[str] = []
-
-    for tier, division in ladders:
-        entries = client.get_league_entries(tier, division)
-        label = f"{tier.upper()} {division}" if division else tier.upper()
-        print(f"[Seed] Bậc {label}: lấy được {len(entries)} người chơi.")
+    yielded = 0
+    for tier, division in eligibility:
+        key = (tier, division)
+        entries = ladders[key] if key in ladders else fetch_ladder(*key)
         for entry in sorted(entries, key=lambda entry: entry.get("leaguePoints", 0), reverse=True):
             puuid = entry.get("puuid")
             if not puuid and entry.get("summonerId"):
@@ -626,18 +695,28 @@ def build_ranked_match_queue(
             if not puuid or puuid in seen_players:
                 continue
             seen_players.add(puuid)
+            player_tiers[puuid] = (tier.upper(), now_ms)
             for match_id in client.get_match_ids(puuid, count=CONFIG["MATCHES_PER_PLAYER"], start_time=start_time):
                 if match_id not in seen_matches:
                     seen_matches.add(match_id)
-                    match_queue.append(match_id)
-            if len(seen_players) % 50 == 0:
-                print(f"[Queue] Đã quét {len(seen_players)} người chơi, tìm được {len(match_queue)} Match IDs mới.")
-            if len(match_queue) >= needed_ids or len(seen_players) >= CONFIG["MAX_SEED_PLAYERS"]:
-                return match_queue
+                    yielded += 1
+                    yield match_id, tier.upper()
+                    if yielded >= needed_ids:
+                        return
+            if len(seen_players) >= CONFIG["MAX_SEED_PLAYERS"]:
+                return
 
-    return match_queue
 
-
+def load_player_tiers(path, now_ms):
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    cutoff = now_ms - 14 * 86_400_000
+    return {puuid: entry for puuid, entry in raw.items()
+            if isinstance(entry, list) and len(entry) == 2 and isinstance(entry[1], int) and entry[1] >= cutoff}
 def extract_major_minor_patch(game_version: str) -> str:
     """
     Hỗ trợ cả chuẩn cũ ('Version 16.23.621.1234' / 'Releases/16.23')
@@ -738,204 +817,184 @@ def load_existing_checkpoint(
 CRAWLER_KEY_EXPIRED: bool = False
 
 
+
 def run_crawler() -> Tuple[int, str]:
     global CRAWLER_KEY_EXPIRED
-    limiter = DualWindowRateLimiter()
-    clients = {
-        region: RiotTFTClient(RIOT_API_KEY, region, REGION_ROUTES[region], limiter)
-        for region in CONFIG["CRAWL_REGIONS"]
-    }
-    default_client = clients[CONFIG["CRAWL_REGIONS"][0]]
-
-    def fetch_detail(match_id: str) -> Optional[Dict[str, Any]]:
-        return clients.get(match_region(match_id), default_client).get_match_detail(match_id)
-
-    keep_max = int(CONFIG["TARGET_MATCHES"] * (1 - CONFIG["FRESH_MATCH_RATIO"]))
-    kept, dropped = prune_checkpoint(RAW_MATCHES_PATH, int(time.time() * 1000), CONFIG["WINDOW_DAYS"], keep_max)
-    print(f"[Cửa sổ {CONFIG['WINDOW_DAYS']} ngày] Giữ {kept} trận gần nhất, loại {dropped} trận quá hạn/dư.")
+    regions = CONFIG["CRAWL_REGIONS"]
+    limiter = HostRateLimiter()
+    stop = Event()
+    time_budget = float(os.environ.get("CRAWL_TIME_BUDGET_MIN", "25"))
+    if not math.isfinite(time_budget) or time_budget <= 0:
+        raise ValueError("CRAWL_TIME_BUDGET_MIN must be a positive number")
+    deadline = time.monotonic() + time_budget * 60
+    max_matches = CONFIG["TARGET_MATCHES"]
+    now_ms = int(time.time() * 1000)
+    keep_max = int(max_matches * (1 - CONFIG["FRESH_MATCH_RATIO"]))
+    kept, dropped = prune_checkpoint(RAW_MATCHES_PATH, now_ms, CONFIG["WINDOW_DAYS"], keep_max)
+    print(f"[Checkpoint] Kept {kept} matches and pruned {dropped}.")
     if SKIPPED_IDS_PATH.exists():
-        skipped_lines = SKIPPED_IDS_PATH.read_text(encoding="utf-8").splitlines()
-        if len(skipped_lines) > CONFIG["MAX_SKIPPED_IDS"]:
-            SKIPPED_IDS_PATH.write_text("\n".join(skipped_lines[-CONFIG["MAX_SKIPPED_IDS"]:]) + "\n", encoding="utf-8")
+        lines = SKIPPED_IDS_PATH.read_text(encoding="utf-8").splitlines()
+        if len(lines) > CONFIG["MAX_SKIPPED_IDS"]:
+            SKIPPED_IDS_PATH.write_text("\n".join(lines[-CONFIG["MAX_SKIPPED_IDS"]:]) + "\n", encoding="utf-8")
 
-    active_set: Optional[int] = (
-        int(CONFIG["TARGET_SET_NUMBER"]) if str(CONFIG["TARGET_SET_NUMBER"]).isdigit() else None
-    )
-    active_patch: Optional[str] = (
-        None if CONFIG["TARGET_PATCH_MODE"] == "latest" else str(CONFIG["TARGET_PATCH_MODE"])
-    )
+    active_set = int(CONFIG["TARGET_SET_NUMBER"]) if str(CONFIG["TARGET_SET_NUMBER"]).isdigit() else None
+    active_patch = None if CONFIG["TARGET_PATCH_MODE"] == "latest" else str(CONFIG["TARGET_PATCH_MODE"])
+
+    def infer(infos):
+        nonlocal active_set, active_patch
+        if active_set is None:
+            active_set = max((int(i["tft_set_number"]) for i in infos if i.get("tft_set_number")), default=None)
+        if active_patch is None and active_set is not None:
+            patches = [match_patch(i, active_set, f"{active_set}.1")
+                       for i in infos if i.get("tft_set_number") == active_set]
+            active_patch = max((p for p in patches if patch_to_tuple(p) != (0, 0)), key=patch_to_tuple, default=None)
+
     saved_ids, skipped_ids, existing_infos = load_existing_checkpoint(active_set, active_patch)
-    print(f"[Checkpoint] Đã có sẵn {len(saved_ids)} trận hợp lệ và {len(skipped_ids)} trận đã bỏ qua.")
+    infer(existing_infos)
+    if active_set and active_patch:
+        saved_ids, skipped_ids, _ = load_existing_checkpoint(active_set, active_patch)
+    known_ids = saved_ids | skipped_ids
+    tiers = load_player_tiers(PLAYER_TIERS_PATH, now_ms)
+    results = {region: Queue(maxsize=12) for region in regions}
+    tier_updates = {region: {} for region in regions}
+    target = math.ceil(max_matches / len(regions))
 
-    def infer_set_patch_from_infos(infos: List[Dict[str, Any]]) -> Tuple[Optional[int], Optional[str]]:
-        s_val = active_set
-        p_val = active_patch
-        sets_found = [int(i.get("tft_set_number", 0)) for i in infos if i.get("tft_set_number")]
-        if s_val is None and sets_found:
-            s_val = max(sets_found)
-        if p_val is None and s_val is not None:
-            patches_found = [
-                extract_major_minor_patch(i.get("game_version", ""))
-                for i in infos
-                if int(i.get("tft_set_number", 0)) == s_val
-            ]
-            if patches_found:
-                p_val = max(patches_found, key=patch_to_tuple)
-        return s_val, p_val
-
-    if existing_infos:
-        active_set, active_patch = infer_set_patch_from_infos(existing_infos)
-
-    try:
-        print(f"[Seed] Nguồn mẫu từ {SEED_RANK_LABELS[SEED_RANK_FLOOR]} trở lên, khu vực: {', '.join(clients).upper()}.")
-        region_target = math.ceil(CONFIG["TARGET_MATCHES"] / len(clients))
-        region_queues = [
-            build_ranked_match_queue(
-                region_client,
-                {mid for mid in saved_ids if match_region(mid) == region},
-                skipped_ids,
-                region_target,
-            )
-            for region, region_client in clients.items()
-        ]
-        # Xen kẽ các khu vực để nếu khóa hết hạn giữa chừng vẫn có mẫu đa khu vực
-        match_queue = [mid for batch in zip_longest(*region_queues) for mid in batch if mid]
-        print(f"[Queue] Hoàn tất gom {len(match_queue)} Match IDs mới.")
-
-        # Bước 3: Nếu chưa chốt được Set & Patch, thăm dò 20 trận mới nhất
-        probe_buffer: List[Dict[str, Any]] = []
-        pending_ids = [mid for mid in match_queue if mid not in saved_ids and mid not in skipped_ids]
-
-        if (active_set is None or active_patch is None) and pending_ids:
-            print("[Probe] Đang thăm dò 20 trận mới nhất để khóa cứng Set & Patch...")
-            probe_candidates = pending_ids[:20]
-            pending_ids = pending_ids[20:]
-            for mid in probe_candidates:
-                mdata = fetch_detail(mid)
-                if not mdata or "info" not in mdata:
-                    continue
-                info = mdata["info"]
-                if info.get("queue_id") == CONFIG["QUEUE_ID_RANKED"]:
-                    probe_buffer.append(mdata)
-
-            active_set, active_patch = infer_set_patch_from_infos([m["info"] for m in probe_buffer])
-    except RiotKeyExpiredError as exc:
-        CRAWLER_KEY_EXPIRED = True
-        print(f"\n[DỪNG AN TOÀN - KHÓA RIOT HẾT HẠN SỚM] {exc}")
-        report_sync_status("key_expired_403", active_set, active_patch, {
-            "saved_matches": len(saved_ids),
-            "error": str(exc),
-        })
-        if active_set is None or active_patch is None or len(saved_ids) < CONFIG["MIN_MATCHES_TO_TRAIN"]:
-            print(
-                f"Chưa đủ dữ liệu checkpoint để huấn luyện an toàn (hiện có {len(saved_ids)} trận). "
-                "Giữ nguyên dữ liệu cũ trên Supabase và dừng pipeline."
-            )
-            raise SystemExit(1)
-        return active_set, active_patch
-
-    if active_set is None or active_patch is None:
-        print("[Chờ dữ liệu] Chưa có trận Ranked mẫu phù hợp để xác định mùa và patch.")
-        report_sync_status("waiting_for_live_set", active_set, active_patch, {"saved_matches": 0})
-        raise SystemExit(0)
-    saved_ids, _, _ = load_existing_checkpoint(active_set, active_patch)
-    print(f"=== KHÓA CỨNG BỘ LỌC: SET {active_set} | PATCH {active_patch} | MỤC TIÊU {CONFIG['TARGET_MATCHES']} TRẬN ===")
-
-    # Bước 4: Kéo & ghi checkpoint liên tục
-    t0 = time.monotonic()
-    newly_saved = 0
-    newly_skipped = 0
-
-    def is_valid_match(mdata: Dict[str, Any]) -> Tuple[bool, str]:
-        info = mdata.get("info", {})
-        if info.get("queue_id") != CONFIG["QUEUE_ID_RANKED"]:
-            return False, "non_ranked"
-        if int(info.get("tft_set_number", -1)) != active_set:
-            return False, "wrong_set"
-        if match_patch(info, active_set, active_patch) != active_patch:
-            return False, "old_patch"
-        if float(info.get("game_length", 0)) < CONFIG["MIN_GAME_LENGTH_SEC"]:
-            return False, "too_short"
-        if len(info.get("participants", [])) != 8:
-            return False, "not_8_players"
-        return True, "ok"
-
-    skip_reasons: Counter = Counter()
-
-    with RAW_MATCHES_PATH.open("a", encoding="utf-8") as f_raw, SKIPPED_IDS_PATH.open("a", encoding="utf-8") as f_skip:
-        # Xử lý probe_buffer trước
-        for mdata in probe_buffer:
-            mid = mdata.get("metadata", {}).get("match_id", "")
-            ok, reason = is_valid_match(mdata)
-            if ok and mid not in saved_ids:
-                f_raw.write(json.dumps(mdata, ensure_ascii=False) + "\n")
-                saved_ids.add(mid)
-                newly_saved += 1
-            elif mid:
-                f_skip.write(mid + "\n")
-                skipped_ids.add(mid)
-                skip_reasons[reason] += 1
-                newly_skipped += 1
-        f_raw.flush()
-        f_skip.flush()
-
+    def worker(region):
+        client = RiotTFTClient(RIOT_API_KEY, region, REGION_ROUTES[region], limiter, deadline, stop)
         try:
-            for mid in pending_ids:
-                if len(saved_ids) >= CONFIG["TARGET_MATCHES"]:
+            regional_saved = {mid for mid in saved_ids_at_start if match_region(mid) == region}
+            for mid, seed_tier in build_ranked_match_queue(client, regional_saved, known_ids_at_start,
+                                                           target, tier_updates[region]):
+                if stop.is_set() or time.monotonic() >= deadline:
                     break
-
-                mdata = fetch_detail(mid)
-                if not mdata:
-                    f_skip.write(mid + "\n")
-                    skipped_ids.add(mid)
-                    skip_reasons["not_found"] += 1
-                    newly_skipped += 1
+                route = match_region(mid)
+                if route and REGION_ROUTES[route] != REGION_ROUTES[region]:
                     continue
+                match = client.get_match_detail(mid)
+                if not match or "info" not in match:
+                    continue
+                match["_tool"] = {"seed_tier": seed_tier, "seed_region": region, "crawled_at": int(time.time() * 1000)}
+                while not stop.is_set() and time.monotonic() < deadline:
+                    try:
+                        results[region].put((mid, match), timeout=0.1)
+                        break
+                    except Full:
+                        continue
+        except CrawlStopped:
+            pass
+        except RiotKeyExpiredError:
+            stop.set()
+            raise
+        finally:
+            client.session.close()
 
-                ok, reason = is_valid_match(mdata)
-                if ok:
-                    f_raw.write(json.dumps(mdata, ensure_ascii=False) + "\n")
-                    saved_ids.add(mid)
-                    newly_saved += 1
-                else:
-                    f_skip.write(mid + "\n")
-                    skipped_ids.add(mid)
-                    skip_reasons[reason] += 1
-                    newly_skipped += 1
+    saved_ids_at_start = frozenset(saved_ids)
+    known_ids_at_start = frozenset(known_ids)
+    probe = []
+    progress = 0
+    key_error = None
+    skip_reasons = Counter()
 
-                if (newly_saved + newly_skipped) % 25 == 0:
-                    f_raw.flush()
-                    f_skip.flush()
-                    elapsed_min = max((time.monotonic() - t0) / 60.0, 1e-6)
-                    rate = (newly_saved + newly_skipped) / elapsed_min
-                    print(
-                        f"  [Progress] Hợp lệ: {len(saved_ids)}/{CONFIG['TARGET_MATCHES']} "
-                        f"| Mới thêm: +{newly_saved} | Bỏ qua: {newly_skipped} ({dict(skip_reasons)}) "
-                        f"| Tốc độ: {rate:.1f} trận/phút"
-                    )
-        except RiotKeyExpiredError as exc:
-            CRAWLER_KEY_EXPIRED = True
-            f_raw.flush()
-            f_skip.flush()
-            print(f"\n[DỪNG AN TOÀN] {exc}")
-            print(f"Đã bảo toàn {len(saved_ids)} trận trong {RAW_MATCHES_PATH}.")
-            report_sync_status("key_expired_403", active_set, active_patch, {
-                "saved_matches": len(saved_ids),
-                "error": str(exc),
-            })
+    def process(mid, match, raw, skips):
+        nonlocal progress
+        if mid in known_ids or len(saved_ids) >= max_matches:
+            return
+        known_ids.add(mid)
+        info = match["info"]
+        reason = None
+        if info.get("queue_id") != CONFIG["QUEUE_ID_RANKED"]:
+            reason = "non_ranked"
+        elif info.get("tft_set_number") != active_set:
+            reason = "wrong_set"
+        elif match_patch(info, active_set, active_patch) != active_patch:
+            reason = "old_patch"
+        elif float(info.get("game_length", 0)) < CONFIG["MIN_GAME_LENGTH_SEC"]:
+            reason = "too_short"
+        elif len(info.get("participants", [])) != 8:
+            reason = "not_8_players"
+        elif int(info.get("game_datetime") or 0) < now_ms - CONFIG["WINDOW_DAYS"] * 86_400_000:
+            reason = "outside_window"
+        if reason:
+            skips.write(mid + "\n")
+            skip_reasons[reason] += 1
+        else:
+            raw.write(json.dumps(match, ensure_ascii=False) + "\n")
+            saved_ids.add(mid)
+        progress += 1
+        if progress % 25 == 0:
+            raw.flush()
+            skips.flush()
+            print(f"[Crawl] {len(saved_ids)}/{max_matches} matches; skipped {dict(skip_reasons)}")
 
-    if len(saved_ids) < CONFIG["MIN_MATCHES_TO_TRAIN"]:
-        print(f"[Chờ dữ liệu] Có {len(saved_ids)} trận sạch cho Mùa {active_set}, patch {active_patch}. "
-              "Checkpoint được lưu để tiếp tục và bản phân tích đang xuất bản được giữ lại.")
+    with RAW_MATCHES_PATH.open("a", encoding="utf-8") as raw, SKIPPED_IDS_PATH.open("a", encoding="utf-8") as skips:
+        with ThreadPoolExecutor(max_workers=len(regions)) as workers:
+            futures = {region: workers.submit(worker, region) for region in regions}
+            try:
+                # Drain one result per ready region per pass. Slow regions cannot starve active ones.
+                while len(saved_ids) < max_matches and time.monotonic() < deadline and not stop.is_set():
+                    received = False
+                    for region in regions:
+                        try:
+                            mid, match = results[region].get_nowait()
+                        except Empty:
+                            continue
+                        received = True
+                        if active_set is None or active_patch is None:
+                            probe.append((mid, match))
+                            if len(probe) < 20:
+                                continue
+                            infer([m["info"] for _, m in probe if m["info"].get("queue_id") == CONFIG["QUEUE_ID_RANKED"]])
+                            if active_set and active_patch:
+                                saved_ids, _, _ = load_existing_checkpoint(active_set, active_patch)
+                                for probe_id, probe_match in probe:
+                                    process(probe_id, probe_match, raw, skips)
+                                probe.clear()
+                        else:
+                            process(mid, match, raw, skips)
+                    if not received:
+                        if all(future.done() for future in futures.values()) and all(q.empty() for q in results.values()):
+                            break
+                        stop.wait(0.05)
+            finally:
+                stop.set()
+            for future in futures.values():
+                try:
+                    future.result()
+                except RiotKeyExpiredError as exc:
+                    key_error = str(exc)
+                except Exception as exc:
+                    print(f"[Crawl worker] {exc}")
+            # The fetch budget has expired or a worker stopped. Keep completed, queued results.
+            for region in regions:
+                while not results[region].empty():
+                    probe.append(results[region].get_nowait())
+            infer([m["info"] for _, m in probe if m["info"].get("queue_id") == CONFIG["QUEUE_ID_RANKED"]])
+            if active_set and active_patch:
+                for mid, match in probe:
+                    process(mid, match, raw, skips)
+
+    for updates in tier_updates.values():
+        for puuid, value in updates.items():
+            if value[1] >= tiers.get(puuid, ("", 0))[1]:
+                tiers[puuid] = value
+    tier_tmp = PLAYER_TIERS_PATH.with_suffix(".tmp")
+    tier_tmp.write_text(json.dumps(tiers, separators=(",", ":")), encoding="utf-8")
+    tier_tmp.replace(PLAYER_TIERS_PATH)
+    if key_error:
+        CRAWLER_KEY_EXPIRED = True
+        print(key_error)
+        report_sync_status("key_expired_403", active_set, active_patch, {"saved_matches": len(saved_ids), "error": key_error})
+    if not active_set or not active_patch or len(saved_ids) < CONFIG["MIN_MATCHES_TO_TRAIN"]:
+        print(f"[Checkpoint] {len(saved_ids)} matches. Waiting for enough data to train.")
         if CRAWLER_KEY_EXPIRED:
             raise SystemExit(1)
         report_sync_status("waiting_for_live_set", active_set, active_patch, {"saved_matches": len(saved_ids)})
         raise SystemExit(0)
-    print(f"\n[Hoàn tất 3.1] Tổng cộng {len(saved_ids)} trận sạch (Set {active_set}, Patch {active_patch}).")
     return active_set, active_patch
-
-
+crawl_started = time.monotonic()
 ACTIVE_SET, ACTIVE_PATCH = run_crawler()
+STAGE_MINUTES["crawl"] = (time.monotonic() - crawl_started) / 60
+PLAYER_TIERS = load_player_tiers(PLAYER_TIERS_PATH, int(time.time() * 1000))
 CATALOG = load_static_entities_from_supabase(ACTIVE_SET)
 
 
@@ -975,12 +1034,35 @@ def is_playable_unit(character_id: str) -> bool:
     return not re.search(r"malzahar.*(?:mystic|instrument)|(?:mystic|mystical).*instrument", low)
 
 
-def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
+BUILD_TIER_VALUES = {
+    tier: rank for rank, tier in enumerate(
+        ("IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER")
+    )
+}
+BUILD_RANK_BANDS = ("gold", "platinum", "emerald", "diamond", "master_plus")
+
+
+def lobby_band(match, tier_by_puuid):
+    known = [
+        BUILD_TIER_VALUES[tier_by_puuid[p["puuid"]][0]]
+        for p in match["info"]["participants"]
+        if p.get("puuid") in tier_by_puuid and tier_by_puuid[p["puuid"]][0] in BUILD_TIER_VALUES
+    ]
+    seed = match.get("_tool", {}).get("seed_tier")
+    rank = int(median(known)) if len(known) >= 3 else BUILD_TIER_VALUES.get(seed)
+    if rank is None:
+        return "unknown"
+    return BUILD_RANK_BANDS[min(len(BUILD_RANK_BANDS) - 1, max(0, rank - BUILD_TIER_VALUES["GOLD"]))]
+
+
+def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]:
     records: List[Dict[str, Any]] = []
     extra_info_keys: Set[str] = set()
     extra_part_keys: Set[str] = set()
     extra_unit_keys: Set[str] = set()
     augments_non_empty_rows = 0
+    build_boards = []
+    seen_matches = set()
     short_boards = 0
     unresolved: Dict[str, Counter] = {"champion": Counter(), "item": Counter(), "trait": Counter()}
     played_times: List[int] = []
@@ -1004,7 +1086,14 @@ def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
             if match_patch(info, ACTIVE_SET, ACTIVE_PATCH) != ACTIVE_PATCH:
                 continue
 
+            if (not match_id or match_id in seen_matches
+                    or info.get("queue_id") != CONFIG["QUEUE_ID_RANKED"]
+                    or float(info.get("game_length", 0)) < CONFIG["MIN_GAME_LENGTH_SEC"]
+                    or len(info.get("participants", [])) != 8):
+                continue
+            seen_matches.add(match_id)
             played_ms = int(info.get("game_datetime") or 0)
+            band = lobby_band(mdata, PLAYER_TIERS)
             if played_ms:
                 played_times.append(played_ms)
 
@@ -1046,6 +1135,10 @@ def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
                         "rarity": int(u.get("rarity", 0)),
                         "items": item_names[:3],
                     })
+
+                if played_ms:
+                    build_boards.append(dict(match_id=match_id, game_datetime=played_ms,
+                                             lobby_band=band, placement=placement, units=units_clean))
 
                 # Bàn bán bài / AFK làm nhiễu cả cụm đội hình lẫn mô hình
                 if len(units_clean) < CONFIG["MIN_VALID_BOARD_UNITS"]:
@@ -1120,10 +1213,10 @@ def parse_matches_and_inspect_schema() -> Tuple[pd.DataFrame, Dict[str, Any]]:
     }
     print(f"[Parquet] Đã xây dựng bảng {len(df):,} bàn cờ từ {df['match_id'].nunique():,} trận sạch.")
     print(f"[Schema Inspector] Phát hiện tự động: {json.dumps(schema_info, ensure_ascii=False)}")
-    return df, schema_info
+    return df, schema_info, build_boards
 
 
-DF_PARTICIPANTS, SCHEMA_DISCOVERY = parse_matches_and_inspect_schema()
+DF_PARTICIPANTS, SCHEMA_DISCOVERY, BUILD_BOARDS = parse_matches_and_inspect_schema()
 
 # Giải mã JSON 1 lần dùng chung cho cả 3.2 và 3.3
 PARSED_UNITS: List[List[Dict[str, Any]]] = [json.loads(s) for s in DF_PARTICIPANTS["units_json"]]
@@ -1453,6 +1546,7 @@ def train_lightgbm_cv(
     return artifacts, metrics, mean_abs_shap, mean_when_present_shap
 
 
+train_started = time.monotonic()
 MODEL_ARTIFACTS, MODEL_METRICS, MEAN_ABS_SHAP, MEAN_PRESENT_SHAP = train_lightgbm_cv(
     X_SPARSE, DF_PARTICIPANTS, FEATURE_NAMES
 )
@@ -2245,6 +2339,8 @@ def cluster_meta_comps(
 TOP_CHAMPIONS = compute_top_champions_insights(
     DF_PARTICIPANTS, PARSED_UNITS, MEAN_ABS_SHAP, MEAN_PRESENT_SHAP
 )
+STAGE_MINUTES["train"] = (time.monotonic() - train_started) / 60
+cluster_started = time.monotonic()
 META_COMPS = cluster_meta_comps(
     DF_PARTICIPANTS, PARSED_UNITS, PARSED_TRAITS, PARSED_AUGS, CATALOG
 )
@@ -2276,6 +2372,177 @@ ENTITY_TELEMETRY = build_entity_telemetry(
     f"TFT{ACTIVE_SET}", ACTIVE_PATCH, CONFIG["BAYESIAN_M_RELATION"],
 )
 print(f"[Telemetry] {len(ENTITY_TELEMETRY)} thực thể (tướng / trang bị / tộc-hệ / lõi nâng cấp).")
+
+
+STAGE_MINUTES["cluster"] = (time.monotonic() - cluster_started) / 60
+
+
+# %%
+# CELL 4C: Daily champion build aggregates
+
+def load_release_labels(set_number: int) -> List[Tuple[str, str, str]]:
+    root = Path(__file__).resolve().parents[2] if "__file__" in globals() else Path.cwd()
+    path = root / "src" / "lib" / "data" / "patches" / f"tft{set_number}-releases.json"
+    if not path.exists():
+        return []
+    releases = json.loads(path.read_text(encoding="utf-8"))["releases"]
+    return sorted(
+        [(row["label"], row["basePatch"], row["publishedDate"]) for row in releases],
+        key=lambda row: row[2],
+    )
+
+
+def micro_patch_label(game_datetime_ms, base_patch, releases):
+    day = datetime.fromtimestamp(game_datetime_ms / 1000, timezone.utc).date().isoformat()
+    label = base_patch
+    for release, base, published in releases:
+        if base != base_patch or release == base_patch:
+            continue
+        if day == published:
+            return "transition"
+        if day > published:
+            label = release
+    return label
+
+
+def build_champion_build_daily(df, parsed_units, catalog, set_id, base_patch, releases=None, unresolved=None):
+    if releases is None:
+        releases = load_release_labels(int(set_id.removeprefix("TFT")))
+    unresolved = unresolved if unresolved is not None else {"champion": Counter(), "item": Counter()}
+    groups = {}
+    labels = {}
+
+    def group(key):
+        if key not in groups:
+            groups[key] = {"match_ids": set(), "counts": {}, "stars": {}, "items": {}, "builds": {}}
+        return groups[key]
+
+    for board, units in zip(df.itertuples(index=False), parsed_units):
+        if not board.game_datetime:
+            continue
+        if board.match_id not in labels:
+            day = datetime.fromtimestamp(board.game_datetime / 1000, timezone.utc).date().isoformat()
+            labels[board.match_id] = (day, micro_patch_label(board.game_datetime, base_patch, releases))
+        group_key = (*labels[board.match_id], board.lobby_band)
+        totals = group((*group_key, "__totals__"))
+        totals["match_ids"].add(board.match_id)
+        _acc_add(totals["counts"], "all", board.placement)
+        for unit in units:
+            uid = unit["cid"]
+            if not is_playable_unit(uid):
+                continue
+            if not catalog.get(uid, "champion"):
+                unresolved["champion"][uid] += 1
+                continue
+            uid = catalog.canonical_id(uid, "champion")
+            star = unit["tier"]
+            completed = []
+            for raw in unit["items"]:
+                if not catalog.get(raw, "item"):
+                    unresolved["item"][raw] += 1
+                    continue
+                if catalog.classify_item(raw) != "component":
+                    completed.append(catalog.canonical_id(raw, "item"))
+            row = group((*group_key, uid))
+            row["match_ids"].add(board.match_id)
+            _acc_add(row["counts"], "all", board.placement)
+            _acc_add(row["stars"], str(star), board.placement)
+            _acc_add(row["builds"], (star, "|".join(sorted(completed))), board.placement)
+            for iid, copies in Counter(completed).items():
+                for copy in range(1, copies + 1):
+                    _acc_add(row["items"], (iid, copy, star), board.placement)
+
+    rows = []
+    updated_at = datetime.now(timezone.utc).isoformat()
+    for (day, patch, band, champion), row in sorted(groups.items()):
+        n, total, top4, top1 = map(int, row["counts"]["all"])
+        rows.append(dict(
+            set_id=set_id, stat_date=day, base_patch=base_patch, patch_label=patch,
+            rank_band=band, champion_id=champion, matches=len(row["match_ids"]),
+            instances=n, sum_place=total, top4=top4, top1=top1, updated_at=updated_at,
+            stars={star: list(map(int, counts)) for star, counts in row["stars"].items()},
+            items=[[*key, *map(int, counts)] for key, counts in sorted(row["items"].items())],
+            builds=[[*key, *map(int, counts)] for key, counts in sorted(row["builds"].items())],
+        ))
+    return rows
+
+
+def check_build_telemetry(rows, build_boards, df, telemetry, catalog):
+    expected = {row["id"]: [row["games_count"], row["games_count"] * row["avg_placement"]]
+                for row in telemetry if row["entity_type"] == "unit"}
+    if len(expected) == 0:
+        return []
+    # Telemetry uses one observation per champion on each non-AFK board. Add duplicate
+    # copies and short boards to compare it with the final-board instance counts.
+    modeled = set(zip(df.match_id, df.placement))
+    for board in build_boards:
+        ids = Counter(catalog.canonical_id(unit["cid"], "champion") for unit in board["units"]
+                      if catalog.get(unit["cid"], "champion"))
+        for uid, count in ids.items():
+            extra = count - int((board["match_id"], board["placement"]) in modeled)
+            counts = expected.setdefault(uid, [0, 0])
+            counts[0] += extra
+            counts[1] += extra * board["placement"]
+    actual = defaultdict(lambda: [0, 0])
+    for row in rows:
+        if row["champion_id"] != "__totals__":
+            counts = actual[row["champion_id"]]
+            counts[0] += row["instances"]
+            counts[1] += row["sum_place"]
+    return [uid for uid, (n, total) in actual.items()
+            if expected[uid][0] != n or abs(expected[uid][1] / n - total / n) > 0.01]
+
+
+def build_row_key(row):
+    return tuple(row[k] for k in ("stat_date", "patch_label", "rank_band", "champion_id"))
+
+
+def monotonic_build_rows(rows, stored):
+    new_counts = {build_row_key(row): row["instances"] for row in rows}
+    # Preserve the existing day as a unit if a pruned sample would strand an old
+    # champion or rank bucket beside new totals for that same UTC day.
+    shrinking_days = {key[0] for key, instances in stored.items() if new_counts.get(key, 0) < instances}
+    return [row for row in rows if row["stat_date"] not in shrinking_days]
+
+
+def build_retention_filters(set_id, base_patch, today):
+    major, minor = base_patch.split(".")
+    retained = [base_patch]
+    if int(minor) > 1:
+        retained.append(f"{major}.{int(minor) - 1}")
+    return {"set_id": f"eq.{set_id}", "stat_date": f"lt.{today - timedelta(days=21)}",
+            "base_patch": f"not.in.({','.join(retained)})"}
+
+
+def sync_champion_build_daily(rows, set_id, base_patch, summary):
+    if not rows:
+        return
+    dates = sorted({row["stat_date"] for row in rows})
+    stored = {}
+    for date in dates:
+        offset = 0
+        while True:
+            batch = supabase_request("GET", "champion_build_daily", params={
+                "set_id": f"eq.{set_id}", "stat_date": f"eq.{date}",
+                "base_patch": f"eq.{base_patch}",
+                "select": "stat_date,patch_label,rank_band,champion_id,instances",
+                "order": "patch_label,rank_band,champion_id", "limit": 500, "offset": offset,
+            }).json()
+            stored.update((build_row_key(row), row["instances"]) for row in batch)
+            if len(batch) < 500:
+                break
+            offset += len(batch)
+    writable = monotonic_build_rows(rows, stored)
+    for batch_start in range(0, len(writable), 200):
+        batch = writable[batch_start:batch_start + 200]
+        response = supabase_request(
+            "POST", "champion_build_daily?on_conflict=set_id,stat_date,patch_label,rank_band,champion_id&select=champion_id",
+            json=batch, headers={**UPSERT_HEADERS, "Prefer": "resolution=merge-duplicates,return=representation"},
+        )
+        summary["rows"] += len(response.json())
+    supabase_request("DELETE", "champion_build_daily", params=build_retention_filters(
+        set_id, base_patch, datetime.now(timezone.utc).date(),
+    ))
 
 
 # %%
@@ -2597,6 +2864,7 @@ LIVE_CONTEXT: Dict[str, Any] = {
     "model_auc": MODEL_METRICS.get("top4_roc_auc"),
     "model_mae": MODEL_METRICS.get("placement_mae"),
 }
+upload_started = time.monotonic()
 MAIN_PUBLISH_OK = False
 PUBLISHED_SUMMARY: Dict[str, Any] = {}
 
@@ -3633,10 +3901,52 @@ except Exception as exc:
         tier_list_summary = {"status": "error", "reason": str(exc)[:200]}
         print(f"[TierList Error] {exc}")
 
+STAGE_MINUTES["upload"] = (time.monotonic() - upload_started) / 60
+build_started = time.monotonic()
+build_summary = dict(rows=0, days=0, bands=[], boards=0, unresolved={}, error=None)
+rows = []
+try:
+    unresolved = {"champion": Counter(), "item": Counter()}
+    rows = build_champion_build_daily(pd.DataFrame(BUILD_BOARDS), [board["units"] for board in BUILD_BOARDS],
+                                      CATALOG, SET_ID, ACTIVE_PATCH, unresolved=unresolved)
+    CHAMPION_BUILD_JSON_PATH.write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    totals = [row for row in rows if row["champion_id"] == "__totals__"]
+    build_summary.update(days=len({row["stat_date"] for row in totals}),
+                         bands=sorted({row["rank_band"] for row in totals}),
+                         boards=sum(row["instances"] for row in totals),
+                         unresolved={kind: dict(counts.most_common(20)) for kind, counts in unresolved.items()})
+    mismatches = check_build_telemetry(rows, BUILD_BOARDS, DF_PARTICIPANTS, ENTITY_TELEMETRY, CATALOG)
+    if mismatches:
+        print(f"[ChampionBuilds] Telemetry differs for {', '.join(mismatches[:20])}")
+except Exception as exc:
+    build_summary["error"] = str(exc)[:300]
+    print(f"[ChampionBuilds] {exc}")
+STAGE_MINUTES["builds"] = (time.monotonic() - build_started) / 60
+if rows and not build_summary["error"] and CONFIG["PUSH_TO_SUPABASE"] and len(set(DF_PARTICIPANTS.match_id)) >= CONFIG["MIN_MATCHES_TO_PUBLISH"]:
+    build_upload_started = time.monotonic()
+    try:
+        sync_champion_build_daily(rows, SET_ID, ACTIVE_PATCH, build_summary)
+    except Exception as exc:
+        build_summary["error"] = str(exc)[:300]
+        print(f"[ChampionBuilds upload] {exc}")
+    finally:
+        STAGE_MINUTES["upload"] += (time.monotonic() - build_upload_started) / 60
+try:
+    (WORK_DIR / "pipeline_run_summary.json").write_text(json.dumps({
+        "minutes": STAGE_MINUTES,
+        "matches_per_region": dict(Counter(match_region(mid) or CONFIG["PLATFORM_REGION"]
+                                           for mid in {board["match_id"] for board in BUILD_BOARDS})),
+        "champion_builds": build_summary,
+    }), encoding="utf-8")
+except OSError as exc:
+    print(f"[Run summary] {exc}")
+
+
 if CONFIG["PUSH_TO_SUPABASE"] and MAIN_PUBLISH_OK:
     report_sync_status("key_expired_403" if CRAWLER_KEY_EXPIRED else "ok", ACTIVE_SET, ACTIVE_PATCH, {
         **PUBLISHED_SUMMARY,
         "tier_list": tier_list_summary,
+        "champion_builds": build_summary,
     })
     run_security_cleanup()
 

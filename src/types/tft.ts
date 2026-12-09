@@ -678,3 +678,73 @@ export type SyncJobName =
   | 'riot_meta_crawler'
   | 'riot_api_health'
   | 'tft_meta_ai';
+
+
+export type BuildAgg = [instances: number, sumPlace: number, top4: number, top1: number];
+export type BuildStar = 1 | 2 | 3 | 4;
+export type BuildSize = 1 | 2 | 3;
+export type BuildRankBand = 'master_plus' | 'diamond' | 'emerald' | 'platinum' | 'gold' | 'unknown';
+export type RankBandFilter = 'master_plus' | 'diamond_plus' | 'emerald_plus' | 'platinum_plus' | 'gold_plus';
+export type ChampionBuildTier = 'S' | 'A' | 'B' | 'C' | 'D';
+export type ChampionBuildItem = [itemId: string, copy: 1 | 2 | 3, star: BuildStar, ...BuildAgg];
+export type ChampionFullBuild = [star: BuildStar, key: string, ...BuildAgg];
+
+export interface ChampionBuildDailyRow {
+  set_id: string;
+  stat_date: string;
+  base_patch: string;
+  patch_label: string;
+  rank_band: BuildRankBand;
+  champion_id: string;
+  matches: number;
+  instances: number;
+  sum_place: number;
+  top4: number;
+  top1: number;
+  stars: Partial<Record<BuildStar, BuildAgg>>;
+  items: ChampionBuildItem[];
+  builds: ChampionFullBuild[];
+  updated_at: string;
+}
+
+export interface BuildRow {
+  key: string;
+  itemIds: string[];
+  counts: BuildAgg;
+  avg: number;
+  delta: number;
+  share: number;
+  tier: ChampionBuildTier | null;
+}
+
+export interface ItemUsageRow extends BuildRow {
+  championId: string;
+  copy: ChampionBuildItem[1];
+}
+
+export interface ChampionSummaryRow {
+  championId: string;
+  counts: BuildAgg;
+  matches: number;
+  items: ChampionBuildItem[];
+}
+
+export interface ChampionBuildFilters {
+  patch: string;
+  days: 1 | 3 | 7 | 'all';
+  rank: RankBandFilter;
+}
+
+export interface ChampionBuildScope {
+  key: string;
+  basePatch: string;
+  label: string | null;
+  latestDate: string;
+  updatedAt: string;
+}
+
+export interface BuildContext {
+  scopes: ChampionBuildScope[];
+  filters: ChampionBuildFilters;
+  floor: RankBandFilter;
+}

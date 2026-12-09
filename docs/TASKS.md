@@ -1,5 +1,16 @@
 # Project Tasks & Verification Checklist
 
+- [ ] **Champion Builds from live Riot data + navbar entry (9 Dec 2026).** Plan: `docs/prompts/champion-builds-live-data-master-prompt.md`.
+  - [x] Claude: audit current lookup, crawler, workflow, and write the Codex plan.
+  - [x] Codex: Phases 1–8 (migration 010, daily build aggregates in the Meta AI run, per-host limiter + parallel regions, `/builds` pages, navbar between Dữ liệu and Người chơi).
+  - [x] Claude acceptance review: passed. Fixed one item (Supabase page size 100 → 1,000).
+  - [x] Owner budget (account ~1,500 min/month): `update-tft-meta` timeout 40, crawl budget 25, 3,000 matches, warning at 1,000 projected minutes; prompt §9/§11 updated.
+  - [x] Owner approved; Claude deleted legacy `crawler.yml` (audit test now requires it to stay deleted) and made CI build only on pull requests with a cached `.next/cache`.
+  - [x] Owner ran migration 010 in Supabase.
+  - [x] Owner: Personal API Key in `RIOT_API_KEY`; approved the Actions budget measures.
+  - [x] Claude: Riot key preflight + 3-day artifacts (`update-tft-meta.yml`), Live Static Sync once a day, CI skips docs-only changes.
+  - [ ] Owner: commit and merge to `main`; repo variables `CRAWL_REGIONS=vn2,kr,na1,euw1`, `TARGET_MATCHES=3000`, `CRAWL_TIME_BUDGET_MIN=25`; one manual workflow run (~30 min) + `npx tsx scripts/verify-champion-builds.ts`; check run minutes for 3–5 days (target ≤ 33 per run).
+
 - [ ] **Official reward data, Rewards/Collab in navbar, official rank emblems (9 Dec 2026).** Plan: `docs/prompts/rewards-nav-rank-official-data.md`.
   - [x] Audit Data Dragon vs local reward data, reward art, and rank art.
   - [x] Codex: Phases 1–5 (Data Dragon reward/emblem art, augment text from Data Dragon, patch guard for drop tables, `/rewards` route + navbar, `tft-regalia` rank emblems).
