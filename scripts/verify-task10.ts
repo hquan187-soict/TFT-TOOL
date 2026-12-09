@@ -1,11 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import * as teamPlanner from '../src/lib/adapters/team-planner-code';
 import {
   encodeTeamPlannerCode,
   decodeTeamPlannerCode,
+  isOfficialSetTeamPlannerSupported,
   resolveChampionPlannerCode,
   SET18_TEAM_PLANNER_CHAMPIONS,
 } from '../src/lib/adapters/team-planner-code';
+import calibration from '../src/lib/data/catalog/tft19-team-planner-calibration.json';
+import tft19TeamPlanner from '../src/lib/data/catalog/tft19-team-planner.json';
+import ddragon from '../src/lib/data/generated/ddragon-tft19.json';
 
 function runAssertions() {
   console.log('--- Starting Task 10 Automated Verification ---');
@@ -63,9 +68,9 @@ function runAssertions() {
   // Ahri (1001) in hex is 3e9
   assert(code.slice(11, 14) === '3e9', `Fourth slot is Ahri (3e9) (got ${code.slice(11, 14)})`);
 
-  // Slots 5-10 must be empty '000'
-  const remainingSlots = code.slice(14, 32);
-  assert(remainingSlots === '000000000000000000', 'Remaining 6 slots are padded with 000');
+  // The game only accepts exactly 10 slots, so slots 5-10 must be '000'.
+  const remainingSlots = code.slice(14, -'TFTSet18'.length);
+  assert(remainingSlots === '000'.repeat(6), 'Remaining 6 slots are padded with 000');
 
   // 3. Verify decodeTeamPlannerCode
   const decoded = decodeTeamPlannerCode(code);
@@ -73,10 +78,56 @@ function runAssertions() {
   assert(decoded.setId === 'TFTSet18', 'Decoded set ID is "TFTSet18"');
   assert(decoded.championCodes.length === 4, `Decoded 4 champion codes (got ${decoded.championCodes.length})`);
   assert(decoded.champions.length === 4, `Decoded 4 champion records (got ${decoded.champions.length})`);
-  assert(decoded.champions[0].display_name === 'Ezreal', 'First decoded champ is Ezreal');
-  assert(decoded.champions[1].display_name === 'Hecarim', 'Second decoded champ is Hecarim');
-  assert(decoded.champions[2].display_name === 'Sett', 'Third decoded champ is Sett');
-  assert(decoded.champions[3].display_name === 'Ahri', 'Fourth decoded champ is Ahri');
+  assert(decoded.champions[0]?.display_name === 'Ezreal', 'First decoded champ is Ezreal');
+  assert(decoded.champions[1]?.display_name === 'Hecarim', 'Second decoded champ is Hecarim');
+  assert(decoded.champions[2]?.display_name === 'Sett', 'Third decoded champ is Sett');
+  assert(decoded.champions[3]?.display_name === 'Ahri', 'Fourth decoded champ is Ahri');
+  const unpaddedCode = code.replace(/(000)+TFTSet18$/, 'TFTSet18');
+  assert(decodeTeamPlannerCode(unpaddedCode).champions.length === 4, 'Unpadded Set 18 codes still decode');
+
+  // Set 19 mappings and code order are checked against the supplied tactics.tools fixtures.
+  const suffix = tft19TeamPlanner.suffix;
+  const catalog = new Map(Object.entries(tft19TeamPlanner.codes));
+  const roster = Object.entries(ddragon.champions);
+  assert(roster.length === 94 && catalog.size === 94 && roster.every(([id, { ddId }]) => {
+    const expected = catalog.get(id);
+    return expected !== undefined && expected > 0 && expected <= 0xfff &&
+      resolveChampionPlannerCode(id, undefined, 'TFT19') === expected &&
+      resolveChampionPlannerCode(ddId, undefined, 'TFT19') === expected;
+  }), 'All 94 Set 19 repo IDs and Data Dragon IDs resolve to the catalog codes');
+  assert(new Set(catalog.values()).size === 94, 'All 94 Set 19 catalog codes are unique');
+  assert(!('SET19_TEAM_PLANNER_CHAMPIONS' in teamPlanner), 'The invented Set 19 table is no longer exported');
+  assert(isOfficialSetTeamPlannerSupported('TFTSet18') && isOfficialSetTeamPlannerSupported('TFT19') &&
+    !isOfficialSetTeamPlannerSupported('TFT20'), 'Official support is limited to Sets 18 and 19');
+  assert(resolveChampionPlannerCode('DA_KaiSa19', undefined, 'TFT19') === catalog.get('TFT19_KaiSa') &&
+    resolveChampionPlannerCode('', 'Akali K/DA', 'TFT19') === catalog.get('TFT19_AkaliKDA') &&
+    resolveChampionPlannerCode('', 'Akali True Damage', 'TFT19') === catalog.get('TFT19_AkaliTD') &&
+    resolveChampionPlannerCode('', "K'Sante", 'TFT19') === catalog.get('TFT19_KSante'),
+  'Set 19 preserves case-insensitive Data Dragon IDs, folded names, and distinct Akali forms');
+
+  assert(calibration.filter((entry) => 'verified_in_game' in entry).length === 2,
+    'Both in-game verified Set 19 fixtures are present');
+  for (const [index, entry] of calibration.entries()) {
+    const decodedFixture = decodeTeamPlannerCode(entry.code);
+    assert(decodedFixture.setId === suffix &&
+      JSON.stringify(decodedFixture.champions.map((champion) => champion.character_id)) === JSON.stringify(entry.units),
+    `Set 19 fixture ${index + 1} decodes to the expected champions in order`);
+
+    // tactics.tools comp-page codes omit padding; the game needs exactly 10 slots.
+    const encoded = encodeTeamPlannerCode(entry.units.map((champion_id) => ({ champion_id })), 'TFT19');
+    const expected = entry.code.replace(/(000)*TFTSet19$/, '') + '000'.repeat(10 - entry.units.length) + suffix;
+    assert(encoded === expected && encoded.length === 32 + suffix.length,
+      `Set 19 fixture ${index + 1} encodes to exactly 10 slots`);
+    if ('verified_in_game' in entry) {
+      assert(encoded === entry.code, `In-game verified fixture ${index + 1} encodes byte for byte`);
+    }
+  }
+
+  assert(encodeTeamPlannerCode([{ champion_id: 'TFT19_Ahri' }, { champion_id: 'unknown' }], 'TFT19') === '',
+    'An unresolved unit makes the entire comp unavailable');
+  assert(encodeTeamPlannerCode([{ champion_id: 'TFT19_Ahri' }, { champion_id: 'DA_18_Ezreal' }], 'TFT19') === '',
+    'Set 19 encoding does not use Set 18 champion codes');
+  assert(encodeTeamPlannerCode([], 'TFT19') === '', 'An empty board has no code to copy');
 
   // 4. Verify CompCard.tsx implementation
   const compCardSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/comps/CompCard.tsx'), 'utf-8');
@@ -96,7 +147,7 @@ function runAssertions() {
   assert(compListSrc.includes('pagination_collapse'), 'CompListClient renders "Thu gọn" button');
   assert(compListSrc.includes('pagination_show_all'), 'CompListClient renders "Hiển thị tất cả" button');
 
-  console.log(`\nVerification Complete: ${passed}/${total} assertions passed (100%).`);
+  console.log(`\nVerification Complete: ${passed}/${total} assertions passed.`);
 }
 
 runAssertions();

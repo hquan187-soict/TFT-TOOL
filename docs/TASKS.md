@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [x] **Set 19 Team Planner codes (9 Dec 2026)** on `fix/team-planner-set19`.
+  - [x] Record six tactics.tools comp codes and their ordered champion IDs as calibration fixtures.
+  - [x] Use the supplied tactics.tools ID table covering all 94 Set 19 units.
+  - [x] Update the encoder, decoder, copy controls, and regression checks for the supplied slot format.
+  - [x] Owner acceptance: the 10-slot Sona & Rakan and Jax codes paste correctly in game.
+
 - [ ] **Live patch sync (9 Dec 2026):** branch `feat/live-patch-sync`, uncommitted. Spec: `docs/prompts/live-patch-sync-master-prompt.md`.
   - [x] Rename the PBE sync to Live Static Sync. Static data from Data Dragon + official patch notes.
   - [x] Display patch 19.1C (data patch stays 19.1). Apply the 19.1B/19.1C balance changes to every numeric source (0 manual).

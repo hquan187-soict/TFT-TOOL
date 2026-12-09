@@ -16,6 +16,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { resolveItem } from '@/lib/adapters/entity-resolver';
 import { SET19_SPECIALS, type Set19Special } from '@/lib/data/set19-specials';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
@@ -204,13 +205,11 @@ export const PinnedCompsWidget: React.FC = () => {
       .slice(0, 3);
   }, [activeComp]);
 
-  const handleCopyPlannerCode = async (comp: PinnedCompSnapshot) => {
-    const code =
-      comp.team_planner_code || encodeTeamPlannerCode(comp.core_units);
+  const handleCopyPlannerCode = async (signature: string, code: string) => {
     if (!code) return;
     const copied = await copyTextToClipboard(code);
     if (!copied) return;
-    setCopiedSignature(comp.signature);
+    setCopiedSignature(signature);
     if (copyTimerRef.current) {
       clearTimeout(copyTimerRef.current);
     }
@@ -278,7 +277,12 @@ export const PinnedCompsWidget: React.FC = () => {
                 ? activeComp.comp_name_en || activeComp.comp_name
                 : activeComp.comp_name);
             const rollBadge = activeComp.roll_timing || activeComp.playstyle;
-            const isCopied = copiedSignature === activeComp.signature;
+            const legacySetNumber = activeComp.core_units
+              .map((unit) => /^(?:TFT|DA_)(\d+)_/i.exec(unit.champion_id)?.[1])
+              .find(Boolean);
+            const setId = activeComp.set_id || (legacySetNumber ? `TFT${legacySetNumber}` : ACTIVE_SET_ID);
+            const teamPlannerCode = encodeTeamPlannerCode(activeComp.core_units, setId);
+            const isCopied = Boolean(teamPlannerCode) && copiedSignature === activeComp.signature;
 
             return (
               <div className="space-y-2">
@@ -444,8 +448,10 @@ export const PinnedCompsWidget: React.FC = () => {
                 {/* 1-Click Copy Team Planner Code */}
                 <button
                   type="button"
-                  onClick={() => handleCopyPlannerCode(activeComp)}
-                  className={`w-full h-8 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  onClick={() => handleCopyPlannerCode(activeComp.signature, teamPlannerCode)}
+                  disabled={!teamPlannerCode}
+                  title={t(teamPlannerCode ? 'wing_pinned_copy_code' : 'team_planner_code_unavailable')}
+                  className={`w-full h-8 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     isCopied
                       ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--border-strong)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'

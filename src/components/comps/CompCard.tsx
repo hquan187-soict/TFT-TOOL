@@ -20,6 +20,7 @@ import {
   resolveCompDisplayTitle,
 } from '@/lib/comps/comp-display';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { buildBuilderHref } from '@/lib/adapters/comp-board';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
@@ -326,7 +327,7 @@ export const CompCard: React.FC<CompCardProps> = ({
     () =>
       encodeTeamPlannerCode(
         comp.core_units || [],
-        comp.set_id || 'TFT19'
+        comp.set_id || ACTIVE_SET_ID
       ),
     [comp.core_units, comp.set_id]
   );
@@ -338,6 +339,7 @@ export const CompCard: React.FC<CompCardProps> = ({
 
   const handleCopyTeamPlanner = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!teamPlannerCode) return;
     let copied = false;
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       try {
@@ -421,7 +423,9 @@ export const CompCard: React.FC<CompCardProps> = ({
     : null;
 
   const pinLabel = isUserPinned ? t('wing_pinned_unpin') : t('wing_pinned_title');
-  const copyLabel = isEn ? 'Copy Team Planner code' : 'Chép mã Team Planner';
+  const copyLabel = teamPlannerCode
+    ? isEn ? 'Copy Team Planner code' : 'Chép mã Team Planner'
+    : t('team_planner_code_unavailable');
   const builderLabel = isEn ? 'Open in Team Builder' : 'Mở trong Xếp đội';
 
   return (
@@ -463,8 +467,15 @@ export const CompCard: React.FC<CompCardProps> = ({
         statsTitle={rank ? undefined : isEn ? 'No ranked data for this patch yet' : 'Chưa có dữ liệu rank cho bản này'}
         actions={
           <>
-            <button type="button" onClick={handleCopyTeamPlanner} aria-label={copyLabel} title={copyLabel} className={iconButtonClass()}>
-              {copiedCodeToast ? (
+            <button
+              type="button"
+              onClick={handleCopyTeamPlanner}
+              disabled={!teamPlannerCode}
+              aria-label={copyLabel}
+              title={copyLabel}
+              className={iconButtonClass('disabled:opacity-40 disabled:cursor-not-allowed')}
+            >
+              {copiedCodeToast && teamPlannerCode ? (
                 <Check className="h-4 w-4 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
               ) : (
                 <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -486,7 +497,7 @@ export const CompCard: React.FC<CompCardProps> = ({
         <CompExpandedPanel comp={comp} />
       </CompRow>
 
-      <Toast open={copiedCodeToast}>
+      <Toast open={copiedCodeToast && Boolean(teamPlannerCode)}>
         <Check className="h-4 w-4 shrink-0 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
         <span>{t('copied_team_planner')}</span>
         <code className="truncate rounded-sm bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
