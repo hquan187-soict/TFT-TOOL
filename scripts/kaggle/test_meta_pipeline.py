@@ -52,6 +52,92 @@ def load(names: Set[str], **extra: Any) -> Dict[str, Any]:
 
 CATALOG_NAMES = {"normalize_entity_slug", "SET_SUFFIX_RE", "StaticEntityCatalog"}
 
+class ChampionBuildDailyTests(unittest.TestCase):
+    def setUp(self):
+        names = CATALOG_NAMES | {
+            "micro_patch_label", "lobby_band", "build_champion_build_daily", "_acc_add",
+            "build_row_key", "monotonic_build_rows", "build_retention_filters",
+            "BUILD_TIER_VALUES", "BUILD_RANK_BANDS", "is_playable_unit",
+        }
+        self.helpers = load(names, median=__import__("statistics").median, NON_PLAYABLE_UNIT_MARKERS=())
+
+    def test_labels_and_bands(self):
+        label = self.helpers["micro_patch_label"]
+        releases = [("19.1", "19.1", "2026-12-01"), ("19.1B", "19.1", "2026-12-02"), ("19.1C", "19.1", "2026-12-07")]
+        for day, expected in [(1, "19.1"), (2, "transition"), (3, "19.1B"), (7, "transition"), (8, "19.1C")]:
+            timestamp = datetime(2026, 12, day, tzinfo=timezone.utc).timestamp() * 1000
+            self.assertEqual(label(timestamp, "19.1", releases), expected)
+        band = self.helpers["lobby_band"]
+        ranks = {"one": ("MASTER", 1), "two": ("DIAMOND", 1), "three": ("GOLD", 1)}
+        match = {"info": {"participants": [{"puuid": p} for p in ranks]}, "_tool": {"seed_tier": "EMERALD"}}
+        self.assertEqual(band(match, ranks), "diamond")
+        self.assertEqual(band(match, {}), "emerald")
+        self.assertEqual(band({"info": match["info"]}, {}), "unknown")
+
+    def test_daily_counts_are_additive_and_preserve_item_copies(self):
+        catalog = self.helpers["StaticEntityCatalog"]([
+            {"id": "TFT19_Test", "entity_type": "champion"},
+            {"id": "TFT_Item_ChainVest", "entity_type": "item"},
+            {"id": "TFT_Item_Z", "entity_type": "item"},
+            {"id": "TFT_Item_A", "entity_type": "item"},
+        ])
+        df = pd.DataFrame([
+            dict(match_id=f"m{match}", game_datetime=1796256000000, lobby_band="diamond", placement=place)
+            for match in range(3) for place in range(1, 9)
+        ])
+        unit = {"cid": "TFT19_Test", "tier": 3, "items": ["TFT_Item_Z", "TFT_Item_ChainVest", "TFT_Item_A"]}
+        units = [[unit, {**unit, "items": ["TFT_Item_A"] * 2}] if p == 1 else [] for p in df.placement]
+        rows = self.helpers["build_champion_build_daily"](df, units, catalog, "TFT19", "19.1", [])
+        totals, champion = sorted(rows, key=lambda row: row["champion_id"].startswith("TFT"))
+        self.assertEqual((totals["matches"], totals["instances"]), (3, 24))
+        self.assertEqual((champion["matches"], champion["instances"], champion["sum_place"]), (3, 6, 6))
+        self.assertEqual(champion["stars"], {"3": [6, 6, 6, 6]})
+        self.assertIn([3, "TFT_Item_A|TFT_Item_Z", 3, 3, 3, 3], champion["builds"])
+        self.assertIn(["TFT_Item_A", 2, 3, 3, 3, 3, 3], champion["items"])
+        self.assertFalse(any("ChainVest" in line[1] for line in champion["builds"]))
+
+    def test_monotonicity_and_retention(self):
+        row = dict(stat_date="2026-12-08", patch_label="19.1C", rank_band="diamond",
+                   champion_id="TFT19_Test", instances=6)
+        key = self.helpers["build_row_key"](row)
+        monotonic = self.helpers["monotonic_build_rows"]
+        self.assertEqual(monotonic([row], {key: 7}), [])
+        newcomer = {**row, "champion_id": "TFT19_New"}
+        self.assertEqual(monotonic([row, newcomer], {key: 7}), [])
+        self.assertEqual(monotonic([row], {key: 6}), [row])
+        params = self.helpers["build_retention_filters"]("TFT19", "19.3", datetime(2026, 12, 30).date())
+        self.assertEqual(params, {"set_id": "eq.TFT19", "stat_date": "lt.2026-12-09", "base_patch": "not.in.(19.3,19.2)"})
+
+    def test_shared_tier_fixture(self):
+        fixture = SOURCE.parents[1] / "fixtures" / "champion-builds" / "tier-parity.json"
+        tier = load({"entity_telemetry_tier"})["entity_telemetry_tier"]
+        for example in json.loads(fixture.read_text(encoding="utf-8")):
+            self.assertEqual(tier(example["avg"], example["n"]), example["tier"])
+
+    def test_raw_fixture_matches_existing_telemetry_after_copy_adjustment(self):
+        fixture = SOURCE.parents[1] / "fixtures" / "champion-builds" / "matches_raw.jsonl"
+        matches = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(matches), 3)
+        build_boards = [
+            dict(match_id=match["metadata"]["match_id"], game_datetime=match["info"]["game_datetime"],
+                 lobby_band=self.helpers["lobby_band"](match, {}), placement=player["placement"],
+                 units=[dict(cid=unit["character_id"], tier=unit["tier"], items=unit["itemNames"]) for unit in player["units"]])
+            for match in matches for player in match["info"]["participants"]
+        ]
+        build_boards[0]["units"].append(build_boards[0]["units"][0])
+        item_ids = {item for board in build_boards for unit in board["units"] for item in unit["items"]}
+        unit_ids = {unit["cid"] for board in build_boards for unit in board["units"]}
+        catalog = self.helpers["StaticEntityCatalog"]([
+            {"id": id_, "entity_type": kind} for ids, kind in [(item_ids, "item"), (unit_ids, "champion")] for id_ in ids
+        ])
+        df = pd.DataFrame(build_boards)
+        units = df.units.tolist()
+        scope = load(CATALOG_NAMES | {"build_entity_telemetry", "entity_telemetry_tier", "_acc_add", "check_build_telemetry"})
+        rows = self.helpers["build_champion_build_daily"](df, units, catalog, "TFT19", "19.1", [])
+        telemetry = scope["build_entity_telemetry"](df, units, [[] for _ in units], [[] for _ in units],
+                                                     catalog, "TFT19", "19.1", 15)
+        self.assertEqual(scope["check_build_telemetry"](rows, build_boards, df, telemetry, catalog), [])
+
 
 class PureHelperTests(unittest.TestCase):
     def test_regions(self):

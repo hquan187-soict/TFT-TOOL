@@ -303,14 +303,10 @@ async function runTests(): Promise<void> {
     aiWorkflowSrc.includes('test_meta_pipeline.py'),
     'update-tft-meta.yml must test the Meta AI helpers before publishing'
   );
-  const crawlerWorkflowSrc = fs.readFileSync(
-    path.join(process.cwd(), '.github/workflows/crawler.yml'),
-    'utf-8'
-  );
   assert.equal(
-    /^\s*schedule:/m.test(crawlerWorkflowSrc),
+    fs.existsSync(path.join(process.cwd(), '.github/workflows/crawler.yml')),
     false,
-    'crawler.yml must stay manual-only (Meta AI is the single scheduled pipeline)'
+    'Legacy crawler.yml must stay deleted (Meta AI is the single ranked-data pipeline)'
   );
 
   const vercelJson = JSON.parse(

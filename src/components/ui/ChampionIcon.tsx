@@ -25,6 +25,7 @@ export interface ChampionIconProps {
   mechanicBadge?: string;
   showMechanicBadge?: boolean;
   showName?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
@@ -43,6 +44,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   mechanicBadge,
   showMechanicBadge = true,
   showName = true,
+  compact = false,
   className = '',
 }) => {
   const { language } = usePreferences();
@@ -72,13 +74,13 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   }, [iconUrl]);
 
   const sizeClasses = {
-    sm: 'w-10 h-10',
+    sm: compact ? 'w-8 h-8' : 'w-10 h-10',
     md: 'w-12 h-12',
     lg: 'w-14 h-14',
   };
 
   const imageSizes = {
-    sm: 40,
+    sm: compact ? 32 : 40,
     md: 48,
     lg: 56,
   };
@@ -88,7 +90,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   return (
     <div className={`flex flex-col items-center group relative select-none ${className}`}>
       {/* ── Role Micro-Pill (Cleanly Centered Above Avatar, Zero Clipping) ── */}
-      <div className="h-4 flex items-center justify-center mb-0.5">
+      {!compact && <div className="h-4 flex items-center justify-center mb-0.5">
         {isCarry && (
           <span className="text-micro font-semibold px-1 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--trait-gold)] border border-[var(--border-subtle)] leading-none">
             {language === 'en' ? 'Carry' : 'Chủ lực'}
@@ -99,7 +101,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
             {language === 'en' ? 'Tank' : 'Đỡ đòn'}
           </span>
         )}
-      </div>
+      </div>}
 
       {/* ── Champion Container with Cost Border ── */}
       <div
@@ -129,7 +131,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         )}
 
         {/* Star Level Indicator (Top Left) */}
-        {starLevel > 1 && (
+        {!compact && starLevel > 1 && (
           <div className="absolute top-0.5 left-0.5 px-0.5 py-px rounded-sm bg-black/60 leading-none z-10">
             <UnitStars
               level={starLevel}

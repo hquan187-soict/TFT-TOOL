@@ -372,6 +372,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         keywords: 'rewards loot phan thuong ti le odds',
       }] : []),
       {
+        id: 'tool:champion-builds',
+        href: '/builds',
+        label: t('nav_champion_builds'),
+        sublabel: language === 'en' ? 'Ranked champion and item statistics' : 'Số liệu tướng và trang bị trong đấu xếp hạng',
+        keywords: 'champion build item stats do theo tuong trang bi',
+      },
+      {
         id: 'tool:builder',
         href: '/builder',
         label: t('nav_dd_tool_builder'),
@@ -467,8 +474,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           iconUrl: unit.iconUrl,
           cost: unit.cost,
         });
+        if (folded) matchedChampions.push({
+          id: `champ:builds:${unit.id}`,
+          group: 'champions',
+          href: `/builds/${normalizeEntitySlug(unit.id, 'unit') || encodeURIComponent(unit.id)}`,
+          label: displayName,
+          sublabel: t('nav_champion_builds'),
+          iconUrl: unit.iconUrl,
+          cost: unit.cost,
+        });
       }
-      if (matchedChampions.length >= (folded ? 6 : 4)) break;
+      if (matchedChampions.length >= (folded ? 12 : 4)) break;
     }
 
     // 4. Items
