@@ -5,7 +5,7 @@
 - The Set 19 ID table comes from the tactics.tools unit table's `DA_*` `code` fields, matched case-insensitively to the Data Dragon `ddId` catalog. All 94 champions have unique IDs. Six tactics.tools comp codes are saved as regression fixtures.
 - Set 18 and Set 19 exports use `02`, exactly ten lowercase three-hex slots (units in comp order, then `000`), and the set suffix. Owner test on 9 Dec: 9-slot codes were rejected in-game, while MetaTFT 10-slot codes for the same units pasted fine; those two MetaTFT codes are now byte-exact fixtures (`verified_in_game`). The decoder accepts unpadded fixtures and previously padded codes. An unresolved unit disables the copy controls in both languages. Saved pins regenerate their codes from the saved lineup.
 - `npm run typecheck` and `npm test` passed, including all 55 Team Planner assertions. The local browser copy actions returned codes matching the first three homepage lineups and regenerated the Sona & Rakan code for a legacy pin. Builder export was disabled with the Vietnamese tooltip on an empty board.
-- Owner accepted on 9 Dec: the tool's Sona & Rakan (9 units) and Vệ Sĩ Jax (8 units) codes paste correctly in game, so slot order does not matter. Next step: merge `fix/team-planner-set19` and deploy.
+- Owner accepted on 9 Dec: the tool's Sona & Rakan (9 units) and Vệ Sĩ Jax (8 units) codes paste correctly in game, so slot order does not matter. The AI Meta copy button now copies the in-game code too (it used to copy the web builder base64 board code; the builder link keeps that code). Next step: merge `fix/team-planner-set19` and deploy.
 
 ## Live Patch Sync Audit (9 Dec 2026)
 
