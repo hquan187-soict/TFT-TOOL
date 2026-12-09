@@ -6,6 +6,8 @@ import { Check, Copy, ExternalLink } from 'lucide-react';
 import type { CompLiveStats, CompUnit, SupportedLanguage } from '@/types/tft';
 import type { EntityResolverIndex } from '@/lib/adapters/entity-resolver';
 import { buildCompBoardCode } from '@/lib/adapters/comp-board';
+import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import type { AiMetaComp } from '@/lib/meta/ai-meta-insights';
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { CompRow } from '@/components/comps/CompRow';
@@ -53,10 +55,12 @@ export function AiMetaCompRow({ comp, index, language }: {
     is_main_tank: unit.role === 'tank',
     bis_items: unit.bisItems.map((item) => item.itemId),
   }));
+  const resolvedPortraits = portraits.filter((_, i) => units[i].isResolved);
   const boardCode = buildCompBoardCode({
-    core_units: portraits.filter((_, i) => units[i].isResolved),
+    core_units: resolvedPortraits,
     board_positioning: [],
   }, title, index);
+  const teamPlannerCode = encodeTeamPlannerCode(resolvedPortraits, ACTIVE_SET_ID);
   const itemHolders = units.filter((unit) => unit.role !== 'support' && unit.bisItems.length > 0);
   const carry = units.find((unit) => unit.role === 'carry') ?? units[0];
   // Same shape as meta_comps.guide_notes.live so the homepage and AI Meta share one details block
@@ -73,12 +77,15 @@ export function AiMetaCompRow({ comp, index, language }: {
     trend: comp.trend,
     best_augments: comp.bestAugments,
   };
-  const copyLabel = en ? 'Copy Team Builder code' : 'Chép mã Xếp đội';
+  const copyLabel = teamPlannerCode
+    ? en ? 'Copy Team Planner code' : 'Chép mã Team Planner'
+    : en ? 'No team code for this patch yet' : 'Chưa có mã đội cho bản này';
   const builderLabel = en ? 'Open in Team Builder' : 'Mở trong Xếp đội';
 
-  async function copyBoard() {
+  async function copyPlannerCode() {
+    if (!teamPlannerCode) return;
     try {
-      await navigator.clipboard.writeText(boardCode);
+      await navigator.clipboard.writeText(teamPlannerCode);
       setCopyState('copied');
     } catch {
       setCopyState('error');
@@ -127,20 +134,27 @@ export function AiMetaCompRow({ comp, index, language }: {
           },
         ]}
         actions={
-          boardCode && (
-            <>
-              <button type="button" onClick={() => void copyBoard()} title={copyLabel} aria-label={copyLabel} className={iconButtonClass()}>
-                {copyState === 'copied' ? (
-                  <Check className="h-4 w-4 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
-                ) : (
-                  <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                )}
-              </button>
+          <>
+            <button
+              type="button"
+              onClick={() => void copyPlannerCode()}
+              disabled={!teamPlannerCode}
+              title={copyLabel}
+              aria-label={copyLabel}
+              className={iconButtonClass('disabled:opacity-40 disabled:cursor-not-allowed')}
+            >
+              {copyState === 'copied' ? (
+                <Check className="h-4 w-4 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+            {boardCode && (
               <Link href={`/builder?code=${boardCode}`} prefetch={false} title={builderLabel} aria-label={builderLabel} className={iconButtonClass()}>
                 <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
-            </>
-          )
+            )}
+          </>
         }
         expanded={expanded}
         onToggle={() => setExpanded((value) => !value)}
@@ -182,7 +196,10 @@ export function AiMetaCompRow({ comp, index, language }: {
         {copyState === 'copied' ? (
           <>
             <Check className="h-4 w-4 shrink-0 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
-            {en ? 'Code copied' : 'Đã chép mã'}
+            <span>{en ? 'Copied! Paste into the in-game Team Planner' : 'Đã chép mã đội! Dán vào Team Planner trong game'}</span>
+            <code className="truncate rounded-sm bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
+              {teamPlannerCode}
+            </code>
           </>
         ) : (
           <span className="text-[var(--delta-bad)]">{en ? 'Copy failed' : 'Chép mã thất bại'}</span>
