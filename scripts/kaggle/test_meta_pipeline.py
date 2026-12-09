@@ -52,6 +52,28 @@ def load(names: Set[str], **extra: Any) -> Dict[str, Any]:
 
 CATALOG_NAMES = {"normalize_entity_slug", "SET_SUFFIX_RE", "StaticEntityCatalog"}
 
+class RiotAliasTests(unittest.TestCase):
+    def test_ddragon_aliases_resolve_renamed_riot_ids(self):
+        helpers = load(CATALOG_NAMES | {"load_ddragon_aliases"})
+        aliases = helpers["load_ddragon_aliases"](19, SOURCE.resolve().parents[2])
+        self.assertEqual(aliases["champion"]["DA_Nunu19"], "TFT19_NunuWillump")
+        rows = [
+            {"id": "TFT19_NunuWillump", "entity_type": "champion", "name_en": "Nunu & Willump"},
+            {"id": "TFT19_AkaliTD", "entity_type": "champion", "name_en": "Akali"},
+            {"id": "TFT19_Seraphine", "entity_type": "champion", "name_en": "Seraphine"},
+            {"id": "TFT19_Classical", "entity_type": "trait", "name_en": "Classical"},
+            {"id": "TFT19_Vladimir", "entity_type": "champion", "name_en": "Vladimir"},
+        ]
+        catalog = helpers["StaticEntityCatalog"](rows)
+        self.assertIsNone(catalog.get("DA_Nunu19", "champion"))
+        self.assertGreaterEqual(catalog.add_riot_aliases(aliases), 4)
+        for riot_id, expected in [("DA_Nunu19", "TFT19_NunuWillump"), ("DA_Akali_TrueDamage19", "TFT19_AkaliTD"),
+                                  ("DA_Seraphine19_Indie", "TFT19_Seraphine"), ("DA_Vladimir19", "TFT19_Vladimir")]:
+            self.assertEqual(catalog.canonical_id(riot_id, "champion"), expected)
+        self.assertEqual(catalog.canonical_id("DA_Virtuosos19", "trait"), "TFT19_Classical")
+        self.assertEqual(helpers["load_ddragon_aliases"](19, Path(tempfile.mkdtemp())), {})
+
+
 class ChampionBuildDailyTests(unittest.TestCase):
     def setUp(self):
         names = CATALOG_NAMES | {

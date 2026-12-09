@@ -1,5 +1,12 @@
 # Project Progress Log
 
+## First live Champion Builds run (9 Dec 2026)
+
+- The owner's manual run (`a622177` on `main`) crawled 800 matches / 6,351 boards (window 6–9 Dec), trained (AUC 0.925), published 26 comps, 288 telemetry rows and the daily tier list, and uploaded the artifact. `verify-champion-builds.ts` passed all 7 checks for TFT19 19.1C.
+- Found: Riot IDs `DA_Nunu19`, `DA_Akali_TrueDamage19`, `DA_Seraphine19_Indie` and several traits (`DA_Virtuosos19`, `*_UniqueTrait`) did not resolve, so those champions were missing from champion builds and comp names fell back to raw trait IDs ("Rakan Unique Trait Garen"). Fixed in the working tree: `load_ddragon_aliases` reads `ddId` from `src/lib/data/generated/ddragon-tft{N}.json` and `StaticEntityCatalog.add_riot_aliases` maps them to `static_entities` IDs (no-op on Kaggle). New `RiotAliasTests`; 30 pipeline tests and the notebook check pass.
+- Open: the run used 800 target matches instead of 3,000 (dispatch input or repo variable); runner minutes are in the job Summary, not the log. Old `entity_telemetry` rows keyed by raw `DA_*` IDs stay until cleaned.
+- Next step: owner commits the alias fix, confirms `TARGET_MATCHES`, and checks the Summary minutes of the next scheduled runs.
+
 ## Champion Builds acceptance review and Actions budget (9 Dec 2026)
 
 - Claude reviewed Codex's uncommitted `feat/champion-builds-live` work. Typecheck, lint (no errors, no warnings in new files), all `npm test` scripts, `npm run build`, `test_meta_pipeline.py` (29 tests, current wheels on Python 3.14 locally; CI uses 3.11 with the pinned versions), `test_crawl_rollover.py`, the notebook check, and the champion-builds fixture tests pass. Playwright with Chrome at 1440×800, 1024×768 and 390×844 (VI/EN, both themes at 1440) found no overflow, no text under 11 px, no broken images and no console errors on the list, all five detail tabs and the item page. The navbar shows "Đồ theo tướng" between Dữ liệu and Người chơi ("Đồ tướng" below 1280 px).

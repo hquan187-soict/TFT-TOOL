@@ -7,6 +7,9 @@
   - [x] Owner budget (account ~1,500 min/month): `update-tft-meta` timeout 40, crawl budget 25, 3,000 matches, warning at 1,000 projected minutes; prompt §9/§11 updated.
   - [x] Owner approved; Claude deleted legacy `crawler.yml` (audit test now requires it to stay deleted) and made CI build only on pull requests with a cached `.next/cache`.
   - [x] Owner ran migration 010 in Supabase.
+  - [x] First manual run published; `verify-champion-builds.ts` 7/7 PASS.
+  - [x] Claude: Riot ID aliases from Data Dragon (Nunu, True Damage Akali, Seraphine, renamed traits) in the pipeline.
+  - [ ] Owner: commit the alias fix; confirm `TARGET_MATCHES=3000` (run used 800).
   - [x] Owner: Personal API Key in `RIOT_API_KEY`; approved the Actions budget measures.
   - [x] Claude: Riot key preflight + 3-day artifacts (`update-tft-meta.yml`), Live Static Sync once a day, CI skips docs-only changes.
   - [ ] Owner: commit and merge to `main`; repo variables `CRAWL_REGIONS=vn2,kr,na1,euw1`, `TARGET_MATCHES=3000`, `CRAWL_TIME_BUDGET_MIN=25`; one manual workflow run (~30 min) + `npx tsx scripts/verify-champion-builds.ts`; check run minutes for 3–5 days (target ≤ 33 per run).

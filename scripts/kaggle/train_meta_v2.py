@@ -323,6 +323,18 @@ class StaticEntityCatalog:
         # Riot Set 19 IDs carry the set number as a suffix (DA_Vladimir19 ↔ TFT19_Vladimir)
         return self.by_slug.get((etype, normalize_entity_slug(SET_SUFFIX_RE.sub("", raw_id))))
 
+    def add_riot_aliases(self, aliases: Dict[str, Dict[str, str]]) -> int:
+        """Map Riot match IDs (Data Dragon `ddId`, e.g. DA_Nunu19) to static_entities IDs (TFT19_NunuWillump)."""
+        added = 0
+        for etype, mapping in aliases.items():
+            for riot_id, entity_id in mapping.items():
+                row = self.by_exact.get((etype, entity_id.lower()))
+                key = (etype, riot_id.lower())
+                if row and key not in self.by_exact:
+                    self.by_exact[key] = row
+                    added += 1
+        return added
+
     def canonical_id(self, raw_id: str, entity_type: str) -> str:
         """ID chuẩn trong static_entities (web đọc lại bằng chính ID này); không khớp thì giữ ID Riot gốc."""
         meta = self.get(raw_id, entity_type)
@@ -446,6 +458,27 @@ class StaticEntityCatalog:
         return None
 
 
+def load_ddragon_aliases(set_number: int, root: Optional[Path] = None) -> Dict[str, Dict[str, str]]:
+    """Riot ID -> static_entities ID from src/lib/data/generated/ddragon-tft{N}.json (missing file on Kaggle -> {})."""
+    if root is None:
+        root = Path(__file__).resolve().parents[2] if "__file__" in globals() else Path.cwd()
+    path = root / "src" / "lib" / "data" / "generated" / f"ddragon-tft{set_number}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    aliases: Dict[str, Dict[str, str]] = {}
+    for section, etype in (("champions", "champion"), ("traits", "trait"), ("items", "item"), ("augments", "augment")):
+        entries = data.get(section)
+        if not isinstance(entries, dict):
+            continue
+        for entity_id, entry in entries.items():
+            riot_id = entry.get("ddId") if isinstance(entry, dict) else None
+            if isinstance(riot_id, str) and riot_id and riot_id != entity_id:
+                aliases.setdefault(etype, {})[riot_id] = entity_id
+    return aliases
+
+
 def load_static_entities_from_supabase(set_number: int) -> StaticEntityCatalog:
     headers = build_supabase_headers({"Accept": "application/json"})
     set_id = f"TFT{set_number}"
@@ -477,7 +510,10 @@ def load_static_entities_from_supabase(set_number: int) -> StaticEntityCatalog:
             break
 
     print(f"[Supabase] Đã nạp {len(all_rows)} bản ghi static_entities cho {set_id}.")
-    return StaticEntityCatalog(all_rows)
+    catalog = StaticEntityCatalog(all_rows)
+    added = catalog.add_riot_aliases(load_ddragon_aliases(set_number))
+    print(f"[Catalog] Thêm {added} alias ID Riot từ Data Dragon (vd DA_Nunu19 -> TFT19_NunuWillump).")
+    return catalog
 
 print(f"Khởi tạo xong! WORK_DIR = {WORK_DIR}")
 
