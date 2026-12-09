@@ -3,7 +3,10 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { resolveItem, ItemMeta } from '@/lib/items';
-import { isProxySet18EmblemUrl } from '@/lib/adapters/item-resolver';
+import {
+  isAuthenticSet19EmblemPng,
+  isProxySet18EmblemUrl,
+} from '@/lib/adapters/item-resolver';
 import {
   EmblemCompositeIcon,
   resolveEmblemCrestVisual,
@@ -29,9 +32,10 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
   const [imgError, setImgError] = useState(false);
   const resolved: ItemMeta = resolveItem(item);
   const displayName = name || resolved.name;
-  const emblemCrest = (iconUrl ?? resolved.icon_url)?.startsWith('/emblem/') ? null :
-    resolveEmblemCrestVisual(item, name) ??
-    resolveEmblemCrestVisual(resolved.id, resolved.name);
+  const emblemCrest = isAuthenticSet19EmblemPng(iconUrl ?? resolved.icon_url)
+    ? null
+    : resolveEmblemCrestVisual(item, name) ??
+      resolveEmblemCrestVisual(resolved.id, resolved.name);
   const safeIconUrl = iconUrl !== undefined ? iconUrl :
     resolved.icon_url && !isProxySet18EmblemUrl(resolved.icon_url)
       ? resolved.icon_url

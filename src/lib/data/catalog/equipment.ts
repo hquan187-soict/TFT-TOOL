@@ -1,6 +1,6 @@
 import type { StaticEntity } from '@/types/tft';
 import { SET19_EMBLEMS, SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
-import referenceItems from './tft19-pbe-11-18-items.json';
+import { PATCHED_SET19_CATALOG_ITEMS } from './patched-catalog';
 
 export const SET19_EQUIPMENT = {
   horn: 'DA_Bard19_UniqueItem',
@@ -22,7 +22,7 @@ function itemSuffix(value: string): string {
 }
 
 const traitIds = new Map(SET19_TRAITS.map((trait) => [key(trait.nameEn), trait.id]));
-const catalog = (referenceItems as StaticEntity[]).map((item): StaticEntity => {
+const catalog = PATCHED_SET19_CATALOG_ITEMS.map((item): StaticEntity => {
   const traitId = item.mechanics.category === 'emblem'
     ? traitIds.get(key((item.name_en ?? '').replace(/ Emblem$/i, '')))
     : undefined;

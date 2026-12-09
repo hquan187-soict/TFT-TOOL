@@ -9,6 +9,9 @@ import { SET19_BASELINE_COMPS, SET19_CHAMPIONS } from '../src/lib/adapters/set19
 import { computeChampionConditionalBuilds } from '../src/lib/adapters/champion-builds';
 import { getChampionBuildReference } from '../src/lib/data/catalog/set19-champion-build-reference';
 
+// Official Data Dragon art, or a local file where Data Dragon has none.
+const isServableIcon = (url?: string) => Boolean(url && (url.startsWith('https://ddragon.leagueoflegends.com/cdn/') || (url.startsWith('/') && existsSync(`public${url}`))));
+
 const zoe: StaticEntity = {
   id: 'TFT19_Zoe',
   set_id: 'TFT19',
@@ -42,8 +45,7 @@ assert.equal(jazz?.stats.traitEffects?.[0].descriptionVi, '1% Máu và 1% Khuế
 const mogulsMail = reference.catalogItems.find((item) => item.name_en === "Mogul's Mail");
 assert.deepEqual(mogulsMail?.stats.statBonuses, ['+300 Máu']);
 assert.match(mogulsMail?.mechanics.desc_vi ?? '', /3 Máu.*35 cộng dồn.*11 giây/);
-assert.equal(mogulsMail?.icon_url, '/item/DA_Artifact_MogulsMail.png');
-assert.ok(existsSync(`public${mogulsMail.icon_url}`));
+assert.equal(mogulsMail?.icon_url, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_MogulsMail.png');
 
 const destiny = reference.catalogAugments.find((augment) => augment.name_en === 'Silver Destiny');
 assert.equal(destiny?.mechanics.rarity, 'silver');
@@ -52,7 +54,7 @@ assert.deepEqual(destiny?.mechanics.augment_categories, ['other']);
 assert.ok(destiny);
 const latestAugment: StaticEntity = {
   ...destiny,
-  updated_at: '2026-12-03T00:00:00Z',
+  updated_at: '2026-12-10T00:00:00Z',
   mechanics: { ...destiny.mechanics, desc_vi: 'Hiệu ứng cập nhật từ máy chủ.' },
 };
 const newer = applyDatabaseReference('TFT19', { ...payload, augments: [latestAugment] });
@@ -116,7 +118,7 @@ for (const champion of fullReference.champions) {
   for (const id of [...core, ...alternatives]) {
     const item = findSetEquipment('TFT19', id);
     assert.equal(item?.mechanics.category, 'craftable', id);
-    assert.ok(item?.icon_url.startsWith('/item/') && existsSync(`public${item.icon_url}`), id);
+    assert.ok(isServableIcon(item?.icon_url), id);
   }
   assert.deepEqual(
     englishBuilds.standard.threeItems.items.map((item) => item.name),

@@ -1,3 +1,11 @@
+import type { PatchReleaseFile } from '@/types/tft';
+import {
+  applyPatchChanges,
+  type ManualOverridesMap,
+  type PatchableRewardTable,
+} from '@/lib/data/patches/apply-patch-changes';
+import releasesJson from '@/lib/data/patches/tft19-releases.json';
+import manualOverridesJson from '@/lib/data/patches/tft19-manual-overrides.json';
 import { augmentTextEn } from './set19-augment-rewards';
 
 /** Snapshot transcribed from the Set 19 reward screenshots supplied by the user. */
@@ -72,7 +80,7 @@ export const SET19_REWARD_POOLS: Readonly<Record<string, Set19RewardPool>> = {
 const row = (label: string, ...rewards: string[]): Set19RewardRow => ({ label, rewards });
 const option = (chance: string, ...rewards: string[]): Set19RewardRow => ({ label: '', chance, rewards });
 
-export const SET19_REWARD_TABLES: readonly Set19RewardTable[] = [
+export const BASE_SET19_REWARD_TABLES: readonly Set19RewardTable[] = [
   {
     id: 'twisted-fate',
     titleVi: 'Phần thưởng Twisted Fate',
@@ -258,7 +266,9 @@ const REWARD_TEXT_EN: Record<string, string> = {
   "Trang bị hoàn chỉnh ngẫu nhiên (gồm Ấn)": "Random completed item (including Emblems)",
   "Người hâm mộ cổ vũ thành viên Ionic Spark bằng quà mỗi 4 giây. Thành viên nhận thêm Máu. Ở mốc (7), sau mỗi 2 giao tranh người chơi, nhận vàng và 1 vật phẩm tiêu thụ.": "Fans send Ionic Spark champions gifts every 4 seconds. These champions gain Health. At (7), gain gold and a consumable every 2 player combats.",
   "(3) 100 Máu; lá thư hồi 2% Máu và cho 7% Tốc Độ Đánh": "(3) 100 Health. Letters restore 2% Health and grant 7% Attack Speed.",
+  "(5) 225 Máu; quà cá nhân hóa cho 25% Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật": "(5) 225 Health. Personalized gifts grant 25% Attack Damage or Ability Power.",
   "(5) 225 Máu; quà cá nhân hóa cho 22% Sức Mạnh Công Kích hoặc Sức Mạnh Phép Thuật": "(5) 225 Health. Personalized gifts grant 22% Attack Damage or Ability Power.",
+  "1 Tướng 4 vàng + 1 Tướng 3 vàng": "1 4-cost + 1 3-cost",
   "(7) 400 Máu; mỗi 2 giao tranh người chơi nhận một gói": "(7) 400 Health. Receive a bundle every 2 player combats.",
   "(10) Người hâm mộ tràn lên sân khấu": "(10) Fans rush the stage.",
   "Ảnh cho biết mỗi trong 4 gói xuất hiện một lần theo thứ tự ngẫu nhiên; hết vòng thì bắt đầu lại.": "All four bundles appear once in random order before the cycle repeats.",
@@ -308,3 +318,36 @@ export function rewardTextEn(text: string): string {
     .replace(/Ngẫu nhiên: trừ 1; quỹ luôn đủ/gi, 'Random: costs 1. No minimum budget.')
     .replace(/Ngẫu nhiên: trừ (\d+); cần quỹ (\d+)\+/gi, 'Random: costs $1. Requires budget $2+.'));
 }
+
+function buildPatchedRewardTables(): Set19RewardTable[] {
+  const releaseFile = releasesJson as PatchReleaseFile;
+  const manualOverrides = manualOverridesJson as unknown as ManualOverridesMap;
+  const { data } = applyPatchChanges(
+    {
+      rewardTables: BASE_SET19_REWARD_TABLES as unknown as PatchableRewardTable[],
+    },
+    releaseFile.releases,
+    manualOverrides
+  );
+  const patched = (data.rewardTables ?? []) as unknown as Set19RewardTable[];
+  const ionicTraitChange = releaseFile.releases
+    .flatMap((r) => r.changes)
+    .find(
+      (c) =>
+        c.entityId === 'TFT19_IonicSpark' &&
+        /5-piece/i.test(c.statLabelEn) &&
+        c.before === '22%' &&
+        c.after === '25%'
+    );
+  if (ionicTraitChange) {
+    const ionicTable = patched.find((t) => t.id === 'ionic-spark');
+    if (ionicTable?.notesVi) {
+      ionicTable.notesVi = ionicTable.notesVi.map((note) =>
+        note.replace(/22%/g, '25%')
+      );
+    }
+  }
+  return patched;
+}
+
+export const SET19_REWARD_TABLES: readonly Set19RewardTable[] = buildPatchedRewardTables();

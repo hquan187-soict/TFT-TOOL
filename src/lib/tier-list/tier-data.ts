@@ -20,7 +20,7 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getConfiguredPatch } from '@/lib/config/set';
+import { getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
 import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getDailyTierList } from '@/lib/meta/daily-tier-list';
 import { OUTDATED_MOCK_SIGNATURES, selectDisplayComps } from '@/lib/comps/select-comps';
@@ -2909,7 +2909,7 @@ export async function loadTierListHubData(
   return {
     activeSetId: resolvedSetId,
     setNumber,
-    patchLabel,
+    patchLabel: getDisplayPatch(resolvedSetId, patchLabel),
     dataSource,
     processedMatchesCount,
     lastUpdated,

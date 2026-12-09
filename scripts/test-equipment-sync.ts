@@ -13,9 +13,9 @@ assert.equal(item('TFT_Item_RedBuff')?.id, 'DA_SunfireCape');
 assert.equal(item('TFT_Item_RapidFireCannon')?.id, 'DA_RedBuff');
 assert.equal(item('TFT_Item_StatikkShiv')?.id, 'DA_VoidStaff');
 assert.equal(item('TFT_Item_Artifact_StatikkShiv')?.id, 'DA_Artifact_StatikkShiv');
-assert.equal(item('TFT19_Item_HeartsteelEmblemItem')?.icon_url, '/emblem/heart-steel.png');
-assert.equal(item('bard-horn')?.icon_url, '/item/DA_Bard19_UniqueItem.png');
-assert.equal(item('beast-scroll')?.icon_url, '/item/DA_Heavenscale19_DangerousItem.png');
+assert.equal(item('TFT19_Item_HeartsteelEmblemItem')?.icon_url, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Heartsteel19_Emblem.png');
+assert.equal(item('bard-horn')?.icon_url, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Bard19_UniqueItem.png');
+assert.equal(item('beast-scroll')?.icon_url, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Heavenscale19_DangerousItem.png');
 assert.equal(item('TFT19_Item_GuFengEmblemItem'), undefined);
 const horn = item('bard-horn');
 assert(horn);
@@ -35,6 +35,8 @@ assert.equal(artifacts.length, 32);
 assert.equal(new Set(artifacts.map((entry) => entry.name)).size, artifacts.length);
 assert.equal(new Set(entries.map((entry) => entry.icon_url)).size, entries.length);
 for (const entry of entries) {
+  // Official Data Dragon art, or a local PNG where Data Dragon has none.
+  if (entry.icon_url.startsWith('https://ddragon.leagueoflegends.com/cdn/')) continue;
   assert.match(entry.icon_url, /^\/(item|emblem|rewards)\//, entry.id);
   assert.equal(readFileSync('public' + entry.icon_url).subarray(0, 8).toString('hex'), '89504e470d0a1a0a', entry.id);
 }

@@ -1,0 +1,340 @@
+{
+  "19.1B:TFT19_Yone:strikes-on-primary-target": {
+    "reason": "19.1 launch text omits the 50% primary-target share; append the 19.1B 60% ratio and scaling row.",
+    "target": "champion",
+    "entityId": "TFT19_Yone",
+    "append": {
+      "marker": "60%",
+      "vi": " (60% số đòn chém nhắm vào mục tiêu chính)",
+      "en": " (60% of strikes hit the primary target)"
+    },
+    "scaling": {
+      "label": "Tỉ Lệ Mục Tiêu Chính",
+      "values": "60%"
+    }
+  },
+  "19.1B:TFT19_Sona:kda-mana-regen-per-3": {
+    "reason": "Avoid bare '30' colliding with Sona's 30s 3-star stun; target the 30/30/100 K/DA mana regen clause.",
+    "target": "champion",
+    "entityId": "TFT19_Sona",
+    "textReplacements": [
+      {
+        "find": "30/30/100",
+        "replace": "22/22/100"
+      },
+      {
+        "find": "30 / 30 / 100",
+        "replace": "22 / 22 / 100"
+      },
+      {
+        "find": "mỗi 3 giây, gây",
+        "replace": "mỗi 3 giây, hồi 22/22/100 Năng Lượng, gây"
+      }
+    ],
+    "scaling": {
+      "label": "Hồi Năng Lượng K/DA",
+      "values": "22 / 22 / 100",
+      "replaceBefore": "30 / 30 / 100"
+    }
+  },
+  "19.1C:TFT19_Illaoi:base-fame-per-cast": {
+    "reason": "Target Illaoi's Fame per cast phrase explicitly so bare '2' never alters '2 hex line'.",
+    "target": "champion",
+    "entityId": "TFT19_Illaoi",
+    "textReplacements": [
+      {
+        "find": "gains 2 Fame",
+        "replace": "gains 3 Fame"
+      },
+      {
+        "find": "nhận 2 Danh Tiếng",
+        "replace": "nhận 3 Danh Tiếng"
+      }
+    ],
+    "scaling": {
+      "label": "Danh Tiếng Cơ Bản",
+      "values": "3",
+      "replaceBefore": "2"
+    }
+  },
+  "19.1C:TFT19_Garen:synthwave-shield-amount": {
+    "reason": "Garen's Synthwave shield formula lives on trait TFT19_Synthwave rather than on Garen's champion ability.",
+    "target": "trait",
+    "entityId": "TFT19_Synthwave",
+    "textReplacements": [
+      {
+        "find": "50% of Healing and Shielding",
+        "replace": "40% of Healing and Shielding"
+      },
+      {
+        "find": "50% lượng Hồi Máu và Lá Chắn",
+        "replace": "40% lượng Hồi Máu và Lá Chắn"
+      }
+    ],
+    "append": {
+      "marker": "40%",
+      "vi": " Ở 35% Máu, nhận Lá Chắn bằng 40% lượng Hồi Máu và Lá Chắn.",
+      "en": " Shield equals 40% of Healing and Shielding."
+    }
+  },
+  "19.1C:TFT19_Garen:synthwave-shield-duration": {
+    "reason": "Garen's Synthwave shield duration lives on trait TFT19_Synthwave rather than on Garen's champion ability.",
+    "target": "trait",
+    "entityId": "TFT19_Synthwave",
+    "textReplacements": [
+      {
+        "find": "for 6 seconds",
+        "replace": "for 4 seconds"
+      },
+      {
+        "find": "trong 6 giây",
+        "replace": "trong 4 giây"
+      }
+    ],
+    "append": {
+      "marker": "4 giây",
+      "vi": " (duy trì 4 giây)",
+      "en": " (for 4 seconds)"
+    }
+  },
+  "19.1C:TFT19_Vayne:damage-reduction": {
+    "reason": "19.1 launch catalog had an unresolved placeholder ('… Durability'); patch explicitly to 40%.",
+    "target": "champion",
+    "entityId": "TFT19_Vayne",
+    "textReplacements": [
+      {
+        "find": "… Durability",
+        "replace": "40% Durability"
+      },
+      {
+        "find": "25% Durability",
+        "replace": "40% Durability"
+      },
+      {
+        "find": "50% Durability",
+        "replace": "40% Durability"
+      },
+      {
+        "find": "… Chống Chịu",
+        "replace": "40% Chống Chịu"
+      },
+      {
+        "find": "25% Chống Chịu",
+        "replace": "40% Chống Chịu"
+      },
+      {
+        "find": "50% Chống Chịu",
+        "replace": "40% Chống Chịu"
+      }
+    ],
+    "scaling": {
+      "label": "Giảm Sát Thương",
+      "values": "40%",
+      "replaceBefore": "25%"
+    }
+  },
+  "19.1C:TFT19_LeeSin:ability-base-damage": {
+    "reason": "Catalog/ground-truth Lee Sin shows derived Dragon Slam/Tempest numbers instead of the raw 175/280 base.",
+    "target": "champion",
+    "entityId": "TFT19_LeeSin",
+    "append": {
+      "marker": "200/320",
+      "vi": " (Sát thương cơ bản: 200/320 SMCK)",
+      "en": " (Ability Base Damage: 200/320 AD)"
+    },
+    "scaling": {
+      "label": "Sát Thương Cơ Bản",
+      "values": "200 / 320"
+    }
+  },
+  "19.1C:TFT19_LeeSin:3rd-strike-damage": {
+    "reason": "Catalog/ground-truth Lee Sin shows computed Celestial Punch numbers instead of the 250% base multiplier.",
+    "target": "champion",
+    "entityId": "TFT19_LeeSin",
+    "append": {
+      "marker": "225%",
+      "vi": " (Đòn thứ 3: 225% sát thương cơ bản)",
+      "en": " (3rd Strike: 225% of Base)"
+    },
+    "scaling": {
+      "label": "Sát Thương Đòn Thứ 3",
+      "values": "225%"
+    }
+  },
+  "19.1C:TFT19_Smeech:aoe-damage": {
+    "reason": "19.1 snapshot held older 100/150/4000 AoE scaling instead of 315/475; update directly to 225/350.",
+    "target": "champion",
+    "entityId": "TFT19_Smeech",
+    "textReplacements": [
+      {
+        "find": "100/150/4000",
+        "replace": "225/350/4000"
+      },
+      {
+        "find": "100 / 150 / 4000",
+        "replace": "225 / 350 / 4000"
+      },
+      {
+        "find": "315/475",
+        "replace": "225/350"
+      },
+      {
+        "find": "315 / 475",
+        "replace": "225 / 350"
+      }
+    ],
+    "scaling": {
+      "label": "Sát Thương Theo Vòng Tròn",
+      "values": "225 / 350 / 4000",
+      "replaceBefore": "100 / 150 / 4000"
+    }
+  },
+  "19.1C:TFT19_TwistedFate:4-of-a-kind-cashouts": {
+    "reason": "The tooltip only says Mystery Box; append the 19.1C 4-of-a-kind contents.",
+    "target": "champion",
+    "entityId": "TFT19_TwistedFate",
+    "append": {
+      "marker": "(4 of a Kind:",
+      "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
+      "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+    }
+  },
+  "19.1C:TFT19_TwistedFate:4-of-a-kind-cashouts-2": {
+    "reason": "Same appended clause as the cashout change above (8 -> 6 gold).",
+    "target": "champion",
+    "entityId": "TFT19_TwistedFate",
+    "append": {
+      "marker": "(4 of a Kind:",
+      "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
+      "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+    }
+  },
+  "19.1C:DA_Renekton19_HeroAugment:passive-ad-per-second": {
+    "reason": "Augment tooltip text does not state the 12% passive AD/s number; append the 19.1C 9% value.",
+    "target": "augment",
+    "entityId": "DA_Renekton19_HeroAugment",
+    "append": {
+      "marker": "9%",
+      "vi": " (9% SMCK mỗi giây khi tắm nắng)",
+      "en": " (9% AD per second while sunbathing)"
+    }
+  },
+  "19.1C:DA_19_HeartsteelPrismaticTour:damage-mitigated-requirement": {
+    "reason": "Prismatic Quest description omits numerical thresholds; record the 19.1C 130,000 mitigation requirement.",
+    "target": "augment",
+    "entityId": "DA_19_HeartsteelPrismaticTour",
+    "append": {
+      "marker": "130,000",
+      "vi": " (Chặn 130,000 sát thương)",
+      "en": " (130,000 damage mitigated)"
+    }
+  },
+  "19.1C:DA_19_HeartsteelPrismaticTour:physical-damage-required": {
+    "reason": "Prismatic Quest description omits numerical thresholds; record the 19.1C 125,000 physical damage requirement.",
+    "target": "augment",
+    "entityId": "DA_19_HeartsteelPrismaticTour",
+    "append": {
+      "marker": "125,000",
+      "vi": " (125,000 sát thương vật lý)",
+      "en": " (125,000 physical damage)"
+    }
+  },
+  "19.1C:DA_19_HeartsteelPrismaticTour:magic-damage-required": {
+    "reason": "Prismatic Quest description omits numerical thresholds; record the 19.1C 75,000 magic damage requirement.",
+    "target": "augment",
+    "entityId": "DA_19_HeartsteelPrismaticTour",
+    "append": {
+      "marker": "75,000",
+      "vi": " (75,000 sát thương phép)",
+      "en": " (75,000 magic damage)"
+    }
+  },
+  "19.1C:TFT19_Yone:heartsteel-bias-armor-penetration": {
+    "reason": "Yone's Heartsteel Bias armor penetration bonus is specified as 30% in 19.1C notes; update or append it explicitly.",
+    "target": "champion",
+    "entityId": "TFT19_Yone",
+    "textReplacements": [
+      {
+        "find": "25% Giáp",
+        "replace": "30% Giáp"
+      },
+      {
+        "find": "25% of Armor",
+        "replace": "30% of Armor"
+      }
+    ],
+    "append": {
+      "marker": "30%",
+      "vi": " (Bias Heartsteel: bỏ qua 30% Giáp)",
+      "en": " (Heartsteel Bias: ignore 30% Armor)"
+    },
+    "scaling": {
+      "label": "Xuyên Giáp Bias",
+      "values": "30%"
+    }
+  },
+  "19.1C:TFT19_NgoKhong:heal": {
+    "reason": "Ground truth shows the tooltip total (base + 108 from max Health): base 375/450 -> 400/500 makes 483/558 -> 508/608; 3-star base unchanged.",
+    "target": "champion",
+    "entityId": "TFT19_NgoKhong",
+    "textReplacements": [
+      {
+        "find": "483/558/2108",
+        "replace": "508/608/2108"
+      }
+    ],
+    "scaling": {
+      "label": "Hồi Máu",
+      "values": "508 / 608 / 2108",
+      "replaceBefore": "483 / 558 / 2108"
+    }
+  },
+  "19.1C:TFT19_AkaliTD:single-target-damage": {
+    "reason": "Ground truth carried a pre-launch 550/825; the official 19.1C value is 550/835.",
+    "target": "champion",
+    "entityId": "TFT19_AkaliTD",
+    "textReplacements": [
+      {
+        "find": "550/825/9999",
+        "replace": "550/835/9999"
+      }
+    ],
+    "scaling": {
+      "label": "Sát Thương",
+      "values": "550 / 835 / 9999",
+      "replaceBefore": "550 / 825 / 9999"
+    }
+  },
+  "19.1C:TFT19_Aphelios:chakram-damage": {
+    "reason": "Ground truth carried a pre-launch 7/10; the official 19.1C value is 9/14 (3-star 200 unchanged).",
+    "target": "champion",
+    "entityId": "TFT19_Aphelios",
+    "textReplacements": [
+      {
+        "find": "7/10/200",
+        "replace": "9/14/200"
+      }
+    ],
+    "scaling": {
+      "label": "Sát Thương Thăng Hoa Luân",
+      "values": "9 / 14 / 200",
+      "replaceBefore": "7 / 10 / 200"
+    }
+  },
+  "19.1C:TFT19_Smeech:single-target-damage": {
+    "reason": "Ground truth carried a pre-launch 240/360 strike; the official 19.1C value is 200/300 (3-star 2600 unchanged).",
+    "target": "champion",
+    "entityId": "TFT19_Smeech",
+    "textReplacements": [
+      {
+        "find": "240/360/2600",
+        "replace": "200/300/2600"
+      }
+    ],
+    "scaling": {
+      "label": "Sát Thương Ra Đòn",
+      "values": "200 / 300 / 2600",
+      "replaceBefore": "240 / 360 / 2600"
+    }
+  }
+}

@@ -9,7 +9,25 @@
  * - 8 Authentic Set 19 PBE Meta Comps with Step-by-Step Unlock Chains
  */
 
-import { ChampionAbility, ChampionCost, MetaComp, StaticEntity } from '@/types/tft';
+import type {
+  ChampionAbility,
+  ChampionCost,
+  MetaComp,
+  PatchReleaseFile,
+  StaticEntity,
+  TraitEffectTier,
+} from '@/types/tft';
+import { getOfficialArtMeta, officialArt } from '@/lib/assets/official-art';
+import { backfillTraitEffectsVi } from '@/lib/data/catalog/patched-catalog';
+import rawCatalogChampions from '@/lib/data/catalog/tft19-pbe-11-18-champions.json';
+import rawCatalogTraits from '@/lib/data/catalog/tft19-pbe-11-18-traits.json';
+import {
+  applyPatchChanges,
+  type ManualOverridesMap,
+  type PatchableTelemetryEntry,
+} from '@/lib/data/patches/apply-patch-changes';
+import releasesJson from '@/lib/data/patches/tft19-releases.json';
+import manualOverridesJson from '@/lib/data/patches/tft19-manual-overrides.json';
 
 export interface Set19ChampionStatsDef {
   hp: number;
@@ -58,6 +76,7 @@ export interface Set19TraitDef {
   descriptionEn: string;
   iconUrl: string;
   breakpoints: number[];
+  traitEffects?: TraitEffectTier[];
   isUnique: boolean;
   countingMode?: 'units' | 'stars';
   type: 'band' | 'class' | 'unique';
@@ -1360,7 +1379,7 @@ const RAW_SET19_CHAMPIONS: Set19ChampionDef[] = [
 
 const TRAIT_ICON_BASE = 'https://raw.communitydragon.org/latest/game/assets/ux/traiticons';
 
-export const SET19_TRAITS: Set19TraitDef[] = [
+const BASE_SET19_TRAITS: Set19TraitDef[] = [
   // ─── 14 Bands ─────────────────────────────────────────────────────────────
   {
     id: 'TFT19_KDA',
@@ -1914,7 +1933,7 @@ export const SET19_TRAITS: Set19TraitDef[] = [
 
 const AUG_HEX_CDN = 'https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/augments/hexcore';
 
-export const SET19_AUGMENTS: Set19AugmentDef[] = [
+const BASE_SET19_AUGMENTS: Set19AugmentDef[] = [
   // 5 Prismatic Quest Augments
   {
     id: 'TFT19_Augment_KDAPrismaticTour',
@@ -2096,7 +2115,7 @@ export const SET19_AUGMENTS: Set19AugmentDef[] = [
 ];
 
 export const SET19_HERO_AUGMENT_IDS: ReadonlySet<string> = new Set(
-  SET19_AUGMENTS.filter((a) => a.isHeroAugment).map((a) => a.id.toLowerCase())
+  BASE_SET19_AUGMENTS.filter((a) => a.isHeroAugment).map((a) => a.id.toLowerCase())
 );
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -2104,7 +2123,7 @@ export const SET19_HERO_AUGMENT_IDS: ReadonlySet<string> = new Set(
 // ────────────────────────────────────────────────────────────────────────────
 // Use the supplied local emblem and trait artwork for Set 19.
 
-export const SET19_EMBLEMS: Set19EmblemDef[] = [
+const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
   // Spatula + 8 Base Components (Bands)
   {
     id: 'TFT19_Item_PentakillEmblemItem',
@@ -2398,7 +2417,7 @@ export const SET19_EMBLEMS: Set19EmblemDef[] = [
   },
 ];
 
-export const SET19_REWORKED_ITEMS: Record<string, Set19ReworkedItemDef> = {
+const BASE_SET19_REWORKED_ITEMS: Record<string, Set19ReworkedItemDef> = {
   TFT_Item_Crownguard: {
     id: 'TFT_Item_Crownguard',
     key: 'crownguard',
@@ -3542,7 +3561,7 @@ export const SET19_BASELINE_COMPS: MetaComp[] = [
 //    Zero AI templates, zero @Var@/{hash} leaks, real 1★/2★/3★ scaling.
 // ────────────────────────────────────────────────────────────────────────────
 
-export const SET19_CHAMPION_TELEMETRY_BY_ID: Readonly<
+const BASE_SET19_CHAMPION_TELEMETRY_BY_ID: Readonly<
   Record<string, Set19ChampionTelemetryDef>
 > = {
   "TFT19_Elise": {
@@ -7429,9 +7448,308 @@ function normalizeSet19LookupSlug(raw: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
+const SET19_GT_UNIT_NAME_VI_OVERRIDES: Record<string, string> = {
+  TFT19_AkaliKDA: 'Akali (K/DA)',
+  TFT19_AkaliTD: 'Akali (True Damage)',
+};
+
+function reconcileGroundTruthLaunchBaseline(
+  traits: Set19TraitDef[],
+  emblems: Set19EmblemDef[],
+  telemetry: Record<string, Set19ChampionTelemetryDef>
+): void {
+  const catalogTraitList = JSON.parse(JSON.stringify(rawCatalogTraits)) as Array<{
+    id: string;
+    nameEn: string;
+    nameVi: string;
+    category: NonNullable<StaticEntity['mechanics']['trait_category']>;
+    championIds: string[];
+    stats: StaticEntity['stats'];
+  }>;
+  backfillTraitEffectsVi(catalogTraitList);
+  const effectsByTraitId = new Map(
+    catalogTraitList.map((t) => [t.id, t.stats.traitEffects])
+  );
+  for (const tr of traits) {
+    const effs = effectsByTraitId.get(tr.id);
+    if (effs && effs.length > 0) {
+      tr.traitEffects = effs;
+    }
+  }
+
+  const prodigy = emblems.find((e) => e.id === 'TFT19_Item_ProdigyEmblemItem');
+  if (prodigy) {
+    prodigy.name = 'Ấn Phi Thường';
+    prodigy.traitVi = 'Phi Thường';
+    prodigy.descriptionVi =
+      '+150 Máu, +1 Hồi Năng Lượng. Người mang được tính là tướng Phi Thường. Khi dùng kỹ năng, mỗi 10 Năng Lượng tiêu hao cho 1% Máu tối đa.';
+    prodigy.descriptionEn =
+      '+150 Health, +1 Mana Regen. The holder gains Prodigy. When they cast, each 10 Mana spent grants 1% max Health.';
+  }
+
+  const catalogByChampId = new Map(
+    (
+      rawCatalogChampions as unknown as Array<{
+        id: string;
+        stats: Set19ChampionStatsDef & { ability?: ChampionAbility };
+      }>
+    ).map((c) => [c.id, c])
+  );
+
+  for (const [id, entry] of Object.entries(telemetry)) {
+    const cat = catalogByChampId.get(id);
+    if (cat?.stats) {
+      entry.stats.hp = cat.stats.hp ?? entry.stats.hp;
+      entry.stats.armor = cat.stats.armor ?? entry.stats.armor;
+      entry.stats.magicResist = cat.stats.magicResist ?? entry.stats.magicResist;
+      entry.stats.attackDamage = cat.stats.attackDamage ?? entry.stats.attackDamage;
+      entry.stats.attackSpeed = cat.stats.attackSpeed ?? entry.stats.attackSpeed;
+      entry.stats.range = cat.stats.range ?? entry.stats.range;
+      entry.stats.initialMana = cat.stats.initialMana ?? entry.stats.initialMana;
+      entry.stats.maxMana = cat.stats.maxMana ?? entry.stats.maxMana;
+      if (Array.isArray(cat.stats.hpByStar) && cat.stats.hpByStar.length === 3) {
+        entry.stats.hpByStar = [
+          cat.stats.hpByStar[0],
+          cat.stats.hpByStar[1],
+          cat.stats.hpByStar[2],
+        ];
+      }
+      if (Array.isArray(cat.stats.adByStar) && cat.stats.adByStar.length === 3) {
+        entry.stats.adByStar = [
+          cat.stats.adByStar[0],
+          cat.stats.adByStar[1],
+          cat.stats.adByStar[2],
+        ];
+      }
+    }
+
+    const ab = entry.ability;
+    if (!ab) continue;
+
+    if (id === 'TFT19_Illaoi') {
+      ab.description = ab.description
+        .replace(/275\/325\/475/g, '300/350/550')
+        .replace(/200 Danh Tiếng/g, '185 Danh Tiếng')
+        .replace(/At 200 Fame/g, 'At 185 Fame');
+      if (ab.description_en) {
+        ab.description_en = ab.description_en
+          .replace(/275\/325\/475/g, '300/350/550')
+          .replace(/At 200 Fame/g, 'At 185 Fame');
+      }
+      for (const sc of ab.scaling || []) {
+        sc.values = sc.values.replace(/275\s*\/\s*325\s*\/\s*475/g, '300 / 350 / 550');
+      }
+      if (ab.scaling && !ab.scaling.some((s) => s.label === 'Danh Tiếng Yêu Cầu')) {
+        ab.scaling.push({ label: 'Danh Tiếng Yêu Cầu', values: '185' });
+      }
+    } else if (id === 'TFT19_KaiSa') {
+      ab.description = ab.description.replace(/39\/59\/95/g, '33/50/80');
+      if (ab.description_en) {
+        ab.description_en = ab.description_en.replace(/39\/59\/95/g, '33/50/80');
+      }
+      for (const sc of ab.scaling || []) {
+        sc.values = sc.values.replace(/39\s*\/\s*59\s*\/\s*95/g, '33 / 50 / 80');
+      }
+    } else if (id === 'TFT19_Kayle') {
+      ab.description = ab.description
+        .replace(/40\/60\/500/g, '45/67/500')
+        .replace(/37\/55\/400/g, '42/63/480');
+      if (ab.description_en) {
+        ab.description_en = ab.description_en
+          .replace(/40\/60\/500/g, '45/67/500')
+          .replace(/37\/55\/400/g, '42/63/480');
+      }
+      for (const sc of ab.scaling || []) {
+        sc.values = sc.values
+          .replace(/40\s*\/\s*60\s*\/\s*500/g, '45 / 67 / 500')
+          .replace(/37\s*\/\s*55\s*\/\s*400/g, '42 / 63 / 480');
+      }
+    } else if (id === 'TFT19_NgoKhong') {
+      ab.description = ab.description
+        .replace(/508\/608\/2108/g, '483/558/2108')
+        .replace(/30\/45\/3000/g, '30/45/2500');
+      if (ab.description_en) {
+        ab.description_en = ab.description_en
+          .replace(/508\/608\/2108/g, '483/558/2108')
+          .replace(/30\/45\/3000/g, '30/45/2500');
+      }
+      for (const sc of ab.scaling || []) {
+        sc.values = sc.values
+          .replace(/508\s*\/\s*608\s*\/\s*2108/g, '483 / 558 / 2108')
+          .replace(/30\s*\/\s*45\s*\/\s*3000/g, '30 / 45 / 2500');
+      }
+    } else if (id === 'TFT19_Yone') {
+      ab.description = ab.description
+        .replace(/55\/82\/123/g, '58/87/130.5')
+        .replace(/35\/55\/400/g, '40/60/350')
+        .replace(/175\/265\/1500/g, '185/280/1500');
+      if (ab.description_en) {
+        ab.description_en = ab.description_en
+          .replace(/55\/82\/123/g, '58/87/130.5')
+          .replace(/35\/55\/400/g, '40/60/350')
+          .replace(/175\/265\/1500/g, '185/280/1500');
+      }
+      for (const sc of ab.scaling || []) {
+        sc.values = sc.values
+          .replace(/55\s*\/\s*82\s*\/\s*123/g, '58 / 87 / 130.5')
+          .replace(/35\s*\/\s*55\s*\/\s*400/g, '40 / 60 / 350')
+          .replace(/175\s*\/\s*265\s*\/\s*1500/g, '185 / 280 / 1500');
+      }
+    } else if (id === 'TFT19_Vayne') {
+      ab.description = ab.description.replace(/165\/250\/2000/g, '175/265/2400');
+      if (ab.description_en) {
+        ab.description_en = ab.description_en.replace(/165\/250\/2000/g, '175/265/2400');
+      }
+      for (const sc of ab.scaling || []) {
+        sc.values = sc.values.replace(/165\s*\/\s*250\s*\/\s*2000/g, '175 / 265 / 2400');
+      }
+    }
+  }
+}
+
+function buildPatchedGroundTruth() {
+  const releaseFile = releasesJson as PatchReleaseFile;
+  const manualOverrides = manualOverridesJson as unknown as ManualOverridesMap;
+
+  const baseTraits = JSON.parse(JSON.stringify(BASE_SET19_TRAITS)) as Set19TraitDef[];
+  const baseAugments = JSON.parse(JSON.stringify(BASE_SET19_AUGMENTS)) as Set19AugmentDef[];
+  const baseEmblems = JSON.parse(JSON.stringify(BASE_SET19_EMBLEMS)) as Set19EmblemDef[];
+  const baseTelemetry = JSON.parse(
+    JSON.stringify(BASE_SET19_CHAMPION_TELEMETRY_BY_ID)
+  ) as Record<string, Set19ChampionTelemetryDef>;
+
+  reconcileGroundTruthLaunchBaseline(baseTraits, baseEmblems, baseTelemetry);
+
+  const patched = applyPatchChanges(
+    {
+      traits: baseTraits,
+      augments: baseAugments,
+      emblems: baseEmblems,
+      championTelemetry: baseTelemetry as unknown as Record<string, PatchableTelemetryEntry>,
+    },
+    releaseFile.releases,
+    manualOverrides
+  );
+
+  const traits: Set19TraitDef[] = (patched.data.traits ?? []).map((tr) => ({
+    ...tr,
+    // no Data Dragon asset for this if officialArt returns undefined
+    iconUrl: officialArt('trait', tr.id) ?? tr.iconUrl,
+  }));
+
+  const augments: Set19AugmentDef[] = (patched.data.augments ?? []).map((aug) => {
+    const ddMeta = getOfficialArtMeta('augment', aug.id);
+    return {
+      ...aug,
+      name: ddMeta?.nameVi || aug.name,
+      nameEn: ddMeta?.nameEn || aug.nameEn,
+      // no Data Dragon asset for this if officialArt returns undefined
+      iconUrl: officialArt('augment', aug.id) ?? aug.iconUrl,
+    };
+  });
+
+  const emblems: Set19EmblemDef[] = (patched.data.emblems ?? []).map((emb) => {
+    const ddMeta = getOfficialArtMeta('item', emb.id);
+    return {
+      ...emb,
+      name: ddMeta?.nameVi || emb.name,
+      nameEn: ddMeta?.nameEn || emb.nameEn,
+      // no Data Dragon asset for this if officialArt returns undefined
+      iconUrl: officialArt('item', emb.id) ?? emb.iconUrl,
+      // no Data Dragon asset for this if officialArt returns undefined
+      traitIconUrl: officialArt('trait', emb.traitId) ?? emb.traitIconUrl,
+    };
+  });
+
+  const reworkedItems: Record<string, Set19ReworkedItemDef> = {};
+  for (const [key, item] of Object.entries(BASE_SET19_REWORKED_ITEMS)) {
+    const ddMeta = getOfficialArtMeta('item', item.id);
+    reworkedItems[key] = {
+      ...item,
+      nameVi: ddMeta?.nameVi || item.nameVi,
+      nameEn: ddMeta?.nameEn || item.nameEn,
+      // no Data Dragon asset for this if officialArt returns undefined
+      iconUrl: officialArt('item', item.id) ?? item.iconUrl,
+    };
+  }
+
+  const telemetryById = (patched.data.championTelemetry ?? {}) as unknown as Record<
+    string,
+    Set19ChampionTelemetryDef
+  >;
+
+  const champions: Set19ChampionDef[] = RAW_SET19_CHAMPIONS.map((champ) => {
+    const tel = telemetryById[champ.id];
+    const ddMeta = getOfficialArtMeta('champion', champ.id);
+    const ddCost =
+      ddMeta && 'cost' in ddMeta && typeof ddMeta.cost === 'number'
+        ? (ddMeta.cost as ChampionCost)
+        : champ.cost;
+    const ddIcon = officialArt('champion', champ.id);
+    const resolvedName =
+      SET19_GT_UNIT_NAME_VI_OVERRIDES[champ.id] ?? ddMeta?.nameVi ?? champ.name;
+    // no Data Dragon asset for this (champion icon fallback / ability icons stay local or CDragon)
+    const icon = ddIcon ?? champ.icon;
+
+    if (!tel) {
+      return {
+        ...champ,
+        name: resolvedName,
+        nameEn: ddMeta?.nameEn || champ.nameEn,
+        cost: ddCost,
+        icon,
+      };
+    }
+
+    return {
+      ...champ,
+      name: resolvedName,
+      nameEn: ddMeta?.nameEn || champ.nameEn,
+      cost: ddCost,
+      icon,
+      range: tel.stats.range,
+      stats: tel.stats,
+      ability: {
+        ...tel.ability,
+        // no Data Dragon asset for this (ability icons have no Data Dragon group)
+        icon_url: tel.ability.icon_url || icon,
+      },
+    };
+  });
+
+  return {
+    traits,
+    augments,
+    emblems,
+    reworkedItems,
+    telemetryById,
+    champions,
+    patchSummary: {
+      currentLabel: releaseFile.currentLabel,
+      appliedCount: patched.appliedCount,
+      alreadyAppliedCount: patched.alreadyAppliedCount,
+      manualCount: patched.manualCount,
+      displayOnlyCount: patched.displayOnlyCount,
+      unresolvedManualIds: patched.unresolvedManualIds,
+      statuses: patched.statuses,
+    },
+  };
+}
+
+const BUILT_GT = buildPatchedGroundTruth();
+
+export const SET19_TRAITS: Set19TraitDef[] = BUILT_GT.traits;
+export const SET19_AUGMENTS: Set19AugmentDef[] = BUILT_GT.augments;
+export const SET19_EMBLEMS: Set19EmblemDef[] = BUILT_GT.emblems;
+export const SET19_REWORKED_ITEMS: Record<string, Set19ReworkedItemDef> = BUILT_GT.reworkedItems;
+export const SET19_CHAMPION_TELEMETRY_BY_ID: Readonly<
+  Record<string, Set19ChampionTelemetryDef>
+> = BUILT_GT.telemetryById;
+export const SET19_GROUND_TRUTH_PATCH_SUMMARY = BUILT_GT.patchSummary;
+
 const SET19_TELEMETRY_LOOKUP: Map<string, Set19ChampionTelemetryDef> = (() => {
   const map = new Map<string, Set19ChampionTelemetryDef>();
-  for (const champ of RAW_SET19_CHAMPIONS) {
+  for (const champ of BUILT_GT.champions) {
     const tel = SET19_CHAMPION_TELEMETRY_BY_ID[champ.id];
     if (!tel) continue;
     map.set(champ.id, tel);
@@ -7470,18 +7788,4 @@ export function getSet19ChampionTelemetry(
   );
 }
 
-export const SET19_CHAMPIONS: Set19ChampionDef[] = RAW_SET19_CHAMPIONS.map(
-  (champ) => {
-    const tel = SET19_CHAMPION_TELEMETRY_BY_ID[champ.id];
-    if (!tel) return champ;
-    return {
-      ...champ,
-      range: tel.stats.range,
-      stats: tel.stats,
-      ability: {
-        ...tel.ability,
-        icon_url: tel.ability.icon_url || champ.icon,
-      },
-    };
-  }
-);
+export const SET19_CHAMPIONS: Set19ChampionDef[] = BUILT_GT.champions;

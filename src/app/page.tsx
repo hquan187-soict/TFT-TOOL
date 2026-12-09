@@ -10,7 +10,7 @@ import {
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
-import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
+import { ACTIVE_SET_ID, getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
 import {
   CompDataSource,
   CompListClient,
@@ -363,7 +363,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     comps,
     lastUpdated,
     totalGamesAnalyzed: hasRankedComps ? matchCount : 0,
-    patchLabel,
+    patchLabel: getDisplayPatch(activeSetId, patchLabel),
     dataSource: hasRankedComps ? 'live_crawler' : 'pbe_curated',
     hasDailyTierList,
     tierListDate: hasDailyTierList && dailyTierList ? dailyTierList.generated_at : null,

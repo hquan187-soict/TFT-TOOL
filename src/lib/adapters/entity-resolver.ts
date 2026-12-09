@@ -15,9 +15,13 @@
  */
 
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
+import { officialArt } from '@/lib/assets/official-art';
 import { reconcileSet19ChampionMechanics } from './set-mechanic';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
-import set19TraitReference from '@/lib/data/catalog/tft19-pbe-11-18-traits.json';
+import {
+  PATCHED_SET19_CATALOG_AUGMENTS,
+  PATCHED_SET19_CATALOG_TRAITS as set19TraitReference,
+} from '@/lib/data/catalog/patched-catalog';
 import {
   ChampionCost,
   CompTraitInfo,
@@ -296,6 +300,10 @@ const UNIT_SLUG_ALIASES: Record<string, string> = {
 };
 
 const SET19_TRAIT_NAMES = new Map(set19TraitReference.map((trait) => [trait.id, trait]));
+const SET19_TRAIT_BY_ID = new Map(SET19_TRAITS.map((trait) => [trait.id.toLowerCase(), trait]));
+const SET19_CATALOG_AUGMENT_BY_ID = new Map(
+  PATCHED_SET19_CATALOG_AUGMENTS.map((aug) => [aug.id.toLowerCase(), aug])
+);
 
 const NON_PLAYABLE_UNIT_EXACT = new Set<string>([
   'tft_bluegolem',
@@ -1216,11 +1224,14 @@ export function createEntityResolverIndex(
       const ref = SET19_TRAIT_NAMES.get(tr.id);
       const nameVi = ref?.nameVi ?? tr.name;
       const nameEn = ref?.nameEn ?? tr.nameEn;
+      // no Data Dragon asset for this when officialArt returns undefined
+      const traitIconUrl = officialArt('trait', tr.id) ?? tr.iconUrl;
+      const traitEffects = ref?.stats.traitEffects ?? tr.traitEffects;
       seedTraitBySlug.set(normalizeEntitySlug(tr.id, 'trait'), {
         id: tr.id,
         vi: nameVi,
         en: nameEn,
-        icon: tr.iconUrl,
+        icon: traitIconUrl,
         isUnique: tr.isUnique,
       } as SeedTraitDef);
       const seedEntity: StaticEntity = {
@@ -1229,13 +1240,14 @@ export function createEntityResolverIndex(
         entity_type: 'trait',
         name: nameVi,
         name_en: nameEn,
-        icon_url: tr.iconUrl,
+        icon_url: traitIconUrl,
         cost: 0,
         traits: [nameVi],
         stats: {
           descriptionVi: tr.descriptionVi,
           descriptionEn: tr.descriptionEn,
           breakpoints: tr.breakpoints,
+          ...(traitEffects ? { traitEffects } : {}),
         },
         mechanics: {
           type: 'standard',
@@ -1249,7 +1261,7 @@ export function createEntityResolverIndex(
         name: nameVi,
         nameVi,
         nameEn,
-        iconUrl: tr.iconUrl,
+        iconUrl: traitIconUrl,
         isUnique: tr.isUnique,
         entity: seedEntity,
       });
@@ -1301,14 +1313,40 @@ export function createEntityResolverIndex(
     }
 
     // 1c. Seed Set 19 Augments (Prismatic Quests, 6 Hero Augments, Key Set 19 Augments) & Set 19 Emblems
+    for (const caug of PATCHED_SET19_CATALOG_AUGMENTS) {
+      const descVi = caug.mechanics.desc_vi || caug.stats.descriptionVi || '';
+      const descEn = caug.mechanics.desc_en || caug.stats.descriptionEn || descVi;
+      // no Data Dragon asset for this when officialArt returns undefined
+      const augIconUrl = officialArt('augment', caug.id) ?? caug.icon_url;
+      registerAugmentKeys(augments, {
+        id: caug.id,
+        name: caug.name,
+        nameVi: caug.name,
+        nameEn: caug.name_en || caug.name,
+        description: descVi,
+        descVi,
+        descEn,
+        iconUrl: augIconUrl,
+        stageTags: caug.mechanics.stage_tags || [],
+        entity: {
+          ...caug,
+          icon_url: augIconUrl,
+          stats: { ...caug.stats, descriptionVi: descVi, descriptionEn: descEn },
+          mechanics: { ...caug.mechanics, desc_vi: descVi, desc_en: descEn },
+        },
+      });
+    }
+
     for (const aug of SET19_AUGMENTS) {
+      // no Data Dragon asset for this when officialArt returns undefined
+      const augIconUrl = officialArt('augment', aug.id) ?? aug.iconUrl;
       const seedAugEntity: StaticEntity = {
         id: aug.id,
         set_id: activeSetId,
         entity_type: 'augment',
         name: aug.name,
         name_en: aug.nameEn,
-        icon_url: aug.iconUrl,
+        icon_url: augIconUrl,
         cost: 0,
         traits: [],
         stats: {
@@ -1334,7 +1372,7 @@ export function createEntityResolverIndex(
         description: aug.descriptionVi,
         descVi: aug.descriptionVi,
         descEn: aug.descriptionEn,
-        iconUrl: aug.iconUrl,
+        iconUrl: augIconUrl,
         stageTags: [aug.tier],
         entity: seedAugEntity,
       });
@@ -1400,19 +1438,22 @@ export function createEntityResolverIndex(
           ? SET19_CHAMPION_BY_ID.get(ent.id.toLowerCase()) ??
             (slug ? SET19_CHAMPION_BY_SLUG.get(slug) : undefined)
           : undefined;
-        const nameVi = ent.name?.trim() || seed?.vi || ent.id;
+        const nameVi = (isSet19 && gtChamp?.name) || ent.name?.trim() || seed?.vi || ent.id;
         const nameEn =
+          (isSet19 && gtChamp?.nameEn) ||
           ent.name_en?.trim() ||
           ent.mechanics?.name_en?.trim() ||
           seed?.en ||
           nameVi;
         const traitsVi = ent.traits.length > 0 ? ent.traits : seed?.traitsVi || [];
         const traitsEn = ent.mechanics?.traits_en || seed?.traitsEn || traitsVi;
-        const iconUrl = getSet19UnitArt(gtChamp?.id) ?? (
-          ent.icon_url && !ent.icon_url.includes('placeholder') && !ent.icon_url.includes('{')
+        // no Data Dragon asset for this if officialArt/getSet19UnitArt fallback returns local asset
+        const iconUrl =
+          (isSet19 ? officialArt('champion', gtChamp?.id ?? ent.id) : undefined) ??
+          getSet19UnitArt(gtChamp?.id) ??
+          (ent.icon_url && !ent.icon_url.includes('placeholder') && !ent.icon_url.includes('{')
             ? ent.icon_url
-            : seed?.icon || ent.icon_url
-        );
+            : seed?.icon || ent.icon_url);
 
         const isLegacyPlaceholderStats = Boolean(
           gtChamp?.stats &&
@@ -1425,41 +1466,38 @@ export function createEntityResolverIndex(
         );
         const mergedStats = gtChamp
           ? {
-              ...(gtChamp.stats ?? {}),
               ...(isLegacyPlaceholderStats ? {} : ent.stats ?? {}),
-              range: isLegacyPlaceholderStats
-                ? gtChamp.stats?.range ?? gtChamp.range ?? 1
-                : ent.stats?.range ?? gtChamp.stats?.range ?? gtChamp.range,
-              ability:
-                ent.stats?.ability ??
-                (gtChamp.ability
-                  ? {
-                      ...gtChamp.ability,
-                      icon_url: gtChamp.ability.icon_url || iconUrl,
-                    }
-                  : undefined),
+              ...(gtChamp.stats ?? {}),
+              range: gtChamp.stats?.range ?? gtChamp.range ?? ent.stats?.range ?? 1,
+              ability: gtChamp.ability
+                ? {
+                    ...gtChamp.ability,
+                    // no Data Dragon asset for this (ability icon keeps local/CDragon or champ icon)
+                    icon_url: gtChamp.ability.icon_url || iconUrl,
+                  }
+                : ent.stats?.ability,
               descriptionVi:
+                gtChamp.ability?.description ??
                 ent.stats?.descriptionVi ??
-                ent.mechanics?.desc_vi ??
-                gtChamp.ability?.description,
+                ent.mechanics?.desc_vi,
               descriptionEn:
-                ent.stats?.descriptionEn ??
-                ent.mechanics?.desc_en ??
                 gtChamp.ability?.description_en ??
-                gtChamp.ability?.description,
+                gtChamp.ability?.description ??
+                ent.stats?.descriptionEn ??
+                ent.mechanics?.desc_en,
             }
           : ent.stats;
         const gtAbilityMechFields = gtChamp?.ability
           ? {
               ability_name_en:
-                ent.mechanics?.ability_name_en ||
                 gtChamp.ability.name_en ||
+                ent.mechanics?.ability_name_en ||
                 gtChamp.ability.name,
-              desc_vi: ent.mechanics?.desc_vi || gtChamp.ability.description,
+              desc_vi: gtChamp.ability.description || ent.mechanics?.desc_vi,
               desc_en:
-                ent.mechanics?.desc_en ||
                 gtChamp.ability.description_en ||
-                gtChamp.ability.description,
+                gtChamp.ability.description ||
+                ent.mechanics?.desc_en,
             }
           : {};
         const mergedMechanics = gtChamp
@@ -1468,9 +1506,13 @@ export function createEntityResolverIndex(
               ...gtAbilityMechFields,
             })
           : ent.mechanics;
+        const resolvedCost = (
+          isSet19 && gtChamp?.cost ? gtChamp.cost : ent.cost || seed?.cost || 1
+        ) as ChampionCost;
         const mergedEntity: StaticEntity = gtChamp
           ? {
               ...ent,
+              cost: resolvedCost,
               name: nameVi,
               name_en: nameEn,
               icon_url: iconUrl,
@@ -1484,7 +1526,7 @@ export function createEntityResolverIndex(
           name: nameVi,
           nameVi,
           nameEn,
-          cost: (ent.cost || seed?.cost || 1) as ChampionCost,
+          cost: resolvedCost,
           iconUrl,
           traits: traitsVi,
           traitsVi,
@@ -1505,24 +1547,58 @@ export function createEntityResolverIndex(
           ent.mechanics?.name_en?.trim() ||
           seed?.en ||
           nameVi;
-        const bps = ent.stats?.breakpoints || [];
+        const gtTrait = canonical
+          ? SET19_TRAIT_BY_ID.get(canonical.id.toLowerCase())
+          : undefined;
+        const catalogTrait = canonical ? SET19_TRAIT_NAMES.get(canonical.id) : undefined;
+        const bps = gtTrait?.breakpoints ?? ent.stats?.breakpoints ?? [];
         const isUnique =
           seed !== undefined
             ? seed.isUnique
             : (bps.length === 1 && bps[0] === 1) || /uniquetrait/i.test(ent.id);
+        const traitIconUrl =
+          (activeSetId.toUpperCase().includes('19')
+            ? officialArt('trait', canonical?.id ?? ent.id) ?? seed?.icon
+            : undefined) ??
+          (ent.icon_url && !ent.icon_url.includes('placeholder')
+            ? ent.icon_url
+            : seed?.icon || ent.icon_url);
+        const patchedTraitEntity: StaticEntity = canonical
+          ? {
+              ...ent,
+              name: nameVi,
+              name_en: nameEn,
+              icon_url: traitIconUrl,
+              stats: {
+                ...ent.stats,
+                breakpoints: bps,
+                ...(catalogTrait?.stats.traitEffects ?? gtTrait?.traitEffects
+                  ? { traitEffects: catalogTrait?.stats.traitEffects ?? gtTrait?.traitEffects }
+                  : {}),
+                descriptionVi:
+                  gtTrait?.descriptionVi || ent.stats?.descriptionVi || ent.mechanics?.desc_vi,
+                descriptionEn:
+                  gtTrait?.descriptionEn || ent.stats?.descriptionEn || ent.mechanics?.desc_en,
+              },
+              mechanics: {
+                ...ent.mechanics,
+                name_en: nameEn,
+                desc_vi:
+                  gtTrait?.descriptionVi || ent.mechanics?.desc_vi || ent.stats?.descriptionVi,
+                desc_en:
+                  gtTrait?.descriptionEn || ent.mechanics?.desc_en || ent.stats?.descriptionEn,
+              },
+            }
+          : ent;
 
         registerTraitKeys(traits, {
           id: ent.id,
           name: nameVi,
           nameVi,
           nameEn,
-          iconUrl:
-            (activeSetId.toUpperCase().includes('19') && seed?.icon) ||
-            (ent.icon_url && !ent.icon_url.includes('placeholder')
-              ? ent.icon_url
-              : seed?.icon || ent.icon_url),
+          iconUrl: traitIconUrl,
           isUnique,
-          entity: ent,
+          entity: patchedTraitEntity,
         });
       } else if (ent.entity_type === 'item') {
         if (activeSetId.toUpperCase() === 'TFT19') continue;
@@ -1654,15 +1730,45 @@ export function createEntityResolverIndex(
           entity: enrichedEntity,
         });
       } else if (ent.entity_type === 'augment') {
-        const nameVi = ent.name?.trim();
+        const isSet19 = activeSetId.toUpperCase().includes('19');
+        const patchedCatAug = isSet19
+          ? SET19_CATALOG_AUGMENT_BY_ID.get(ent.id.toLowerCase())
+          : undefined;
+        const nameVi = (patchedCatAug?.name || ent.name)?.trim();
         if (!nameVi || nameVi === 'null') continue;
         const nameEn =
+          patchedCatAug?.name_en?.trim() ||
           ent.name_en?.trim() ||
           ent.mechanics?.name_en?.trim() ||
           nameVi;
-        const descVi = ent.mechanics?.desc_vi || ent.stats?.descriptionVi || '';
-        const descEn = ent.mechanics?.desc_en || ent.stats?.descriptionEn || descVi;
-        const stageTags = ent.mechanics?.stage_tags || [];
+        const descVi =
+          patchedCatAug?.mechanics.desc_vi ||
+          patchedCatAug?.stats.descriptionVi ||
+          ent.mechanics?.desc_vi ||
+          ent.stats?.descriptionVi ||
+          '';
+        const descEn =
+          patchedCatAug?.mechanics.desc_en ||
+          patchedCatAug?.stats.descriptionEn ||
+          ent.mechanics?.desc_en ||
+          ent.stats?.descriptionEn ||
+          descVi;
+        const stageTags = patchedCatAug?.mechanics.stage_tags || ent.mechanics?.stage_tags || [];
+        // no Data Dragon asset for this when officialArt returns undefined
+        const iconUrl =
+          (isSet19 ? officialArt('augment', ent.id) : undefined) ??
+          patchedCatAug?.icon_url ??
+          ent.icon_url;
+        const mergedAugEntity: StaticEntity = patchedCatAug
+          ? {
+              ...ent,
+              name: nameVi,
+              name_en: nameEn,
+              icon_url: iconUrl,
+              stats: { ...ent.stats, descriptionVi: descVi, descriptionEn: descEn },
+              mechanics: { ...ent.mechanics, desc_vi: descVi, desc_en: descEn },
+            }
+          : { ...ent, icon_url: iconUrl };
 
         registerAugmentKeys(augments, {
           id: ent.id,
@@ -1672,9 +1778,9 @@ export function createEntityResolverIndex(
           description: descVi,
           descVi,
           descEn,
-          iconUrl: ent.icon_url,
+          iconUrl,
           stageTags,
-          entity: ent,
+          entity: mergedAugEntity,
         });
       }
     }

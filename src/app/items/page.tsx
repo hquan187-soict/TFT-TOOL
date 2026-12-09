@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getConfiguredPatch } from '@/lib/config/set';
+import { getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
 import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getDailyTierList } from '@/lib/meta/daily-tier-list';
 import { selectDisplayComps } from '@/lib/comps/select-comps';
@@ -528,6 +528,7 @@ export default async function ItemsPage() {
         traits={traits}
         metaComps={metaComps}
         activeSetId={ACTIVE_SET_ID}
+        patchLabel={getDisplayPatch(ACTIVE_SET_ID)}
         itemTelemetryMap={itemTelemetryMap}
       />
     </Suspense>

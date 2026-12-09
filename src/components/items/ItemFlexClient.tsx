@@ -572,6 +572,7 @@ export interface ItemFlexClientProps {
   traits: StaticEntity[];
   metaComps: MetaComp[];
   activeSetId: string;
+  patchLabel?: string;
   itemTelemetryMap?: Record<string, ItemTelemetryEntry>;
 }
 
@@ -583,6 +584,7 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   traits,
   metaComps,
   activeSetId,
+  patchLabel,
   itemTelemetryMap,
 }) => {
   const searchParams = useSearchParams();
@@ -670,6 +672,7 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
     <div className="space-y-4">
       <PageHeader
         title={isEn ? 'Item flex' : 'Xoay theo mảnh đồ'}
+        meta={patchLabel ? `${isEn ? 'Patch' : 'Bản'} ${patchLabel}` : undefined}
         actions={
           // Keep the tool mode shareable through the URL.
           <Tabs

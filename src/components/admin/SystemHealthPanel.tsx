@@ -21,7 +21,12 @@ type SyncJobStatus =
 type RiotKeySource = 'db_override' | 'env_var' | 'none';
 
 interface SyncStatusRow {
-  job_name: 'cdragon_pbe_sync' | 'riot_meta_crawler' | 'riot_api_health' | 'tft_meta_ai';
+  job_name:
+    | 'live_static_sync'
+    | 'cdragon_pbe_sync'
+    | 'riot_meta_crawler'
+    | 'riot_api_health'
+    | 'tft_meta_ai';
   active_set_id: string | null;
   detected_patch: string | null;
   status: SyncJobStatus;
@@ -35,6 +40,7 @@ interface SyncStatusResponse {
   ok: boolean;
   available?: boolean;
   statuses?: {
+    live_static_sync?: SyncStatusRow;
     cdragon_pbe_sync?: SyncStatusRow;
     riot_meta_crawler?: SyncStatusRow;
     tft_meta_ai?: SyncStatusRow;
@@ -286,7 +292,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
   }
 
   const riotBadge = getRiotKeyBadge(statusData);
-  const cdragonRow = statusData?.statuses?.cdragon_pbe_sync;
+  const cdragonRow =
+    statusData?.statuses?.live_static_sync ?? statusData?.statuses?.cdragon_pbe_sync;
   const cdragonBadge = getCdragonBadge(cdragonRow);
   // Meta AI là pipeline tự động duy nhất; crawler cũ chỉ hiện khi chưa có lần chạy AI nào
   const crawlerRow = statusData?.statuses?.tft_meta_ai ?? statusData?.statuses?.riot_meta_crawler;
@@ -344,11 +351,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
           </div>
         </div>
 
-        {/* Column 2: Đồng bộ PBE CDragon */}
+        {/* Column 2: Đồng bộ dữ liệu tĩnh (Live) */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
-              Đồng bộ PBE CDragon
+              Đồng bộ dữ liệu tĩnh (Live)
             </span>
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(

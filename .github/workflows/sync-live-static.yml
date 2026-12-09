@@ -1,0 +1,114 @@
+name: Live Static Sync
+
+on:
+  schedule:
+    # Run every 12 hours plus 02:00 UTC (~09:00 VN) to catch overnight Riot patch updates
+    - cron: '0 */12 * * *'
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/lib/data/patches/**'
+      - 'src/lib/data/generated/**'
+      - 'src/lib/adapters/set19-ground-truth.ts'
+
+concurrency:
+  group: sync-live-static
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Detect Riot Patch Notes & Data Dragon Updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name != 'push'
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Fetch Riot Patch Notes & Refresh Data Dragon Map
+        run: |
+          npx tsx scripts/fetch-patch-notes.ts
+          npx tsx scripts/sync-live-static.ts --generate-only
+
+      - name: Check for Generated Changes & Open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No patch-note or Data Dragon changes detected."
+            exit 0
+          fi
+
+          PATCH_LABEL=$(node -e "const r=require('./src/lib/data/patches/tft19-releases.json'); console.log(r.currentLabel)")
+          MANUAL_LIST=$(node -e "const r=require('./src/lib/data/patches/tft19-releases.json'); const rel=r.releases.find(x=>x.label===r.currentLabel); const m=(rel?.changes||[]).filter(c=>c.applyStatus==='manual'); console.log(m.length ? m.map(c=>'- '+c.id+': '+c.before+' -> '+c.after).join('\n') : 'None')")
+          BRANCH="auto/patch-${PATCH_LABEL}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add src/lib/data/patches/ src/lib/data/generated/
+          git commit -m "chore(data): update static patch ${PATCH_LABEL}"
+          git push --force origin "$BRANCH"
+
+          BODY_FILE=$(mktemp)
+          {
+            echo "Automated detection from official Riot patch notes & Data Dragon for **${PATCH_LABEL}**."
+            echo ""
+            echo "### Diff summary"
+            echo '```'
+            git diff --stat HEAD~1..HEAD
+            echo '```'
+            echo ""
+            echo "### Unresolved manual changes"
+            echo "${MANUAL_LIST}"
+          } > "$BODY_FILE"
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --title "chore(data): update static patch ${PATCH_LABEL}" --body-file "$BODY_FILE"
+          else
+            gh pr create --base main --head "$BRANCH" --title "chore(data): update static patch ${PATCH_LABEL}" --body-file "$BODY_FILE"
+          fi
+
+  sync:
+    name: Sync Live Static Entities to Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Live Static Sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19' }}
+        run: npx tsx scripts/sync-live-static.ts
