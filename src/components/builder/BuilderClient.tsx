@@ -51,7 +51,6 @@ import {
 import {
   encodeTeamPlannerCode,
   decodeTeamPlannerCode,
-  isOfficialSetTeamPlannerSupported,
 } from '@/lib/adapters/team-planner-code';
 import {
   ExtendedBuilderUnit,
@@ -312,6 +311,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     () => normalizeBoardEquipment(storedUnits, activeSetId, traitConfig),
     [storedUnits, activeSetId, traitConfig]
   );
+  const plannerCode = useMemo(() => encodeTeamPlannerCode(units, activeSetId), [units, activeSetId]);
   useEffect(() => {
     if (storedUnits !== units) {
       setUnits((current) => normalizeBoardEquipment(current, activeSetId, traitConfig));
@@ -816,8 +816,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
   };
 
   const handleExportPlannerCode = async () => {
-    if (typeof window === 'undefined' || units.length === 0) return;
-    const plannerCode = encodeTeamPlannerCode(units, activeSetId);
+    if (!plannerCode) return;
     const copied = await writeClipboardWithFallback(plannerCode);
     if (!copied) {
       showToast({
@@ -831,16 +830,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
     setCopiedExportFlag(true);
     setTimeout(() => setCopiedExportFlag(false), 2500);
-    const officialSupported = isOfficialSetTeamPlannerSupported(activeSetId);
     showToast({
       type: 'success',
-      message: officialSupported
-        ? isEn
-          ? `Copied in-game code: ${plannerCode} — Paste it into TFT Team Planner.`
-          : `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`
-        : isEn
-          ? `Copied web sharing code: ${plannerCode}. Import it back into this builder to restore the board.`
-          : `Đã chép mã chia sẻ: ${plannerCode}. Nhập lại mã trên web để khôi phục bàn cờ.`,
+      message: isEn
+        ? `Copied in-game code: ${plannerCode} — Paste it into TFT Team Planner.`
+        : `Đã xuất & sao chép mã In-Game: ${plannerCode} — Dán trực tiếp vào Team Planner trong client TFT.`,
     });
   };
 
@@ -980,11 +974,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           <button
             type="button"
             onClick={handleExportPlannerCode}
-            disabled={units.length === 0}
-            className={buttonClass({ variant: 'primary' })}
-            title={t('builder_export')}
+            disabled={!plannerCode}
+            className={buttonClass({ variant: 'primary' }, 'disabled:pointer-events-auto disabled:cursor-not-allowed')}
+            title={t(plannerCode ? 'builder_export' : 'team_planner_code_unavailable')}
           >
-            {copiedExportFlag ? (
+            {copiedExportFlag && plannerCode ? (
               <>
                 <Check className="w-3.5 h-3.5" />
                 <span>{t('builder_exported')}</span>

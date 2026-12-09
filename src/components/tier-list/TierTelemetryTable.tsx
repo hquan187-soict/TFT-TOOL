@@ -25,6 +25,7 @@ import { DeltaBadge } from '@/components/tier-list/DeltaBadge';
 import { iconButtonClass } from '@/components/ui/Button';
 import { avgPlacementTone } from '@/components/ui/StatCell';
 import { localizePlaystyle } from '@/lib/comps/comp-display';
+import { getTranslation } from '@/lib/i18n';
 import {
   CuratedEntityType,
   TierAugmentRow,
@@ -861,7 +862,9 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       : row.unlockChainTagVi || row.unlockChainTagEn;
                   const pinned =
                     isPinned(row.metaComp.comp_signature) || isPinned(row.id);
-                  const isCopied = copiedCompId === row.id;
+                  const canCopy = Boolean(row.teamPlannerCode);
+                  const copyLabel = getTranslation(language, canCopy ? 'copy_team_planner' : 'team_planner_code_unavailable');
+                  const isCopied = canCopy && copiedCompId === row.id;
                   const isPinLimit = pinLimitCompId === row.id;
                   const isSpecialComp =
                     row.isSpicy ||
@@ -985,11 +988,11 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                           <button
                             type="button"
-                            disabled={!row.teamPlannerCode}
+                            disabled={!canCopy}
                             onClick={(e) => handleCopyCode(e, row.id, row.teamPlannerCode)}
-                            aria-label={language === 'en' ? 'Copy Team Planner code' : 'Chép mã Team Planner'}
-                            title={isCopied ? (language === 'en' ? 'Copied' : 'Đã chép') : language === 'en' ? 'Copy Team Planner code' : 'Chép mã Team Planner'}
-                            className={iconButtonClass('disabled:opacity-40 disabled:pointer-events-none')}
+                            aria-label={copyLabel}
+                            title={isCopied ? (language === 'en' ? 'Copied' : 'Đã chép') : copyLabel}
+                            className={iconButtonClass('disabled:opacity-40 disabled:cursor-not-allowed')}
                           >
                             {isCopied ? (
                               <Check className="h-4 w-4 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />

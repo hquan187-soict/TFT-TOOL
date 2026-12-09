@@ -18,7 +18,6 @@ import {
 } from '@/types/tft';
 import { resolveTrait, resolveUnit } from '@/lib/adapters/entity-resolver';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
-import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 
 export const PINNED_COMPS_STORAGE_KEY = 'tft_pinned_comps_v1';
 export const VN2_FRIENDS_STORAGE_KEY = 'tft_vn2_friends_v1';
@@ -40,6 +39,7 @@ export interface PinnedCoreUnitSnapshot {
 
 export interface PinnedCompSnapshot {
   signature: string;
+  set_id?: string;
   comp_name: string;
   comp_name_en?: string;
   custom_name?: string;
@@ -48,7 +48,6 @@ export interface PinnedCompSnapshot {
   roll_timing?: string;
   core_units: PinnedCoreUnitSnapshot[];
   core_traits: CompTraitInfo[];
-  team_planner_code?: string;
   pinnedAt: number;
 }
 
@@ -228,13 +227,9 @@ function buildPinnedSnapshot(comp: MetaComp): PinnedCompSnapshot {
       };
     });
 
-  const plannerCode = encodeTeamPlannerCode(
-    comp.core_units || [],
-    comp.set_id || ACTIVE_SET_ID
-  );
-
   return {
     signature: comp.comp_signature,
+    set_id: comp.set_id || ACTIVE_SET_ID,
     comp_name: resolveCompDisplayName(comp),
     comp_name_en: resolveCompDisplayNameEn(comp),
     custom_name: comp.custom_name,
@@ -243,7 +238,6 @@ function buildPinnedSnapshot(comp: MetaComp): PinnedCompSnapshot {
     roll_timing: comp.guide_notes?.roll_timing,
     core_units: coreUnits,
     core_traits: (comp.core_traits || []).slice(0, 5),
-    team_planner_code: plannerCode,
     pinnedAt: Date.now(),
   };
 }

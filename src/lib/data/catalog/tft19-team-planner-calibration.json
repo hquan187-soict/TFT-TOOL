@@ -1,0 +1,125 @@
+[
+  {
+    "code": "024474034053f63fa40a3e943743f435TFTSet19",
+    "units": [
+      "TFT19_Olaf",
+      "TFT19_Gragas",
+      "TFT19_Illaoi",
+      "TFT19_Braum",
+      "TFT19_Draven",
+      "TFT19_KaiSa",
+      "TFT19_Ahri",
+      "TFT19_Vayne",
+      "TFT19_Yorick",
+      "TFT19_TwistedFate"
+    ],
+    "source": "tactics.tools/team-compositions 2026-12-09"
+  },
+  {
+    "code": "024054253f63fa40a42d43743fTFTSet19",
+    "units": [
+      "TFT19_Illaoi",
+      "TFT19_Samira",
+      "TFT19_Braum",
+      "TFT19_Draven",
+      "TFT19_KaiSa",
+      "TFT19_Swain",
+      "TFT19_Vayne",
+      "TFT19_Yorick"
+    ],
+    "source": "tactics.tools/team-compositions 2026-12-09"
+  },
+  {
+    "code": "024074153ef3f440041142d419TFTSet19",
+    "units": [
+      "TFT19_Jax",
+      "TFT19_Lucian",
+      "TFT19_Amumu",
+      "TFT19_Bard",
+      "TFT19_Galio",
+      "TFT19_KSante",
+      "TFT19_Swain",
+      "TFT19_Mel"
+    ],
+    "source": "tactics.tools/team-compositions 2026-12-09"
+  },
+  {
+    "code": "0240f41340744a4274114333ed412438TFTSet19",
+    "units": [
+      "TFT19_Kennen",
+      "TFT19_Lillia",
+      "TFT19_Jax",
+      "TFT19_Nasus",
+      "TFT19_Seraphine",
+      "TFT19_KSante",
+      "TFT19_Tibbers",
+      "TFT19_Alistar",
+      "TFT19_Leona",
+      "TFT19_Vi"
+    ],
+    "source": "tactics.tools/team-compositions 2026-12-09"
+  },
+  {
+    "code": "0240f4034213fc3fe4113e93ee3f3449TFTSet19",
+    "units": [
+      "TFT19_Kennen",
+      "TFT19_Gragas",
+      "TFT19_Qiyana",
+      "TFT19_Ekko",
+      "TFT19_Evelynn",
+      "TFT19_KSante",
+      "TFT19_Ahri",
+      "TFT19_Alune",
+      "TFT19_Aurora",
+      "TFT19_Graves"
+    ],
+    "source": "tactics.tools/team-compositions 2026-12-09"
+  },
+  {
+    "code": "024024474303f643944943743f442420TFTSet19",
+    "units": [
+      "TFT19_Gnar",
+      "TFT19_Olaf",
+      "TFT19_Taric",
+      "TFT19_Braum",
+      "TFT19_Viego",
+      "TFT19_Graves",
+      "TFT19_Vayne",
+      "TFT19_Yorick",
+      "TFT19_Zac",
+      "TFT19_Pyke"
+    ],
+    "source": "tactics.tools/team-compositions 2026-12-09"
+  },
+  {
+    "code": "024004114124013e93fb44842c42a000TFTSet19",
+    "units": [
+      "TFT19_Galio",
+      "TFT19_KSante",
+      "TFT19_Leona",
+      "TFT19_Garen",
+      "TFT19_Ahri",
+      "TFT19_DrMundo",
+      "TFT19_Rakan",
+      "TFT19_Sona",
+      "TFT19_Smeech"
+    ],
+    "source": "MetaTFT, pasted into the game by the owner 2026-12-09",
+    "verified_in_game": true
+  },
+  {
+    "code": "0240f41340744a427411412438000000TFTSet19",
+    "units": [
+      "TFT19_Kennen",
+      "TFT19_Lillia",
+      "TFT19_Jax",
+      "TFT19_Nasus",
+      "TFT19_Seraphine",
+      "TFT19_KSante",
+      "TFT19_Leona",
+      "TFT19_Vi"
+    ],
+    "source": "MetaTFT, pasted into the game by the owner 2026-12-09",
+    "verified_in_game": true
+  }
+]

@@ -6,12 +6,13 @@
  *
  * Structure (Version 02 for 12-bit champion IDs):
  * - Prefix: '02'
- * - 10 slots x 3 hexadecimal characters each (e.g. '4b1', '403', or '000' for empty slots)
+ * - Exactly 10 slots of 3 hex digits (unit IDs, then '000'); the game rejects shorter codes
  * - Suffix: Set identifier (e.g. 'TFTSet19', 'TFTSet18')
- * Example: '024b14b2000000000000000000000000TFTSet19' (length 40)
  */
 
-import { SET19_CHAMPIONS, Set19ChampionDef } from './set19-ground-truth';
+import { SET19_CHAMPIONS } from './set19-ground-truth';
+import tft19TeamPlanner from '../data/catalog/tft19-team-planner.json';
+import ddragon from '../data/generated/ddragon-tft19.json';
 
 export interface TeamPlannerChampionRecord {
   character_id: string;
@@ -99,26 +100,6 @@ export const SET18_TEAM_PLANNER_CHAMPIONS: TeamPlannerChampionRecord[] = [
 ];
 
 /**
- * Returns true when official Riot Team Planner champion IDs are verified for the given Set.
- * Set 19 PBE uses deterministic internal IDs (1201..1294) until Riot publishes official Set 19 planner IDs.
- */
-export function isOfficialSetTeamPlannerSupported(setId: string): boolean {
-  return !setId.toUpperCase().includes('19');
-}
-
-/**
- * Deterministic internal 12-bit Team Planner codes (1201..1294 / 0x4b1..0x50e) for all 94 Set 19 champions
- * (used for internal tool round-trip until official Riot Set 19 Team Planner IDs ship on Live).
- */
-export const SET19_TEAM_PLANNER_CHAMPIONS: TeamPlannerChampionRecord[] = SET19_CHAMPIONS.map(
-  (champ: Set19ChampionDef, index: number) => ({
-    character_id: champ.id,
-    display_name: champ.name,
-    team_planner_code: 1201 + index,
-  })
-);
-
-/**
  * Multi-key O(1) lookup indexes separated by set so cross-set shared names (e.g. Sett, Ahri)
  * resolve cleanly without overwriting each other.
  */
@@ -139,34 +120,33 @@ for (const champ of SET18_TEAM_PLANNER_CHAMPIONS) {
 
 const SET19_NAME_TO_CODE_MAP = new Map<string, number>();
 const SET19_CODE_TO_CHAMPION_MAP = new Map<number, TeamPlannerChampionRecord>();
+const set19Names = new Map(SET19_CHAMPIONS.map((champ) => [champ.id, champ]));
+const set19Codes = new Map(Object.entries(tft19TeamPlanner.codes));
 
-SET19_CHAMPIONS.forEach((champDef: Set19ChampionDef, index: number) => {
-  const record = SET19_TEAM_PLANNER_CHAMPIONS[index];
-  if (!record) return;
+for (const [id, champion] of Object.entries(ddragon.champions)) {
+  const code = set19Codes.get(id);
+  if (code === undefined) continue;
+  const names = set19Names.get(id);
+  SET19_CODE_TO_CHAMPION_MAP.set(code, {
+    character_id: id,
+    display_name: names?.name ?? champion.nameVi,
+    team_planner_code: code,
+  });
 
-  const code = record.team_planner_code;
-  SET19_CODE_TO_CHAMPION_MAP.set(code, record);
-
-  const keys = new Set<string>();
-  const idLower = champDef.id.toLowerCase();
-  keys.add(idLower);
+  const idLower = id.toLowerCase();
+  const keys = new Set([idLower, champion.ddId.toLowerCase()]);
 
   const strippedId = idLower
     .replace(/^tft19_|^da_19_|^tft_|^da_/, '')
     .replace(/_ad$|_ap$|_base$/, '');
   if (strippedId) keys.add(strippedId);
 
-  const nameViLower = champDef.name.trim().toLowerCase();
-  const nameEnLower = champDef.nameEn.trim().toLowerCase();
-  if (nameViLower) {
-    keys.add(nameViLower);
-    const foldedVi = foldUnicode(nameViLower).replace(/[^a-z0-9]/g, '');
-    if (foldedVi) keys.add(foldedVi);
-  }
-  if (nameEnLower) {
-    keys.add(nameEnLower);
-    const foldedEn = foldUnicode(nameEnLower).replace(/[^a-z0-9]/g, '');
-    if (foldedEn) keys.add(foldedEn);
+  for (const name of [names?.name, names?.nameEn, champion.nameVi, champion.nameEn]) {
+    const lower = name?.trim().toLowerCase();
+    if (!lower) continue;
+    keys.add(lower);
+    const folded = foldUnicode(lower).replace(/[^a-z0-9]/g, '');
+    if (folded) keys.add(folded);
   }
 
   // Distinct keys for mutually-exclusive Akali K/DA vs Akali True Damage
@@ -186,7 +166,17 @@ SET19_CHAMPIONS.forEach((champDef: Set19ChampionDef, index: number) => {
       SET19_NAME_TO_CODE_MAP.set(k, code);
     }
   }
-});
+}
+
+function getSetNumber(setId: string): string | undefined {
+  return /^(?:tft(?:set)?)?(18|19)$/i.exec(setId.trim())?.[1];
+}
+
+export function isOfficialSetTeamPlannerSupported(setId: string): boolean {
+  const setNumber = getSetNumber(setId);
+  return setNumber === '18' || (setNumber === '19' &&
+    SET19_CODE_TO_CHAMPION_MAP.size === Object.keys(ddragon.champions).length);
+}
 
 function lookupChampionCodeInMap(
   map: Map<string, number>,
@@ -228,9 +218,8 @@ function lookupChampionCodeInMap(
 }
 
 /**
- * Resolve a champion's team planner code from its ID, localized name, and optional active set.
- * Preserves Set 18 backward compatibility when `activeSetId` is omitted or explicitly Set 18,
- * while prioritizing Set 19 when `activeSetId` includes `'19'` or `rawId` starts with `tft19_`.
+ * Resolve a champion's Team Planner code from its ID, localized name, and optional active set.
+ * Unscoped names use Set 18 first for backward compatibility.
  */
 export function resolveChampionPlannerCode(
   rawId: string,
@@ -239,140 +228,72 @@ export function resolveChampionPlannerCode(
 ): number | null {
   if (!rawId && !name) return null;
 
-  const rawLower = (rawId || '').trim().toLowerCase();
-  const setLower = (activeSetId || '').trim().toLowerCase();
+  const id = (rawId || '').trim().toLowerCase();
+  const setNumber = activeSetId ? getSetNumber(activeSetId) : undefined;
+  if (activeSetId && !setNumber) return null;
+  const isSet18Id = /^(?:tft18_|da_18_)/.test(id);
+  const isSet19Id = /^(?:tft19_|da_19_)/.test(id);
 
-  const isExplicitSet18Id = rawLower.startsWith('da_') || rawLower.startsWith('tft18_');
-  const isExplicitSet19Id = rawLower.startsWith('tft19_');
-
-  const preferSet19 =
-    isExplicitSet19Id || (setLower.includes('19') && !isExplicitSet18Id);
-  const preferSet18 = setLower.includes('18') || isExplicitSet18Id;
-
-  if (preferSet19) {
-    return (
-      lookupChampionCodeInMap(SET19_NAME_TO_CODE_MAP, rawId, name, true) ??
-      lookupChampionCodeInMap(SET18_NAME_TO_CODE_MAP, rawId, name, false)
-    );
+  if (setNumber === '19') {
+    return isSet18Id ? null : lookupChampionCodeInMap(SET19_NAME_TO_CODE_MAP, rawId, name, true);
   }
-
-  if (preferSet18) {
-    return (
-      lookupChampionCodeInMap(SET18_NAME_TO_CODE_MAP, rawId, name, false) ??
-      lookupChampionCodeInMap(SET19_NAME_TO_CODE_MAP, rawId, name, true)
-    );
+  if (setNumber === '18') {
+    return isSet19Id ? null : lookupChampionCodeInMap(SET18_NAME_TO_CODE_MAP, rawId, name);
   }
-
-  // Default when activeSetId is omitted and no explicit TFT19 prefix: Set 18 first for compatibility, then Set 19
+  if (isSet19Id || (id.startsWith('da_') && SET19_NAME_TO_CODE_MAP.has(id))) {
+    return lookupChampionCodeInMap(SET19_NAME_TO_CODE_MAP, rawId, name, true);
+  }
   return (
-    lookupChampionCodeInMap(SET18_NAME_TO_CODE_MAP, rawId, name, false) ??
+    lookupChampionCodeInMap(SET18_NAME_TO_CODE_MAP, rawId, name) ??
     lookupChampionCodeInMap(SET19_NAME_TO_CODE_MAP, rawId, name, true)
   );
 }
 
-/**
- * Encodes an array of champions into the in-game TFT Team Planner paste code.
- *
- * @param units Array of units with champion_id and/or name
- * @param activeSetId Active set identifier (e.g. 'TFT19' -> 'TFTSet19', 'TFTSet18')
- * @returns In-game paste string (length 40 for version 02)
- */
+/** Encodes up to ten champions for the in-game Team Planner, or returns an empty string. */
 export function encodeTeamPlannerCode(
   units: Array<{ champion_id: string; name?: string }>,
   activeSetId: string = 'TFTSet19'
 ): string {
-  const normalizedSetId = activeSetId.startsWith('TFTSet')
-    ? activeSetId
-    : `TFTSet${activeSetId.replace(/\D/g, '') || '19'}`;
-
-  const resolvedCodes: number[] = [];
-  const seenCodes = new Set<number>();
+  const setNumber = getSetNumber(activeSetId);
+  if (!setNumber || units.length === 0) return '';
+  const suffix = setNumber === '19' ? tft19TeamPlanner.suffix : 'TFTSet18';
+  const slots: string[] = [];
 
   for (const unit of units) {
-    if (resolvedCodes.length >= 10) break; // In-game team planner max 10 champions
-    const code = resolveChampionPlannerCode(
-      unit.champion_id,
-      unit.name,
-      normalizedSetId
-    );
-    if (code && !seenCodes.has(code)) {
-      seenCodes.add(code);
-      resolvedCodes.push(code);
-    }
+    const code = resolveChampionPlannerCode(unit.champion_id, unit.name, suffix);
+    if (code === null) return '';
+    if (slots.length < 10) slots.push(code.toString(16).padStart(3, '0'));
   }
 
-  // Fallback so an export string for non-empty units is always valid and pasteable
-  if (resolvedCodes.length === 0 && units.length > 0) {
-    resolvedCodes.push(normalizedSetId.includes('19') ? 1201 : 1023);
-  }
-
-  // Build the 30-hex character payload (10 slots x 3 hex digits)
-  let hexPayload = '';
-  for (let i = 0; i < 10; i++) {
-    if (i < resolvedCodes.length) {
-      hexPayload += resolvedCodes[i].toString(16).padStart(3, '0');
-    } else {
-      hexPayload += '000'; // Empty slot
-    }
-  }
-
-  // Prefix '02' + 30 hex characters + Set Identifier
-  return `02${hexPayload}${normalizedSetId}`;
+  return '02' + slots.join('') + '000'.repeat(10 - slots.length) + suffix;
 }
 
-/**
- * Decodes a Team Planner code (`02...TFTSet19` or `02...TFTSet18`) into champion planner codes and set info.
- */
+/** Decodes both padded and unpadded code payloads. */
 export function decodeTeamPlannerCode(code: string): {
   version: string;
   setId: string;
   championCodes: number[];
   champions: TeamPlannerChampionRecord[];
 } {
-  const clean = code.trim();
-  if (clean.length < 10) {
+  const parsed = /^(01|02)([\da-f]*)(TFTSet\d+)$/i.exec(code.trim());
+  const [, version, hexSlots, setId] = parsed ?? ['', '', '', ''];
+  const chunkSize = version === '01' ? 2 : 3;
+  if (!parsed || hexSlots.length % chunkSize !== 0) {
     return { version: '', setId: '', championCodes: [], champions: [] };
   }
 
-  const version = clean.slice(0, 2);
-  let hexSlots = '';
-  let setId = '';
-
-  if (version === '02') {
-    // 3 hex digits per slot x 10 slots = 30 chars
-    hexSlots = clean.slice(2, 32);
-    setId = clean.slice(32);
-  } else if (version === '01') {
-    // 2 hex digits per slot x 10 slots = 20 chars
-    hexSlots = clean.slice(2, 22);
-    setId = clean.slice(22);
-  }
-
+  const setNumber = getSetNumber(setId);
+  const records = setNumber === '19' ? SET19_CODE_TO_CHAMPION_MAP :
+    setNumber === '18' ? SET18_CODE_TO_CHAMPION_MAP : undefined;
   const championCodes: number[] = [];
-  const chunkSize = version === '02' ? 3 : 2;
-
-  for (let i = 0; i < hexSlots.length; i += chunkSize) {
-    const chunk = hexSlots.slice(i, i + chunkSize);
-    if (chunk.length < chunkSize) continue;
-    const num = parseInt(chunk, 16);
-    if (!isNaN(num) && num > 0) {
-      championCodes.push(num);
-    }
-  }
-
-  const preferSet18 = setId.toLowerCase().includes('18');
   const champions: TeamPlannerChampionRecord[] = [];
-  for (const cCode of championCodes) {
-    const record = preferSet18
-      ? SET18_CODE_TO_CHAMPION_MAP.get(cCode) ?? SET19_CODE_TO_CHAMPION_MAP.get(cCode)
-      : SET19_CODE_TO_CHAMPION_MAP.get(cCode) ?? SET18_CODE_TO_CHAMPION_MAP.get(cCode);
+  for (let i = 0; i < hexSlots.length; i += chunkSize) {
+    const num = parseInt(hexSlots.slice(i, i + chunkSize), 16);
+    if (num === 0) continue;
+    championCodes.push(num);
+    const record = records?.get(num);
     if (record) champions.push(record);
   }
 
-  return {
-    version,
-    setId,
-    championCodes,
-    champions,
-  };
+  return { version, setId, championCodes, champions };
 }

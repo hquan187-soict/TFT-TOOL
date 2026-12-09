@@ -161,7 +161,7 @@ export function CompMatcher({
   activeSetId,
   itemTelemetryMap,
 }: CompMatcherProps) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const isEn = language === 'en';
   const { isPinned, togglePinComp } = usePinnedComps();
   const tooltipCtx = useOptionalEntityTooltip();
@@ -194,12 +194,11 @@ export function CompMatcher({
     }
   };
 
-  const handleCopyPlannerCode = async (comp: MetaComp) => {
-    const code = encodeTeamPlannerCode(comp.core_units || [], activeSetId);
+  const handleCopyPlannerCode = async (signature: string, code: string) => {
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
-      setCopiedSig(comp.comp_signature);
+      setCopiedSig(signature);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopiedSig(null), 1600);
     } catch {
@@ -270,7 +269,8 @@ export function CompMatcher({
 
               const tierInfo = resolveCompTierLabel(comp);
               const pinned = isPinned(comp.comp_signature);
-              const isCopied = copiedSig === comp.comp_signature;
+              const teamPlannerCode = encodeTeamPlannerCode(comp.core_units || [], comp.set_id || activeSetId);
+              const isCopied = Boolean(teamPlannerCode) && copiedSig === comp.comp_signature;
               const isLimitToast = limitToastSig === comp.comp_signature;
 
               // Prioritize Carry -> Main Tank -> Higher Cost -> Original Order
@@ -658,8 +658,10 @@ export function CompMatcher({
 
                       <button
                         type="button"
-                        onClick={() => void handleCopyPlannerCode(comp)}
-                        className="h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        onClick={() => void handleCopyPlannerCode(comp.comp_signature, teamPlannerCode)}
+                        disabled={!teamPlannerCode}
+                        title={t(teamPlannerCode ? 'copy_team_planner' : 'team_planner_code_unavailable')}
+                        className="h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         style={
                           isCopied
                             ? {
