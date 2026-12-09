@@ -1,4 +1,6 @@
 import ddragonData from '@/lib/data/generated/ddragon-tft19.json';
+import { foldDDragonName } from './ddragon-name';
+import type { RankTier } from '@/types/tft';
 import type {
   DDragonAugmentEntry,
   DDragonChampionEntry,
@@ -34,6 +36,24 @@ const championIndex = buildCaseInsensitiveIndex<DDragonChampionEntry>(ddMap.cham
 const traitIndex = buildCaseInsensitiveIndex<DDragonSimpleEntry>(ddMap.traits);
 const itemIndex = buildCaseInsensitiveIndex<DDragonSimpleEntry>(ddMap.items);
 const augmentIndex = buildCaseInsensitiveIndex<DDragonAugmentEntry>(ddMap.augments);
+const itemsByName = new Map<string, DDragonSimpleEntry>();
+for (const item of Object.values(ddMap.items)) {
+  for (const name of [item.nameVi, item.nameEn]) {
+    const key = foldDDragonName(name);
+    if (key && !itemsByName.has(key)) itemsByName.set(key, item);
+  }
+}
+
+const itemNameAliases: Readonly<Record<string, string>> = {
+  ruongtrangbimaymananhsang: 'DA_RadiantLuckyItemChest',
+  hoptrangbimayman: 'DA_LuckyItemChest',
+  radiantitemchest: 'DA_RadiantLuckyItemChest',
+  tinyduplicator: 'TFT_Consumable_ChampionDuplicator_I',
+  goldenmagnet: 'DA_Consumable_GoldenItemRemover',
+  vocucluc: 'DA_Artifact_InfinityForce',
+  nghichlyzhonya: 'DA_Artifact_ZhonyasParadox',
+  chuyphankich: 'DA_StrikersFlail',
+};
 
 function lookupEntry(
   kind: OfficialArtKind,
@@ -61,6 +81,23 @@ export function getOfficialDDragonVersion(): string {
   return ddMap.version;
 }
 
+export function officialItemByName(name: string) {
+  const key = foldDDragonName(name);
+  const item = itemsByName.get(key) ?? itemIndex.get(itemNameAliases[key]?.toLowerCase());
+  if (!item) return undefined;
+  const { ddId, nameVi, nameEn, icon } = item;
+  return { ddId, nameVi, nameEn, url: `${DDRAGON_IMG_BASE}/tft-item/${icon}` };
+}
+
+const regaliaByTier = new Map(
+  Object.entries(ddMap.regalia ?? {}).map(([tier, file]) => [tier.toUpperCase(), file])
+);
+
+export function officialRankArt(tier: RankTier): string | undefined {
+  const file = regaliaByTier.get(tier === 'UNRANKED' ? 'PROVISIONAL' : tier);
+  return file ? `${DDRAGON_IMG_BASE}/tft-regalia/${file}` : undefined;
+}
+
 export function officialArt(
   kind: OfficialArtKind,
   repoId?: string | null
@@ -84,6 +121,14 @@ export function officialArt(
   }
 }
 
+export function getOfficialArtMeta(
+  kind: 'augment',
+  repoId?: string | null
+): DDragonAugmentEntry | undefined;
+export function getOfficialArtMeta(
+  kind: OfficialArtKind,
+  repoId?: string | null
+): DDragonChampionEntry | DDragonSimpleEntry | DDragonAugmentEntry | undefined;
 export function getOfficialArtMeta(
   kind: OfficialArtKind,
   repoId?: string | null

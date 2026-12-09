@@ -44,6 +44,18 @@ export type PlaystyleTag =
   | (string & {});
 
 export type RegionCode = 'vn2' | 'kr' | 'na1' | 'euw1';
+export type RankTier =
+  | 'CHALLENGER'
+  | 'GRANDMASTER'
+  | 'MASTER'
+  | 'DIAMOND'
+  | 'EMERALD'
+  | 'PLATINUM'
+  | 'GOLD'
+  | 'SILVER'
+  | 'BRONZE'
+  | 'IRON'
+  | 'UNRANKED';
 export type RegionalRouting = 'sea' | 'asia' | 'americas' | 'europe';
 
 // ============================================================================

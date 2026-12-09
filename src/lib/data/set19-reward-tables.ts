@@ -77,6 +77,34 @@ export const SET19_REWARD_POOLS: Readonly<Record<string, Set19RewardPool>> = {
   },
 };
 
+// Local art only: Data Dragon has no icon for these reward tokens.
+export const REWARD_ASSETS: readonly [RegExp, string][] = [
+  [/^\d+(?:[.,]\d+)? vàng$/i, 'gold'],
+  [/^\d+[–-]\d+ vàng$/i, 'gold'],
+  [/^\d+ XP$/i, 'XP'],
+  [/^(?:\d+ )?tướng 1 vàng/i, '1-cost'],
+  [/^(?:\d+ )?tướng 2 vàng/i, '2-cost'],
+  [/^(?:\d+ )?mảnh trang bị ngẫu nhiên/i, 'random-component'],
+  [/^(?:\d+ )?lượt đổi cửa hàng$/i, 'shop-reroll'],
+  [/^trứng vàng$/i, 'golden-egg'],
+  [/^(?:\d+ )?ấn ngẫu nhiên$/i, 'random-emblem'],
+  [/^trang bị mảnh thành phần ngẫu nhiên$/i, 'random-component'],
+  [/^gói trang bị thành phần$/i, 'component-anvil'],
+  [/^trang bị hoàn chỉnh ngẫu nhiên/i, 'completed-item-anvil'],
+  [/^gói trang bị hoàn chỉnh$/i, 'completed-item-anvil-2'],
+  [/^gói trang bị tạo tác$/i, 'artifact-anvil'],
+  [/^trang bị ánh sáng ngẫu nhiên$/i, 'random-radiant-item'],
+  [/^biểu tượng ngẫu nhiên$/i, 'random-emblem'],
+  [/^trang bị linh thú ngẫu nhiên$/i, 'random-tactician-item'],
+  [/^(?:\d+ )?tướng 3 vàng/i, '3-cost'],
+  [/^(?:\d+ )?tướng 4 vàng/i, '4-cost'],
+  [/^(?:\d+ )?tướng 5 vàng/i, '5-cost'],
+  [/^(?:\d+ )?lượt làm mới cửa hàng$/i, 'shop-reroll'],
+  [/^(?:\+?\d+ )?máu(?: linh thú| cho cả đội)?$/i, 'health'],
+  [/^tạo tác ngẫu nhiên$/i, 'artifact-anvil'],
+];
+
+
 const row = (label: string, ...rewards: string[]): Set19RewardRow => ({ label, rewards });
 const option = (chance: string, ...rewards: string[]): Set19RewardRow => ({ label: '', chance, rewards });
 
@@ -306,8 +334,8 @@ export function rewardTextEn(text: string): string {
     .replace(/Biểu Tượng ngẫu nhiên/gi, 'random Emblem')
     .replace(/Trang bị Linh Thú ngẫu nhiên/gi, 'random Tactician item')
     .replace(/Rương Trang Bị Ánh Sáng May Mắn/gi, 'Radiant Lucky Item Chest')
-    .replace(/Nam Châm Ma Thuật/gi, 'Magnetic Remover')
-    .replace(/Nam Châm Hoàng Kim/gi, 'Golden Remover')
+    .replace(/Nam Châm Ma Thuật/gi, 'Item Remover')
+    .replace(/Nam Châm Hoàng Kim/gi, 'Golden Item Remover')
     .replace(/Ấn (Beach Pop|True Damage)/gi, '$1 Emblem')
     .replace(/Kiếm B\.F\./gi, 'B.F. Sword')
     .replace(/lượt làm mới cửa hàng/gi, 'shop rerolls')

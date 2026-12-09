@@ -5215,5 +5215,18 @@
       "descVi": "Nhận Nhiệm Vụ Kim Cương True Damage, 3 tướng True Damage, 3 trang bị thành phần và 2 vàng. Đạt đúng chuỗi thắng và thua với 5 tướng True Damage được kích hoạt!",
       "descEn": "Gain the True Damage Prismatic Quest, 3 True Damage champions, 3 components, and 2 gold. Hit the right sequence of wins and losses with 5 True Damage active!"
     }
+  },
+  "regalia": {
+    "Bronze": "Bronze.png",
+    "Challenger": "Challenger.png",
+    "Diamond": "Diamond.png",
+    "Emerald": "Emerald.png",
+    "Gold": "Gold.png",
+    "Grandmaster": "Grandmaster.png",
+    "Iron": "Iron.png",
+    "Master": "Master.png",
+    "Platinum": "Platinum.png",
+    "Provisional": "Provisional.png",
+    "Silver": "Silver.png"
   }
 }

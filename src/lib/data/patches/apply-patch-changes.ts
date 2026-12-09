@@ -1,6 +1,5 @@
 import type {
   ChampionAbility,
-  ChampionAbilityScaling,
   ChampionStats,
   PatchApplyStatus,
   PatchChange,
@@ -14,11 +13,13 @@ export interface ManualOverrideOp {
   target: 'champion' | 'trait' | 'item' | 'augment' | 'rewardTable';
   entityId: string;
   textReplacements?: Array<{ find: string; replace: string }>;
+  rewardReplacements?: Array<{ group: string; find: string; replace: string[] }>;
+  rewardReviewed?: string;
   append?: { marker: string; vi: string; en: string };
   scaling?: { label: string; values: string; replaceBefore?: string };
 }
 
-export type ManualOverridesMap = Record<string, ManualOverrideOp>;
+export type ManualOverridesMap = Record<string, ManualOverrideOp | ManualOverrideOp[]>;
 
 export interface PatchableChampionDef {
   id: string;
@@ -624,6 +625,23 @@ function applyManualOp(
     for (const table of data.rewardTables || []) {
       if (table.id !== op.entityId) continue;
       for (const grp of table.groups) {
+        for (const { group, find, replace } of op.rewardReplacements ?? []) {
+          if (grp.titleVi !== group) continue;
+          const row = grp.rows.find((row) => row.rewards.includes(find));
+          if (row) {
+            const index = row.rewards.indexOf(find);
+            if (replace.length === 1 && replace[0] === find) {
+              already = true;
+            } else {
+              row.rewards.splice(index, 1, ...replace);
+              changed = true;
+            }
+          } else if (replace.length > 0 && grp.rows.some((row) =>
+            row.rewards.some((_, index) => replace.every((value, offset) => row.rewards[index + offset] === value))
+          )) {
+            already = true;
+          }
+        }
         for (const row of grp.rows) {
           row.rewards = row.rewards.map((rw) => runTextOps(rw) ?? rw);
         }
@@ -650,9 +668,10 @@ export function applyPatchChanges<TData extends PatchableDataInput>(
       }
 
       const entityId = change.entityId;
-      const overrideTarget = manualOverrides[change.id]?.entityId;
+      const override = manualOverrides[change.id];
+      const manualOps = Array.isArray(override) ? override : override ? [override] : [];
       // Each dataset holds a subset of entities; a change for an entity it lacks is not its concern.
-      if (!datasetHasEntity(data, entityId) && !(overrideTarget && datasetHasEntity(data, overrideTarget))) {
+      if (!datasetHasEntity(data, entityId) && !manualOps.some((op) => datasetHasEntity(data, op.entityId))) {
         continue;
       }
       let changed = false;
@@ -798,14 +817,13 @@ export function applyPatchChanges<TData extends PatchableDataInput>(
         }
       }
 
-      // If auto-matching didn't apply, check explicit manual override
-      if (!changed && !already) {
-        const manualOp = manualOverrides[change.id];
-        if (manualOp) {
-          const mRes = applyManualOp(data, manualOp);
-          if (mRes.changed) changed = true;
-          else if (mRes.alreadyApplied) already = true;
-        }
+      // Reward tables have no automatic patching, even when another dataset matched.
+      const needsManualOverride = !changed && !already;
+      for (const op of manualOps) {
+        if (!needsManualOverride && op.target !== 'rewardTable') continue;
+        const result = applyManualOp(data, op);
+        changed ||= result.changed;
+        already ||= result.alreadyApplied;
       }
 
       if (changed) {

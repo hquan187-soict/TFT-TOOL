@@ -11,6 +11,7 @@ import { applyPatchChanges, type ManualOverridesMap } from '../src/lib/data/patc
 import manualOverrides from '../src/lib/data/patches/tft19-manual-overrides.json';
 import releasesJson from '../src/lib/data/patches/tft19-releases.json';
 import ddragon from '../src/lib/data/generated/ddragon-tft19.json';
+import { officialRankArt } from '../src/lib/assets/official-art';
 import {
   SET19_CHAMPIONS,
   SET19_GROUND_TRUTH_PATCH_SUMMARY,
@@ -25,6 +26,12 @@ import { getConfiguredPatch, getDisplayPatch, getPatchReleases } from '../src/li
 import type { PatchReleaseFile } from '../src/types/tft';
 
 const pass = (msg: string) => console.log(`✓ ${msg}`);
+
+for (const tier of ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Grandmaster', 'Challenger', 'Provisional'] as const) {
+  const key = tier === 'Provisional' ? 'UNRANKED' : (tier.toUpperCase() as Uppercase<typeof tier>);
+  assert.equal(officialRankArt(key), `https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-regalia/${tier}.png`);
+}
+pass('Official Data Dragon art for all ranked tiers and Provisional');
 
 // 1. Release history parsed from the official article
 const html = fs.readFileSync(path.join(process.cwd(), 'scripts/fixtures/tft-patch-19-1.html'), 'utf8');

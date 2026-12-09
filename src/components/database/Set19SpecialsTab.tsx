@@ -1,5 +1,6 @@
 'use client';
 
+import { officialItemByName } from '@/lib/assets/official-art';
 import { findSetEquipment } from '@/lib/data/catalog/equipment';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
@@ -12,13 +13,6 @@ const GROUPS: readonly Set19SpecialGroup[] = [
   'equipable', 'consumables', 'bench_only', 'board_objects',
   'special_hexes', 'combat_summons', 'trait_selectors',
 ];
-
-const REWARD_ICONS: Record<string, string> = {
-  'tiny-duplicator': '/rewards/tiny-duplicator.png',
-  'lucky-item-chest': '/rewards/lucky-item-chest.png',
-  'radiant-item-chest': '/rewards/lucky-radiant-chest.png',
-  'golden-magnet': '/rewards/golden-magnet.png',
-};
 
 function SpecialGlyph({ group }: { group: Set19SpecialGroup }) {
   const symbol = {
@@ -92,7 +86,7 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
             const en = language === 'en';
             const name = en ? entry?.name_en || item.nameEn : entry?.name || item.nameVi;
             const description = en ? entry?.mechanics.desc_en || item.descriptionEn : entry?.mechanics.desc_vi || item.descriptionVi;
-            const icon = localIcons.includes(item.id) ? `/icon/${item.id}.png` : entry?.icon_url || REWARD_ICONS[item.id];
+            const icon = localIcons.includes(item.id) ? `/icon/${item.id}.png` : officialItemByName(item.nameEn)?.url ?? entry?.icon_url;
             const stats = en ? entry?.mechanics.stat_bonuses_en : entry?.stats.statBonuses;
             return (
               <article key={item.id} className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">

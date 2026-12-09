@@ -2123,7 +2123,7 @@ export const SET19_HERO_AUGMENT_IDS: ReadonlySet<string> = new Set(
 // ────────────────────────────────────────────────────────────────────────────
 // Use the supplied local emblem and trait artwork for Set 19.
 
-const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
+const BASE_SET19_EMBLEMS: Omit<Set19EmblemDef, 'iconUrl'>[] = [
   // Spatula + 8 Base Components (Bands)
   {
     id: 'TFT19_Item_PentakillEmblemItem',
@@ -2135,7 +2135,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Pentakill',
     composition: ['TFT_Item_Spatula', 'TFT_Item_BFSword'],
     recipeVi: ['Xẻng Vàng', 'Kiếm B.F'],
-    iconUrl: '/emblem/pentakill.png',
     traitIconUrl: '/traits/origins/pentakill.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2153,7 +2152,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Rock',
     composition: ['TFT_Item_Spatula', 'TFT_Item_SparringGloves'],
     recipeVi: ['Xẻng Vàng', 'Găng Đấu Tập'],
-    iconUrl: '/emblem/rock.png',
     traitIconUrl: '/traits/origins/rock.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2171,7 +2169,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'K/DA',
     composition: ['TFT_Item_Spatula', 'TFT_Item_NeedlesslyLargeRod'],
     recipeVi: ['Xẻng Vàng', 'Gậy Quá Khổ'],
-    iconUrl: '/emblem/kda.png',
     traitIconUrl: '/traits/origins/k-da.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2189,7 +2186,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Classical',
     composition: ['TFT_Item_Spatula', 'TFT_Item_RecurveBow'],
     recipeVi: ['Xẻng Vàng', 'Cung Gỗ'],
-    iconUrl: '/emblem/classical.png',
     traitIconUrl: '/traits/origins/classical.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2207,7 +2203,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Heartsteel',
     composition: ['TFT_Item_Spatula', 'TFT_Item_ChainVest'],
     recipeVi: ['Xẻng Vàng', 'Giáp Lưới'],
-    iconUrl: '/emblem/heart-steel.png',
     traitIconUrl: '/traits/origins/heartsteel.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2225,7 +2220,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Beach Pop',
     composition: ['TFT_Item_Spatula', 'TFT_Item_TearOfTheGoddess'],
     recipeVi: ['Xẻng Vàng', 'Nước Mắt Nữ Thần'],
-    iconUrl: '/emblem/beach-pop.png',
     traitIconUrl: '/traits/origins/beach-pop.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2243,7 +2237,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Illbeats',
     composition: ['TFT_Item_Spatula', 'TFT_Item_GiantsBelt'],
     recipeVi: ['Xẻng Vàng', 'Đai Khổng Lồ'],
-    iconUrl: '/emblem/illbeats.png',
     traitIconUrl: '/traits/origins/illbeats.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2261,7 +2254,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Hitmaker',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_BFSword'],
     recipeVi: ['Chảo Vàng', 'Kiếm B.F'],
-    iconUrl: '/emblem/hitmaker.png',
     traitIconUrl: '/traits/classes/hitmaker.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2281,7 +2273,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Slayer',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_NegatronCloak'],
     recipeVi: ['Chảo Vàng', 'Áo Choàng Bạc'],
-    iconUrl: '/emblem/slayer.png',
     traitIconUrl: '/traits/classes/slayer.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2299,7 +2290,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Swiftstriker',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_RecurveBow'],
     recipeVi: ['Chảo Vàng', 'Cung Gỗ'],
-    iconUrl: '/emblem/swiftstriker.png',
     traitIconUrl: '/traits/classes/swiftstriker.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2317,7 +2307,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Arcanist',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_NeedlesslyLargeRod'],
     recipeVi: ['Chảo Vàng', 'Gậy Quá Khổ'],
-    iconUrl: '/emblem/arcanist.png',
     traitIconUrl: '/traits/classes/arcanist.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2335,7 +2324,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Prodigy',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_TearOfTheGoddess'],
     recipeVi: ['Chảo Vàng', 'Nước Mắt Nữ Thần'],
-    iconUrl: '/emblem/prodigy.png',
     traitIconUrl: '/traits/classes/prodigy.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2353,7 +2341,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Bodyguard',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_ChainVest'],
     recipeVi: ['Chảo Vàng', 'Giáp Lưới'],
-    iconUrl: '/emblem/bodyguard.png',
     traitIconUrl: '/traits/classes/bodyguard.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2371,7 +2358,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Ionic Spark',
     composition: ['TFT_Item_Spatula', 'TFT_Item_NegatronCloak'],
     recipeVi: ['Xẻng Vàng', 'Áo Choàng Bạc'],
-    iconUrl: '/emblem/ionic-spark.png',
     traitIconUrl: '/traits/origins/ionic-spark.png',
     baseComponentId: 'Spatula',
     accentType: 'band',
@@ -2389,7 +2375,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Frontman',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_GiantsBelt'],
     recipeVi: ['Chảo Vàng', 'Đai Khổng Lồ'],
-    iconUrl: '/emblem/frontman.png',
     traitIconUrl: '/traits/classes/frontman.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -2407,7 +2392,6 @@ const BASE_SET19_EMBLEMS: Set19EmblemDef[] = [
     traitEn: 'Renegade',
     composition: ['TFT_Item_FryingPan', 'TFT_Item_SparringGloves'],
     recipeVi: ['Chảo Vàng', 'Găng Đấu Tập'],
-    iconUrl: '/emblem/renegade.png',
     traitIconUrl: '/traits/classes/renegade.png',
     baseComponentId: 'FryingPan',
     accentType: 'class',
@@ -7455,7 +7439,7 @@ const SET19_GT_UNIT_NAME_VI_OVERRIDES: Record<string, string> = {
 
 function reconcileGroundTruthLaunchBaseline(
   traits: Set19TraitDef[],
-  emblems: Set19EmblemDef[],
+  emblems: Omit<Set19EmblemDef, 'iconUrl'>[],
   telemetry: Record<string, Set19ChampionTelemetryDef>
 ): void {
   const catalogTraitList = JSON.parse(JSON.stringify(rawCatalogTraits)) as Array<{
@@ -7613,7 +7597,7 @@ function buildPatchedGroundTruth() {
 
   const baseTraits = JSON.parse(JSON.stringify(BASE_SET19_TRAITS)) as Set19TraitDef[];
   const baseAugments = JSON.parse(JSON.stringify(BASE_SET19_AUGMENTS)) as Set19AugmentDef[];
-  const baseEmblems = JSON.parse(JSON.stringify(BASE_SET19_EMBLEMS)) as Set19EmblemDef[];
+  const baseEmblems = JSON.parse(JSON.stringify(BASE_SET19_EMBLEMS)) as typeof BASE_SET19_EMBLEMS;
   const baseTelemetry = JSON.parse(
     JSON.stringify(BASE_SET19_CHAMPION_TELEMETRY_BY_ID)
   ) as Record<string, Set19ChampionTelemetryDef>;
@@ -7654,8 +7638,7 @@ function buildPatchedGroundTruth() {
       ...emb,
       name: ddMeta?.nameVi || emb.name,
       nameEn: ddMeta?.nameEn || emb.nameEn,
-      // no Data Dragon asset for this if officialArt returns undefined
-      iconUrl: officialArt('item', emb.id) ?? emb.iconUrl,
+      iconUrl: officialArt('item', emb.id) ?? emb.traitIconUrl,
       // no Data Dragon asset for this if officialArt returns undefined
       traitIconUrl: officialArt('trait', emb.traitId) ?? emb.traitIconUrl,
     };

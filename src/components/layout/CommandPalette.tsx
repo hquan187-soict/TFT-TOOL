@@ -1,5 +1,7 @@
 'use client';
 
+import { IS_SET_19 } from '@/lib/config/set';
+
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -339,7 +341,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }
     }
 
-    // 1b. Tools & Solvers (/collab, /builder, /items)
+    // 1b. Tools & reference routes
     const toolEntries: Array<{
       id: string;
       href: string;
@@ -360,6 +362,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         keywords:
           'collab xoay bai hop tac sona nha san xuat colab flex solver random pool evaluator',
       },
+      ...(IS_SET_19 ? [{
+        id: 'tool:rewards',
+        href: '/rewards',
+        label: t('nav_rewards'),
+        sublabel: language === 'en'
+          ? 'Trait, champion, and augment rewards'
+          : 'Phần thưởng tộc hệ, tướng và lõi nâng cấp',
+        keywords: 'rewards loot phan thuong ti le odds',
+      }] : []),
       {
         id: 'tool:builder',
         href: '/builder',

@@ -12,7 +12,8 @@ import {
   getDisconnectedOrbCoords,
 } from '@/lib/data/set19-disconnected';
 import { getCostBorderColor } from '@/lib/utils';
-import { StaticEntity } from '@/types/tft';
+import type { RewardEntity } from './Set19RewardsTab';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import { usePreferences } from '@/context/PreferencesContext';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 
@@ -30,7 +31,7 @@ function isValidPngUrl(url?: string): boolean {
 export function Set19DisconnectedMap({
   champions,
 }: {
-  champions: StaticEntity[];
+  champions: RewardEntity[];
 }) {
   const { language } = usePreferences();
   const isEn = language === 'en';
@@ -48,10 +49,10 @@ export function Set19DisconnectedMap({
   }, [selectedId]);
 
   const orbUnits = useMemo<ResolvedOrbUnit[]>(() => {
-    const liveById = new Map<string, StaticEntity>();
-    const liveByName = new Map<string, StaticEntity>();
+    const liveById = new Map<string, RewardEntity>();
+    const liveByName = new Map<string, RewardEntity>();
     for (const champ of champions) {
-      if (champ.set_id !== 'TFT19') continue;
+      if (champ.set_id !== ACTIVE_SET_ID) continue;
       if (champ.id) liveById.set(champ.id.toLowerCase(), champ);
       if (champ.name) liveByName.set(champ.name.toLowerCase(), champ);
       if (champ.name_en) liveByName.set(champ.name_en.toLowerCase(), champ);

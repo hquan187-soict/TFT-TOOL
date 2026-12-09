@@ -1,5 +1,22 @@
 # Project Progress Log
 
+## Official rewards, navigation and rank emblems (9 Dec 2026)
+
+- On `feat/rewards-official-data`, `/rewards` serves the Set 19 reference tables and redirects legacy Database reward links. Rewards and Collab are direct desktop links and appear under Tools on the five-tab mobile bar. The command palette also links to Rewards.
+- Data Dragon 16.24.1 now supplies reward item and emblem art and names, localized augment descriptions, and optimized player rank emblems. The generator reproducibly adds only `regalia` to the map. Removed the replaced PNGs after migrating their shared catalog references. Hyperpop's emblem and reward tokens without official art still use local images.
+- Applied both Twisted Fate 19.1C cashout changes, corrected Stats On Stats and Bundle o' Shrooms, and hid Hard Commit. The reward suite checks the exact Twisted Fate row changes and requires an override or a one-line `rewardReviewed` explanation for reward-related patch changes.
+- Verification: generate-only rerun, typecheck, lint, all npm tests, and the production build passed. Lint reported existing warnings. The legacy path returns 307 to `/rewards` with the original query string, and the route returns 404 for an inactive set.
+- Browser QA covered all six champion/trait tables, 19 live augments, Encounters, and Disconnected in VI/EN at 1440×800, 1024×768, and 390×844 in both themes. Checked Collab, the leaderboard and a ranked profile in both themes, plus the header at 1280 px. The final matrix requested 170 distinct image URLs with zero failures or deleted-asset requests and found no page overflow or text styled below 11 px. The compact desktop header uses “Collab” and a narrower search button at 1024 px. Checked 22 px trait glyphs and 18/24/32/44 px rank crests visually, WebP delivery, and the accessible rank initial after a forced load error.
+- Claude acceptance (9 Dec): typecheck, lint, all tests, and build pass; browser re-check of `/rewards` (TF 4-of-a-kind, official augment names/text, Hard Commit hidden), `/collab` at 1024 px, the 390 px Tools bar, and `/player` emblems passed. Fixed one regression: the Specials item "Hộp Trang Bị Ánh Sáng" had lost its icon; added the `radiantitemchest` alias. Out-of-plan but accepted: `PlaystyleRadarCard` SVG labels raised to meet the 11 px floor.
+- Next step: the owner commits. With each patch, a human reviews the reference odds, updates the affected tables or records why they are unaffected, and approves CI on the Live Static Sync pull request when GitHub requests it.
+
+## Rewards, navbar and rank emblems: official-data audit (9 Dec 2026)
+
+- Audit only, no code changed. Plan for Codex: `docs/prompts/rewards-nav-rank-official-data.md`.
+- Data Dragon 16.24.1 has reward item icons and official VI/EN names (duplicators, item removers, Reforger, Masterwork Upgrade, Lucky chests, charms), 21 of 22 trait emblems, augment headline text in both languages, and ranked emblems (`tft-regalia`). No Riot source has drop tables (trait loot, augment odds); only patch notes change them.
+- Drift found: the Twisted Fate 4-of-a-kind change (19.1C) is missing from the rewards tab; Stats On Stats is 2/3, not 3/4; Bundle o' Shrooms has only the 11-mushroom version; Hard Commit is not in live Data Dragon; several VI names are not the official ones.
+- Next step: owner reviews the plan (decision D1: mobile bottom bar stays at 5 tabs), hands it to Codex, then Claude reviews the result before commit.
+
 ## Set 19 Team Planner codes (9 Dec 2026)
 
 - The Set 19 ID table comes from the tactics.tools unit table's `DA_*` `code` fields, matched case-insensitively to the Data Dragon `ddId` catalog. All 94 champions have unique IDs. Six tactics.tools comp codes are saved as regression fixtures.

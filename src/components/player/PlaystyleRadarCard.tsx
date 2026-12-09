@@ -224,7 +224,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
           <text
             x={CX + 4}
             y={CY - RADIUS * 0.5 + 3}
-            fontSize={9}
+            fontSize={15}
             fill="var(--text-muted)"
             className="tabular-nums"
             style={{ fontVariantNumeric: 'tabular-nums' }}
@@ -337,9 +337,9 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                 />
                 <text
                   x={badgeX + 10}
-                  y={badgeY + 12.5}
+                  y={badgeY + 14}
                   textAnchor="middle"
-                  fontSize={10}
+                  fontSize={15}
                   fontWeight={800}
                   fill={tokens.colorVar}
                   className="tabular-nums"

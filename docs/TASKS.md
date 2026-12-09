@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [ ] **Official reward data, Rewards/Collab in navbar, official rank emblems (9 Dec 2026).** Plan: `docs/prompts/rewards-nav-rank-official-data.md`.
+  - [x] Audit Data Dragon vs local reward data, reward art, and rank art.
+  - [x] Codex: Phases 1–5 (Data Dragon reward/emblem art, augment text from Data Dragon, patch guard for drop tables, `/rewards` route + navbar, `tft-regalia` rank emblems).
+  - [x] Claude acceptance review (one icon alias fixed).
+  - [ ] Owner commit.
+
 - [x] **Set 19 Team Planner codes (9 Dec 2026)** on `fix/team-planner-set19`.
   - [x] Record six tactics.tools comp codes and their ordered champion IDs as calibration fixtures.
   - [x] Use the supplied tactics.tools ID table covering all 94 Set 19 units.
