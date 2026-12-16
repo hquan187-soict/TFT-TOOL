@@ -1,6 +1,6 @@
 {
   "setId": "TFT19",
-  "currentLabel": "19.1C",
+  "currentLabel": "19.2",
   "releases": [
     {
       "label": "19.1",
@@ -623,6 +623,14 @@
         }
       ],
       "bugFixCount": 10
+    },
+    {
+      "label": "19.2",
+      "basePatch": "19.2",
+      "publishedDate": "2026-12-15",
+      "sourceUrl": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2",
+      "changes": [],
+      "bugFixCount": 0
     }
   ]
 }
