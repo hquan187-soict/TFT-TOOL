@@ -1,8 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { getCachedSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getDailyTierList } from '@/lib/meta/daily-tier-list';
-import { getDisplayPatch } from '@/lib/config/set';
 import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import { equipmentForSet } from '@/lib/data/catalog/equipment';
@@ -75,7 +74,7 @@ export const getCachedShellData = unstable_cache(
           .eq('set_id', activeSetId)
           .order('is_pinned', { ascending: false })
           .order('avg_placement', { ascending: true }),
-        getSystemSyncStatuses(),
+        getCachedSyncStatuses(),
         getDailyTierList(activeSetId, patchLabel),
       ]);
 
@@ -102,6 +101,7 @@ export const getCachedShellData = unstable_cache(
         .from('entity_telemetry')
         .select('*')
         .eq('set_id', activeSetId)
+        .eq('patch', patchLabel)
         .limit(500);
 
       if (!telemetryRes.error && Array.isArray(telemetryRes.data)) {
@@ -119,7 +119,7 @@ export const getCachedShellData = unstable_cache(
       ], metaComps).map(compactStaticEntityForShell),
       metaComps: metaComps.map((comp) => compactMetaCompForShell(enrichSet19CompSpecialItems(comp, staticEntities))),
       entityTelemetry,
-      patchLabel: getDisplayPatch(activeSetId, patchLabel),
+      patchLabel,
     };
   },
   ['app-shell-data-v6'],

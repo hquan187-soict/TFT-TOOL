@@ -21,7 +21,6 @@ import { BASE_SET19_REWARD_TABLES } from '../src/lib/data/set19-reward-tables';
 const NEWS_INDEX_URL = 'https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/';
 const BASE_ORIGIN = 'https://teamfighttactics.leagueoflegends.com';
 const OUTPUT_PATH = path.join(process.cwd(), 'src/lib/data/patches/tft19-releases.json');
-const FIXTURE_PATH = path.join(process.cwd(), 'scripts/fixtures/tft-patch-19-1.html');
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -64,12 +63,13 @@ async function main(): Promise<void> {
   const articles: Array<{ html: string; basePatch: string; sourceUrl: string }> = [];
 
   if (offlineMode) {
-    const html = fs.readFileSync(FIXTURE_PATH, 'utf8');
-    articles.push({
-      html,
-      basePatch: `${setNum}.1`,
-      sourceUrl: `${BASE_ORIGIN}/en-us/news/game-updates/teamfight-tactics-patch-${setNum}-1`,
-    });
+    for (const num of [1, 2]) {
+      articles.push({
+        html: fs.readFileSync(`scripts/fixtures/tft-patch-${setNum}-${num}.html`, 'utf8'),
+        basePatch: `${setNum}.${num}`,
+        sourceUrl: `${BASE_ORIGIN}/en-us/news/game-updates/teamfight-tactics-patch-${setNum}-${num}`,
+      });
+    }
   } else {
     const discovered = await discoverSetArticles(setNum);
     console.log(
@@ -94,7 +94,6 @@ async function main(): Promise<void> {
     for (const name of parsed.unmappedEntities) {
       console.error(`  - ${name}`);
     }
-    process.exit(1);
   }
 
   if (parsed.unknownStatLabels.length > 0) {
@@ -135,8 +134,29 @@ async function main(): Promise<void> {
     console.warn('[Patch Fetch] Unresolved manual changes:', applied.unresolvedManualIds);
   }
 
+  const report = {
+    unmappedEntities: parsed.unmappedEntities,
+    unknownStatLabels: parsed.unknownStatLabels,
+    unresolvedManualIds: applied.unresolvedManualIds,
+  };
+  fs.writeFileSync('.patch-sync-report.json', JSON.stringify(report, null, 2));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    for (const [key, values] of Object.entries(report)) {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${key}: ${values.join(', ') || 'none'}\n`);
+    }
+  }
+  for (const rel of parsed.releases) {
+    if (rel.label === rel.basePatch && Number(rel.label.split('.')[1]) >= 2 && !rel.changes.length) {
+      throw new Error(`Riot layout probably changed; parser found no changes in ${rel.sourceUrl}`);
+    }
+    const missing = rel.changes.filter(c => !c.entityId && parsed.unmappedEntities.includes(c.entityNameEn));
+    if (missing.length > rel.changes.length * 0.2) {
+      throw new Error(`${rel.label}: over 20% unmapped changes (${missing.length}/${rel.changes.length})`);
+    }
+  }
+
   const nextJson = `${JSON.stringify(parsed.file, null, 2)}\n`;
-  const prevJson = fs.existsSync(OUTPUT_PATH) ? fs.readFileSync(OUTPUT_PATH, 'utf8') : '';
+  const prevJson = fs.existsSync(OUTPUT_PATH) ? fs.readFileSync(OUTPUT_PATH, 'utf8').replace(/\r\n/g, '\n') : '';
 
   if (checkMode) {
     if (nextJson !== prevJson) {

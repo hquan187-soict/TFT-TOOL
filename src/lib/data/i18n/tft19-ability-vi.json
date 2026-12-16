@@ -1,0 +1,164 @@
+{
+  "TFT19_Kayn": {
+    "description": "Lướt tới và vung lưỡi hái, gây 120/185/285/485 sát thương vật lý lên kẻ địch trên đường thẳng dài 2 ô. Nâng Cấp Heartsteel: Khi còn 70% Máu, hóa thành Sát Thủ Bóng Tối, thoáng trở nên không thể bị chọn làm mục tiêu và gây thêm 35% sát thương phép đến hết giao tranh. Sát thương [15/25/45/75] Sát thương: 185 = 160 + 25 [105/160/240/410]"
+  },
+  "TFT19_Katarina": {
+    "description": "Xoay người chém các kẻ địch liền kề, gây 120/180/285/485 sát thương phép. Sau đó đâm xuyên mục tiêu hiện tại, gây 240/360/610/1040 sát thương phép. Kẻ địch trúng chiêu bị Mê Hoặc trong 8 giây và mang lại hiệu ứng cộng thêm cho tướng Cổ Điển. Sát thương xoay: 180 [120/180/285/485] Sát thương: 360 [240/360/610/1040]"
+  },
+  "TFT19_Kobuko": {
+    "description": "Nội Tại: Kobuko mạnh nhất nhận thêm Máu bằng 75% độ cuồng nhiệt của Hyperpop. (Máu hiện tại: …) Kích Hoạt: Khuấy động trong 8 giây, hồi 42/52/67/120 Máu mỗi giây. Hồi máu: 52 = 1% + 45 [35/45/60/85]"
+  },
+  "TFT19_Taric": {
+    "description": "Tạo 275/350/500/650 Lá Chắn cho Taric và một đồng minh bị thương ở gần trong 4 giây. Lá chắn: 350 [275/350/500/650]"
+  },
+  "TFT19_Neeko": {
+    "description": "Triệu tập hội người hâm mộ K/DA, ném 3 dải pháo giấy vào mục tiêu, mỗi dải gây 70/105/155/275 sát thương phép. Nếu hạ gục mục tiêu, nhận vĩnh viễn 1% SMPT. SMPT cộng thêm hiện tại: … Sát thương: 105 [70/105/155/275]"
+  },
+  "TFT19_Sett": {
+    "description": "Nội Tại: Nhận thêm 30% Máu tối đa từ mọi nguồn. Kích Hoạt: Hồi 228/238/248/369 Máu. Đấm mục tiêu hai lần, mỗi lần gây 7% sát thương vật lý. Nâng Cấp Heartsteel: Mỗi 4 giây hồi 4% Máu tối đa, tăng tối đa 100% dựa trên Máu đã mất. Hồi máu: 238 = 4% + 210 [200/210/220/230] Sát thương: 7%"
+  },
+  "TFT19_Gnar": {
+    "description": "Nội Tại: Mỗi đòn đánh thứ 3 được thay bằng một tảng đá gây 120/180/270/460 sát thương vật lý và cho Gnar 9% Tốc Đánh. Sát thương: 180 [120/180/270/460] Tốc Đánh: 9%"
+  },
+  "TFT19_Lillia": {
+    "description": "Hồi 305/375/575/775 Máu rồi đánh vào mục tiêu, gây 120/180/270/460 sát thương phép lên kẻ địch trong bán kính 1 ô và khiến chúng Suy Yếu 10% trong 5 giây. Suy Yếu làm giảm Khuếch Đại Sát Thương. Hồi máu: 375 [305/375/575/775] Sát thương: 180 [120/180/270/460]"
+  },
+  "TFT19_Illaoi": {
+    "description": "Kích Hoạt: Hồi 300/350/550/900 Máu và gây 120/180/270/460 sát thương phép trên đường thẳng dài 2 ô. Nhiệm Vụ: Khi tung chiêu trong giao tranh với người chơi, Illaoi nhận 2 Danh Tiếng, thêm 1 với mỗi 10 vàng đang có, tối đa 70 vàng. Khi đạt 185 Danh Tiếng, Illaoi đạt đĩa Bạch Kim, nhận 15% Độ Bền và chuyển sang thả 1 vàng mỗi lần tung chiêu. (Danh Tiếng hiện tại: …/185) Illaoi đã đạt đĩa Bạch Kim! (Vàng đã tạo: …) Hồi máu: 350 [300/350/550/900] Sát thương: 180 [120/180/270/460]"
+  },
+  "TFT19_Nasus": {
+    "description": "Tạo vùng nhạc rộng 2 ô trong 5 giây. Mỗi giây Nasus hồi 100/130/225/335 Máu và đồng minh trong vùng hồi 20/30/50/75 Máu. Kẻ địch chịu 30/45/70/120 sát thương phép và bị Mê Hoặc nếu có ít Máu tối đa hơn Nasus. Kẻ địch bị Mê Hoặc mang lại hiệu ứng cộng thêm cho tướng Cổ Điển. Hồi máu: 130 [100/130/225/335] Hồi máu đồng minh: 30 [20/30/50/75] Sát thương: 45 [30/45/70/120]"
+  },
+  "TFT19_Karthus": {
+    "description": "Sau thoáng chốc, gây 440/660/1000/1700 sát thương phép lên mục tiêu hiện tại. Nếu mục tiêu bị hạ gục, tung lại kỹ năng với 70% hiệu quả. Sát thương: 660 [440/660/1000/1700]"
+  },
+  "TFT19_Camille": {
+    "description": "Nội Tại: Khi mục tiêu bị hạ gục, bắn dây móc đến mục tiêu tiếp theo và gây 90/135/210/355 sát thương vật lý. Kích Hoạt: Đá quét, gây 240/360/585/1030 sát thương vật lý trong vùng hình nón. Sát thương nội tại: 135 [90/135/210/355] Sát thương [60/90/135/230] Sát thương: 360 = 270 + 90 [180/270/450/800]"
+  },
+  "TFT19_Lucian": {
+    "description": "Lướt đến một ô gần đó rồi bắn 2 phát vào mục tiêu, mỗi phát gây 98/147/223/381 sát thương vật lý. Sát thương [8/12/18/31] Sát thương: 147 = 135 + 12 [90/135/205/350]"
+  },
+  "TFT19_Gragas": {
+    "description": "Quẩy hết mình trong 5 giây, hồi 79/85/93/178 Máu mỗi giây và gây thêm 117/137/157/449 sát thương phép trên đòn đánh. Với mỗi đồng minh K/DA 3 sao, tăng cả hai hiệu ứng thêm 12%. (Tổng mức tăng: …) Hồi máu: 85 = 2% + 66 [60/66/74/85] Sát thương cộng thêm: 137 = 6% + 80 [60/80/100/170]"
+  },
+  "TFT19_Annie": {
+    "description": "Nhận 325/375/525/700 Lá Chắn trong 4 giây. Phun lửa theo hình nón, gây 80/120/180/305 sát thương phép lên kẻ địch. Thiêu Đốt 1% và gây Vết Thương Sâu lên chúng trong 4 giây. Lá chắn: 375 [325/375/525/700] Sát thương: 120 [80/120/180/305]"
+  },
+  "TFT19_Lux": {
+    "description": "Tung lăng kính lên không rồi chiếu một tia sáng vào đó. Tia sáng tách ra, gây 300/450/675/1150 sát thương phép lên mục tiêu và 160/240/360/610 sát thương phép lên một kẻ địch khác ở gần. Nhận 8 Năng Lượng với mỗi kẻ địch bị hạ gục. Sát thương: 450 [300/450/675/1150] Sát thương phụ: 240 [160/240/360/610]"
+  },
+  "TFT19_RenataGlasc": {
+    "description": "Bắn khuông nhạc vào mục tiêu, áp dụng 2 cộng dồn Độc Tố. Mỗi cộng dồn gây 160/240/580/985 sát thương phép trong 15 giây. Đồng thời áp dụng 1 cộng dồn lên 2 kẻ địch gần đó, ưu tiên kẻ chưa trúng độc. Kẻ địch trúng độc bị Mê Hoặc trong 3 giây, tăng lên 6 giây nếu có cấp sao thấp hơn Renata. Kẻ địch bị Mê Hoặc mang lại hiệu ứng cộng thêm cho tướng Cổ Điển. Sát thương: 240 [160/240/580/985]"
+  },
+  "TFT19_Lulu": {
+    "description": "Luân phiên giữa 2 hiệu ứng. Biến Hóa: Cho một đồng minh 80%/90%/100%/120% Tốc Đánh giảm dần và 20/30/45/75 sát thương phép trên đòn đánh trong 5 giây. Khổng Lồ Hóa: Tăng 175/260/395/670 Máu cho một đồng minh trong 5 giây. Trong thời gian này, kẻ địch liền kề chịu 20/30/45/75 sát thương phép mỗi giây. Tốc Đánh: 90% = 35% + 55% [45%/55%/65%/85%] Sát thương Biến Hóa: 30 [20/30/45/75] Máu: 260 [175/260/395/670] Sát thương Khổng Lồ Hóa: 30 [20/30/45/75] Tướng tung chiêu 10 lần khi tộc hệ đang kích hoạt"
+  },
+  "TFT19_Samira": {
+    "description": "Nội Tại: Khi Samira chí mạng, kẻ địch bị Mê Hoặc trong 7 giây. Kích Hoạt: Bắn 10 viên đạn vào mục tiêu hiện tại, mỗi viên gây 35/53/79/134 sát thương. Kẻ địch bị Mê Hoặc mang lại hiệu ứng cộng thêm cho tướng Cổ Điển. Sát thương [4/6/9/15] Sát thương: 53 = 47 + 6 [31/47/70/119]"
+  },
+  "TFT19_Seraphine": {
+    "description": "Indie: Tung ra luồng nốt nhạc về phía mục tiêu khi tạo dáng cho người hâm mộ, gây 550/825/1240/2110 sát thương phép trong 2.5 giây. Tân Binh: Tung thêm nốt nhạc vào kẻ địch gần đó. Siêu Sao: Tung nốt cao vào mọi kẻ địch. Sát thương: 825 [550/825/1240/2110] Sát thương nốt nhạc cộng thêm: 30 [20/30/45/75] Sát thương nốt cao: 68 [45/68/100/170] Vòng đi chợ giai đoạn 2"
+  },
+  "TFT19_Jax": {
+    "description": "Nện vào mục tiêu hiện tại, gây 200/300/480/816 sát thương phép và hồi Máu bằng 20% sát thương gây ra. Nhận 15%/15%/15%/30% Tốc Đánh đến hết giao tranh. Nâng Cấp EDM: Bắn tia vào 2 kẻ địch gần nhất, gây 50/75/115/200 50/75/115/200 sát thương phép, giảm 40% với mỗi kẻ địch xuyên qua. Sát thương: 300 [200/300/480/816] Sát thương laser: 75 [50/75/115/200]"
+  },
+  "TFT19_Renekton": {
+    "description": "Hóa lớn, nhận 180/230/325/475 Máu tối đa đến hết giao tranh. Sau đó xoay người, gây 176/221/316/672 sát thương vật lý lên kẻ địch liền kề. Máu tối đa: 230 [180/230/325/475] Sát thương: 221 = 8% + 145 [100/145/240/300]"
+  },
+  "TFT19_Viego": {
+    "description": "Triệu hồi … thanh kiếm quanh mục tiêu. Sau thoáng chốc, đâm xuyên mục tiêu, mỗi kiếm gây 29/45/70 sát thương vật lý. Cứ 8 lần tham gia hạ gục, nhận vĩnh viễn một thanh kiếm. (Số lần tham gia hạ gục: …) Sát thương [3/5/7] Sát thương: 45 = 40 + 5 [26/40/63]"
+  },
+  "TFT19_KSante": {
+    "description": "Nhận 550/650/800 Lá Chắn trong 4 giây. Lao tới đẩy mục tiêu, Làm Choáng mục tiêu và những kẻ địch trúng chiêu trong 1.25 giây. Sau đó nện xuống, gây 150/225/360 sát thương vật lý. Sau khi lao tới, Khiêu Khích kẻ địch ở gần. Nâng Cấp Heartsteel: Nhận 2525 Giáp và Kháng Phép, đòn đánh gây thêm 50/75/120 50/75/120 sát thương vật lý. Lá chắn: 650 [550/650/800] Sát thương: 225 [150/225/360] Sát thương Tất Tay: 75 = 75% + 75% [50%/75%/120%] + [50%/75%/120%]"
+  },
+  "TFT19_Braum": {
+    "description": "Nhận 385/435/485 Lá Chắn trong 4 giây. Sau đó nện xuống đất, gây 120/180/300 sát thương phép lên kẻ địch liền kề và Làm Choáng chúng trong 1.5 giây. Lá chắn: 435 = 10% + 325 [275/325/375] Sát thương: 180 [120/180/300]"
+  },
+  "TFT19_Draven": {
+    "description": "Ném đĩa nhạc khổng lồ đang xoay vào mục tiêu, gây 155/235/370 sát thương vật lý. Đĩa nhạc để lại xoáy kéo dài 3 giây, mỗi giây gây 140/215/335 sát thương vật lý chia đều cho các kẻ địch trong phạm vi 1 ô. Sát thương: 235 [155/235/370] Sát thương xoáy [15/25/35] Sát thương xoáy: 215 = 190 + 25 [125/190/300]"
+  },
+  "TFT19_Ekko": {
+    "description": "Nội Tại: Tua ngược 30% sát thương nhận vào trong 4 giây. Kích Hoạt: Lập tức hồi toàn bộ sát thương đang tua ngược cộng thêm 125/150/200 Máu. Sau đó đánh mục tiêu hiện tại, gây 230/345/675 sát thương phép. Hồi máu: 150 [125/150/200] Sát thương: 345 [230/345/675]"
+  },
+  "TFT19_Briar": {
+    "description": "Hồi 80/120/160 Máu rồi đá đồ ăn về phía kẻ địch xa nhất trong vòng 3 ô. Lướt tới đó, gây 95/145/230 sát thương vật lý trong phạm vi 1 ô. Sau đó ăn ngấu nghiến, nhận 200% Tốc Đánh cho 3 đòn đánh tiếp theo và thay chúng bằng những cú chém gây 80/120/190 sát thương vật lý. Hồi máu: 120 [80/120/160] Sát thương: 145 [95/145/230] Sát thương chém: 120 [80/120/190]"
+  },
+  "TFT19_Senna": {
+    "description": "Bắn vào mục tiêu, gây 200/300/510 sát thương vật lý và đánh dấu. Nếu đã có dấu, kích nổ để gây 300/450/765 sát thương. Mỗi lần kích nổ hoặc hạ gục kẻ địch có dấu, nhận 8% Khuếch Đại Sát Thương đến hết giao tranh. Sát thương [25/35/60] Sát thương: 300 = 265 + 35 [175/265/450] Sát thương kích nổ: 450 = 150% × (265 + 35 ) [175/265/450] + [25/35/60]"
+  },
+  "TFT19_Syndra": {
+    "description": "Đập bóng chuyền vào mục tiêu, gây 350/525/850 sát thương phép. Bóng nảy sang kẻ địch có ít trang bị nhất phía sau mục tiêu, gây 110/165/265 sát thương phép. Sát thương: 525 [350/525/850] Sát thương phụ: 165 [110/165/265]"
+  },
+  "TFT19_Amumu": {
+    "description": "Hồi 450/575/725 Máu. Quăng băng vào 4 kẻ địch gần nhất, gây 100/150/240 sát thương phép và Làm Choáng chúng trong 1.25/1.5/1.75 giây. Hồi máu: 575 [450/575/725] Sát thương: 150 [100/150/240]"
+  },
+  "TFT19_Yasuo": {
+    "description": "Lướt tới và đâm thẳng, gây 180/270/1400 sát thương vật lý lên kẻ địch trên đường thẳng. Mỗi lần tung chiêu thứ 3 sẽ hất tung mục tiêu và gây 400/600/2500 sát thương vật lý. Sau đó nện mục tiêu xuống, gây 210/315/2200 sát thương vật lý lên kẻ địch trong phạm vi 1/1/2 ô. Sát thương: 270 [180/270/1400] Sát thương hất tung: 600 [400/600/2500] Sát thương cú nện [30/45/200] Sát thương cú nện: 315 = 270 + 45 [180/270/2000]"
+  },
+  "TFT19_NgoKhong": {
+    "description": "Hồi 483/558/2108 Máu và phóng ra 6 phân thân theo vòng tròn rộng 2 ô rồi nhanh chóng thu về. Phân thân đánh cắp 5 Giáp và Kháng Phép từ kẻ địch đi qua và gây 30/45/2500 sát thương vật lý. Khi phân thân trở về, Ngộ Không nhận các chỉ số đã đánh cắp. Hồi máu: 558 = 8% + 450 [375/450/2000] Sát thương: 45 [30/45/2500]"
+  },
+  "TFT19_Shyvana": {
+    "description": "Nội Tại: Khi còn 70%/70%/95% Máu, hóa rồng. Trong dạng rồng, nhận 250/450/3000 Máu tối đa, 150%/150%/250% Tốc Đánh và mỗi đòn đánh thứ 3 gây thêm 100/150/3000 sát thương phép trong phạm vi 1 ô. Kích Hoạt: Nhận 350/400/1000 + 10% Lá Chắn trong 4 giây. Máu [250/450/3000] Sát thương: 150 [100/150/3000] Lá chắn: 10% + 400 [350/400/1000]"
+  },
+  "TFT19_Yuumi": {
+    "description": "Ném một đĩa xoay gây 195/295/1500 sát thương phép và xếp chồng lên đầu mục tiêu, giảm 1 Kháng Phép mỗi giây. Khi có 5 đĩa, chồng đĩa đổ xuống, gây 40% tổng sát thương của các đĩa lên mục tiêu và thêm 40% chia đều cho 4 kẻ địch gần đó. Nếu kẻ địch mang đĩa bị hạ gục, đĩa chuyển sang kẻ địch khác. Sát thương: 295 [195/295/1500]"
+  },
+  "TFT19_Graves": {
+    "description": "Trong 2 đòn đánh tiếp theo, nhận 125% Tốc Đánh, lướt tới mục tiêu và bắn theo hình nón gồm 5 viên đạn, mỗi viên gây 47/70/360 sát thương vật lý. Mỗi lần hạ gục sẽ cường hóa thêm một đòn đánh. Sát thương [5/7/35] Sát thương: 70 = 63 + 7 [42/63/325]"
+  },
+  "TFT19_Mel": {
+    "description": "Bắn 30/30/60 tên lửa chia đều cho 3 kẻ địch gần nhất, mỗi quả gây 19/29/200 sát thương phép và áp dụng một cộng dồn Blues. Với mỗi 3 cộng dồn Blues, kẻ địch chịu thêm 5% sát thương từ kỹ năng này. Sát thương: 29 [19/29/200]"
+  },
+  "TFT19_Yone": {
+    "description": "Nội Tại: Kỹ năng tăng theo SMCK hoặc SMPT, tùy chỉ số nào cao hơn. Đòn đánh gây 58/87/130.5 sát thương vật lý. Kích Hoạt: Chém nhanh mục tiêu và tối đa 2 kẻ địch ở gần 10/10/30 lần, mỗi lần gây 40/60/350 sát thương vật lý. Sau đó tung nhát chém lớn gây 185/280/1500 sát thương vật lý lên mục tiêu. Nâng Cấp Heartsteel: Tung chiêu chém 2 lần."
+  },
+  "TFT19_Locke": {
+    "description": "Nội Tại: Đòn đánh gây thêm 50/75/500 sát thương phép. Mỗi dấu ấn Locke đặt lên kẻ địch tăng sát thương hắn gây lên chúng thêm 15%. Kích Hoạt: Ném 3 Đinh Hồn vào kẻ địch xa nhất trong vòng 4 ô, mỗi đinh gây 15/22/400 sát thương phép và đánh dấu mọi kẻ địch trúng chiêu. Sau đó dịch chuyển tới kẻ địch và gây 125/185/2500 sát thương phép. Sát thương trên đòn đánh: 75 [50/75/500] Sát thương đinh: 22 [15/22/400] Sát thương cuối: 185 [125/185/2500]"
+  },
+  "TFT19_Vayne": {
+    "description": "Nội Tại: Khi tung chiêu hoặc trúng đòn, lộn nhào và nhận … Độ Bền trong 2 giây (hồi chiêu 4 giây). Kích Hoạt: Nhận sức mạnh quỷ dữ, cường hóa 3 đòn đánh tiếp theo để gây 175/265/2400 sát thương vật lý cộng thêm sát thương chuẩn bằng 1.5%/2.5%/20% Máu tối đa của mục tiêu. Sát thương: 265 [175/265/2400]"
+  },
+  "TFT19_Jinx": {
+    "description": "Bắn nhanh 1 tên lửa vào kẻ địch ở gần, mỗi quả gây 49/74/380 sát thương vật lý. Số tên lửa: 16 + 35% Sát thương [6/9/30] Sát thương: 74 = 65 + 9 [43/65/350]"
+  },
+  "TFT19_Alistar": {
+    "description": "Hồi 285/320/2000 Máu, tăng tối đa 100% dựa trên Máu đã mất. Sau đó nện vào mục tiêu, hất tung kẻ địch trong phạm vi 3 ô quanh mục tiêu trong 1.5/1.75/8 giây và gây 100/150/2500 sát thương phép lên tất cả kẻ địch trúng chiêu. Hồi máu: 320 [285/320/2000] Sát thương: 150 [100/150/2500]"
+  },
+  "TFT19_Ahri": {
+    "description": "Nội Tại: Bắt đầu giao tranh với 6 ngọn Lửa Hồ Ly và nhận 2/2/4 ngọn sau mỗi lần tung chiêu, tối đa 14 ngọn. Sau đó vào trạng thái thăng hoa, di chuyển nhanh hơn và cường hóa các lần tung chiêu tiếp theo. Kích Hoạt: Phóng toàn bộ Lửa Hồ Ly vào mục tiêu, mỗi ngọn gây 28/42/400 sát thương phép. Khi thăng hoa, phóng trái tim gây 235/350/2000 sát thương phép lên mục tiêu và chia đều Lửa Hồ Ly cho kẻ địch trong vòng 2 ô quanh mục tiêu. Sát thương: 42 [28/42/400] Sát thương phụ: 350 [235/350/2000]"
+  },
+  "TFT19_Aurora": {
+    "description": "Dịch chuyển ra xa rồi bắn dọc đường thẳng tối ưu. Luồng năng lượng gây 320/480/2000 sát thương phép lên 2 kẻ địch nhiều Máu nhất và 95/145/1500 sát thương phép lên các kẻ địch còn lại. Sau đó dịch chuyển về. Sát thương: 480 [320/480/2000] Sát thương phụ: 145 [95/145/1500]"
+  },
+  "TFT19_NunuWillump": {
+    "description": "Nội Tại: Nhận 10/10/40 Hồi Năng Lượng. Chậm rãi lăn quả cầu disco, gây … sát thương phép lên tất cả kẻ địch trên đường đi. Kích Hoạt: Di chuyển nhanh hơn, tăng kích thước và sát thương của quả cầu disco thêm 30%/30%/200% đến hết giao tranh. Năng lượng: 10 [10/10/40] Sát thương: 30% [30%/30%/200%]"
+  },
+  "TFT19_MissFortune": {
+    "description": "Bắn bi vào mục tiêu, gây 165/250/2245 sát thương vật lý. Bi tiếp tục nảy cho đến khi gây sát thương 12 lần, giảm 30% sát thương mỗi lần trúng đích (sát thương tối thiểu 20%). Sát thương [15/25/908] Sát thương: 250 = 225 + 25 [150/225/1337]"
+  },
+  "TFT19_Taliyah": {
+    "description": "Ném 3 tảng đá vào mục tiêu, mỗi tảng gây 200/300/2000 sát thương phép. Mỗi lần tung chiêu thứ 3/3/1 sẽ nhanh chóng đổi vị trí rồi lướt sóng theo đường thẳng. Kẻ địch trúng chiêu chịu sát thương phép bằng 160/240/2000 + 3%/4%/50% Máu tối đa và bị hất tung thoáng chốc. Sát thương: 300 [200/300/2000] Sát thương sóng: 240 [160/240/2000] Sát thương theo Máu tối đa: 4% [3%/4%/50%]"
+  },
+  "TFT19_TwistedFate": {
+    "description": "Nội Tại: Khi bắt đầu giao tranh, rút một lá bài cho mỗi tướng trong cửa hàng. Nếu cửa hàng đã đổi trong vòng này, nhận thưởng dựa trên các lá đã rút! 1 hoặc 2 lá cùng giá nhận 1/1/100 vàng, 3 lá nhận tướng ngẫu nhiên, 4 lá nhận Hộp Bí Ẩn, 5 lá nhận Hộp Bí Ẩn Hoàng Gia! Kích Hoạt: 5 đòn đánh tiếp theo nhận 100% Tốc Đánh và được thay bằng các lá bài gây 110/165/2000 sát thương phép lên mục tiêu và 30/45/1000 sát thương phép lên 2 kẻ địch gần đó. Sát thương: 165 [110/165/2000] Sát thương phụ: 45 [30/45/1000]"
+  },
+  "TFT19_Teemo": {
+    "description": "Nội Tại: Đòn đánh gây Nhiễm Độc, gây 85/130/1337 sát thương phép trong 15 giây. Kẻ địch nhiễm độc khi chết biến thành thây ma, tìm kẻ địch chưa nhiễm rồi phát nổ, gây 70/105/800 sát thương lên kẻ địch liền kề và khiến chúng Nhiễm Độc. Kích Hoạt: Phóng nấm khiến kẻ địch trong bán kính 3 ô Nhiễm Độc và gây 460/725/13337 sát thương phép, giảm 20% mỗi ô cách tâm. Sát thương Nhiễm Độc: 130 [85/130/1337] Sát thương thây ma: 105 [70/105/800] Sát thương nấm: 725 [460/725/13337]"
+  },
+  "TFT19_Zeri": {
+    "description": "Lướt nhanh quanh sân, ngắm 6 tia laser vào mục tiêu hiện tại. Các tia bắn liên tiếp, mỗi tia gây 155/235/1500 sát thương vật lý lên kẻ địch trúng chiêu và bỏ qua 40% Giáp của chúng. Sát thương [30/45/500] Sát thương: 235 = 190 + 45 [125/190/1000]"
+  },
+  "TFT19_DrMundo": {
+    "description": "Nội Tại: Khi có ít nhất 3000 Máu tối đa, Dr. Mundo trở nên Sung Sức, nhận 25%/25%/300% Máu tối đa và đòn đánh gây thêm 89/114/2300 sát thương phép. Kích Hoạt: Hồi 555/605/4300 Máu trong 5/5/3.5 giây và gây 25/29/102 sát thương phép mỗi giây lên mọi kẻ địch trong phạm vi 2/2/5 ô. Sát thương Sung Sức: 114 = 3% + 75 [3%/3%/100%] + [50/75/1000] Hồi máu: 605 = 10% + 475 [10%/10%/100%] + [425/475/3000] Sát thương: 29 = 1% + 16 [1%/1%/4%] + [12/16/50]"
+  },
+  "TFT19_Janna": {
+    "description": "Bắn rồng thiên giới vào tối đa 3 kẻ địch ở gần, mỗi con gây 155/250/9999 sát thương phép. Sau 4/4/1 lần tung chiêu, Thiên Phong bao trùm sân đấu, gây 1950/3000/9000 sát thương phép lên mọi kẻ địch trong 45 giây. Sát thương: 250 [155/250/9999] Sát thương bão: 3000 [1950/3000/9000]"
+  },
+  "TFT19_AkaliTD": {
+    "description": "Nội Tại Mặt B: Mỗi 4 lần tham gia hạ gục, nhận 1/1/10 Máu người chơi. (…/4) Kích Hoạt: Chém nhanh xuyên qua mục tiêu hiện tại, gây 520/780/9999 sát thương phép, tăng 50% khi đánh tướng Đỡ Đòn. Khi tung chiêu, nhận 25% Độ Bền và không thể bị chọn làm mục tiêu của đòn đánh. Sau đó dịch chuyển qua mục tiêu và ném bom gây 560/875/9999 sát thương phép chia đều cho mọi kẻ địch trong phạm vi 2/2/8 ô. Sát thương: 780 [520/780/9999] Sát thương vụ nổ: 875 [560/875/9999]"
+  },
+  "TFT19_BaronNashor": {
+    "description": "Triệu hồi dàn nhạc gồm 8 thành viên và một Sứ Giả Khe Nứt, hất tung toàn bộ kẻ địch trong 1 giây. Gây 550/825/2475 sát thương vật lý và 650/1000/3000 sát thương phép chia đều cho mọi kẻ địch. Mỗi lính đánh 4 lần, mỗi đòn gây 35/55/250 sát thương vật lý. Sát thương vật lý cú nện: 825 [550/825/2475] Sát thương phép cú nện: 1000 [650/1000/3000] Sát thương lính: 55 [35/55/250] Dàn nhạc của Baron và gây 60000 sát thương với Malzahar mạnh nhất"
+  }
+}

@@ -15,9 +15,14 @@ assert.deepEqual(twistedFate.groups.find((group) => group.titleVi === '4 lá cù
   ['6 vàng'],
   ['Trang bị mảnh thành phần ngẫu nhiên'],
 ]);
+assert.deepEqual(twistedFate.groups.find(group => group.titleVi === '5 lá cùng giá')?.rows.map(row => row.rewards), [
+  ['Gói Trang Bị Hoàn Chỉnh', '12 vàng'],
+  ['Gói Trang Bị Thành Phần', '1 Twisted Fate', '12 vàng'],
+  ['Rương Trang Bị May Mắn', '10 vàng'],
+]);
 assert.deepEqual(
-  twistedFate.groups.filter((group) => group.titleVi !== '4 lá cùng giá'),
-  BASE_SET19_REWARD_TABLES.find((table) => table.id === 'twisted-fate')!.groups.filter((group) => group.titleVi !== '4 lá cùng giá'),
+  twistedFate.groups.filter((group) => !/^[45] lá cùng giá$/.test(group.titleVi)),
+  BASE_SET19_REWARD_TABLES.find((table) => table.id === 'twisted-fate')!.groups.filter((group) => !/^[45] lá cùng giá$/.test(group.titleVi)),
 );
 
 assert.deepEqual(SET19_REWARD_TABLES.map((table) => table.id), [

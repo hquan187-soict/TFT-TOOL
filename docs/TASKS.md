@@ -1,5 +1,11 @@
 # Project Tasks & Verification Checklist
 
+- [ ] **Patch 19.2 auto-sync, patch source of truth, VI consistency, dock tooltip (16 Dec 2026).** Plan: `docs/prompts/patch-19-2-auto-sync-master-prompt.md`.
+  - [x] Claude: audit (parser misses new Riot layout → 19.2 has 0 changes; `main` tests red; `CURRENT_PATCH` pins web + crawler to 19.1; no auto-merge; 54/94 VI abilities are English; dock tooltip under sticky toolbar) and write the Codex plan. Fixture `scripts/fixtures/tft-patch-19-2.html` saved.
+  - [x] Codex: Phases 0–6 implemented and verified locally. See PROGRESS for manual rows, the dock hit-test caveat and owner steps.
+  - [x] Claude acceptance review: passed. Fixed in review: bot merges whenever gates pass (manual/unmapped rows reported, not blocking); branch fetched before `--force-with-lease`.
+  - [ ] Owner: delete `CURRENT_PATCH` in Vercel and repo variables; optional `VERCEL_DEPLOY_HOOK_URL`; commit; run Live Static Sync + update-tft-meta once.
+
 - [ ] **Champion Builds from live Riot data + navbar entry (9 Dec 2026).** Plan: `docs/prompts/champion-builds-live-data-master-prompt.md`.
   - [x] Claude: audit current lookup, crawler, workflow, and write the Codex plan.
   - [x] Codex: Phases 1–8 (migration 010, daily build aggregates in the Meta AI run, per-host limiter + parallel regions, `/builds` pages, navbar between Dữ liệu and Người chơi).

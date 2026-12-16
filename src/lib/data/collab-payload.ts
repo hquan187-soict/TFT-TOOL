@@ -6,8 +6,8 @@ import {
   MetaComp,
   StaticEntity,
 } from '@/types/tft';
-import { ACTIVE_SET_ID, getConfiguredPatch } from '@/lib/config/set';
-import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
+import { getDataPatch, getCachedSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
 import {
@@ -300,16 +300,16 @@ async function fetchCollabPayload(): Promise<{
           .order('avg_placement', { ascending: true })
           .limit(120),
         fetchOptionalTelemetry(),
-        getSystemSyncStatuses(),
+        getCachedSyncStatuses(),
       ]);
       // Same source rule as the homepage: live patch rows when published, else PBE reference rows
-      const patchLabel = getConfiguredPatch(ACTIVE_SET_ID);
+      const patchLabel = await getDataPatch(ACTIVE_SET_ID);
       const hasLiveData = Boolean(resolveLiveRankedSource(syncStatus?.byJob, ACTIVE_SET_ID, patchLabel));
 
       rawChampions = staticRows.filter((e) => e.entity_type === 'champion');
       rawTraits = staticRows.filter((e) => e.entity_type === 'trait');
       const liveTelemetry = hasLiveData ? telRows.filter((row) => row.patch === patchLabel) : [];
-      telemetry = liveTelemetry.length > 0 ? liveTelemetry : telRows;
+      telemetry = liveTelemetry.length > 0 ? liveTelemetry : telRows.filter(row => /pbe/i.test(row.patch));
 
       if (
         !compsRes.error &&

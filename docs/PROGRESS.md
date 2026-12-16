@@ -1,5 +1,48 @@
 # Project Progress Log
 
+## Patch 19.2 acceptance review (16 Dec 2026)
+
+- Claude reviewed Codex's uncommitted tree. Typecheck, lint (existing warnings only), all `npm test` scripts (audit suite 23 invariants), `npm run build`, `test_meta_pipeline.py` (31, needs `PYTHONIOENCODING=utf8` on a Windows console), `test_crawl_rollover.py`, `sync_notebook.py --check` and `fetch-patch-notes.ts --offline --check` pass. Both workflow files parse.
+- Data: 19.2 has 145 changes (63 augment, 52 champion, 15 trait, 12 item, 3 system) and 33 bug fixes; no group header parsed as an entity; 0 mixed-language stat labels. The champion catalog diff touches only 26 VI `ability.description` fields; the 54 new VI ability texts keep every number.
+- Browser (production build, 1440×800, VI): navbar `19.2`, header `Bản 19.1` with the line "Dữ liệu trận của bản 19.1; đang thu thập đủ trận bản 19.2.", changelog `19.2 · 37 tướng · 8 tộc hệ · 52 lõi · 10 trang bị`, dock tooltip fully above the sticky toolbar after scrolling, 0 console errors.
+- Fixed in review (`sync-live-static.yml`): (1) the merge rule counted manual/unmapped rows across all releases, so with 19.2's 18 manual rows and 2 new augments every future PR would have stayed in `needs-review`, which is a manual merge again. The bot now merges whenever the gates pass and reports those rows as a warning and in the PR body; `force_merge`, the label path and `issues: write` are removed. (2) `git push --force-with-lease` is rejected ("stale info") when a leftover `auto/patch-*` branch exists that the job never fetched; the job now fetches it first (reproduced locally).
+- Next step: owner steps below, then commit.
+
+## Patch 19.2 implementation for Claude review (16 Dec 2026)
+
+- Phases 0–1. Reproduced the failing release test. Added section blades, recursive list parsing, offline fixtures, CRLF comparison, an ignored report and guards for empty base releases after launch and over 20% unmapped rows. Live generation and both live and offline `--check` passed. An empty 19.2 fixture in a temporary working directory exited 1 with the layout warning. Pre/post comparison preserved all 47 earlier change IDs and values. No diff to the 19.1/B/C JSON entries.
+- 19.2 has 145 changes and 33 bug fixes. Catalog and reward application counts are 93 applied, 1 already applied, 33 display-only and 18 manual. Targeted overrides include item bonuses and the five-of-a-kind reward (one Twisted Fate and 12 gold with the component anvil). Two unmapped names are Hundred Percent Chance Of Slay and It's Me Baby.
+- Phase 2. Navbar and changelog follow the latest release. Ranked pages, tools and build defaults use the last published Meta AI patch with the configured emergency fallback. Added the transition line and non-launch empty state. The existing raw status reader had no cache. Public reads now share a one-hour cache while admin reads stay fresh. Baseline and updated build route classifications and revalidation intervals match.
+- Phase 3. Removed the default pin. Latest mode now restores and saves its checkpoint, counts the full validated checkpoint plus new matches, and selects the newest patch meeting the publish minimum. Newer valid matches stay out of the skip list. Status uses the published patch. Rebuilt the notebook.
+- Phase 4. Detection gates generated diffs, reports unknowns and manual rows, and merges only clean PRs or a previously labelled, unchanged PR on an explicit force dispatch. The merge checks the tested head. Sync checks out fresh main. The optional deployment hook runs on merge. Changed static sync's unconditional manual-row abort to a warning so generation and approved syncs can proceed. Both workflows parsed with js-yaml. actionlint was unavailable. No remote workflow, PR, deployment or database writes were performed.
+- Merge decision dry run in a temporary directory with the extracted decision step as decision.sh and fake JSON reports: `gh(){ echo "mock $*"; }; git(){ echo mocksha; }; export PR=7 GITHUB_OUTPUT=out GITHUB_STEP_SUMMARY=summary; FORCE=false; source decision.sh`. Verified clean → merge, manual → review, unmapped → review, and FORCE=true → merge. The workflow supplies FORCE only after checking the prior label and tree.
+- Phase 5. Full-label dictionary, zero unknown fixture labels, 54 VI overrides, numeric corrections to 25 existing translations and one placeholder correction. Catalog and ground truth share patched descriptions. All 94 VI/EN pairs differ and numeric tokens and placeholders match. Localized the footer. Playwright VI audit on nine routes went from 11 flagged lines (footer ×9, Ahri ×2) to 0. Ran `npx tsx scripts/audit-vi-text.ts http://localhost:3149` with cached Playwright on NODE_PATH and PLAYWRIGHT_CHANNEL=chrome.
+- Phase 6. Only added md:z-40 to the launcher. Production Playwright at 1440×800 and 1024×768, VI/EN, light/dark passed 240 visibility and stacking checks (five controls, hover and keyboard, home at 0 and 600 px and database). Checked 19.2 navbar and selected tab, 145 grouped rows including traits, champions, augments and items, no sub-11px text or console errors, and no overflow at 390×844.
+- Local gate passed: `npm run typecheck`, `npm run lint` (existing warnings), `npm test`, `npm run build`, `test_meta_pipeline.py` (31), `test_crawl_rollover.py` (5), `sync_notebook.py --check`, and `git diff --check`. Default Python lacks pandas. Used Python 3.12 with PYTHONPATH pointing to the existing %TEMP%/tft-champion-builds-python/Lib/site-packages. No dependencies added.
+
+### Review notes
+
+- Native elementFromPoint skips the existing pointer-events-none label in all 240 cases. To honor the one-class limit, the test checked native opacity, focus and bounds first, enabled pointer events only for the center hit test, and immediately restored the style. The unmodified DOM cannot pass the literal hit assertion.
+- Manual rows in .patch-sync-report.json cover Illbeats gold (3), Ashe and Graves on-hit, Tristana damage, Aurora leap range, Yuumi area ratio, Mundo upfront healing, Nunu casts, three Prismatic Tours, Elise and Olaf hero augments, Radiant Adaptive Helm, Aphelios damage and Pyke splash. No speculative replacements where the displayed values were absent or ambiguous. The all-release report keeps auto-merge in review mode while these rows or unmapped names remain.
+- Next step is Claude acceptance review of the uncommitted tree, including the two supplied untracked files (prompt and 19.2 fixture). No commit, push or merge.
+
+### Owner steps after review
+
+1. Vercel → Project → Settings → Environment Variables: **delete `CURRENT_PATCH`** (or keep it only as a deliberate pin). Redeploy.
+2. GitHub → repo → Settings → Secrets and variables → Actions → Variables: **delete `CURRENT_PATCH`** if present.
+3. Optional: Vercel → Settings → Git → Deploy Hooks → create a hook for `main` → save its URL as the Actions secret `VERCEL_DEPLOY_HOOK_URL`.
+4. GitHub → Settings → Actions → General: "Workflow permissions" = Read and write, and allow GitHub Actions to create and approve pull requests (already on, since the bot PR was created). If branch protection on `main` requires reviews, the bot merge fails; remove that rule (the workflow gates replace CI).
+5. After Claude's review and the commit: run "Live Static Sync" once (workflow_dispatch) and "update-tft-meta" once; check that the sync row's `detected_patch` moves to 19.2 once ≥ 200 matches of 19.2 exist.
+
+
+## Patch 19.2 audit and Codex plan (16 Dec 2026)
+
+- The bot PR #1 (`auto/patch-19.2`, merged by the owner as `a142f6c`) added 19.2 with `changes: []`. Riot's 19.2 article uses `<section id>` blades with `character-ability-title` headings and no `<h2>`, which the parser does not read; nothing failed. `scripts/test-live-patch-sync.ts` is now red on `main` (CI does not run on PRs opened with `GITHUB_TOKEN`).
+- The navbar shows 19.1 because `getDisplayPatch` only shows `currentLabel` when its base patch equals Vercel's `CURRENT_PATCH=19.1`. `update-tft-meta.yml` falls back to `.env.example` `CURRENT_PATCH=19.1`, so the crawler never moves to 19.2.
+- 54/94 champion ability descriptions show English in VI mode; CommunityDragon `latest`/`pbe` no longer contain Set 19, so a VI override file is needed. `translateStatLabelVi` creates half-translated labels. The dock tooltip is hidden because the sticky `<aside>` has no z-index under the `z-30` filter toolbar.
+- Wrote `docs/prompts/patch-19-2-auto-sync-master-prompt.md` (Phases 0–6 + master prompt + owner steps) and saved `scripts/fixtures/tft-patch-19-2.html`.
+- Next step: Codex runs the plan; Claude reviews before the owner commits.
+
 ## First live Champion Builds run (9 Dec 2026)
 
 - The owner's manual run (`a622177` on `main`) crawled 800 matches / 6,351 boards (window 6–9 Dec), trained (AUC 0.925), published 26 comps, 288 telemetry rows and the daily tier list, and uploaded the artifact. `verify-champion-builds.ts` passed all 7 checks for TFT19 19.1C.

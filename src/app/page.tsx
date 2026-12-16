@@ -9,8 +9,8 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
-import { ACTIVE_SET_ID, getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
+import { getDataPatch, getCachedSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { ACTIVE_SET_ID } from '@/lib/config/set';
 import {
   CompDataSource,
   CompListClient,
@@ -273,12 +273,12 @@ interface HomePageData {
 }
 
 async function getHomePageData(activeSetId: string): Promise<HomePageData> {
-  const patchLabel = getConfiguredPatch(activeSetId);
+  const patchLabel = await getDataPatch(activeSetId);
   let staticEntities: StaticEntity[] = [];
   let entityTelemetry: EntityTelemetry[] = [];
   let rawComps: MetaComp[] = [];
 
-  const syncStatusPromise = getSystemSyncStatuses();
+  const syncStatusPromise = getCachedSyncStatuses();
   const dailyTierListPromise = getDailyTierList(activeSetId, patchLabel);
 
   try {
@@ -363,7 +363,7 @@ async function getHomePageData(activeSetId: string): Promise<HomePageData> {
     comps,
     lastUpdated,
     totalGamesAnalyzed: hasRankedComps ? matchCount : 0,
-    patchLabel: getDisplayPatch(activeSetId, patchLabel),
+    patchLabel,
     dataSource: hasRankedComps ? 'live_crawler' : 'pbe_curated',
     hasDailyTierList,
     tierListDate: hasDailyTierList && dailyTierList ? dailyTierList.generated_at : null,

@@ -64,6 +64,7 @@ import {
   getAugmentIdPriority,
   normalizeAugmentApiName,
 } from '../src/lib/adapters/entity-resolver';
+import abilityVi from '../src/lib/data/i18n/tft19-ability-vi.json';
 import { upsertSystemSyncStatus } from '../src/lib/sync/sync-status';
 import { isSet19BenchOnlyUnit, isSet19SpecialItem } from '../src/lib/adapters/entity-resolver';
 
@@ -744,8 +745,8 @@ function buildStructuredAbility(
   const descViRaw = viAb?.desc
     ? interpolateCDragonText(preInterpolateSpellVars(viAb.desc), undefined, 'vi')
     : '';
-  // Zero-hallucination fallback: use official Riot English ability text if VI is missing
-  const descVi = descViRaw || descEn;
+  const localized = abilityVi[viChamp.apiName as keyof typeof abilityVi];
+  const descVi = (descViRaw && descViRaw !== descEn ? descViRaw : localized?.description) || descEn;
 
   const lowerDetect = `${descVi} ${descEn}`.toLowerCase();
   const damageType: ChampionAbility['damageType'] =
@@ -1512,7 +1513,8 @@ async function main(): Promise<void> {
   console.log(`[Live Static Sync] ====================================================`);
 
   if (isSet19 && (SET19_CATALOG_PATCH_SUMMARY.manualCount > 0 || SET19_GROUND_TRUTH_PATCH_SUMMARY.manualCount > 0)) {
-    throw new Error(
+    // Detection reports these for human review. Merged releases still sync their resolved fields.
+    console.warn(
       `Unresolved manual patch changes: catalog=${SET19_CATALOG_PATCH_SUMMARY.unresolvedManualIds.join(',')} gt=${SET19_GROUND_TRUTH_PATCH_SUMMARY.unresolvedManualIds.join(',')}`
     );
   }

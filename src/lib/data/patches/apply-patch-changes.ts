@@ -10,6 +10,7 @@ import type {
 
 export interface ManualOverrideOp {
   reason?: string;
+  replaceOnly?: boolean;
   target: 'champion' | 'trait' | 'item' | 'augment' | 'rewardTable';
   entityId: string;
   textReplacements?: Array<{ find: string; replace: string }>;
@@ -413,7 +414,19 @@ function applyStatChange(
     return { handled: true, changed: false, alreadyApplied: false };
   }
 
-  if (label === 'mana') {
+  if (label === 'base ad' || label === 'resists') {
+    const before = Number(change.before);
+    const after = Number(change.after);
+    const keys = label === 'base ad' ? ['attackDamage'] as const : ['armor', 'magicResist'] as const;
+    const changed = keys.every(key => stats[key] === before);
+    if (changed) {
+      for (const key of keys) stats[key] = after;
+      if (label === 'base ad') stats.adByStar = scaleHpByStar(stats.adByStar, before, after);
+    }
+    return { handled: true, changed, alreadyApplied: !changed && keys.every(key => stats[key] === after) };
+  }
+
+  if (label === 'mana' || label === 'base mana') {
     const bParts = splitSlashTuple(change.before).map(Number);
     const aParts = splitSlashTuple(change.after).map(Number);
     if (bParts.length !== 2 || aParts.length !== 2) {
@@ -616,6 +629,9 @@ function applyManualOp(
     }
     for (const it of data.catalogItems || []) {
       if (!matchesEntityId(it.id, op.entityId)) continue;
+      if (it.stats.statBonuses) {
+        it.stats.statBonuses = it.stats.statBonuses.map(stat => runTextOps(stat) ?? stat);
+      }
       it.mechanics.desc_vi = runTextOps(it.mechanics.desc_vi, 'vi');
       it.mechanics.desc_en = runTextOps(it.mechanics.desc_en, 'en');
       it.stats.descriptionVi = runTextOps(it.stats.descriptionVi, 'vi');
@@ -677,7 +693,9 @@ export function applyPatchChanges<TData extends PatchableDataInput>(
       let changed = false;
       let already = false;
 
-      if (change.category === 'champion') {
+      // Explicit replacements disambiguate identical values in unrelated stats.
+      const automatic = !manualOps.some(op => op.replaceOnly);
+      if (automatic && change.category === 'champion') {
         for (const champ of data.champions || []) {
           if (!matchesEntityId(champ.id, entityId)) continue;
           const stRes = applyStatChange(champ.stats, change);
@@ -716,7 +734,7 @@ export function applyPatchChanges<TData extends PatchableDataInput>(
             }
           }
         }
-      } else if (change.category === 'trait') {
+      } else if (automatic && change.category === 'trait') {
         for (const tr of data.traits || []) {
           if (!matchesEntityId(tr.id, entityId)) continue;
           const effRes = applyToTraitEffects(tr.traitEffects, change);
@@ -743,7 +761,7 @@ export function applyPatchChanges<TData extends PatchableDataInput>(
           if (effRes.changed) changed = true;
           else if (effRes.alreadyApplied) already = true;
         }
-      } else if (change.category === 'item') {
+      } else if (automatic && change.category === 'item') {
         const bParts = splitSlashTuple(change.before);
         const aParts = splitSlashTuple(change.after);
         const isPct = change.before.includes('%');
@@ -786,7 +804,7 @@ export function applyPatchChanges<TData extends PatchableDataInput>(
             changed = true;
           } else if (rEn.alreadyMatched) already = true;
         }
-      } else if (change.category === 'augment') {
+      } else if (automatic && change.category === 'augment') {
         const bParts = splitSlashTuple(change.before);
         const aParts = splitSlashTuple(change.after);
         for (const aug of data.augments || []) {

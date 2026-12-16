@@ -52,6 +52,32 @@ def load(names: Set[str], **extra: Any) -> Dict[str, Any]:
 
 CATALOG_NAMES = {"normalize_entity_slug", "SET_SUFFIX_RE", "StaticEntityCatalog"}
 
+class PatchRolloverTests(unittest.TestCase):
+    def test_complete_checkpoint_and_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raw = Path(directory) / "matches.jsonl"
+            skipped = raw.with_suffix(".txt")
+            scope = load({"infer_patch", "match_patch", "patch_to_tuple", "extract_major_minor_patch",
+                          "crawl_skip_reason", "load_existing_checkpoint"},
+                         RAW_MATCHES_PATH=raw, SKIPPED_IDS_PATH=skipped,
+                         CONFIG={"QUEUE_ID_RANKED": 1100, "MIN_GAME_LENGTH_SEC": 900, "WINDOW_DAYS": 3})
+            def info(patch):
+                return dict(tft_set_number=19, game_version=patch, game_length=1500,
+                            participants=[{}] * 8, queue_id=1100, game_datetime=10000)
+
+            with raw.open("w") as output:
+                for i in range(1050):
+                    row = info("19.1" if i < 900 else "19.2")
+                    self.assertIsNone(scope["crawl_skip_reason"](row, 19, "19.1", 10000))
+                    print(json.dumps({"metadata": {"match_id": str(i)}, "info": row}), file=output)
+            ids, skipped_ids, infos = scope["load_existing_checkpoint"](19, None, 10000)
+            self.assertIn("1049", ids)
+            self.assertNotIn("1049", skipped_ids)
+            self.assertEqual(scope["infer_patch"](infos, 19, 200), "19.1")
+            self.assertEqual(scope["infer_patch"](infos + [info("19.2")] * 100, 19, 200), "19.2")
+            self.assertIsNone(scope["infer_patch"](infos[-150:], 19, 200))
+
+
 class RiotAliasTests(unittest.TestCase):
     def test_ddragon_aliases_resolve_renamed_riot_ids(self):
         helpers = load(CATALOG_NAMES | {"load_ddragon_aliases"})

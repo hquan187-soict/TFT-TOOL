@@ -70,7 +70,7 @@ jobs:
           set -euo pipefail
           active_set="${CONFIGURED_SET:-$(sed -n 's/^NEXT_PUBLIC_ACTIVE_SET_ID=//p' .env.example)}"
           active_set="${active_set#TFT}"
-          patch="${CONFIGURED_PATCH:-$(sed -n 's/^CURRENT_PATCH=//p' .env.example)}"
+          patch="${CONFIGURED_PATCH:-latest}"
           target_set="$REQUESTED_SET"
           if [[ "$target_set" == auto ]]; then
             target_set="$active_set"
@@ -138,7 +138,6 @@ jobs:
         run: python scripts/kaggle/test_meta_pipeline.py
 
       - name: Restore crawl checkpoint cache
-        if: steps.target.outputs.patch != 'latest'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -168,7 +167,7 @@ jobs:
           python scripts/kaggle/train_meta_v2.py
 
       - name: Always save crawl checkpoint cache (even on 403/timeout)
-        if: always() && steps.target.outputs.patch != '' && steps.target.outputs.patch != 'latest'
+        if: always() && steps.target.outputs.patch != ''
         uses: actions/cache/save@v4
         with:
           path: |

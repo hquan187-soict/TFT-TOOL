@@ -128,7 +128,7 @@ def report_sync_status(status: str, active_set: Optional[int], patch: Optional[s
         payload: Dict[str, Any] = {
             "job_name": "tft_meta_ai",
             "active_set_id": f"TFT{active_set}" if active_set else None,
-            "detected_patch": patch,
+            "detected_patch": summary.get("published_patch", patch),
             "status": status,
             "last_run_at": now_iso,
             "summary": {**summary, "seed_rank_floor": SEED_RANK_FLOOR},
@@ -810,8 +810,36 @@ def prune_checkpoint(path: Path, now_ms: int, window_days: int, keep_max: int) -
     return len(kept), total - len(kept)
 
 
+def infer_patch(infos, target_set, minimum):
+    counts = Counter(match_patch(i, target_set, f"{target_set}.1")
+                     for i in infos if i.get("tft_set_number") == target_set)
+    patches = sorted((p for p in counts if patch_to_tuple(p)[0] == target_set),
+                     key=patch_to_tuple, reverse=True)
+    selected = next((p for p in patches if counts[p] >= minimum), None)
+    if selected and selected != patches[0]:
+        print(f"[Patch] newest={patches[0]} (n={counts[patches[0]]}) below threshold, staying on {selected}")
+    return selected
+
+
+def crawl_skip_reason(info, target_set, target_patch, now_ms):
+    if info.get("queue_id") != CONFIG["QUEUE_ID_RANKED"]:
+        return "non_ranked"
+    if info.get("tft_set_number") != target_set:
+        return "wrong_set"
+    patch = match_patch(info, target_set, target_patch or f"{target_set}.1")
+    if patch_to_tuple(patch)[0] != target_set or (target_patch and patch_to_tuple(patch) < patch_to_tuple(target_patch)):
+        return "old_patch"
+    if float(info.get("game_length", 0)) < CONFIG["MIN_GAME_LENGTH_SEC"]:
+        return "too_short"
+    if len(info.get("participants", [])) != 8:
+        return "not_8_players"
+    if int(info.get("game_datetime") or 0) < now_ms - CONFIG["WINDOW_DAYS"] * 86_400_000:
+        return "outside_window"
+    return None
+
+
 def load_existing_checkpoint(
-    target_set: Optional[int] = None, target_patch: Optional[str] = None
+    target_set: Optional[int] = None, target_patch: Optional[str] = None, now_ms: Optional[int] = None
 ) -> Tuple[Set[str], Set[str], List[Dict[str, Any]]]:
     saved_ids: Set[str] = set()
     skipped_ids: Set[str] = set()
@@ -834,9 +862,11 @@ def load_existing_checkpoint(
                             info, target_set, target_patch
                         ) != target_patch:
                             continue
+                        season = target_set or info.get("tft_set_number")
+                        if mid in saved_ids or (now_ms is not None and crawl_skip_reason(info, season, target_patch, now_ms)):
+                            continue
                         saved_ids.add(mid)
-                        if len(sample_infos) < 50:
-                            sample_infos.append(info)
+                        sample_infos.append({"tft_set_number": season, "game_version": info.get("game_version")})
                 except json.JSONDecodeError:
                     continue
 
@@ -876,19 +906,10 @@ def run_crawler() -> Tuple[int, str]:
     active_set = int(CONFIG["TARGET_SET_NUMBER"]) if str(CONFIG["TARGET_SET_NUMBER"]).isdigit() else None
     active_patch = None if CONFIG["TARGET_PATCH_MODE"] == "latest" else str(CONFIG["TARGET_PATCH_MODE"])
 
-    def infer(infos):
-        nonlocal active_set, active_patch
-        if active_set is None:
-            active_set = max((int(i["tft_set_number"]) for i in infos if i.get("tft_set_number")), default=None)
-        if active_patch is None and active_set is not None:
-            patches = [match_patch(i, active_set, f"{active_set}.1")
-                       for i in infos if i.get("tft_set_number") == active_set]
-            active_patch = max((p for p in patches if patch_to_tuple(p) != (0, 0)), key=patch_to_tuple, default=None)
-
-    saved_ids, skipped_ids, existing_infos = load_existing_checkpoint(active_set, active_patch)
-    infer(existing_infos)
-    if active_set and active_patch:
-        saved_ids, skipped_ids, _ = load_existing_checkpoint(active_set, active_patch)
+    # Count the entire validated window. The crawl budget includes pending newer matches.
+    saved_ids, skipped_ids, existing_infos = load_existing_checkpoint(active_set, None, now_ms)
+    if active_set is None:
+        active_set = max((i["tft_set_number"] for i in existing_infos), default=None)
     known_ids = saved_ids | skipped_ids
     tiers = load_player_tiers(PLAYER_TIERS_PATH, now_ms)
     results = {region: Queue(maxsize=12) for region in regions}
@@ -937,30 +958,30 @@ def run_crawler() -> Tuple[int, str]:
             return
         known_ids.add(mid)
         info = match["info"]
-        reason = None
-        if info.get("queue_id") != CONFIG["QUEUE_ID_RANKED"]:
-            reason = "non_ranked"
-        elif info.get("tft_set_number") != active_set:
-            reason = "wrong_set"
-        elif match_patch(info, active_set, active_patch) != active_patch:
-            reason = "old_patch"
-        elif float(info.get("game_length", 0)) < CONFIG["MIN_GAME_LENGTH_SEC"]:
-            reason = "too_short"
-        elif len(info.get("participants", [])) != 8:
-            reason = "not_8_players"
-        elif int(info.get("game_datetime") or 0) < now_ms - CONFIG["WINDOW_DAYS"] * 86_400_000:
-            reason = "outside_window"
+        reason = crawl_skip_reason(info, active_set, active_patch, now_ms)
         if reason:
             skips.write(mid + "\n")
             skip_reasons[reason] += 1
         else:
             raw.write(json.dumps(match, ensure_ascii=False) + "\n")
             saved_ids.add(mid)
+            existing_infos.append({"tft_set_number": active_set, "game_version": info.get("game_version")})
         progress += 1
         if progress % 25 == 0:
             raw.flush()
             skips.flush()
             print(f"[Crawl] {len(saved_ids)}/{max_matches} matches; skipped {dict(skip_reasons)}")
+
+    def drain_probe(raw, skips):
+        nonlocal active_set
+        if active_set is None:
+            active_set = max((m["info"]["tft_set_number"] for _, m in probe
+                              if m["info"].get("queue_id") == CONFIG["QUEUE_ID_RANKED"]
+                              and m["info"].get("tft_set_number")), default=None)
+        if active_set:
+            for mid, match in probe:
+                process(mid, match, raw, skips)
+        probe.clear()
 
     with RAW_MATCHES_PATH.open("a", encoding="utf-8") as raw, SKIPPED_IDS_PATH.open("a", encoding="utf-8") as skips:
         with ThreadPoolExecutor(max_workers=len(regions)) as workers:
@@ -975,16 +996,10 @@ def run_crawler() -> Tuple[int, str]:
                         except Empty:
                             continue
                         received = True
-                        if active_set is None or active_patch is None:
+                        if active_set is None:
                             probe.append((mid, match))
-                            if len(probe) < 20:
-                                continue
-                            infer([m["info"] for _, m in probe if m["info"].get("queue_id") == CONFIG["QUEUE_ID_RANKED"]])
-                            if active_set and active_patch:
-                                saved_ids, _, _ = load_existing_checkpoint(active_set, active_patch)
-                                for probe_id, probe_match in probe:
-                                    process(probe_id, probe_match, raw, skips)
-                                probe.clear()
+                            if len(probe) >= 20:
+                                drain_probe(raw, skips)
                         else:
                             process(mid, match, raw, skips)
                     if not received:
@@ -1004,10 +1019,12 @@ def run_crawler() -> Tuple[int, str]:
             for region in regions:
                 while not results[region].empty():
                     probe.append(results[region].get_nowait())
-            infer([m["info"] for _, m in probe if m["info"].get("queue_id") == CONFIG["QUEUE_ID_RANKED"]])
-            if active_set and active_patch:
-                for mid, match in probe:
-                    process(mid, match, raw, skips)
+            drain_probe(raw, skips)
+
+    if active_set and active_patch is None:
+        active_patch = infer_patch(existing_infos, active_set, CONFIG["MIN_MATCHES_TO_PUBLISH"])
+    if active_set and active_patch:
+        saved_ids, _, _ = load_existing_checkpoint(active_set, active_patch, now_ms)
 
     for updates in tier_updates.values():
         for puuid, value in updates.items():

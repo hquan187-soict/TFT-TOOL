@@ -506,9 +506,11 @@ const PatchBalanceTable: React.FC<{
 
       {release.changes.length === 0 ? (
         <p className="text-xs text-on-surface-muted">
-          {isEn
+          {release.label === release.basePatch && release.basePatch.endsWith('.1')
+            ? isEn
             ? 'Set launch patch: no balance changes against a previous patch.'
-            : 'Bản ra mắt mùa: không có thay đổi cân bằng so với bản trước.'}
+            : 'Bản ra mắt mùa: không có thay đổi cân bằng so với bản trước.'
+            : isEn ? "Couldn't read this patch's changes." : 'Chưa đọc được thay đổi của bản này.'}
         </p>
       ) : (
         orderedKeys.map((key) => {

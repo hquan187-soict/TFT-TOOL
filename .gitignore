@@ -50,3 +50,4 @@ _stitch_templates/
 # UI redesign baseline screenshots (local reference only)
 /artifacts/ui-baseline/
 /.playwright-cli/
+.patch-sync-report.json

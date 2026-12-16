@@ -10,6 +10,7 @@ export const ACTIVE_SET_DIGITS = ACTIVE_SET_ID.replace(/\D/g, '') || '19';
 
 export const IS_SET_19 = ACTIVE_SET_ID.toUpperCase().includes('19');
 
+/** Fallback only when no published data exists. CURRENT_PATCH is an emergency pin. */
 export function getConfiguredPatch(
   setId = ACTIVE_SET_ID,
   configuredPatch = process.env.CURRENT_PATCH
@@ -20,7 +21,7 @@ export function getConfiguredPatch(
   if (match && match[1].split('.')[0] === setNumber) {
     return match[1];
   }
-  return `${setNumber}.1`;
+  return getReleasePatch(setId);
 }
 
 /** Official patch releases (newest last) for a set, or [] when none are tracked. */
@@ -29,19 +30,12 @@ export function getPatchReleases(setId = ACTIVE_SET_ID): PatchReleaseFile['relea
   return setId.toUpperCase() === releaseFile.setId.toUpperCase() ? releaseFile.releases : [];
 }
 
-export function getDisplayPatch(
-  setId = ACTIVE_SET_ID,
-  configuredPatch = process.env.CURRENT_PATCH
-): string {
-  const dataPatch = getConfiguredPatch(setId, configuredPatch);
-  const releaseFile = releasesJson as PatchReleaseFile;
-  if (setId.toUpperCase() === releaseFile.setId.toUpperCase()) {
-    const currentRelease = releaseFile.releases.find(
-      (r) => r.label === releaseFile.currentLabel
-    );
-    if (currentRelease && currentRelease.basePatch === dataPatch) {
-      return releaseFile.currentLabel;
-    }
-  }
-  return dataPatch;
+export function getReleasePatch(setId = ACTIVE_SET_ID): string {
+  const current = getPatchReleases(setId).find(r => r.label === releasesJson.currentLabel);
+  return current?.basePatch ?? `${setId.replace(/\D/g, '') || ACTIVE_SET_DIGITS}.1`;
+}
+
+export function getDisplayPatch(setId = ACTIVE_SET_ID): string {
+  return setId.toUpperCase() === releasesJson.setId.toUpperCase()
+    ? releasesJson.currentLabel : getReleasePatch(setId);
 }

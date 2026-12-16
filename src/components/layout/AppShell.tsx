@@ -17,6 +17,7 @@ import { FLOATING_TOOLS_DOCK_MIN_WIDTH, FLOATING_TOOLS_MIN_WIDTH, type FloatingT
 const FloatingTools = dynamic(() => import('./FloatingTools'), { ssr: false });
 
 interface LazyShellPayload {
+  patchLabel: string;
   staticEntities: StaticEntity[];
   metaComps: MetaComp[];
   entityTelemetry: EntityTelemetry[];
@@ -34,6 +35,7 @@ async function fetchShellCatalogOnce(): Promise<LazyShellPayload | null> {
       const json = (await res.json()) as { source?: string; payload?: LazyShellPayload };
       if (json.source === 'shell' && json.payload) {
         cachedLazyShellPayload = {
+          patchLabel: json.payload.patchLabel,
           staticEntities: json.payload.staticEntities ?? [],
           metaComps: json.payload.metaComps ?? [],
           entityTelemetry: json.payload.entityTelemetry ?? [],
@@ -162,6 +164,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         {/* Shared Ctrl+K / Cmd+K Command Palette */}
         <CommandPalette
+          dataPatch={lazyShellData?.patchLabel}
           isOpen={searchOpen}
           onClose={handleCloseSearch}
           staticEntities={effectiveStaticEntities}

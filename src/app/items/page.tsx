@@ -5,8 +5,7 @@ import type { Metadata } from 'next';
 import { EntityTelemetry, ItemCategory, MetaComp, StaticEntity } from '@/types/tft';
 import { equipmentForSet, findSetEquipment } from '@/lib/data/catalog/equipment';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
-import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { getDataPatch, getCachedSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getDailyTierList } from '@/lib/meta/daily-tier-list';
 import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { enrichSet19CompSpecialItems, getBaselineComps } from '@/lib/data/baseline-comps';
@@ -390,9 +389,10 @@ async function fetchItemsHubPayload(): Promise<{
   items: StaticEntity[];
   traits: StaticEntity[];
   metaComps: MetaComp[];
+  patchLabel: string;
   itemTelemetryMap: Record<string, ItemTelemetryEntry>;
 }> {
-  const patchLabel = getConfiguredPatch(ACTIVE_SET_ID);
+  const patchLabel = await getDataPatch(ACTIVE_SET_ID);
   const fallbackComps = getBaselineComps(ACTIVE_SET_ID);
   const supabase = getSupabaseClient();
 
@@ -431,6 +431,7 @@ async function fetchItemsHubPayload(): Promise<{
           .select('*')
           .eq('set_id', ACTIVE_SET_ID)
           .eq('entity_type', 'item')
+          .eq('patch', patchLabel)
           .limit(500);
         if (!error && Array.isArray(data)) {
           return data as EntityTelemetry[];
@@ -469,7 +470,7 @@ async function fetchItemsHubPayload(): Promise<{
             .order('avg_placement', { ascending: true }),
           fetchItemTelemetry(),
           fetchCuratedItemTiers(),
-          getSystemSyncStatuses(),
+          getCachedSyncStatuses(),
           getDailyTierList(ACTIVE_SET_ID, patchLabel),
         ]);
 
@@ -513,11 +514,11 @@ async function fetchItemsHubPayload(): Promise<{
     curatedItemTiers
   );
 
-  return { champions, items, traits, metaComps, itemTelemetryMap };
+  return { champions, items, traits, metaComps, itemTelemetryMap, patchLabel };
 }
 
 export default async function ItemsPage() {
-  const { champions, items, traits, metaComps, itemTelemetryMap } =
+  const { champions, items, traits, metaComps, itemTelemetryMap, patchLabel } =
     await fetchItemsHubPayload();
 
   return (
@@ -528,7 +529,7 @@ export default async function ItemsPage() {
         traits={traits}
         metaComps={metaComps}
         activeSetId={ACTIVE_SET_ID}
-        patchLabel={getDisplayPatch(ACTIVE_SET_ID)}
+        patchLabel={patchLabel}
         itemTelemetryMap={itemTelemetryMap}
       />
     </Suspense>

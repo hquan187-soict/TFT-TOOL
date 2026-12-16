@@ -18,7 +18,7 @@ import type {
   TraitEffectTier,
 } from '@/types/tft';
 import { getOfficialArtMeta, officialArt } from '@/lib/assets/official-art';
-import { backfillTraitEffectsVi } from '@/lib/data/catalog/patched-catalog';
+import { PATCHED_SET19_CATALOG_CHAMPIONS, backfillTraitEffectsVi } from '@/lib/data/catalog/patched-catalog';
 import rawCatalogChampions from '@/lib/data/catalog/tft19-pbe-11-18-champions.json';
 import rawCatalogTraits from '@/lib/data/catalog/tft19-pbe-11-18-traits.json';
 import {
@@ -7661,6 +7661,14 @@ function buildPatchedGroundTruth() {
     Set19ChampionTelemetryDef
   >;
 
+  // Both consumers use the same localized and patched description pair. Keep telemetry scaling.
+  for (const { id, stats } of PATCHED_SET19_CATALOG_CHAMPIONS) {
+    const ability = telemetryById[id]?.ability;
+    if (ability && stats.ability?.description) {
+      ability.description = stats.ability.description;
+      ability.description_en = stats.ability.description_en;
+    }
+  }
   const champions: Set19ChampionDef[] = RAW_SET19_CHAMPIONS.map((champ) => {
     const tel = telemetryById[champ.id];
     const ddMeta = getOfficialArtMeta('champion', champ.id);
