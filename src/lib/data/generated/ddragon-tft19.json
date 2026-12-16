@@ -1426,8 +1426,8 @@
     "DA_CrownguardRadiant": {
       "ddId": "DA_CrownguardRadiant",
       "icon": "DA_CrownguardRadiant.png",
-      "nameVi": "Vương Miện Hoàng Gia Kim Cương",
-      "nameEn": "Prismatic Crownguard"
+      "nameVi": "Vương Miện Hoàng Gia Ánh Sáng",
+      "nameEn": "Radiant Crownguard"
     },
     "DA_Deathblade": {
       "ddId": "DA_Deathblade",
@@ -1758,12 +1758,6 @@
       "icon": "DA_LuckyItemChest.png",
       "nameVi": "Rương Trang Bị May Mắn",
       "nameEn": "Lucky Item Chest"
-    },
-    "DA_Manager19_Emblem": {
-      "ddId": "DA_Manager19_Emblem",
-      "icon": "DA_Manager19_Emblem.png",
-      "nameVi": "Ấn Quản Lý",
-      "nameEn": "Manager Emblem"
     },
     "DA_MasterworkUpgrade": {
       "ddId": "DA_MasterworkUpgrade",
@@ -2204,8 +2198,8 @@
       "icon": "DA_18_FOURcing.png",
       "nameVi": "Ép Bốn",
       "nameEn": "FOURcing",
-      "descVi": "Nhận 1 tướng 4 vàng ngẫu nhiên. Với mỗi trang bị được gắn trên tướng đó, đội của bạn nhận 100 máu.",
-      "descEn": "Gain a random 4-cost champion. For each item equipped to that champion, your team gains 100 health."
+      "descVi": "Nhận 1 tướng 4 vàng ngẫu nhiên. Với mỗi trang bị được gắn trên tướng đó, đội của bạn nhận 120 máu.",
+      "descEn": "Gain a random 4-cost champion. For each item equipped to that champion, your team gains 120 health."
     },
     "DA_18_WeightTheWorth": {
       "ddId": "DA_18_WeightTheWorth",
@@ -2220,24 +2214,24 @@
       "icon": "DA_19_AimHigh.png",
       "nameVi": "Hướng Tới Đỉnh Cao",
       "nameEn": "Aim High",
-      "descVi": "2 lần đầu tiên bạn mua 1 tướng 5 vàng có thể mở khóa riêng biệt, nhận 1 trang bị khuyên dùng cho tướng đó.",
-      "descEn": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them."
+      "descVi": "2 lần đầu bạn mua 1 tướng 5 vàng có thể mở khóa riêng biệt, nhận 1 trang bị khuyên dùng cho tướng đó và 7 vàng.",
+      "descEn": "The first 2 times you purchase a unique unlockable 5-cost champion, gain a recommended item for them and 7 gold."
     },
     "DA_19_ArcanistCirclet": {
       "ddId": "DA_19_ArcanistCirclet",
       "icon": "DA_19_ArcanistCirclet.png",
       "nameVi": "Vòng Tròn Pháp Sư",
       "nameEn": "Arcanist Circlet",
-      "descVi": "Nhận 1 Ấn Pháp Sư, 1 Nước Mắt Nữ Thần và 1 Swain.",
-      "descEn": "Gain an Arcanist Emblem, a Tear of the Goddess, and a Swain."
+      "descVi": "Nhận 1 Ấn Pháp Sư, 1 Nước Mắt Nữ Thần, 1 Swain và 1 Karthus.",
+      "descEn": "Gain an Arcanist Emblem, a Tear Of The Goddess, a Swain, and a Karthus."
     },
     "DA_19_ArcanistCrown": {
       "ddId": "DA_19_ArcanistCrown",
       "icon": "DA_19_ArcanistCrown.png",
       "nameVi": "Vương Miện Pháp Sư",
       "nameEn": "Arcanist Crown",
-      "descVi": "Nhận 1 Ấn Pháp Sư, 1 Găng Bảo Thạch và 1 Swain.",
-      "descEn": "Gain an Arcanist Emblem, a Jeweled Gauntlet, and a Swain."
+      "descVi": "Nhận 1 Ấn Pháp Sư, 1 Găng Bảo Thạch, 1 Swain và 1 Ziggs.",
+      "descEn": "Gain an Arcanist Emblem, a Jeweled Gauntlet, a Swain, and a Ziggs."
     },
     "DA_19_ChoreographerCirclet": {
       "ddId": "DA_19_ChoreographerCirclet",
@@ -2276,16 +2270,16 @@
       "icon": "DA_19_HeartsteelCirclet.png",
       "nameVi": "Vòng Tròn Heartsteel",
       "nameEn": "Heartsteel Circlet",
-      "descVi": "Nhận 1 Ấn Heartsteel, 1 Găng Đấu Tập và 1 K'Sante.",
-      "descEn": "Gain a Heartsteel Emblem, a Sparring Gloves, and a K'Sante."
+      "descVi": "Nhận 1 Ấn Heartsteel, 1 Găng Đấu Tập, 1 K'Sante và 1 Ezreal.",
+      "descEn": "Gain a Heartsteel Emblem, a Sparring Gloves, a K'Sante, and an Ezreal."
     },
     "DA_19_HeartsteelCrown": {
       "ddId": "DA_19_HeartsteelCrown",
       "icon": "DA_19_HeartsteelCrown.png",
       "nameVi": "Vương Miện Heartsteel",
       "nameEn": "Heartsteel Crown",
-      "descVi": "Nhận 1 Ấn Heartsteel, 1 Trái Tim Kiên Định và 1 K'Sante.",
-      "descEn": "Gain a Heartsteel Emblem, a Steadfast Heart, and a K'Sante."
+      "descVi": "Nhận 1 Ấn Heartsteel, 1 Trái Tim Kiên Định, 1 K'Sante và 1 Kayn.",
+      "descEn": "Gain a Heartsteel Emblem, a Steadfast Heart, a K'Sante, and a Kayn."
     },
     "DA_19_HeartsteelPrismaticTour": {
       "ddId": "DA_19_HeartsteelPrismaticTour",
@@ -2308,16 +2302,24 @@
       "icon": "DA_19_HitmakerCirclet.png",
       "nameVi": "Vòng Tròn Hitmaker",
       "nameEn": "Hitmaker Circlet",
-      "descVi": "Nhận 1 Ấn Hitmaker, 1 Kiếm B.F. và 1 Senna.",
-      "descEn": "Gain a Hitmaker Emblem, a B.F. Sword, and a Senna."
+      "descVi": "Nhận 1 Ấn Hitmaker, 1 Kiếm B.F., 1 Senna và 1 Lucian.",
+      "descEn": "Gain a Hitmaker Emblem, a B.F. Sword, a Senna, and a Lucian."
     },
     "DA_19_HitmakerCrown": {
       "ddId": "DA_19_HitmakerCrown",
       "icon": "DA_19_HitmakerCrown.png",
       "nameVi": "Vương Miện Hitmaker",
       "nameEn": "Hitmaker Crown",
-      "descVi": "Nhận 1 Ấn Hitmaker, 1 Vô Cực Kiếm và 1 Senna.",
-      "descEn": "Gain a Hitmaker Emblem, an Infinity Edge, and a Senna."
+      "descVi": "Nhận 1 Ấn Hitmaker, 1 Vô Cực Kiếm, 1 Senna và 1 Lucian.",
+      "descEn": "Gain a Hitmaker Emblem, an Infinity Edge, a Senna, and a Lucian."
+    },
+    "DA_19_HundredPercentChanceOfSlay": {
+      "ddId": "DA_19_HundredPercentChanceOfSlay",
+      "icon": "DA_19_HundredPercentChanceOfSlay.png",
+      "nameVi": "100% Chance of Slay",
+      "nameEn": "100% Chance of Slay",
+      "descVi": "Nhận 1 Kai'Sa và 1 Evelynn. Khi Kai'Sa mạnh nhất của bạn tấn công, cô và Evelynn mạnh nhất của bạn nhận 3% Tỉ Lệ Chí Mạng. Khi đạt 100%, Evelynn hành quyết những kẻ địch còn dưới 12% Máu.",
+      "descEn": "Gain a Kai'Sa and an Evelynn. When your strongest Kai'Sa attacks, she and your strongest Evelynn gain 3% Critical Strike Chance. At 100%, Evelynn executes enemies below 12% Health."
     },
     "DA_19_IllBeatsCirclet": {
       "ddId": "DA_19_IllBeatsCirclet",
@@ -2332,8 +2334,8 @@
       "icon": "DA_19_IllBeatsCrown.png",
       "nameVi": "Vương Miện Illbeats",
       "nameEn": "Illbeats Crown",
-      "descVi": "Nhận 1 Ấn Illbeats, 1 Ngọn Giáo Shojin và 1 Draven.",
-      "descEn": "Gain an Illbeats Emblem, a Spear of Shojin, and a Draven."
+      "descVi": "Nhận 1 Ấn Illbeats, 1 Kiếm B.F. và 1 Draven.",
+      "descEn": "Gain an Illbeats Emblem, a B.F. Sword, and a Draven."
     },
     "DA_19_IonicSparkCirclet": {
       "ddId": "DA_19_IonicSparkCirclet",
@@ -2348,13 +2350,13 @@
       "icon": "DA_19_IonicSparkCrown.png",
       "nameVi": "Vương Miện Ionic Spark",
       "nameEn": "Ionic Spark Crown",
-      "descVi": "Nhận 1 Ấn Ionic Spark, 1 Áo Choàng Bạc và 1 Elise.",
-      "descEn": "Gain an Ionic Spark Emblem, a Negatron Cloak, and an Elise."
+      "descVi": "Nhận 1 Ấn Ionic Spark, 1 Áo Choàng Bạc, 1 Elise và 1 Annie.",
+      "descEn": "Gain an Ionic Spark Emblem, a Negatron Cloak, an Elise, and an Annie."
     },
     "DA_19_IonicSparkPrismaticTour": {
       "ddId": "DA_19_IonicSparkPrismaticTour",
       "icon": "DA_19_IonicSparkPrismaticTour.png",
-      "nameVi": "Nhạc Hội Muôn Màu Ionic Spark",
+      "nameVi": "Ionic Spark Nhạc Hội Muôn Màu",
       "nameEn": "Ionic Spark Prismatic Tour",
       "descVi": "Nhận Nhiệm Vụ Kim Cương Ionic Spark, 3 tướng Ionic Spark, 1 Rương Trang Bị May Mắn và 7 vàng. Khi 7 Ionic Spark đang kích hoạt, thu thập chữ ký album trong 10 vòng đấu, rồi triển khai 10 Ionic Spark!",
       "descEn": "Gain the Ionic Spark Prismatic Quest, 3 Ionic Spark champions, a Lucky Item Chest, and 7 gold. With 7 Ionic Spark active, collect album signatures over 10 rounds, then field 10 Ionic Spark!"
@@ -2364,7 +2366,7 @@
       "icon": "DA_19_IonicSparkPrismaticTourPlus.png",
       "nameVi": "Ionic Spark Nhạc Hội Muôn Màu+",
       "nameEn": "Ionic Spark Prismatic Tour+",
-      "descVi": "Nhận Nhiệm Vụ Kim Cương Ionic Spark, 3 tướng Ionic Spark, 2 trang bị thành phần và 10 vàng. Khi kích hoạt 7 Ionic Spark, thu thập chữ ký album trong 10 vòng, sau đó triển khai 10 Ionic Spark!",
+      "descVi": "Nhận Nhiệm Vụ Kim Cương Ionic Spark, 3 tướng Ionic Spark, 2 trang bị thành phần và 10 vàng. Khi 7 Ionic Spark đang kích hoạt, thu thập chữ ký album trong 10 vòng đấu, rồi triển khai 10 Ionic Spark!",
       "descEn": "Gain the Ionic Spark Prismatic Quest, 3 Ionic Spark champions, 2 components, and 10 gold. With 7 Ionic Spark active, collect album signatures over 10 rounds, then field 10 Ionic Spark!"
     },
     "DA_19_JazzCirclet": {
@@ -2372,16 +2374,16 @@
       "icon": "DA_19_JazzCirclet.png",
       "nameVi": "Vòng Tròn Jazz",
       "nameEn": "Jazz Circlet",
-      "descVi": "Nhận 1 Ấn Jazz, 1 Cung Gỗ và 1 Bard.",
-      "descEn": "Gain a Jazz Emblem, a Recurve Bow, and a Bard."
+      "descVi": "Nhận 1 Ấn Jazz, 1 Cung Gỗ, 1 Bard và 1 Lucian 2 sao.",
+      "descEn": "Gain a Jazz Emblem, a Recurve Bow, a Bard, and a 2-star Lucian."
     },
     "DA_19_JazzCrown": {
       "ddId": "DA_19_JazzCrown",
       "icon": "DA_19_JazzCrown.png",
       "nameVi": "Vương Miện Jazz",
       "nameEn": "Jazz Crown",
-      "descVi": "Nhận 1 Ấn Jazz, 1 Giáp Tâm Linh và 1 Galio.",
-      "descEn": "Gain a Jazz Emblem, a Spirit Visage, and a Galio."
+      "descVi": "Nhận 1 Ấn Jazz, 1 Giáp Tâm Linh, 1 Galio và 1 Lucian.",
+      "descEn": "Gain a Jazz Emblem, a Spirit Visage, a Galio, and a Lucian."
     },
     "DA_19_KDACirclet": {
       "ddId": "DA_19_KDACirclet",
@@ -2396,13 +2398,13 @@
       "icon": "DA_19_KDACrown.png",
       "nameVi": "Vương Miện K/DA",
       "nameEn": "K/DA Crown",
-      "descVi": "Nhận 1 Ấn K/DA, 1 Gậy Quá Khổ và 1 Neeko.",
-      "descEn": "Gain a K/DA Emblem, a Needlessly Large Rod, and a Neeko."
+      "descVi": "Nhận 1 Ấn K/DA, 1 Gậy Quá Khổ, 1 Neeko và 1 Gragas.",
+      "descEn": "Gain a K/DA Emblem, a Needlessly Large Rod, a Neeko, and a Gragas."
     },
     "DA_19_KDAPrismaticTour": {
       "ddId": "DA_19_KDAPrismaticTour",
       "icon": "DA_19_KDAPrismaticTour.png",
-      "nameVi": "Nhạc Hội Muôn Màu K/DA",
+      "nameVi": "K/DA Nhạc Hội Muôn Màu",
       "nameEn": "K/DA Prismatic Tour",
       "descVi": "Nhận Nhiệm Vụ Kim Cương K/DA, 3 tướng K/DA, 2 Máy Sao Chép Tí Hon, 1 Máy Sao Chép Tướng Cỡ Nhỏ và 10 vàng. Đạt 21 cấp sao tướng K/DA!",
       "descEn": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 2 Tiny Duplicators, a Lesser Champion Duplicator, and 10 gold. Reach 21 star levels of K/DA champions!"
@@ -2412,8 +2414,8 @@
       "icon": "DA_19_KDAPrismaticTourPlus.png",
       "nameVi": "K/DA Nhạc Hội Muôn Màu+",
       "nameEn": "K/DA Prismatic Tour+",
-      "descVi": "Nhận Nhiệm Vụ Kim Cương K/DA, 3 tướng K/DA, 1 Máy Sao Chép Tí Hon, 1 Máy Sao Chép Tướng Cỡ Nhỏ và 6 lượt làm mới miễn phí. Đạt 21 cấp sao tướng K/DA!",
-      "descEn": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 1 Tiny Duplicators, 1 Lesser Champion Duplicators, and 6 free rerolls. Reach 21 star levels of K/DA champions!"
+      "descVi": "Nhận Nhiệm Vụ Kim Cương K/DA, 3 tướng K/DA, 1 Máy Sao Chép Tướng Cỡ Nhỏ và 8 lượt làm mới miễn phí. Đạt 21 cấp sao tướng K/DA!",
+      "descEn": "Gain the K/DA Prismatic Quest, 3 K/DA champions, a Lesser Champion Duplicator, and 8 free rerolls. Reach 21 star levels of K/DA champions!"
     },
     "DA_19_MosherCirclet": {
       "ddId": "DA_19_MosherCirclet",
@@ -2436,24 +2438,24 @@
       "icon": "DA_19_OceanSongCirclet.png",
       "nameVi": "Vòng Tròn Beach Pop",
       "nameEn": "Beach Pop Circlet",
-      "descVi": "Nhận 1 Ấn Beach Pop, 1 Găng Đấu Tập và 1 Syndra.",
-      "descEn": "Gain a Beach Pop Emblem, a Sparring Gloves, and a Syndra."
+      "descVi": "Nhận 1 Ấn Beach Pop, 1 Găng Đấu Tập và 1 Renekton.",
+      "descEn": "Gain a Beach Pop Emblem, a Sparring Gloves, and a Renekton."
     },
     "DA_19_OceanSongCrown": {
       "ddId": "DA_19_OceanSongCrown",
       "icon": "DA_19_OceanSongCrown.png",
       "nameVi": "Vương Miện Beach Pop",
       "nameEn": "Beach Pop Crown",
-      "descVi": "Nhận 1 Ấn Beach Pop, 1 Bùa Xanh và 1 Syndra.",
-      "descEn": "Gain a Beach Pop Emblem, a Blue Buff, and a Syndra."
+      "descVi": "Nhận 1 Ấn Beach Pop, 1 Nước Mắt Nữ Thần và 1 Syndra.",
+      "descEn": "Gain a Beach Pop Emblem, a Tear Of The Goddess, and a Syndra."
     },
     "DA_19_PentakillCirclet": {
       "ddId": "DA_19_PentakillCirclet",
       "icon": "DA_19_PentakillCirclet.png",
       "nameVi": "Vòng Tròn Pentakill",
       "nameEn": "Pentakill Circlet",
-      "descVi": "Nhận 1 Ấn Pentakill, 1 Áo Choàng Bạc và 1 Viego.",
-      "descEn": "Gain a Pentakill Emblem, a Negatron Cloak, and a Viego."
+      "descVi": "Nhận 1 Ấn Pentakill, 1 Áo Choàng Bạc và 1 Karthus.",
+      "descEn": "Gain a Pentakill Emblem, a Negatron Cloak, and a Karthus."
     },
     "DA_19_PentakillCrown": {
       "ddId": "DA_19_PentakillCrown",
@@ -2466,7 +2468,7 @@
     "DA_19_PentakillPrismaticTour": {
       "ddId": "DA_19_PentakillPrismaticTour",
       "icon": "DA_19_PentakillPrismaticTour.png",
-      "nameVi": "Nhạc Hội Muôn Màu Pentakill",
+      "nameVi": "Pentakill Nhạc Hội Muôn Màu",
       "nameEn": "Pentakill Prismatic Tour",
       "descVi": "Nhận Nhiệm Vụ Kim Cương Pentakill, 3 tướng Pentakill, 1 Rương Trang Bị May Mắn và 7 vàng. Khi kích hoạt mốc 7 Pentakill, hãy để Lightbringer hạ gục kẻ địch và đạt cấp 10!",
       "descEn": "Gain the Pentakill Prismatic Quest, 3 Pentakill champions, a Lucky Item Chest, and 7 gold. With 7 Pentakill active, have the Lightbringer get kills and reach level 10!"
@@ -2476,16 +2478,16 @@
       "icon": "DA_19_PentakillPrismaticTourPlus.png",
       "nameVi": "Pentakill Nhạc Hội Muôn Màu+",
       "nameEn": "Pentakill Prismatic Tour+",
-      "descVi": "Nhận Nhiệm Vụ Kim Cương Pentakill, 3 tướng Pentakill, 2 trang bị thành phần và 10 vàng. Khi kích hoạt mốc 7 Pentakill, hãy để Lightbringer hạ gục kẻ địch và đạt cấp 10!",
-      "descEn": "Gain the Pentakill Prismatic Quest, 3 Pentakill champions, 2 components, and 10 gold. With 7 Pentakill active, have the Lightbringer get kills and reach level 10!"
+      "descVi": "Nhận Nhiệm Vụ Kim Cương Pentakill, 3 tướng Pentakill, 2 trang bị thành phần và 6 vàng. Khi kích hoạt mốc 7 Pentakill, hãy để Lightbringer hạ gục kẻ địch và đạt cấp 10!",
+      "descEn": "Gain the Pentakill Prismatic Quest, 3 Pentakill champions, 2 components, and 6 gold. With 7 Pentakill active, have the Lightbringer get kills and reach level 10!"
     },
     "DA_19_PyramidScheme": {
       "ddId": "DA_19_PyramidScheme",
       "icon": "DA_19_PyramidScheme.png",
       "nameVi": "Mô Hình Đa Cấp Độ",
       "nameEn": "Pyramid Scheme",
-      "descVi": "Sau khi giao đấu với một người chơi chưa nằm trong Mô Hình Đa Cấp Độ, đánh cắp 3 vàng từ họ và cho họ một bản sao yếu hơn của nâng cấp này. Bắt Đầu Vòng Đấu: Nhận 1 vàng với mỗi người chơi trong Mô Hình, hoặc 10 vàng nếu tất cả người chơi đều trong Mô Hình",
-      "descEn": "After fighting a player who isn't in the Pyramid Scheme, steal 3 gold from them and give them a weaker copy of this augment. Round Start: Gain 1 gold per player in the Scheme, or 10 gold if all players are in the Scheme"
+      "descVi": "Sau khi giao đấu với một người chơi chưa nằm trong Mô Hình Đa Cấp Độ, đánh cắp 1 vàng từ họ và cho họ một bản sao yếu hơn của nâng cấp này. Bắt Đầu Vòng Đấu: Nhận 1 vàng với mỗi người chơi trong Mô Hình, hoặc 10 vàng nếu tất cả người chơi đều trong Mô Hình",
+      "descEn": "After fighting a player who isn't in the Pyramid Scheme, steal 1 gold from them and give them a weaker copy of this augment. Round Start: Gain 1 gold per player in the Scheme, or 10 gold if all players are in the Scheme"
     },
     "DA_19_RareCollection": {
       "ddId": "DA_19_RareCollection",
@@ -2508,32 +2510,32 @@
       "icon": "DA_19_RenegadeCrown.png",
       "nameVi": "Vương Miện Ngoại Đạo",
       "nameEn": "Renegade Crown",
-      "descVi": "Nhận 1 Ấn Ngoại Đạo, 1 Bàn Tay Công Lý và 1 Qiyana.",
-      "descEn": "Gain a Renegade Emblem, a Hand of Justice, and a Qiyana."
+      "descVi": "Nhận 1 Ấn Ngoại Đạo, 1 Bàn Tay Công Lý và 2 Qiyana.",
+      "descEn": "Gain a Renegade Emblem, a Hand of Justice, and 2 Qiyanas."
     },
     "DA_19_SwiftstrikerCirclet": {
       "ddId": "DA_19_SwiftstrikerCirclet",
       "icon": "DA_19_SwiftstrikerCirclet.png",
       "nameVi": "Vòng Tròn Tốc Kích",
       "nameEn": "Swiftstriker Circlet",
-      "descVi": "Nhận 1 Ấn Tốc Kích, 1 Cung Gỗ và 1 Bard.",
-      "descEn": "Gain a Swiftstriker Emblem, a Recurve Bow, and a Bard."
+      "descVi": "Nhận 1 Ấn Tốc Kích, 1 Cung Gỗ, 1 Bard và 1 Yunara 2 sao.",
+      "descEn": "Gain a Swiftstriker Emblem, a Recurve Bow, a Bard, and a 2-star Yunara."
     },
     "DA_19_SwiftstrikerCrown": {
       "ddId": "DA_19_SwiftstrikerCrown",
       "icon": "DA_19_SwiftstrikerCrown.png",
       "nameVi": "Vương Miện Tốc Kích",
       "nameEn": "Swiftstriker Crown",
-      "descVi": "Nhận 1 Ấn Tốc Kích, 1 Mũ Phù Thủy Rabadon và 1 Bard.",
-      "descEn": "Gain a Swiftstriker Emblem, a Rabadon's Deathcap, and a Bard."
+      "descVi": "Nhận 1 Ấn Tốc Kích, 1 Mũ Phù Thủy Rabadon, 1 Bard và 1 Jax.",
+      "descEn": "Gain a Swiftstriker Emblem, a Rabadon's Deathcap, a Bard, and a Jax."
     },
     "DA_19_TrueDamageCirclet": {
       "ddId": "DA_19_TrueDamageCirclet",
       "icon": "DA_19_TrueDamageCirclet.png",
       "nameVi": "Vòng Tròn True Damage",
       "nameEn": "True Damage Circlet",
-      "descVi": "Nhận 1 Ấn True Damage, 1 Đai Khổng Lồ và 1 Ekko.",
-      "descEn": "Gain a True Damage Emblem, a Giant's Belt, and an Ekko."
+      "descVi": "Nhận 1 Ấn True Damage, 1 Đai Khổng Lồ, 1 Ekko và 1 Qiyana.",
+      "descEn": "Gain a True Damage Emblem, a Giant's Belt, an Ekko, and a Qiyana."
     },
     "DA_19_TrueDamageCrown": {
       "ddId": "DA_19_TrueDamageCrown",
@@ -2557,7 +2559,7 @@
       "nameVi": "Vòng Tròn Cổ Điển",
       "nameEn": "Classical Circlet",
       "descVi": "Nhận 1 Ấn Cổ Điển, 1 Nước Mắt Nữ Thần và 1 Renata 2 sao.",
-      "descEn": "Gain a Classical Emblem, a Tear of the Goddess, and a 2-star Renata."
+      "descEn": "Gain a Classical Emblem, a Tear Of The Goddess, and a 2-star Renata."
     },
     "DA_19_VirtuososCrown": {
       "ddId": "DA_19_VirtuososCrown",
@@ -2636,8 +2638,8 @@
       "icon": "DA_Ascension.png",
       "nameVi": "Thăng Hoa",
       "nameEn": "Ascension",
-      "descVi": "Sau 12 giây giao tranh, các tướng của bạn nhận thêm 35% Khuếch Đại Sát Thương.",
-      "descEn": "After 12 seconds of combat, your units gain 35% Damage Amp."
+      "descVi": "Sau 12 giây giao tranh, đội của bạn nhận 35% Khuếch Đại Sát Thương.",
+      "descEn": "After 12 seconds of combat, your team gains 35% Damage Amp."
     },
     "DA_Augment19_Heartsteel_BigSolo": {
       "ddId": "DA_Augment19_Heartsteel_BigSolo",
@@ -2652,8 +2654,8 @@
       "icon": "DA_Augment19_Heartsteel_SmallSquad.png",
       "nameVi": "Biệt Đội Nhỏ",
       "nameEn": "Small Squad",
-      "descVi": "Khi triển khai ít hơn 3 tướng Heartsteel, tăng các chỉ số cộng thêm của họ thêm 125%. Nhận 1 Sett và 1 Ezreal.",
-      "descEn": "When you field 3 or fewer Heartsteel champions, increase their bonuses by 125%. Gain a Sett and an Ezreal."
+      "descVi": "Khi triển khai ít hơn 3 tướng Heartsteel, tăng các chỉ số cộng thêm của họ thêm 140%. Nhận 1 Sett và 1 Ezreal.",
+      "descEn": "When you field 3 or fewer Heartsteel champions, increase their bonuses by 140%. Gain a Sett and an Ezreal."
     },
     "DA_Augment19_Manager_ManagementTrack": {
       "ddId": "DA_Augment19_Manager_ManagementTrack",
@@ -2668,8 +2670,8 @@
       "icon": "DA_Augment19_Manager_ManagementTrackPlus.png",
       "nameVi": "Tiến Trình Quản Lý+",
       "nameEn": "Management Track+",
-      "descVi": "Nhận 1 Ấn Quản Lý và 1 Leona. Khi tướng nhận hiệu ứng thưởng từ Quản Lý, có 50% tỉ lệ nhận 1 vàng. Sau khi thu được 25 vàng từ tộc/hệ Quản Lý, nhận 1 Dr. Mundo và 1 Giáp Máu Warmog.",
-      "descEn": "Gain a Manager Emblem and a Leona. When champions gain bonuses from Manager there is a 50% chance to gain 1 gold. After collecting 25 gold from the Manager trait, gain a Dr. Mundo and a Warmog's Armor."
+      "descVi": "Nhận 1 Ấn Quản Lý và 1 Leona. Khi tướng nhận hiệu ứng thưởng từ Quản Lý, có 50% tỉ lệ nhận 1 vàng. Sau khi thu được 20 vàng từ tộc/hệ Quản Lý, nhận 1 Dr. Mundo và 1 Giáp Máu Warmog.",
+      "descEn": "Gain a Manager Emblem and a Leona. When champions gain bonuses from Manager there is a 50% chance to gain 1 gold. After collecting 20 gold from the Manager trait, gain a Dr. Mundo and a Warmog's Armor."
     },
     "DA_Augment19_Manager_StakeholderMeeting": {
       "ddId": "DA_Augment19_Manager_StakeholderMeeting",
@@ -2860,16 +2862,16 @@
       "icon": "DA_BonusGift.png",
       "nameVi": "Quà Tặng Thêm",
       "nameEn": "Bonus Gifts",
-      "descVi": "Bất cứ khi nào bạn mở hộp vật phẩm, bạn có 35% cơ hội nhận được 1 hộp vật phẩm xám. Nhận 1 hộp vật phẩm xám.",
-      "descEn": "Whenever you open a loot orb, you have a 35% chance to gain a gray loot orb. Gain 1 gray loot orbs."
+      "descVi": "Bất cứ khi nào bạn mở hộp vật phẩm, bạn có 35% cơ hội nhận được 1 hộp vật phẩm xám. Nhận 1 hộp vật phẩm xám. Tỉ lệ xuất hiện của các hộp vật phẩm không rơi ra từ quái bị giảm.",
+      "descEn": "Whenever you open a loot orb, you have a 35% chance to gain a gray loot orb. Gain 1 gray loot orbs. Loot orbs not dropped by monsters have reduced odds."
     },
     "DA_BonusGiftPlus": {
       "ddId": "DA_BonusGiftPlus",
       "icon": "DA_BonusGiftPlus.png",
       "nameVi": "Quà Tặng Thêm+",
       "nameEn": "Bonus Gifts+",
-      "descVi": "Bất cứ khi nào bạn mở hộp vật phẩm, bạn có 35% cơ hội nhận được 1 hộp vật phẩm xám. Nhận 2 hộp vật phẩm xám.",
-      "descEn": "Whenever you open a loot orb, you have a 35% chance to gain a gray loot orb. Gain 2 gray loot orbs."
+      "descVi": "Bất cứ khi nào bạn mở hộp vật phẩm, bạn có 35% cơ hội nhận được 1 hộp vật phẩm xám. Nhận 2 hộp vật phẩm xám. Tỉ lệ xuất hiện của các hộp vật phẩm không rơi ra từ quái bị giảm.",
+      "descEn": "Whenever you open a loot orb, you have a 35% chance to gain a gray loot orb. Gain 2 gray loot orbs. Loot orbs not dropped by monsters have reduced odds."
     },
     "DA_BoosterBox": {
       "ddId": "DA_BoosterBox",
@@ -3164,8 +3166,8 @@
       "icon": "DA_CognitiveOverload.png",
       "nameVi": "Quá Tải Tư Duy",
       "nameEn": "Cognitive Overload",
-      "descVi": "Nhận 7 vàng, 1 tướng 1 vàng 2 sao, 1 tướng 2 vàng, 2 tướng 3 vàng, 1 XP và 1 lượt đổi Cửa Hàng.",
-      "descEn": "Gain 7 gold, 1 2-star 1-cost champion, 1 2-cost champion, 2 3-cost champions, 1 XP, and 1 Shop reroll."
+      "descVi": "Nhận 11 vàng, 1 tướng 1 vàng 2 sao, 1 tướng 2 vàng, 2 tướng 3 vàng, 1 XP và 1 lượt đổi Cửa Hàng.",
+      "descEn": "Gain 11 gold, 1 2-star 1-cost champion, 1 2-cost champion, 2 3-cost champions, 1 XP, and 1 Shop reroll."
     },
     "DA_ComebackStory": {
       "ddId": "DA_ComebackStory",
@@ -3245,7 +3247,7 @@
       "nameVi": "Giọt Lệ Bi Ai",
       "nameEn": "Cry Me A River",
       "descVi": "Nhận 1 Nước Mắt Nữ Thần. Đội của bạn nhận 1 Hồi Năng Lượng. Sau 12 giây giao tranh, tăng hiệu ứng này lên thành 3.",
-      "descEn": "Gain a Tear of the Goddess. Your team gains 1 Mana Regen. After 12 seconds in combat, increase this to 3."
+      "descEn": "Gain a Tear Of The Goddess. Your team gains 1 Mana Regen. After 12 seconds in combat, increase this to 3."
     },
     "DA_CursedCrown": {
       "ddId": "DA_CursedCrown",
@@ -3269,7 +3271,7 @@
       "nameVi": "Trí Tuệ Siêu Công Nghệ",
       "nameEn": "Cybernetic Uplink",
       "descVi": "Tướng có sở hữu trang bị nhận 100 Máu và 2 Hồi Phục Năng Lượng. Nhận 1 Nước Mắt Nữ Thần.",
-      "descEn": "Your champions holding an item gain 100 Health and 2 Mana Regen. Gain a Tear of the Goddess."
+      "descEn": "Your champions holding an item gain 100 Health and 2 Mana Regen. Gain a Tear Of The Goddess."
     },
     "DA_DangerousDuet": {
       "ddId": "DA_DangerousDuet",
@@ -3340,8 +3342,8 @@
       "icon": "DA_Dummify.png",
       "nameVi": "Hình Nhân Hóa",
       "nameEn": "Dummify",
-      "descVi": "Mất đi tất cả tướng trên bàn đấu và hàng chờ của bạn. Nhận 1 Hình Nhân mang 60% tổng máu của tất cả các tướng đó. Hình Nhân nhận thêm 1150 Máu mỗi giai đoạn. Nhận ngẫu nhiên 1 tướng 2 vàng 2 sao không phải đỡ đòn.",
-      "descEn": "Lose all champions on your board and bench. Gain a Training Dummy with 60% of their combined health. The dummy gains 1150 Health per stage. Gain a random non-tank 2-star 2 cost champion."
+      "descVi": "Mất đi tất cả tướng trên bàn đấu và hàng chờ của bạn. Nhận 1 Hình Nhân mang 75% tổng máu của tất cả các tướng đó. Hình Nhân nhận thêm 1150 Máu mỗi giai đoạn. Nhận ngẫu nhiên 1 tướng 2 vàng 2 sao không phải đỡ đòn.",
+      "descEn": "Lose all champions on your board and bench. Gain a Training Dummy with 75% of their combined health. The dummy gains 1150 Health per stage. Gain a random non-tank 2-star 2 cost champion."
     },
     "DA_DuoQueue": {
       "ddId": "DA_DuoQueue",
@@ -3404,16 +3406,16 @@
       "icon": "DA_Epoch.png",
       "nameVi": "Kỷ Nguyên",
       "nameEn": "Epoch",
-      "descVi": "Ngay lập tức, và khi bắt đầu mỗi giai đoạn, nhận 4 XP và 2 lượt đổi miễn phí.",
-      "descEn": "Now, and at the start of every stage, gain 4 XP and 2 free rerolls."
+      "descVi": "Ngay lập tức, và khi bắt đầu mỗi giai đoạn, nhận 4 XP và 3 lượt đổi miễn phí.",
+      "descEn": "Now, and at the start of every stage, gain 4 XP and 3 free rerolls."
     },
     "DA_EpochPlus": {
       "ddId": "DA_EpochPlus",
       "icon": "DA_EpochPlus.png",
       "nameVi": "Kỷ Nguyên+",
       "nameEn": "Epoch+",
-      "descVi": "Ngay lập tức, và khi bắt đầu mỗi giai đoạn, nhận 8 XP và 2 lượt đổi miễn phí.",
-      "descEn": "Now, and at the start of every stage, gain 8 XP and 2 free rerolls."
+      "descVi": "Ngay lập tức, và khi bắt đầu mỗi giai đoạn, nhận 8 XP và 3 lượt đổi miễn phí.",
+      "descEn": "Now, and at the start of every stage, gain 8 XP and 3 free rerolls."
     },
     "DA_ExclusiveCustomization": {
       "ddId": "DA_ExclusiveCustomization",
@@ -3509,7 +3511,7 @@
       "nameVi": "Lệ Lưu Ly",
       "nameEn": "Flowing Tears",
       "descVi": "Nhận 1 Nước Mắt Nữ Thần. Sau khi các tướng của bạn tiêu tốn 7000 Năng Lượng, nhận thêm 2 Nước Mắt Nữ Thần.",
-      "descEn": "Gain a Tear of the Goddess. After your champions spend 7000 Mana, gain 2 more."
+      "descEn": "Gain a Tear Of The Goddess. After your champions spend 7000 Mana, gain 2 more."
     },
     "DA_FocusedFire": {
       "ddId": "DA_FocusedFire",
@@ -3868,8 +3870,8 @@
       "icon": "DA_Jazz19_DigOnThis.png",
       "nameVi": "Tận Hưởng Nào",
       "nameEn": "Dig on This",
-      "descVi": "Các tướng Jazz của bạn nhận thêm 150% Máu và Khuếch Đại Sát Thương từ tộc/hệ Jazz. Nhận 1 Lucian và 1 Galio.",
-      "descEn": "Your Jazz champions gain 150% increased Health and Damage Amp from the Jazz trait. Gain a Lucian and a Galio."
+      "descVi": "Các tướng Jazz của bạn nhận thêm 220% Máu và Khuếch Đại Sát Thương từ tộc/hệ Jazz. Nhận 1 Lucian và 1 Galio.",
+      "descEn": "Your Jazz champions gain 220% increased Health and Damage Amp from the Jazz trait. Gain a Lucian and a Galio."
     },
     "DA_JeweledLotus_I": {
       "ddId": "DA_JeweledLotus_I",
@@ -3996,8 +3998,8 @@
       "icon": "DA_LevelUp.png",
       "nameVi": "Thăng Cấp!",
       "nameEn": "Level Up!",
-      "descVi": "Khi bạn mua XP, nhận thêm 2 XP. Ngay lập tức nhận 10 XP.",
-      "descEn": "When you buy XP, gain an additional 2. Gain 10 immediately."
+      "descVi": "Khi bạn mua XP, nhận thêm 2 XP. Ngay lập tức nhận 8 XP.",
+      "descEn": "When you buy XP, gain an additional 2. Gain 8 immediately."
     },
     "DA_Lillia19_HeroAugment": {
       "ddId": "DA_Lillia19_HeroAugment",
@@ -4044,8 +4046,8 @@
       "icon": "DA_MadScience.png",
       "nameVi": "Khoa Học Điên Rồ",
       "nameEn": "Mad Science",
-      "descVi": "Mỗi đồng minh ngẫu nhiên trở thành khổng lồ hoặc tí hon. Đơn vị khổng lồ nhận 12% Máu tối đa cũng như 20% Sức Mạnh Công Kích và Sức Mạnh Phép Thuật. Đơn vị tí hon nhận 11% Chống Chịu và 20% Tốc Độ Đánh",
-      "descEn": "Each ally randomly becomes huge or tiny. Huge units gain 12% max Health and 20% Attack Damage and Ability Power. Tiny units gain 11% Durability and 20% Attack Speed"
+      "descVi": "Mỗi đồng minh ngẫu nhiên trở thành khổng lồ hoặc tí hon. Đồng minh khổng lồ nhận 12% Máu tối đa cũng như 16% Sức Mạnh Công Kích và Sức Mạnh Phép Thuật. Đồng minh tí hon nhận 11% Chống Chịu và 16% Tốc Độ Đánh",
+      "descEn": "Each ally randomly becomes huge or tiny. Huge allies gain 12% max Health and 16% Attack Damage and Ability Power. Tiny allies gain 11% Durability and 16% Attack Speed"
     },
     "DA_MagicRoll": {
       "ddId": "DA_MagicRoll",
@@ -4068,8 +4070,8 @@
       "icon": "DA_MakeshiftArmorII.png",
       "nameVi": "Giáp Tự Chế II",
       "nameEn": "Makeshift Armor II",
-      "descVi": "Các tướng không mang trang bị nhận 50 Giáp và Kháng Phép.",
-      "descEn": "Champions without items equipped gain 50 Armor and Magic Resist."
+      "descVi": "Các tướng không mang trang bị nhận 55 Giáp và Kháng Phép.",
+      "descEn": "Champions without items equipped gain 55 Armor and Magic Resist."
     },
     "DA_MarksmanApprentice": {
       "ddId": "DA_MarksmanApprentice",
@@ -4210,8 +4212,8 @@
     "DA_PandorasBox": {
       "ddId": "DA_PandorasBox",
       "icon": "DA_PandorasBox.png",
-      "nameVi": "Hộp Pandora",
-      "nameEn": "Pandora's Box",
+      "nameVi": "Bất Ngờ Siêu Cấp",
+      "nameEn": "Supercombobulator",
       "descVi": "Tất cả tướng trên sân đấu của bạn sẽ vĩnh viễn chuyển thành tướng ngẫu nhiên với giá cao hơn 1 bậc (tối đa 5). Sau đó rèn lại tất cả trang bị của bạn, nhận 1 nâng cấp vàng ngẫu nhiên và nhận 1 trang bị hoàn chỉnh ngẫu nhiên.",
       "descEn": "Champions on your board permanently transform into random champions 1 cost tier higher (max 5). Then reforge all of your items, gain a random gold augment, and gain a random completed item."
     },
@@ -4260,8 +4262,8 @@
       "icon": "DA_PartialAscension.png",
       "nameVi": "Bán Thăng Hoa",
       "nameEn": "Partial Ascension",
-      "descVi": "Sau 12 giây giao tranh, các tướng của bạn nhận thêm 20% Khuếch Đại Sát Thương.",
-      "descEn": "After 12 seconds of combat, your units gain 20% Damage Amp."
+      "descVi": "Sau 12 giây giao tranh, đội của bạn nhận 20% Khuếch Đại Sát Thương.",
+      "descEn": "After 12 seconds of combat, your team gains 20% Damage Amp."
     },
     "DA_PatienceIsAVirtue": {
       "ddId": "DA_PatienceIsAVirtue",
@@ -4284,8 +4286,8 @@
       "icon": "DA_Pentakill19_GatheringStorm.png",
       "nameVi": "Cuồng Phong Tích Tụ",
       "nameEn": "Gathering Storm",
-      "descVi": "Các tướng Pentakill của bạn nhận vĩnh viễn 8 Máu mỗi khi tộc/hệ Pentakill hành quyết một kẻ địch. Nhận 1 Olaf, 1 Gnar và 1 Karthus.",
-      "descEn": "Your Pentakill champions gain 8 Health permanently every time the Pentakill trait executes an enemy. Gain an Olaf, a Gnar, and a Karthus."
+      "descVi": "Các tướng Pentakill của bạn nhận vĩnh viễn 6 Máu mỗi khi tộc/hệ Pentakill hành quyết một kẻ địch. Nhận 1 Olaf, 1 Gnar và 1 Karthus.",
+      "descEn": "Your Pentakill champions gain 6 Health permanently every time the Pentakill trait executes an enemy. Gain an Olaf, a Gnar, and a Karthus."
     },
     "DA_Pilfer": {
       "ddId": "DA_Pilfer",
@@ -4348,8 +4350,8 @@
       "icon": "DA_PromisedProtection.png",
       "nameVi": "Thệ Ước Bảo Hộ",
       "nameEn": "Promised Protection",
-      "descVi": "Nhận 1 Lời Thề Hộ Vệ. Lời Thề Hộ Vệ cho chủ sở hữu thêm 20% Năng Lượng từ mọi nguồn và 175 Máu tối đa.",
-      "descEn": "Gain a Protector's Vow. Protector's Vow grants its holder 20% additional Mana from all sources and 175 max Health."
+      "descVi": "Nhận 1 Lời Thề Hộ Vệ. Lời Thề Hộ Vệ cho chủ sở hữu thêm 15% Năng Lượng từ mọi nguồn và 175 Máu tối đa.",
+      "descEn": "Gain a Protector's Vow. Protector's Vow grants its holder 15% additional Mana from all sources and 175 max Health."
     },
     "DA_QuickStreaks": {
       "ddId": "DA_QuickStreaks",
@@ -4380,8 +4382,8 @@
       "icon": "DA_RanduinsOmenAugment.png",
       "nameVi": "Khiên Băng Randuin",
       "nameEn": "Randuin's Omen",
-      "descVi": "Nhận 1 Khiên Băng Randuin, trang bị trao 33 Giáp & Kháng Phép cho chủ sở hữu và đồng minh trong phạm vi 1 ô.",
-      "descEn": "Gain a Randuin's Omen, an item which grants 33 Armor and Magic Resist to the holder and allies within 1 hex."
+      "descVi": "Nhận 1 Khiên Băng Randuin, trang bị trao 40 Giáp & Kháng Phép cho chủ sở hữu và đồng minh trong phạm vi 1 ô.",
+      "descEn": "Gain a Randuin's Omen, an item which grants 40 Armor and Magic Resist to the holder and allies within 1 hex."
     },
     "DA_Recombobulator": {
       "ddId": "DA_Recombobulator",
@@ -4613,7 +4615,7 @@
       "nameVi": "Cắm Rễ Phân Tán",
       "nameEn": "Spreading Roots",
       "descVi": "Nhận 1 Ấn ngẫu nhiên. Sau 3 giao tranh, nhận thêm 1 Ấn nữa.",
-      "descEn": "Gain a random Emblems. After 3 combats, gain another."
+      "descEn": "Gain a random Emblem. After 3 combats, gain another."
     },
     "DA_SpreadingRootsPlus": {
       "ddId": "DA_SpreadingRootsPlus",
@@ -4700,8 +4702,8 @@
       "icon": "DA_SubmitToThePit.png",
       "nameVi": "Quy Phục Đấu Trường",
       "nameEn": "Submit to the Pit",
-      "descVi": "2 hàng đầu của bạn và đối thủ là Đấu Trường. Đồng minh nhận 3% Sức Mạnh Công Kích và Sức Mạnh Phép Thuật cho mỗi giây họ ở trong Đấu Trường.",
-      "descEn": "Your and your opponent’s front 2 rows are The Pit. Allies gain 3% Attack Damage and Ability Power for every second they are in The Pit."
+      "descVi": "2 hàng đầu của bạn và đối thủ là Đấu Trường. Đồng minh nhận 2,5% Sức Mạnh Công Kích và Sức Mạnh Phép Thuật cho mỗi giây họ ở trong Đấu Trường.",
+      "descEn": "Your and your opponent’s front 2 rows are The Pit. Allies gain 2.5% Attack Damage and Ability Power for every second they are in The Pit."
     },
     "DA_SweetTreats": {
       "ddId": "DA_SweetTreats",
@@ -4716,8 +4718,8 @@
       "icon": "DA_Swiftstriker19_DeathByAThousandCuts.png",
       "nameVi": "Ngàn Nhát Cắt",
       "nameEn": "Death by a Thousand Cuts",
-      "descVi": "Sau 250 và 1000 đòn đánh của tướng Tốc Kích, nhận 1 Gói Trang Bị Hoàn Chỉnh và 12 Vàng. Nhận 1 Ziggs và 1 Yunara.",
-      "descEn": "After 250 and 1000 Swiftstriker attacks, gain a Completed Item Anvil and 12 Gold. Gain a Ziggs and a Yunara."
+      "descVi": "Sau 250 và 1000 đòn đánh của tướng Tốc Kích, nhận 1 Gói Trang Bị Hoàn Chỉnh và 7 Vàng. Nhận 1 Ziggs và 1 Yunara.",
+      "descEn": "After 250 and 1000 Swiftstriker attacks, gain a Completed Item Anvil and 7 Gold. Gain a Ziggs and a Yunara."
     },
     "DA_SwordOverflow": {
       "ddId": "DA_SwordOverflow",
@@ -5106,7 +5108,7 @@
     "TFT19_Augment_IonicSparkPrismaticTour": {
       "ddId": "DA_19_IonicSparkPrismaticTour",
       "icon": "DA_19_IonicSparkPrismaticTour.png",
-      "nameVi": "Nhạc Hội Muôn Màu Ionic Spark",
+      "nameVi": "Ionic Spark Nhạc Hội Muôn Màu",
       "nameEn": "Ionic Spark Prismatic Tour",
       "descVi": "Nhận Nhiệm Vụ Kim Cương Ionic Spark, 3 tướng Ionic Spark, 1 Rương Trang Bị May Mắn và 7 vàng. Khi 7 Ionic Spark đang kích hoạt, thu thập chữ ký album trong 10 vòng đấu, rồi triển khai 10 Ionic Spark!",
       "descEn": "Gain the Ionic Spark Prismatic Quest, 3 Ionic Spark champions, a Lucky Item Chest, and 7 gold. With 7 Ionic Spark active, collect album signatures over 10 rounds, then field 10 Ionic Spark!"
@@ -5114,7 +5116,7 @@
     "TFT19_Augment_KDAPrismaticTour": {
       "ddId": "DA_19_KDAPrismaticTour",
       "icon": "DA_19_KDAPrismaticTour.png",
-      "nameVi": "Nhạc Hội Muôn Màu K/DA",
+      "nameVi": "K/DA Nhạc Hội Muôn Màu",
       "nameEn": "K/DA Prismatic Tour",
       "descVi": "Nhận Nhiệm Vụ Kim Cương K/DA, 3 tướng K/DA, 2 Máy Sao Chép Tí Hon, 1 Máy Sao Chép Tướng Cỡ Nhỏ và 10 vàng. Đạt 21 cấp sao tướng K/DA!",
       "descEn": "Gain the K/DA Prismatic Quest, 3 K/DA champions, 2 Tiny Duplicators, a Lesser Champion Duplicator, and 10 gold. Reach 21 star levels of K/DA champions!"
@@ -5164,13 +5166,13 @@
       "icon": "DA_19_PyramidScheme.png",
       "nameVi": "Mô Hình Đa Cấp Độ",
       "nameEn": "Pyramid Scheme",
-      "descVi": "Sau khi giao đấu với một người chơi chưa nằm trong Mô Hình Đa Cấp Độ, đánh cắp 3 vàng từ họ và cho họ một bản sao yếu hơn của nâng cấp này. Bắt Đầu Vòng Đấu: Nhận 1 vàng với mỗi người chơi trong Mô Hình, hoặc 10 vàng nếu tất cả người chơi đều trong Mô Hình",
-      "descEn": "After fighting a player who isn't in the Pyramid Scheme, steal 3 gold from them and give them a weaker copy of this augment. Round Start: Gain 1 gold per player in the Scheme, or 10 gold if all players are in the Scheme"
+      "descVi": "Sau khi giao đấu với một người chơi chưa nằm trong Mô Hình Đa Cấp Độ, đánh cắp 1 vàng từ họ và cho họ một bản sao yếu hơn của nâng cấp này. Bắt Đầu Vòng Đấu: Nhận 1 vàng với mỗi người chơi trong Mô Hình, hoặc 10 vàng nếu tất cả người chơi đều trong Mô Hình",
+      "descEn": "After fighting a player who isn't in the Pyramid Scheme, steal 1 gold from them and give them a weaker copy of this augment. Round Start: Gain 1 gold per player in the Scheme, or 10 gold if all players are in the Scheme"
     },
     "TFT19_Augment_PentakillPrismaticTour": {
       "ddId": "DA_19_PentakillPrismaticTour",
       "icon": "DA_19_PentakillPrismaticTour.png",
-      "nameVi": "Nhạc Hội Muôn Màu Pentakill",
+      "nameVi": "Pentakill Nhạc Hội Muôn Màu",
       "nameEn": "Pentakill Prismatic Tour",
       "descVi": "Nhận Nhiệm Vụ Kim Cương Pentakill, 3 tướng Pentakill, 1 Rương Trang Bị May Mắn và 7 vàng. Khi kích hoạt mốc 7 Pentakill, hãy để Lightbringer hạ gục kẻ địch và đạt cấp 10!",
       "descEn": "Gain the Pentakill Prismatic Quest, 3 Pentakill champions, a Lucky Item Chest, and 7 gold. With 7 Pentakill active, have the Lightbringer get kills and reach level 10!"
