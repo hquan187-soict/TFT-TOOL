@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { unstable_cache } from 'next/cache';
 import type { BuildContext, ChampionBuildDailyRow, ChampionBuildFilters, ChampionBuildScope, RankBandFilter } from '@/types/tft';
-import { getDisplayPatch, getConfiguredPatch, getPatchReleases } from '@/lib/config/set';
+import { getDataPatch } from '@/lib/sync/sync-status';
+import { getPatchReleases } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { bandsForRank, parseBuildScope, rankFloor, startDateForDays, type BuildSearchParams } from './labels';
 import {
@@ -76,30 +77,33 @@ function keepLatest(scopes: Map<string, ChampionBuildScope>, key: string, label:
   });
 }
 
-async function readScopes(setId: string) {
+async function readScopes(setId: string, current: string) {
   const rows = await readRows<ScopeRow>(setId, 'base_patch,patch_label,stat_date,updated_at', { champions: [TOTALS_ID] });
   const scopes = new Map<string, ChampionBuildScope>();
   for (const row of rows) {
     if (row.patch_label !== 'transition') keepLatest(scopes, row.patch_label, row.patch_label, row);
     keepLatest(scopes, row.base_patch + '-all', null, row);
   }
-  const current = getDisplayPatch(setId);
   if (!scopes.has(current)) {
-    scopes.set(current, { key: current, label: current, basePatch: getConfiguredPatch(setId), latestDate: '', updatedAt: '' });
+    scopes.set(current, { key: current, label: current, basePatch: current, latestDate: '', updatedAt: '' });
   }
   return [...scopes.values()].sort((a, b) => b.latestDate.localeCompare(a.latestDate) ||
     b.key.localeCompare(a.key, 'en', { numeric: true }));
 }
 
 const cachedScopes = unstable_cache(readScopes, ['champion-build-scopes'], CACHE_OPTIONS);
-export function getBuildScopes(setId: string) {
-  return fixtureEnabled() ? readScopes(setId) : cachedScopes(setId);
+export async function getBuildScopes(setId: string, dataPatch?: string) {
+  const patch = dataPatch ?? await getDataPatch(setId);
+  return fixtureEnabled() ? readScopes(setId, patch) : cachedScopes(setId, patch);
 }
 
 export async function getBuildContext(setId: string, params: BuildSearchParams): Promise<BuildContext> {
-  const scopes = await getBuildScopes(setId);
+  const patch = await getDataPatch(setId);
+  const scopes = await getBuildScopes(setId, patch);
+  const current = getPatchReleases(setId).filter(r => r.basePatch === patch)
+    .reverse().find(r => scopes.some(scope => scope.label === r.label && scope.latestDate))?.label ?? patch;
   const floor = rankFloor(process.env.SEED_RANK_FLOOR ?? process.env.NEXT_PUBLIC_SEED_RANK_FLOOR);
-  return { scopes, floor, filters: parseBuildScope(params, scopes, getDisplayPatch(setId), floor) };
+  return { scopes, floor, filters: parseBuildScope(params, scopes, current, floor) };
 }
 
 function readOptions(context: BuildContext, champions?: string[]): ReadOptions {

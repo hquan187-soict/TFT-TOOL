@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 /**
  * scripts/test-audit-regressions.ts
  *
@@ -19,12 +20,13 @@ import { parseChampionTelemetry } from '../src/lib/adapters/champion-ability';
 import { createEntityResolverIndex, resolveUnit } from '../src/lib/adapters/entity-resolver';
 import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
 import { getSet19UnitArt } from '../src/lib/data/set19-unit-art';
-import { getConfiguredPatch } from '../src/lib/config/set';
+import { getConfiguredPatch, getReleasePatch } from '../src/lib/config/set';
 import { parseAndResolveTftMeta } from '../src/lib/meta/ai-meta-insights';
 import { buildCompBoardCode } from '../src/lib/adapters/comp-board';
 import { decodeBoardState } from '../src/lib/builder-codec';
 import {
   getPublishedRankedMatchCount,
+  resolveDataPatch,
   resolveLiveRankedSource,
   type SystemSyncStatusRow,
 } from '../src/lib/sync/sync-status';
@@ -277,6 +279,17 @@ async function runTests(): Promise<void> {
     'crawl-meta.ts must never auto-seed DB when RIOT_API_KEY is missing/placeholder'
   );
 
+  const yaml = createRequire(import.meta.url)('js-yaml') as { load: (source: string) => unknown };
+  const workflow = yaml.load(fs.readFileSync('.github/workflows/sync-live-static.yml', 'utf8')) as {
+    jobs: { sync: { needs: string }; detect: { steps: Array<{ id?: string; if?: string; run?: string }> } };
+  };
+  assert.equal(workflow.jobs.sync.needs, 'detect');
+  const steps = workflow.jobs.detect.steps;
+  const merge = steps.find(step => step.run?.includes('gh pr merge'));
+  assert.match(merge?.if ?? '', /steps\.gates\.outputs\.passed == 'true'/);
+  assert.match(steps.find(step => step.id === 'gates')?.run ?? '', /npm run typecheck[\s\S]*npm test[\s\S]*passed=true/);
+  pass('Live Static Sync checks the generated tree before merging and refreshes main');
+
   const aiWorkflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/update-tft-meta.yml'),
     'utf-8'
@@ -285,6 +298,8 @@ async function runTests(): Promise<void> {
     aiWorkflowSrc.includes("format('{0}', github.event.inputs.push_to_supabase)"),
     'update-tft-meta.yml must preserve boolean false on push_to_supabase'
   );
+  assert.ok(aiWorkflowSrc.includes('patch="${CONFIGURED_PATCH:-latest}"'));
+  assert.doesNotMatch(aiWorkflowSrc, /outputs\.patch != 'latest'/, 'Auto mode must retain the checkpoint');
   assert.ok(
     aiWorkflowSrc.includes('actions/cache/restore@v4') &&
       aiWorkflowSrc.includes('actions/cache/save@v4'),
@@ -445,8 +460,8 @@ async function runTests(): Promise<void> {
 
   assert.equal(getConfiguredPatch('TFT19', ' 19.1 '), '19.1');
   assert.equal(getConfiguredPatch('TFT19', '19.2'), '19.2');
-  assert.equal(getConfiguredPatch('TFT19', '19.1 PBE'), '19.1');
-  assert.equal(getConfiguredPatch('TFT19', '18.7'), '19.1');
+  assert.equal(getConfiguredPatch('TFT19', '19.1 PBE'), getReleasePatch('TFT19'));
+  assert.equal(getConfiguredPatch('TFT19', '18.7'), getReleasePatch('TFT19'));
   const crawler: SystemSyncStatusRow = {
     job_name: 'riot_meta_crawler',
     active_set_id: 'TFT19',
@@ -475,6 +490,11 @@ async function runTests(): Promise<void> {
       published_at: '2026-12-04T08:20:00Z',
     },
   };
+  const published = { ...aiJob, last_success_at: '2026-12-04T08:20:00Z' };
+  assert.equal(resolveDataPatch(published, 'TFT19'), '19.1');
+  assert.equal(resolveDataPatch({ ...published, status: 'ok' }, 'TFT19'), '19.1');
+  assert.equal(resolveDataPatch(published, 'TFT18'), getConfiguredPatch('TFT18'));
+  assert.equal(resolveDataPatch({ ...published, summary: {} }, 'TFT19'), getConfiguredPatch('TFT19'));
   // A failed AI run keeps the last published data live; the AI job wins over the legacy crawler
   assert.deepEqual(
     resolveLiveRankedSource({ tft_meta_ai: aiJob, riot_meta_crawler: crawler }, 'TFT19', '19.1'),

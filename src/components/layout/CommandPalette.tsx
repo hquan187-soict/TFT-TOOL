@@ -22,7 +22,6 @@ import { TierCrest } from '@/components/ui/TierCrest';
 import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getConfiguredPatch } from '@/lib/config/set';
 import { selectDisplayComps } from '@/lib/comps/select-comps';
 import { getCostBorderColor } from '@/lib/utils';
 import { getBaselineComps } from '@/lib/data/baseline-comps';
@@ -40,6 +39,7 @@ import { localizePlaystyle, resolveCompDisplayTitle } from '@/lib/comps/comp-dis
 import { ItemIcon } from '@/components/ui/ItemIcon';
 
 export interface CommandPaletteProps {
+  dataPatch?: string;
   isOpen: boolean;
   onClose: () => void;
   staticEntities?: StaticEntity[];
@@ -71,7 +71,7 @@ let pendingLazyLoad: Promise<{
 }> | null = null;
 
 async function loadPaletteFallbackData(
-  activeSetId: string
+  activeSetId: string, dataPatch: string
 ): Promise<{ entities: StaticEntity[]; comps: MetaComp[] }> {
   if (cachedSupabaseEntities && cachedSupabaseComps) {
     return { entities: cachedSupabaseEntities, comps: cachedSupabaseComps };
@@ -113,7 +113,7 @@ async function loadPaletteFallbackData(
           ? (compRes.data as MetaComp[])
           : fallbackComps;
       const comps = selectDisplayComps(rawComps, {
-        patchLabel: getConfiguredPatch(activeSetId),
+        patchLabel: dataPatch,
         matchCount: rawComps.some((c) => c.games_count > 0) ? 1 : 0,
         activeSetId,
       }).comps;
@@ -157,6 +157,7 @@ function getEffectiveTier(comp: MetaComp): TierRating {
 const GROUP_ORDER: SearchResultGroup[] = ['player', 'tools', 'champions', 'items', 'traits', 'comps'];
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
+  dataPatch,
   isOpen,
   onClose,
   staticEntities,
@@ -188,7 +189,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (hasPropsEntities && hasPropsComps) return;
 
     let cancelled = false;
-    loadPaletteFallbackData(activeSetId).then(({ entities, comps }) => {
+    if (!dataPatch) return;
+    loadPaletteFallbackData(activeSetId, dataPatch).then(({ entities, comps }) => {
       if (cancelled) return;
       if (!hasPropsEntities && entities.length > 0) {
         setLazyEntities(entities);
@@ -201,7 +203,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, hasPropsEntities, hasPropsComps, activeSetId]);
+  }, [isOpen, hasPropsEntities, hasPropsComps, activeSetId, dataPatch]);
 
   // Reset and auto-focus on open
   useEffect(() => {

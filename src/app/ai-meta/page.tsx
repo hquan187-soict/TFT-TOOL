@@ -1,3 +1,4 @@
+import { getDataPatch } from '@/lib/sync/sync-status';
 import React from 'react';
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
@@ -68,6 +69,7 @@ export default async function AiMetaPage() {
 
   return (
     <AiMetaInsightsPanel
+      dataPatch={await getDataPatch(ACTIVE_SET_ID)}
       staticEntities={staticEntities}
       activeSetId={ACTIVE_SET_ID}
       initialRow={initialRow}

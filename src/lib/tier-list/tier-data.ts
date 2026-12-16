@@ -20,8 +20,7 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
-import { getSystemSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
+import { getDataPatch, getCachedSyncStatuses, resolveLiveRankedSource } from '@/lib/sync/sync-status';
 import { getDailyTierList } from '@/lib/meta/daily-tier-list';
 import { OUTDATED_MOCK_SIGNATURES, selectDisplayComps } from '@/lib/comps/select-comps';
 import {
@@ -2666,7 +2665,7 @@ export async function loadTierListHubData(
     activeSetId?.trim() || process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
   const setNumber = resolvedSetId.replace(/\D/g, '') || '19';
   const isSet19 = resolvedSetId.toUpperCase().includes('19');
-  const patchLabel = getConfiguredPatch(resolvedSetId);
+  const patchLabel = await getDataPatch(resolvedSetId);
 
   const fallbackComps = getBaselineComps(resolvedSetId);
   const supabase = getSupabaseClient();
@@ -2779,7 +2778,7 @@ export async function loadTierListHubData(
       fetchMetaComps(),
       fetchTelemetry(),
       fetchCuratedTiers(),
-      getSystemSyncStatuses(),
+      getCachedSyncStatuses(),
       getDailyTierList(resolvedSetId, patchLabel),
     ]);
 
@@ -2909,7 +2908,7 @@ export async function loadTierListHubData(
   return {
     activeSetId: resolvedSetId,
     setNumber,
-    patchLabel: getDisplayPatch(resolvedSetId, patchLabel),
+    patchLabel,
     dataSource,
     processedMatchesCount,
     lastUpdated,

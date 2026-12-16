@@ -46,7 +46,7 @@ export function FloatingToolLauncher({ active, onOpen, utilityOpen, onToggleUtil
   return (
     <aside
       aria-label={language === 'en' ? 'Quick reference' : 'Tra cứu nhanh'}
-      className="hidden md:block md:sticky md:top-[4.5rem] md:self-start"
+      className="hidden md:block md:sticky md:z-40 md:top-[4.5rem] md:self-start"
     >
       <div className="flex flex-col items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
         {floatingTools.map(({ id, icon: Icon, ...labels }) => (

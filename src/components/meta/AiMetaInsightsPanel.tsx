@@ -9,7 +9,7 @@ import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { AiMetaCompRow } from './AiMetaCompRow';
 import { formatSampleScope } from '@/components/comps/CompLiveDetails';
 import { createEntityResolverIndex } from '@/lib/adapters/entity-resolver';
-import { ACTIVE_SET_ID, getConfiguredPatch, getDisplayPatch } from '@/lib/config/set';
+import { ACTIVE_SET_ID, getReleasePatch, getDisplayPatch } from '@/lib/config/set';
 import { Tabs } from '@/components/ui/Tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
@@ -25,6 +25,7 @@ import {
 
 export interface AiMetaInsightsPanelProps {
   staticEntities?: StaticEntity[];
+  dataPatch: string;
   activeSetId?: string;
   initialRow?: TftMetaRow | null;
   defaultLimit?: number;
@@ -64,6 +65,7 @@ function formatImportance(val: number | null): string {
 
 export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
   staticEntities = [],
+  dataPatch,
   activeSetId = ACTIVE_SET_ID,
   initialRow = null,
   defaultLimit = 10,
@@ -143,7 +145,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
         parsed.windowDays !== null ? (en ? `last ${parsed.windowDays} days` : `${parsed.windowDays} ngày gần nhất`) : null,
         parsed.patch
           ? `${en ? 'Patch' : 'Bản'} ${
-              parsed.patch === getConfiguredPatch(activeSetId)
+              parsed.patch === dataPatch && dataPatch === getReleasePatch(activeSetId)
                 ? getDisplayPatch(activeSetId)
                 : parsed.patch
             }`

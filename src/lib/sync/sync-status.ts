@@ -12,6 +12,8 @@
  * and API routes never crash.
  */
 
+import { unstable_cache } from 'next/cache';
+import { getConfiguredPatch } from '@/lib/config/set';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LiveRankedSource, SyncJobName } from '@/types/tft';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -83,6 +85,22 @@ function parseSummaryRegions(summary: Record<string, unknown> | undefined): stri
   return raw
     .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
     .map((item) => item.trim().toUpperCase());
+}
+
+// Share the same read across ISR pages and the shell. Admin diagnostics stay uncached.
+export const getCachedSyncStatuses = unstable_cache(getSystemSyncStatuses, ['sync-status'], { revalidate: 3600 });
+
+export function resolveDataPatch(job: SystemSyncStatusRow | undefined, setId: string): string {
+  const patch = job?.status === 'ok' ? job.detected_patch : job?.summary.published_patch;
+  if (typeof patch === 'string' && job?.last_success_at && job.active_set_id === setId &&
+      getConfiguredPatch(setId, patch) === patch && getPublishedAiMatchCount(job, setId, patch)) {
+    return patch;
+  }
+  return getConfiguredPatch(setId);
+}
+
+export async function getDataPatch(setId: string): Promise<string> {
+  return resolveDataPatch((await getCachedSyncStatuses())?.byJob.tft_meta_ai, setId);
 }
 
 /** Live ranked data source for the active set/patch: Meta AI first, legacy crawler as fallback. */

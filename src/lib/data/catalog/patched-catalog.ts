@@ -14,6 +14,7 @@ import {
 } from '@/lib/data/patches/apply-patch-changes';
 import releasesJson from '@/lib/data/patches/tft19-releases.json';
 import manualOverridesJson from '@/lib/data/patches/tft19-manual-overrides.json';
+import abilityVi from '../i18n/tft19-ability-vi.json';
 import rawCatalogChampions from './tft19-pbe-11-18-champions.json';
 import rawCatalogTraits from './tft19-pbe-11-18-traits.json';
 import rawCatalogItems from './tft19-pbe-11-18-items.json';
@@ -121,6 +122,10 @@ function buildPatchedCatalog() {
     const ddCost =
       ddMeta && 'cost' in ddMeta && typeof ddMeta.cost === 'number' ? ddMeta.cost : 0;
     const clonedStats = JSON.parse(JSON.stringify(c.stats)) as Partial<ChampionStats>;
+    const localized = abilityVi[c.id as keyof typeof abilityVi];
+    if (localized && clonedStats.ability && 'description' in clonedStats.ability) {
+      clonedStats.ability.description = localized.description;
+    }
     if (
       c.id === 'TFT19_KaiSa' &&
       clonedStats.ability &&

@@ -23,7 +23,9 @@ jobs:
     name: Detect Riot Patch Notes & Data Dragon Updates
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    outputs:
+      merged: ${{ steps.decision.outputs.merged || 'false' }}
     permissions:
       contents: write
       pull-requests: write
@@ -46,25 +48,40 @@ jobs:
           npx tsx scripts/fetch-patch-notes.ts
           npx tsx scripts/sync-live-static.ts --generate-only
 
-      - name: Check for Generated Changes & Open PR
+      - name: Check for generated changes
+        id: diff
+        run: |
+          if [[ -n "$(git status --porcelain -- src/lib/data/patches/ src/lib/data/generated/)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify generated data
+        id: gates
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          npx tsx scripts/test-live-patch-sync.ts
+          npm run typecheck
+          npm test
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update patch PR
+        id: pr
+        if: steps.gates.outputs.passed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "No patch-note or Data Dragon changes detected."
-            exit 0
-          fi
-
-          PATCH_LABEL=$(node -e "const r=require('./src/lib/data/patches/tft19-releases.json'); console.log(r.currentLabel)")
-          MANUAL_LIST=$(node -e "const r=require('./src/lib/data/patches/tft19-releases.json'); const rel=r.releases.find(x=>x.label===r.currentLabel); const m=(rel?.changes||[]).filter(c=>c.applyStatus==='manual'); console.log(m.length ? m.map(c=>'- '+c.id+': '+c.before+' -> '+c.after).join('\n') : 'None')")
+          PATCH_LABEL=$(node -p "require('./src/lib/data/patches/tft19-releases.json').currentLabel")
           BRANCH="auto/patch-${PATCH_LABEL}"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PR=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           git checkout -B "$BRANCH"
           git add src/lib/data/patches/ src/lib/data/generated/
+          # --force-with-lease rejects a leftover remote branch it has never fetched ("stale info").
+          git fetch origin "$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null || true
           git commit -m "chore(data): update static patch ${PATCH_LABEL}"
-          git push --force origin "$BRANCH"
+          git push --force-with-lease origin "$BRANCH"
 
           BODY_FILE=$(mktemp)
           {
@@ -75,26 +92,54 @@ jobs:
             git diff --stat HEAD~1..HEAD
             echo '```'
             echo ""
-            echo "### Unresolved manual changes"
-            echo "${MANUAL_LIST}"
+            jq -r 'to_entries[] | "### \(.key)\n" + (if .value == [] then "None" else (.value | map("- " + .) | join("\n")) end)' .patch-sync-report.json
           } > "$BODY_FILE"
 
-          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$EXISTING_PR" ]; then
-            gh pr edit "$EXISTING_PR" --title "chore(data): update static patch ${PATCH_LABEL}" --body-file "$BODY_FILE"
+          if [[ -n "$PR" ]]; then
+            gh pr edit "$PR" --title "chore(data): update static patch ${PATCH_LABEL}" --body-file "$BODY_FILE"
           else
-            gh pr create --base main --head "$BRANCH" --title "chore(data): update static patch ${PATCH_LABEL}" --body-file "$BODY_FILE"
+            PR=$(gh pr create --base main --head "$BRANCH" --title "chore(data): update static patch ${PATCH_LABEL}" --body-file "$BODY_FILE")
+          fi
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"
+
+      # Manual/unmapped rows only mean "shown in the changelog, not yet applied to catalog stats";
+      # holding the PR would keep the whole site on the old patch, so they are reported, not blocking.
+      - name: Merge patch PR
+        id: decision
+        if: steps.gates.outputs.passed == 'true' && steps.pr.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.pr }}
+        run: |
+          manual=$(node -p "require('./.patch-sync-report.json').unresolvedManualIds.length")
+          missing=$(node -p "require('./.patch-sync-report.json').unmappedEntities.length")
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$(git rev-parse HEAD)"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          if [[ "$manual" != 0 || "$missing" != 0 ]]; then
+            echo "::warning::Merged with $manual manual and $missing unmapped changes; see the PR body and add overrides when needed."
+          fi
+
+      - name: Deploy merged patch
+        if: steps.decision.outputs.merged == 'true'
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ -n "$VERCEL_DEPLOY_HOOK_URL" ]]; then
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL" > /dev/null || echo "::warning::Deploy hook failed"
           fi
 
   sync:
+    needs: detect
     name: Sync Live Static Entities to Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && (needs.detect.result == 'success' || needs.detect.result == 'skipped')
 
     steps:
       - name: Checkout Codebase
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node.js Runtime
         uses: actions/setup-node@v4

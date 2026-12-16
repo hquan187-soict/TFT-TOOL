@@ -33,6 +33,7 @@ const MONTH_MAP: Record<string, string> = {
 };
 
 const ENTITY_EXPLICIT_ALIASES: Record<string, { id: string; nameEn: string; category: PatchChangeCategory; cost?: number }> = {
+  'randuins omen': { id: 'DA_RanduinsOmenAugment', nameEn: "Randuin's Omen", category: 'augment' },
   "kai'sa": { id: 'TFT19_KaiSa', nameEn: "Kai'Sa", category: 'champion', cost: 3 },
   kaisa: { id: 'TFT19_KaiSa', nameEn: "Kai'Sa", category: 'champion', cost: 3 },
   'akali (true damage)': { id: 'TFT19_AkaliTD', nameEn: 'Akali (True Damage)', category: 'champion', cost: 5 },
@@ -166,19 +167,120 @@ const STAT_DICT_VI: Array<[RegExp, string]> = [
   [/^lowered the chance of 3-cost rewards on stage 3\/4$/i, 'Giảm tỉ lệ thưởng tướng 3 vàng ở Giai đoạn 3/4'],
 ];
 
-const STAT_FRAGMENT_DICT_VI: Array<[RegExp, string]> = [
-  [/ability damage/gi, 'Sát thương kỹ năng'],
-  [/damage reduction/gi, 'Giảm sát thương'],
-  [/armor penetration/gi, 'Xuyên giáp'],
-  [/shield amount/gi, 'Lượng lá chắn'],
-  [/shield duration/gi, 'Thời gian lá chắn'],
-  [/total mana/gi, 'Năng lượng tối đa'],
-  [/mana/gi, 'Năng lượng'],
-  [/health/gi, 'Máu'],
-  [/heal/gi, 'Hồi máu'],
-  [/duration/gi, 'Thời gian'],
-  [/ad\/ap/gi, 'SMCK/SMPT'],
-];
+const EXACT_LABELS_VI: Record<string, string> = {
+  "6-Piece Teamwide AP": "SMPT toàn đội (6)",
+  "6-Piece Arcanist AP": "SMPT của Pháp Sư (6)",
+  "4-Piece Classical Heal": "Hồi máu của Cổ Điển (4)",
+  "6-Piece Damage Amp": "Khuếch đại sát thương (6)",
+  "7-Piece Enhanced Effect": "Hiệu ứng cường hóa (7)",
+  "4 Hitmaker Big Shot AD": "SMCK của Xạ Thủ Hạng Nặng (4 Tạo Hit)",
+  "Gold Outputs: Gold Chance": "Tỉ lệ rơi vàng",
+  "Gold Outputs: Gold Per Kill: Stage 4": "Vàng mỗi lần hạ gục ở vòng 4",
+  "Gold Outputs: Gold Per Kill: Stage 6+": "Vàng mỗi lần hạ gục từ vòng 6",
+  "Prismatic trait waves of fans now ramp up over combat.": "Ở mốc Kim Cương, các đợt người hâm mộ mạnh dần trong giao tranh.",
+  "4 piece reworked, now grants more to Jazz champions gain 50% more.": "Làm lại mốc 4, tướng Jazz nhận thêm 50% hiệu ứng.",
+  "Added Trait Celebration": "Thêm hiệu ứng ăn mừng khi kích hoạt tộc hệ",
+  "B-Side: Penalty on Loss": "Mặt B · Phạt khi thua",
+  "B-Side: Bling Per Loss": "Mặt B · Bling mỗi trận thua",
+  "B-Side: Winning on the B Side after completing the prismatic quest no longer drains bling.": "Mặt B · Sau khi hoàn thành nhiệm vụ Kim Cương, thắng trận không còn mất Bling.",
+  "Base mana": "Năng lượng khởi đầu",
+  "On-Hit Damage": "Sát thương trên đòn đánh",
+  "On-Hit effectiveness": "Hiệu quả hiệu ứng trên đòn đánh",
+  "EDM Laser Damage": "Sát thương tia laser EDM",
+  "On-hit damage from Whimsy now properly respects on-hit effectiveness multipliers from other champions.": "Sát thương trên đòn đánh của Biến Hóa giờ tính đúng hệ số hiệu ứng trên đòn đánh của các tướng khác.",
+  "Enhanced Auto Attack Damage": "Sát thương đòn đánh cường hóa",
+  "Rewind Passive": "Nội tại tua ngược",
+  "Resist Ignore": "Bỏ qua Giáp và Kháng Phép",
+  "Shield": "Lá chắn",
+  "Maximum Ability Leap Range": "Tầm nhảy tối đa của kỹ năng",
+  "On-Hit Effectiveness": "Hiệu quả hiệu ứng trên đòn đánh",
+  "Damage Per Missile": "Sát thương mỗi tên lửa",
+  "Ability Duration": "Thời gian tác dụng của kỹ năng",
+  "Fixed a bug where Kayle's Ability duration could range between 4-4.4s depending on her Attack Speed.": "Sửa lỗi khiến kỹ năng của Kayle kéo dài từ 4 đến 4,4 giây tùy theo Tốc Đánh.",
+  "Initial Heal": "Hồi máu ban đầu",
+  "Disc Damage": "Sát thương đĩa",
+  "Topple Percent To Main Target": "Tỉ lệ sát thương lên mục tiêu chính khi đĩa đổ",
+  "Topple Percent To AoE": "Tỉ lệ sát thương diện rộng khi đĩa đổ",
+  "Ability Vulnerable Debuff Ratio": "Tỉ lệ tăng sát thương nhận vào từ hiệu ứng của kỹ năng",
+  "Base AD": "SMCK cơ bản",
+  "Resists": "Giáp và Kháng Phép",
+  "Upfront heal": "Hồi máu tức thì",
+  "Healing Ratio (HP)": "Tỉ lệ hồi máu theo Máu",
+  "Healing Ratio (AP)": "Tỉ lệ hồi máu theo SMPT",
+  "Casts Required to Proc Disco": "Số lần tung chiêu để kích hoạt Disco",
+  "Base Swipe Damage": "Sát thương cơ bản mỗi cú cào",
+  "Primary Target Damage (AP)": "Sát thương lên mục tiêu chính theo SMPT",
+  "5 of a Kind Cashouts": "Thưởng 5 lá cùng giá",
+  "Gain a Kai'Sa and an Evelynn. When your strongest Kai'Sa attacks, she and your strongest Evelynn gain 3% Critical Strike Chance. When Evelynn reaches 100% Critical Strike Chance, she executes enemies below 12% Health.": "Nhận Kai'Sa và Evelynn. Khi Kai'Sa mạnh nhất của bạn tấn công, cô và Evelynn mạnh nhất nhận 3% Tỉ Lệ Chí Mạng. Khi đạt 100% Tỉ Lệ Chí Mạng, Evelynn kết liễu kẻ địch dưới 12% Máu.",
+  "Crests and Crowns now grant their champions directly to the bench instead of via an orb. If the bench is full, they will overflow onto the board.": "Các Ấn và Vương Miện giờ đưa tướng thẳng vào hàng chờ thay vì thả cầu. Nếu hàng chờ đầy, tướng sẽ lên sân.",
+  "Removed 4-loss pattern": "Bỏ điều kiện thua 4 trận",
+  "Minimum HP to see the Augment": "Máu tối thiểu để nâng cấp xuất hiện",
+  "Fansign hex now requires a 2-star champion to sign": "Ô ký tặng giờ yêu cầu tướng 2 sao",
+  "Wave Damage": "Sát thương mỗi đợt",
+  "No longer grants a Tiny Champion Duplicator": "Không còn cho Máy Nhân Bản Tướng Cỡ Nhỏ",
+  "Free rerolls": "Lượt đổi miễn phí",
+  "Ghoul Damage": "Sát thương của ma ghoul",
+  "Tank damage multiplier": "Hệ số sát thương của tướng Đỡ Đòn",
+  "Gold": "Vàng",
+  "Now additionally grants 7 gold upon purchasing the unlocked champion": "Nhận thêm 7 vàng khi mua tướng đã mở khóa",
+  "Shortened codes on stage 5+": "Rút ngắn mã từ vòng 5",
+  "Silver: Reduced Stage 6+ gold values": "Bạc · Giảm lượng vàng từ vòng 6",
+  "Gold: Increased Stage 3 & 4 gold values, reduced stage 6+ gold values": "Vàng · Tăng lượng vàng ở vòng 3 và 4, giảm từ vòng 6",
+  "Prismatic: Increased Stages 2-5 gold values, reduced stage 6 gold values": "Kim Cương · Tăng lượng vàng ở vòng 2–5, giảm ở vòng 6",
+  "Cloning": "Nhân bản",
+  "Is now slightly more likely to give higher cost units": "Tăng nhẹ tỉ lệ nhận tướng đắt tiền hơn",
+  "Gold Granted": "Vàng nhận được",
+  "Stat Bonus": "Chỉ số cộng thêm",
+  "Health Gained from Allies": "Máu nhận từ đồng minh",
+  "Rerolls Granted": "Lượt đổi nhận được",
+  "HP Granted": "Máu nhận được",
+  "Initial XP Granted": "Kinh nghiệm ban đầu",
+  "Huge Ally AD/AP": "SMCK/SMPT của đồng minh khổng lồ",
+  "Tiny Ally AS": "Tốc Đánh của đồng minh tí hon",
+  "Now applies to non champion allies": "Áp dụng cả cho đồng minh không phải tướng",
+  "Resists Granted": "Giáp và Kháng Phép nhận được",
+  "Gold Required for Cashout": "Vàng cần để nhận thưởng",
+  "No longer grants gold at the end of combat. Now grants it in the following planning phase.": "Giờ nhận vàng trong giai đoạn dàn trận tiếp theo thay vì cuối giao tranh.",
+  "Bonus Mana Gained": "Năng lượng cộng thêm",
+  "Gold Steal on Combat": "Vàng đánh cắp khi giao tranh",
+  "Stat Increase": "Mức tăng chỉ số",
+  "AD/AP per Second": "SMCK/SMPT mỗi giây",
+  "Temporarily Disabled, will be reworked for 19.3": "Tạm vô hiệu hóa để làm lại trong bản 19.3",
+  "Is now mutually exclusive with Double Trouble": "Không thể chọn cùng Cặp Đôi Hoàn Cảnh",
+  "Resist Bonus": "Giáp và Kháng Phép cộng thêm",
+  "Radiant Resist Bonus": "Giáp và Kháng Phép cộng thêm của trang bị Ánh Sáng",
+  "Max HP Ratio": "Tỉ lệ Máu tối đa",
+  "AS": "Tốc Đánh",
+  "Magic Resist reduction": "Giảm Kháng Phép",
+  "Now says \"Unique - only 1 per champion\" in the tooltip": "Mô tả giờ ghi rõ mỗi tướng chỉ có thể mang 1 trang bị này.",
+  "Shield converted value": "Tỉ lệ chuyển đổi lá chắn",
+  "": "Sát thương",
+  "Damage amp": "Khuếch đại sát thương",
+  "AR & MR": "Giáp và Kháng Phép",
+  "Omnivamp": "Hút Máu Toàn Phần",
+  "Now specifies in the tooltip that non-PVE drops are less likely to spawn orbs. No functional change.": "Mô tả nêu rõ tỉ lệ rơi cầu thấp hơn ngoài vòng quái. Hiệu ứng không đổi.",
+  "Now changes the divisions of the XP bar to be in increments of 6.": "Thanh kinh nghiệm giờ chia mỗi vạch 6 điểm.",
+  "Now has a round counter.": "Thêm bộ đếm số vòng.",
+  "Now has a tracker for gold generated.": "Thêm bộ đếm vàng đã tạo.",
+  "The odds of rolling higher star level units now more accurately reflects the odds of finding that many copies given the current pool.: This also means that units without enough copies in the pool can no longer be rolled.": "Tỉ lệ đổi ra tướng nhiều sao giờ phản ánh đúng số bản sao còn lại trong bể. Nếu không đủ bản sao, tướng đó sẽ không xuất hiện.",
+  "Renamed Supercombobulator": "Đổi tên thành Siêu Tái Chế",
+  "Now exclusive with Weight the Worth.": "Không thể chọn cùng Cân Đo Giá Trị.",
+  "Now plays a reminder toast if you go a round with 1 or fewer pairs.": "Hiện lời nhắc nếu bạn kết thúc vòng với tối đa 1 cặp.",
+  "Champions Granted": "Tướng nhận được",
+  "Item Granted": "Trang bị nhận được",
+  "Auto attack projectile speed increased.": "Tăng tốc độ bay của đòn đánh thường.",
+  "Damage": "Sát thương",
+  "Dragon Health": "Máu dạng rồng",
+  "Heal AP": "Hồi máu theo SMPT",
+  "Spear Damage": "Sát thương lao",
+  "Pounce Damage": "Sát thương vồ",
+  "X Damage": "Sát thương hình chữ X",
+  "Dash Damage": "Sát thương lướt",
+  "Splash Damage": "Sát thương lan",
+  "Small cast Damage": "Sát thương lần tung chiêu nhỏ",
+  "Penalty on Loss": "Phạt khi thua",
+  "Bling Per Loss": "Bling mỗi trận thua"
+};
 
 export function translateStatLabelVi(
   statLabelEn: string,
@@ -188,12 +290,7 @@ export function translateStatLabelVi(
   for (const [re, vi] of STAT_DICT_VI) {
     if (re.test(clean)) return vi;
   }
-  for (const [re, vi] of STAT_FRAGMENT_DICT_VI) {
-    if (re.test(clean)) {
-      unknownLabels?.add(clean);
-      return clean.replace(re, vi);
-    }
-  }
+  if (Object.hasOwn(EXACT_LABELS_VI, clean)) return EXACT_LABELS_VI[clean];
   unknownLabels?.add(clean);
   return clean;
 }
@@ -429,9 +526,14 @@ function extractTopLevelUls(sectionHtml: string): string[] {
   return uls;
 }
 
+const articleAliases: Record<string, string> = {
+  nunu: 'nunu & willump', vladmir: 'vladimir', '1000 cuts': 'death by a thousand cuts',
+  'levelup!': 'level up!', 'makeshift armor i': 'makeshift armor', indomitable: 'the indomitable',
+};
+
 function resolveEntityName(rawName: string): EntityLookupEntry | undefined {
   const norm = normalizeNameKey(rawName);
-  return ENTITY_NAME_LOOKUP.byNormalized.get(norm);
+  return ENTITY_NAME_LOOKUP.byNormalized.get(articleAliases[norm] ?? norm);
 }
 
 function splitFlatEntityLine(line: string): {
@@ -491,9 +593,9 @@ function headingMeta(headingText: string): {
   if (clean === 'KNOWN ISSUES') return { kind: 'skip' };
   if (clean === 'TRAITS') return { kind: 'balance', category: 'trait' };
   if (clean === 'AUGMENTS') return { kind: 'balance', category: 'augment' };
-  if (clean === 'ITEMS') return { kind: 'balance', category: 'item' };
-  if (clean === 'BALANCE CHANGES') return { kind: 'balance' };
-  const costMatch = /^(\d+)-COST(?:\s*\+)?\s*UNITS?$/.exec(clean);
+  if (clean === 'ITEMS' || clean === 'ARTIFACTS') return { kind: 'balance', category: 'item' };
+  if (/^(SYSTEM|LARGE|SMALL|BALANCE) CHANGES$/.test(clean)) return { kind: 'balance' };
+  const costMatch = /^CHAMPIONS:\s*TIER\s*(\d+)\+?$/.exec(clean) ?? /^(\d+)-COST(?:\s*\+)?\s*UNITS?$/.exec(clean);
   if (costMatch) {
     return { kind: 'balance', category: 'champion', unitCost: Number(costMatch[1]) };
   }
@@ -540,110 +642,61 @@ function parseRichTextSections(
       continue;
     }
 
-    const pushLeafChange = (
-      entityNameEn: string,
-      statLabelEn: string,
-      before: string,
-      after: string,
-      isDisplayOnly = false
-    ) => {
-      const entity = resolveEntityName(entityNameEn);
-      if (!entity) {
-        unmappedEntities.add(entityNameEn);
+    const group = /^(Champions|\d+ Cost|Three-star \d+-costs|Crest & Crown Augments|Champion Augments|Prismatic Quests|New Augments|Augments|Gold Outputs)$/i;
+    function walk(node: ParsedLiNode, ancestors: string[]) {
+      const line = node.ownText.trim();
+      if (node.children.length && !line.includes('→')) {
+        const path = line ? [...ancestors, line.replace(/:$/, '').trim()] : ancestors;
+        for (const child of node.children) walk(child, path);
+        return;
       }
-      const category = meta.category ?? entity?.category ?? 'champion';
+      if (!line || group.test(line)) return;
+      const [left, right] = line.split('→');
+      const note = right === undefined;
+      const colon = note ? left.indexOf(':') : left.lastIndexOf(':');
+      const flat = splitFlatEntityLine(line);
+      let index = ancestors.length - 1;
+      while (index >= 0 && !resolveEntityName(ancestors[index])) index--;
+      if (index < 0) index = ancestors.findIndex((name) => !group.test(name));
+      let name = ancestors[index];
+      let prefixes = index < 0 ? [] : ancestors.slice(index + 1);
+      let stat = note ? line : colon < 0 ? '' : left.slice(0, colon).trim();
+      const candidate = colon > 0 ? left.slice(0, colon).trim() : '';
+      if (flat && (!name || resolveEntityName(flat.entityNameEn) && left.includes(flat.entityNameEn + ':'))) {
+        name = flat.entityNameEn;
+        stat = flat.statLabelEn;
+        prefixes = [];
+      } else if (note && candidate && (!name || resolveEntityName(candidate))) {
+        name = candidate;
+        stat = line.slice(colon + 1).trim();
+      }
+      if (!name || group.test(name)) name = 'System';
+      const entity = note && !ancestors.length && !meta.category ? undefined : resolveEntityName(name);
+      const category = entity?.category ?? (note ? 'system' : meta.category ?? 'system');
+      if (!entity && name !== 'System' && (meta.category || ancestors.length || !note)) {
+        unmappedEntities.add(name);
+      }
       const unitCost = meta.unitCost ?? entity?.cost;
       const entityId = entity?.id ?? null;
-      const statVi = translateStatLabelVi(statLabelEn, unknownLabels);
-      const id = makeUniqueId(
-        `${releaseLabel}:${entityId ?? 'system'}:${slugify(statLabelEn)}`
-      );
-
-      changes.push({
-        id,
-        category,
-        entityId,
-        entityNameEn: entity?.nameEn || entityNameEn,
-        statLabelEn,
-        statLabelVi: statVi,
-        before,
-        after,
-        direction: computeChangeDirection(statLabelEn, before, after),
-        ...(unitCost !== undefined ? { unitCost } : {}),
-        applyStatus: isDisplayOnly ? 'display-only' : 'manual',
-      });
-    };
-
-    for (const ul of uls) {
-      const items = parseUlList(ul);
-      for (const item of items) {
-        if (item.children.length > 0) {
-          // Nested format: outer li is entity name
-          const entityNameEn = item.ownText;
-          for (const child of item.children) {
-            if (child.children.length > 0) {
-              // 3rd level (e.g. "Double Up Requirements" inside Heartsteel Prismatic Tour)
-              const subPrefix = /double up/i.test(child.ownText)
-                ? 'Double Up'
-                : child.ownText;
-              for (const grandChild of child.children) {
-                const arrow = grandChild.ownText.split('→');
-                if (arrow.length !== 2) continue;
-                const colonIdx = arrow[0].lastIndexOf(':');
-                if (colonIdx < 0) continue;
-                const statLabelEn = `${subPrefix}: ${arrow[0].slice(0, colonIdx).trim()}`;
-                const before = arrow[0].slice(colonIdx + 1).trim();
-                const after = arrow[1].trim();
-                pushLeafChange(entityNameEn, statLabelEn, before, after, true);
-              }
-            } else {
-              const arrow = child.ownText.split('→');
-              if (arrow.length !== 2) continue;
-              const colonIdx = arrow[0].lastIndexOf(':');
-              if (colonIdx < 0) continue;
-              const statLabelEn = arrow[0].slice(0, colonIdx).trim();
-              const before = arrow[0].slice(colonIdx + 1).trim();
-              const after = arrow[1].trim();
-              pushLeafChange(entityNameEn, statLabelEn, before, after, false);
-            }
-          }
-        } else {
-          // Flat format: either "Collab: ..." system note or "Entity[:] Stat: before → after"
-          const line = item.ownText;
-          if (!line) continue;
-          if (!line.includes('→')) {
-            const colonIdx = line.indexOf(':');
-            const entityNameEn = colonIdx > 0 ? line.slice(0, colonIdx).trim() : 'System';
-            const statLabelEn = colonIdx > 0 ? line.slice(colonIdx + 1).trim() : line;
-            const statVi = translateStatLabelVi(statLabelEn, unknownLabels);
-            const id = makeUniqueId(`${releaseLabel}:system:${slugify(statLabelEn)}`);
-            changes.push({
-              id,
-              category: 'system',
-              entityId: null,
-              entityNameEn,
-              statLabelEn,
-              statLabelVi: statVi,
-              before: '',
-              after: '',
-              direction: computeChangeDirection(statLabelEn, '', ''),
-              applyStatus: 'display-only',
-            });
-            continue;
-          }
-
-          const split = splitFlatEntityLine(line);
-          if (!split) continue;
-          pushLeafChange(
-            split.entityNameEn,
-            split.statLabelEn,
-            split.before,
-            split.after,
-            false
-          );
-        }
+      const labels = prefixes.map((p) => /double up/i.test(p) ? 'Double Up' : p);
+      let before = note ? '' : left.slice(colon + 1).trim();
+      const inline = !stat && /^(.+?)\s+(\d+%?)$/.exec(left.trim());
+      if (inline && !note) {
+        stat = inline[1];
+        before = inline[2];
       }
+      const statLabelEn = [...labels, stat].filter(Boolean).join(': ');
+      const after = right?.trim() ?? '';
+      changes.push({
+        id: makeUniqueId(`${releaseLabel}:${entityId ?? 'system'}:${slugify(statLabelEn)}`),
+        category, entityId, entityNameEn: entity?.nameEn || name,
+        statLabelEn, statLabelVi: translateStatLabelVi(statLabelEn, unknownLabels),
+        before, after, direction: computeChangeDirection(statLabelEn, before, after),
+        ...(unitCost !== undefined ? { unitCost } : {}),
+        applyStatus: note || !entity || labels.includes('Double Up') ? 'display-only' : 'manual',
+      });
     }
+    for (const ul of uls) for (const node of parseUlList(ul)) walk(node, []);
   }
 
   return { changes, bugFixCount };
@@ -673,14 +726,21 @@ export function parsePatchArticleHtml(
   const preMidHtml = midSectionMatch ? html.slice(0, midSectionMatch.index) : html;
 
   // Base release (for 19.2+, parse main article balance sections; for 19.1 set launch, changes is [])
-  const mainRichBlocks = [...preMidHtml.matchAll(/data-testid="rich-text-html"[^>]*>([\s\S]*?)<\/div><\/div><\/div>/gi)];
-  let baseChanges: PatchChange[] = [];
-  let baseBugFixCount = 0;
-  for (const blk of mainRichBlocks) {
-    const parsed = parseRichTextSections(blk[1], basePatch, unmappedEntities, unknownLabels);
-    baseChanges = baseChanges.concat(parsed.changes);
-    baseBugFixCount += parsed.bugFixCount;
+  const blades: string[] = [];
+  for (const section of preMidHtml.matchAll(/<section\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/gi)) {
+    if (headingMeta(section[1]).kind === 'skip') continue;
+    for (const block of section[2].split(/data-testid="character-change-\d+"/i).slice(1)) {
+      const title = /data-testid="character-ability-title"[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+      const heading = stripTags(title?.[1] ?? '') || section[1];
+      const rich = block.split(/data-testid="rich-text-html"[^>]*>/i)[1];
+      if (rich) blades.push('<h2>' + heading + '</h2>' + rich);
+    }
   }
+  const mainRich = blades.length ? blades.join('') :
+    [...preMidHtml.matchAll(/data-testid="rich-text-html"[^>]*>([\s\S]*?)<\/div><\/div><\/div>/gi)]
+      .map((block) => block[1]).join('');
+  const { changes: baseChanges, bugFixCount: baseBugFixCount } =
+    parseRichTextSections(mainRich, basePatch, unmappedEntities, unknownLabels);
 
   const releases: PatchRelease[] = [
     {

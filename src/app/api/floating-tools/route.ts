@@ -1,8 +1,9 @@
+import { getDataPatch } from '@/lib/sync/sync-status';
 import { getFloatingChampionBuilds } from '@/lib/champion-builds/queries';
 import { getBuildCatalog } from '@/lib/champion-builds/catalog';
 import { getCachedCollabPayload } from '@/lib/data/collab-payload';
 import { getDatabaseReferencePayload } from '@/lib/data/catalog/database-payload';
-import { ACTIVE_SET_ID, IS_SET_19, getConfiguredPatch } from '@/lib/config/set';
+import { ACTIVE_SET_ID, IS_SET_19 } from '@/lib/config/set';
 import { compactMetaCompForShell, compactStaticEntityForShell } from '@/lib/data/compact-entities';
 import { getCachedShellData, type ShellData } from '@/lib/data/shell-payload';
 
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     return Response.json({ source, payload } satisfies FloatingToolsData, { headers });
   }
   if (source === 'shell') {
-    const payload = await getCachedShellData(ACTIVE_SET_ID, getConfiguredPatch(ACTIVE_SET_ID));
+    const payload = await getCachedShellData(ACTIVE_SET_ID, await getDataPatch(ACTIVE_SET_ID));
     return Response.json(
       { source, payload } satisfies FloatingToolsData,
       { headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' } }

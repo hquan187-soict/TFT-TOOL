@@ -27,6 +27,10 @@
         "replace": "22 / 22 / 100"
       },
       {
+        "find": "every 3 seconds, deal",
+        "replace": "every 3 seconds, restore 22/22/100 Mana and deal"
+      },
+      {
         "find": "mỗi 3 giây, gây",
         "replace": "mỗi 3 giây, hồi 22/22/100 Năng Lượng, gây"
       }
@@ -115,6 +119,10 @@
         "replace": "40% Durability"
       },
       {
+        "find": "… Độ Bền",
+        "replace": "40% Độ Bền"
+      },
+      {
         "find": "… Chống Chịu",
         "replace": "40% Chống Chịu"
       },
@@ -196,8 +204,8 @@
       "entityId": "TFT19_TwistedFate",
       "append": {
         "marker": "(4 of a Kind:",
-        "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
-        "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+        "vi": " (4 lá cùng giá: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
+        "en": " (4 of a Kind: 1 4-cost + 1 3-cost champion and 6 gold)"
       }
     },
     {
@@ -230,8 +238,8 @@
       "entityId": "TFT19_TwistedFate",
       "append": {
         "marker": "(4 of a Kind:",
-        "vi": " (4 of a Kind: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
-        "en": " (4 of a Kind: one 4-cost + one 3-cost champion and 6 gold)"
+        "vi": " (4 lá cùng giá: 1 tướng 4 vàng + 1 tướng 3 vàng và 6 vàng)",
+        "en": " (4 of a Kind: 1 4-cost + 1 3-cost champion and 6 gold)"
       }
     },
     {
@@ -325,7 +333,10 @@
     "reason": "Ground truth shows the tooltip total (base + 108 from max Health): base 375/450 -> 400/500 makes 483/558 -> 508/608; 3-star base unchanged.",
     "target": "champion",
     "entityId": "TFT19_NgoKhong",
+    "replaceOnly": true,
     "textReplacements": [
+      { "find": "375/450/2000", "replace": "400/500/2000" },
+      { "find": "558 = 8% + 450", "replace": "608 = 8% + 500" },
       {
         "find": "483/558/2108",
         "replace": "508/608/2108"
@@ -384,5 +395,172 @@
       "values": "200 / 300 / 2600",
       "replaceBefore": "240 / 360 / 2600"
     }
+  },
+  "19.2:TFT19_TwistedFate:5-of-a-kind-cashouts": {
+    "target": "rewardTable",
+    "entityId": "twisted-fate",
+    "rewardReplacements": [
+      { "group": "5 lá cùng giá", "find": "2 Twisted Fate", "replace": ["1 Twisted Fate"] },
+      { "group": "5 lá cùng giá", "find": "5 vàng", "replace": ["12 vàng"] }
+    ]
+  },
+  "19.2:TFT19_Heartsteel:7-piece-enhanced-effect": {
+    "target": "trait",
+    "entityId": "TFT19_Heartsteel",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "120%",
+        "replace": "140%"
+      }
+    ]
+  },
+  "19.2:TFT19_TrueDamage:b-side-bling-per-loss": {
+    "target": "trait",
+    "entityId": "TFT19_TrueDamage",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "20 Bling",
+        "replace": "22 Bling"
+      }
+    ]
+  },
+  "19.2:TFT19_KSante:shield": {
+    "target": "champion",
+    "entityId": "TFT19_KSante",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "550/650/800",
+        "replace": "600/700/850"
+      },
+      {
+        "find": "650 [600",
+        "replace": "700 [600"
+      }
+    ]
+  },
+  "19.2:TFT19_Kayle:ability-duration": {
+    "target": "champion",
+    "entityId": "TFT19_Kayle",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "For 4 seconds",
+        "replace": "For 4.5 seconds"
+      },
+      {
+        "find": "Trong 4 giây",
+        "replace": "Trong 4.5 giây"
+      }
+    ]
+  },
+  "19.2:TFT19_Yuumi:topple-percent-to-main-target": {
+    "target": "champion",
+    "entityId": "TFT19_Yuumi",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "40%",
+        "replace": "45%"
+      }
+    ]
+  },
+  "19.2:TFT19_Smeech:base-swipe-damage": {
+    "target": "champion",
+    "entityId": "TFT19_Smeech",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "200/300/2600",
+        "replace": "215/330/2600"
+      },
+      {
+        "find": "200 / 300 / 2600",
+        "replace": "215 / 330 / 2600"
+      }
+    ]
+  },
+  "19.2:TFT19_Smeech:shield": {
+    "target": "champion",
+    "entityId": "TFT19_Smeech",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "200/300/40000",
+        "replace": "250/325/40000"
+      }
+    ]
+  },
+  "19.2:DA_NashorsTooth:as": {
+    "target": "item",
+    "entityId": "DA_NashorsTooth",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "+10% Tốc Độ Đánh",
+        "replace": "+15% Tốc Độ Đánh"
+      }
+    ]
+  },
+  "19.2:DA_SteadfastHeart:health": {
+    "target": "item",
+    "entityId": "DA_SteadfastHeart",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "+250 Máu",
+        "replace": "+300 Máu"
+      }
+    ]
+  },
+  "19.2:DA_Artifact_LichBane:": {
+    "target": "item",
+    "entityId": "DA_Artifact_LichBane",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "200/300/400/500/600",
+        "replace": "175/275/375/475/575"
+      }
+    ]
+  },
+  "19.2:DA_Artifact_RapidFireCannon:damage-amp": {
+    "target": "item",
+    "entityId": "DA_Artifact_RapidFireCannon",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "+5% Khuếch Đại Sát Thương",
+        "replace": "+8% Khuếch Đại Sát Thương"
+      }
+    ]
+  },
+  "19.2:DA_Artifact_SeekersArmguard:ar-mr": {
+    "target": "item",
+    "entityId": "DA_Artifact_SeekersArmguard",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "+10 Giáp",
+        "replace": "+15 Giáp"
+      },
+      {
+        "find": "+10 Kháng Phép",
+        "replace": "+15 Kháng Phép"
+      }
+    ]
+  },
+  "19.2:DA_Artifact_SeekersArmguard:omnivamp": {
+    "target": "item",
+    "entityId": "DA_Artifact_SeekersArmguard",
+    "replaceOnly": true,
+    "textReplacements": [
+      {
+        "find": "+20% Hút Máu Toàn Phần",
+        "replace": "+25% Hút Máu Toàn Phần"
+      }
+    ]
   }
 }
