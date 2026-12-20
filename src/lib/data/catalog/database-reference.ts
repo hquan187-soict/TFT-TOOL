@@ -1,4 +1,5 @@
 import type { ChampionAbility, StaticEntity } from '@/types/tft';
+import { getPatchReleases } from '@/lib/config/set';
 import { officialArt } from '@/lib/assets/official-art';
 import { SET19_TRAITS } from '@/lib/adapters/set19-ground-truth';
 import { equipmentForSet } from './equipment';
@@ -17,10 +18,11 @@ type TraitReference = {
   stats: StaticEntity['stats'];
 };
 
+const latest = getPatchReleases('TFT19').at(-1)!;
 const references = {
   TFT19: {
-    version: '2026-12-08',
-    publishedThrough: Date.parse('2026-12-08T23:59:59.999+07:00'),
+    version: latest.label,
+    publishedThrough: Date.parse(`${latest.publishedDate}T23:59:59.999Z`),
     units: new Map(PATCHED_SET19_CATALOG_CHAMPIONS.map((unit) => [unit.id, unit])),
     traits: [...PATCHED_SET19_CATALOG_TRAITS] as TraitReference[],
     augments: [...PATCHED_SET19_CATALOG_AUGMENTS] as StaticEntity[],

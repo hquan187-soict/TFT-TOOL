@@ -1,3 +1,5 @@
+import { getDisplayPatch, getPatchReleases } from '../src/lib/config/set';
+import ddragon from '../src/lib/data/generated/ddragon-tft19.json';
 import { findSetEquipment, previousEquipmentName } from '../src/lib/data/catalog/equipment';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -30,6 +32,7 @@ const nonReference = applyDatabaseReference('TFT18', payload);
 assert.equal(reference.traits.length, 49);
 assert.equal(reference.catalogItems.length, 152);
 assert.equal(reference.catalogAugments.length, 357);
+assert.equal(reference.referenceVersion, getDisplayPatch('TFT19'));
 assert.equal(nonReference.referenceVersion, undefined);
 assert.deepEqual(nonReference.catalogItems, []);
 assert.deepEqual(nonReference.champions[0].stats, {});
@@ -45,7 +48,7 @@ assert.equal(jazz?.stats.traitEffects?.[0].descriptionVi, '1% Máu và 1% Khuế
 const mogulsMail = reference.catalogItems.find((item) => item.name_en === "Mogul's Mail");
 assert.deepEqual(mogulsMail?.stats.statBonuses, ['+300 Máu']);
 assert.match(mogulsMail?.mechanics.desc_vi ?? '', /3 Máu.*35 cộng dồn.*11 giây/);
-assert.equal(mogulsMail?.icon_url, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-item/DA_Artifact_MogulsMail.png');
+assert.equal(mogulsMail?.icon_url, `https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-item/DA_Artifact_MogulsMail.png`);
 
 const destiny = reference.catalogAugments.find((augment) => augment.name_en === 'Silver Destiny');
 assert.equal(destiny?.mechanics.rarity, 'silver');
@@ -54,7 +57,7 @@ assert.deepEqual(destiny?.mechanics.augment_categories, ['other']);
 assert.ok(destiny);
 const latestAugment: StaticEntity = {
   ...destiny,
-  updated_at: '2026-12-10T00:00:00Z',
+  updated_at: new Date(Date.parse(getPatchReleases('TFT19').at(-1)!.publishedDate) + 86_400_000).toISOString(),
   mechanics: { ...destiny.mechanics, desc_vi: 'Hiệu ứng cập nhật từ máy chủ.' },
 };
 const newer = applyDatabaseReference('TFT19', { ...payload, augments: [latestAugment] });

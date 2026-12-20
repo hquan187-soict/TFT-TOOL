@@ -1,3 +1,4 @@
+import ddragon from '../src/lib/data/generated/ddragon-tft19.json';
 import { createRequire } from 'node:module';
 /**
  * scripts/test-audit-regressions.ts
@@ -433,8 +434,8 @@ async function runTests(): Promise<void> {
   assert.equal(liveComp.name, 'Cổ Điển Jhin');
   assert.equal(liveComp.nameEn, 'Classical Jhin');
   assert.equal(liveComp.coreTraits[0]?.traitId, 'TFT19_Classical');
-  assert.deepEqual(liveComp.coreUnits.map((unit) => unit.iconUrl), ['https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Jhin19.png', 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Seraphine19_Indie.png']);
-  assert.equal(liveIdSnapshot?.units[0]?.iconUrl, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Smeech19.png');
+  assert.deepEqual(liveComp.coreUnits.map((unit) => unit.iconUrl), [`https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-champion/DA_Jhin19.png`, `https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-champion/DA_Seraphine19_Indie.png`]);
+  assert.equal(liveIdSnapshot?.units[0]?.iconUrl, `https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-champion/DA_Smeech19.png`);
   const board = decodeBoardState(buildCompBoardCode({
     board_positioning: [],
     core_units: liveComp.coreUnits.map((unit) => ({
@@ -467,13 +468,13 @@ async function runTests(): Promise<void> {
     [{ ...oldElise.entity, icon_url: 'https://example.com/old-elise.png' }],
     'TFT19'
   );
-  assert.equal(resolveUnit('TFT19_Elise', { index: liveIndex })?.iconUrl, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19.png');
+  assert.equal(resolveUnit('TFT19_Elise', { index: liveIndex })?.iconUrl, `https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-champion/DA_Elise19.png`);
   const eliseLegacy = SET19_CHAMPIONS.find(({ id }) => id === 'TFT19_Elise');
   assert.ok(eliseLegacy?.ability);
   assert.equal(parseChampionTelemetry({
     ...oldElise.entity,
     stats: { ...oldElise.entity.stats, ability: { ...eliseLegacy.ability, icon_url: eliseLegacy.icon } },
-  }).ability.icon_url, 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/tft-champion/DA_Elise19.png');
+  }).ability.icon_url, `https://ddragon.leagueoflegends.com/cdn/${ddragon.version}/img/tft-champion/DA_Elise19.png`);
   assert.equal(getSet19UnitArt('DA_18_Elise'), undefined);
   pass('Set 19 official Data Dragon champion art covers the roster and replaces stored portrait URLs');
 

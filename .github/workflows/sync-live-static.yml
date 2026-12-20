@@ -11,6 +11,8 @@ on:
         required: false
       VERCEL_DEPLOY_HOOK_URL:
         required: false
+      ADMIN_SECRET_KEY:
+        required: false
   workflow_dispatch:
   push:
     branches:
@@ -168,3 +170,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19' }}
         run: npx tsx scripts/sync-live-static.ts
+
+      - name: Refresh cached pages after catalog changes
+        if: github.event_name != 'schedule' || needs.detect.outputs.merged == 'true'
+        env:
+          ADMIN_SECRET_KEY: ${{ secrets.ADMIN_SECRET_KEY }}
+        run: npx --no-install tsx scripts/refresh-ranked-cache.ts
