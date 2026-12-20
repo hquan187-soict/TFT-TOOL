@@ -69,8 +69,11 @@ const NAV_GROUPS: NavGroup[] = [
   { labelKey: 'nav_player', icon: UserRound, links: [{ href: '/player', labelKey: 'nav_player' }] },
 ];
 
+// Vercel can render the home page as /index during revalidation.
 const isActivePath = (pathname: string | null, href: string) =>
-  href === '/' ? pathname === '/' : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
+  href === '/'
+    ? pathname === '/' || pathname === '/index'
+    : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
 const isGroupActive = (pathname: string | null, group: NavGroup, desktop = false) =>
   group.links.some((link) => (!desktop || !link.mobileOnly) && isActivePath(pathname, link.href)) ||
