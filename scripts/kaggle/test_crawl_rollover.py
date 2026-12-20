@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 
@@ -27,8 +28,8 @@ class CrawlRolloverTests(unittest.TestCase):
         }
         names = {"extract_major_minor_patch", "patch_to_tuple", "match_patch", "load_existing_checkpoint",
                  "build_ranked_match_queue", "RiotTFTClient", "DualWindowRateLimiter", "HostRateLimiter",
-                 "load_player_tiers", "CrawlStopped"}
-        scope.update(Event=Event, Lock=Lock, urlsplit=urlsplit, deque=deque, defaultdict=defaultdict)
+                 "load_player_tiers", "CrawlStopped", "release_window", "crawl_skip_reason"}
+        scope.update(datetime=datetime, timezone=timezone, timedelta=timedelta, Event=Event, Lock=Lock, urlsplit=urlsplit, deque=deque, defaultdict=defaultdict)
         definitions = [node for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in names]
         exec(compile(ast.Module(body=definitions, type_ignores=[]), source, "exec"), scope)
         return scope
@@ -38,7 +39,7 @@ class CrawlRolloverTests(unittest.TestCase):
             ("old-set", 18, "TFT Unreal Version ?.?.?.?"),
             ("old-patch", 19, "19.2.0"),
             ("unknown", 19, ""),
-            ("current", 19, "TFT Unreal Version ?.?.?.?"),
+            ("current", 19, "19.1.0"),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             raw_matches = Path(tmp) / "matches_raw.jsonl"
@@ -56,9 +57,34 @@ class CrawlRolloverTests(unittest.TestCase):
         patch = scope["match_patch"]
         info = {"tft_set_number": 19, "game_version": "TFT Unreal Version ?.?.?.?"}
         self.assertNotEqual(patch(info, 19, "19.2"), "19.2")
-        self.assertEqual(patch(info, 19, "19.1"), "19.1")
+        self.assertNotEqual(patch(info, 19, "19.1"), "19.1")
         self.assertEqual(patch({**info, "game_version": "19.2.0"}, 19, "19.1"), "19.2")
         self.assertNotEqual(patch({**info, "tft_set_number": 18}, 19, "19.1"), "19.1")
+
+    def test_release_windows_revalidate_masked_games_and_cached_ids(self):
+        releases = [("19.2", "19.2", "2026-12-15"), ("19.2B", "19.2", "2026-12-18"),
+                    ("19.2C", "19.2", "2026-12-21"), ("19.2D", "19.2", "2026-12-24"),
+                    ("19.3", "19.3", "2027-01-05")]
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "matches_raw.jsonl"
+            scope = self.load_crawler_functions(raw)
+            for label, base, _ in releases:
+                window = scope["release_window"](releases, label)
+                scope["CONFIG"]["PATCH_WINDOW"] = window
+                _, start, end = window
+                masked = dict(tft_set_number=19, game_version="TFT Unreal Version ?.?.?.?", game_datetime=start * 1000)
+                check = scope["match_patch"]
+                self.assertEqual(check(masked, 19, label), label)
+                self.assertEqual(check(dict(masked, game_version=base + ".0"), 19, label), label)
+                for invalid in [dict(masked, game_datetime=start * 1000 - 1), dict(masked, game_version="19.1.0"),
+                                dict(masked, game_version=""), dict(masked, tft_set_number=18)]:
+                    self.assertNotEqual(check(invalid, 19, label), label)
+                if math.isfinite(end):
+                    self.assertNotEqual(check(dict(masked, game_datetime=end * 1000), 19, label), label)
+                raw.write_text("".join(json.dumps({"metadata": {"match_id": mid},
+                    "info": dict(masked, game_datetime=played)}) + chr(10)
+                    for mid, played in [("new", start * 1000), ("old", (start - 86401) * 1000)]))
+                self.assertEqual(scope["load_existing_checkpoint"](19, label)[0], {"new"})
 
     def test_ranked_entries_request_uses_tft_division_endpoint(self):
         client_class = self.load_crawler_functions(Path("unused"))["RiotTFTClient"]

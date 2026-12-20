@@ -1,6 +1,6 @@
 # %% [markdown]
 # # TFT-Meta-AI-v1 (Part 3: Fine-Grained Set-Agnostic Pipeline)
-# - **Checkpoint 3.1**: Crawl 2.000–5.000 trận VN2/SEA có Dual-Window Rate Limiter, Retry 429, Checkpoint/Resume & lọc cứng Set/Patch mới nhất.
+# - **Checkpoint 3.1**: Crawl tối đa 10.000 trận xếp hạng có Dual-Window Rate Limiter, Retry 429, Checkpoint/Resume & lọc cứng Set/Patch mới nhất.
 # - **Checkpoint 3.2**: Fine-Grained Set-Agnostic Feature Engineering (Tướng+Sao+Giá vàng, Cặp Tướng-Đồ, Phân loại Đồ, Mốc Tộc/Hệ, Lõi nâng cấp động, Dynamic Schema Inspector cho cơ chế Mùa 19) + LightGBM 2 mục tiêu (StratifiedGroupKFold theo match_id + SHAP/pred_contrib).
 # - **Checkpoint 3.3**: Gom cụm đội hình bằng Đồ thị k-NN Cosine + Louvain, trích xuất khung 8–9 tướng, Carry/Tank, Top 3 BiS theo Bayesian Delta, và xếp hạng S/A/B-tier.
 # - **Checkpoint 3.4**: Đẩy JSON tương thích ngược lên bảng `public.tft_meta` (`id = 1`) trên Supabase.
@@ -193,7 +193,7 @@ CONFIG: Dict[str, Any] = {
     "MIN_MATCHES_TO_TRAIN": int(os.environ.get("MIN_MATCHES_TO_TRAIN", "25")),
     "MIN_MATCHES_TO_PUBLISH": int(os.environ.get("MIN_MATCHES_TO_PUBLISH", "200")),
     "SEED_RANK_FLOOR": SEED_RANK_FLOOR,
-    "MAX_SEED_PLAYERS": 450,
+    "MAX_SEED_PLAYERS": 1500,
     "MATCHES_PER_PLAYER": 20,
     # Cửa sổ trượt theo game_datetime: chỉ giữ & lấy trận trong N ngày gần nhất (bám meta hiện tại)
     "WINDOW_DAYS": WINDOW_DAYS,
@@ -520,7 +520,7 @@ print(f"Khởi tạo xong! WORK_DIR = {WORK_DIR}")
 
 # %%
 # ==============================================================================
-# CELL 2: CHECKPOINT 3.1 — RIOT API CRAWLER (2.000–5.000 TRẬN, RESUME-SAFE)
+# CELL 2: CHECKPOINT 3.1 — RIOT API CRAWLER (RESUME-SAFE)
 # ==============================================================================
 
 RIOT_KEY_ERROR = (
@@ -717,6 +717,7 @@ def build_ranked_match_queue(
                 break
 
     start_time = int(time.time()) - CONFIG["WINDOW_DAYS"] * 86400
+    start_time = max(start_time, CONFIG.get("PATCH_START_SEC", 0))
     needed_ids = math.ceil(target_matches * 1.45) - len(saved_ids)
     seen_players = set()
     seen_matches = saved_ids | skipped_ids
@@ -764,21 +765,48 @@ def extract_major_minor_patch(game_version: str) -> str:
     return f"{m.group(1)}.{m.group(2)}" if m else str(game_version).strip()
 
 
-def patch_to_tuple(patch_str: str) -> Tuple[int, int]:
-    m = re.match(r"^(\d+)\.(\d+)$", str(patch_str))
-    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+def load_release_labels(set_number: int) -> List[Tuple[str, str, str]]:
+    root = Path(__file__).resolve().parents[2] if "__file__" in globals() else Path.cwd()
+    path = root / "src" / "lib" / "data" / "patches" / f"tft{set_number}-releases.json"
+    if not path.exists():
+        return []
+    releases = json.loads(path.read_text(encoding="utf-8"))["releases"]
+    return sorted(
+        [(row["label"], row["basePatch"], row["publishedDate"]) for row in releases],
+        key=lambda row: row[2],
+    )
+
+
+def patch_to_tuple(patch_str: str) -> Tuple[int, int, str]:
+    m = re.fullmatch(r"(\d+)\.(\d+)([B-Z]?)", str(patch_str))
+    return (int(m[1]), int(m[2]), m[3]) if m else (0, 0, "")
+
+
+def release_window(releases, label):
+    """Riot gives publication dates, not regional rollout times. Skip the transition day."""
+    for i, (release, base, date) in enumerate(releases):
+        if release == label:
+            start = datetime.fromisoformat(date).replace(tzinfo=timezone.utc) + timedelta(days=1)
+            end = (datetime.fromisoformat(releases[i + 1][2]).replace(tzinfo=timezone.utc).timestamp()
+                   if i + 1 < len(releases) else math.inf)
+            return base, int(start.timestamp()), end
+    raise ValueError(f"Unknown release {label}")
 
 
 def match_patch(info: Dict[str, Any], target_set: int, target_patch: str) -> str:
     version = str(info.get("game_version") or "").strip()
-    # A masked version can identify a set's launch patch only after checking the set.
-    if (
-        info.get("tft_set_number") == target_set
-        and patch_to_tuple(target_patch) == (target_set, 1)
-        and re.fullmatch(r"TFT Unreal Version \?(?:\.\?)+", version, re.IGNORECASE)
-    ):
-        return target_patch
-    return extract_major_minor_patch(version)
+    numeric = extract_major_minor_patch(version)
+    window = CONFIG.get("PATCH_WINDOW")
+    if not window:
+        return numeric
+    base, start, end = window
+    played = int(info.get("game_datetime") or 0) / 1000
+    if info.get("tft_set_number") != target_set or not start <= played < end:
+        return "unknown"
+    masked = re.fullmatch(r"TFT Unreal Version \?(?:\.\?)+", version, re.IGNORECASE)
+    if not masked and (numeric != base or (patch_to_tuple(version)[2] and version != target_patch)):
+        return "unknown"
+    return target_patch
 
 
 def prune_checkpoint(path: Path, now_ms: int, window_days: int, keep_max: int) -> Tuple[int, int]:
@@ -905,9 +933,22 @@ def run_crawler() -> Tuple[int, str]:
 
     active_set = int(CONFIG["TARGET_SET_NUMBER"]) if str(CONFIG["TARGET_SET_NUMBER"]).isdigit() else None
     active_patch = None if CONFIG["TARGET_PATCH_MODE"] == "latest" else str(CONFIG["TARGET_PATCH_MODE"])
+    releases = load_release_labels(active_set) if active_set else []
+    if releases:
+        active_patch = active_patch or releases[-1][0]
+        CONFIG["PATCH_WINDOW"] = release_window(releases, active_patch)
+        base, start, end = CONFIG["PATCH_WINDOW"]
+        CONFIG["PATCH_START_SEC"] = start
+        print(f"[Patch] {active_patch} (base {base}), accepting matches from {datetime.fromtimestamp(start, timezone.utc)}")
+        if not start <= now_ms / 1000 < end:
+            print("[Patch] Outside the release window. Keeping the previous published sample.")
+            report_sync_status("waiting_for_live_set", active_set, active_patch, {"saved_matches": 0})
+            raise SystemExit(0)
+    elif os.environ.get("GITHUB_ACTIONS") == "true":
+        raise ValueError(f"No release calendar for set {active_set}")
 
-    # Count the entire validated window. The crawl budget includes pending newer matches.
-    saved_ids, skipped_ids, existing_infos = load_existing_checkpoint(active_set, None, now_ms)
+    # Revalidate cached matches before counting them against the target.
+    saved_ids, skipped_ids, existing_infos = load_existing_checkpoint(active_set, active_patch, now_ms)
     if active_set is None:
         active_set = max((i["tft_set_number"] for i in existing_infos), default=None)
     known_ids = saved_ids | skipped_ids
@@ -1023,7 +1064,7 @@ def run_crawler() -> Tuple[int, str]:
 
     if active_set and active_patch is None:
         active_patch = infer_patch(existing_infos, active_set, CONFIG["MIN_MATCHES_TO_PUBLISH"])
-    if active_set and active_patch:
+    if active_set and active_patch and not releases:
         saved_ids, _, _ = load_existing_checkpoint(active_set, active_patch, now_ms)
 
     for updates in tier_updates.values():
@@ -1037,7 +1078,8 @@ def run_crawler() -> Tuple[int, str]:
         CRAWLER_KEY_EXPIRED = True
         print(key_error)
         report_sync_status("key_expired_403", active_set, active_patch, {"saved_matches": len(saved_ids), "error": key_error})
-    if not active_set or not active_patch or len(saved_ids) < CONFIG["MIN_MATCHES_TO_TRAIN"]:
+    minimum = max(CONFIG["MIN_MATCHES_TO_TRAIN"], CONFIG["MIN_MATCHES_TO_PUBLISH"] if CONFIG["PUSH_TO_SUPABASE"] else 0)
+    if not active_set or not active_patch or len(saved_ids) < minimum:
         print(f"[Checkpoint] {len(saved_ids)} matches. Waiting for enough data to train.")
         if CRAWLER_KEY_EXPIRED:
             raise SystemExit(1)
@@ -1046,6 +1088,7 @@ def run_crawler() -> Tuple[int, str]:
     return active_set, active_patch
 crawl_started = time.monotonic()
 ACTIVE_SET, ACTIVE_PATCH = run_crawler()
+BASE_PATCH = CONFIG["PATCH_WINDOW"][0] if "PATCH_WINDOW" in CONFIG else ACTIVE_PATCH
 STAGE_MINUTES["crawl"] = (time.monotonic() - crawl_started) / 60
 PLAYER_TIERS = load_player_tiers(PLAYER_TIERS_PATH, int(time.time() * 1000))
 CATALOG = load_static_entities_from_supabase(ACTIVE_SET)
@@ -2282,7 +2325,10 @@ def cluster_meta_comps(
     k = min(CONFIG["KNN_NEIGHBORS"], max(5, n_rows - 1))
     nn = NearestNeighbors(n_neighbors=k, metric="cosine", algorithm="brute", n_jobs=-1)
     nn.fit(X_norm)
-    distances, indices = nn.kneighbors(X_norm)
+    # Keep the pairwise distance matrix bounded even for 80,000 boards.
+    from sklearn import config_context
+    with config_context(working_memory=256):
+        distances, indices = nn.kneighbors(X_norm)
 
     G = nx.Graph()
     G.add_nodes_from(range(n_rows))
@@ -2432,18 +2478,6 @@ STAGE_MINUTES["cluster"] = (time.monotonic() - cluster_started) / 60
 
 # %%
 # CELL 4C: Daily champion build aggregates
-
-def load_release_labels(set_number: int) -> List[Tuple[str, str, str]]:
-    root = Path(__file__).resolve().parents[2] if "__file__" in globals() else Path.cwd()
-    path = root / "src" / "lib" / "data" / "patches" / f"tft{set_number}-releases.json"
-    if not path.exists():
-        return []
-    releases = json.loads(path.read_text(encoding="utf-8"))["releases"]
-    return sorted(
-        [(row["label"], row["basePatch"], row["publishedDate"]) for row in releases],
-        key=lambda row: row[2],
-    )
-
 
 def micro_patch_label(game_datetime_ms, base_patch, releases):
     day = datetime.fromtimestamp(game_datetime_ms / 1000, timezone.utc).date().isoformat()
@@ -3890,6 +3924,8 @@ try:
     if CONFIG["PUSH_TO_SUPABASE"] and MAIN_PUBLISH_OK:
         try:
             prev_tier_list = fetch_previous_tier_list(SET_ID, today_utc)
+            if prev_tier_list and prev_tier_list.get("patch") != ACTIVE_PATCH:
+                prev_tier_list = None
         except Exception as exc:
             if is_missing_table_error(exc):
                 raise
@@ -3961,7 +3997,7 @@ rows = []
 try:
     unresolved = {"champion": Counter(), "item": Counter()}
     rows = build_champion_build_daily(pd.DataFrame(BUILD_BOARDS), [board["units"] for board in BUILD_BOARDS],
-                                      CATALOG, SET_ID, ACTIVE_PATCH, unresolved=unresolved)
+                                      CATALOG, SET_ID, BASE_PATCH, unresolved=unresolved)
     CHAMPION_BUILD_JSON_PATH.write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     totals = [row for row in rows if row["champion_id"] == "__totals__"]
     build_summary.update(days=len({row["stat_date"] for row in totals}),
@@ -3978,7 +4014,7 @@ STAGE_MINUTES["builds"] = (time.monotonic() - build_started) / 60
 if rows and not build_summary["error"] and CONFIG["PUSH_TO_SUPABASE"] and len(set(DF_PARTICIPANTS.match_id)) >= CONFIG["MIN_MATCHES_TO_PUBLISH"]:
     build_upload_started = time.monotonic()
     try:
-        sync_champion_build_daily(rows, SET_ID, ACTIVE_PATCH, build_summary)
+        sync_champion_build_daily(rows, SET_ID, BASE_PATCH, build_summary)
     except Exception as exc:
         build_summary["error"] = str(exc)[:300]
         print(f"[ChampionBuilds upload] {exc}")

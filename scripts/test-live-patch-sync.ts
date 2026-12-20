@@ -182,10 +182,10 @@ pass('Data Dragon covers 94/94 champions with matching costs, emblems, and Bard\
 const previous = process.env.CURRENT_PATCH;
 process.env.CURRENT_PATCH = '19.1';
 assert.equal(getDisplayPatch('TFT19'), committed.currentLabel);
-assert.equal(getConfiguredPatch('TFT19', '19.1C'), '19.1');
+assert.equal(getConfiguredPatch('TFT19', '19.1C'), '19.1C');
 assert.equal(getConfiguredPatch('TFT19'), '19.1');
 delete process.env.CURRENT_PATCH;
-assert.equal(getConfiguredPatch('TFT19'), committed.releases.at(-1)?.basePatch);
+assert.equal(getConfiguredPatch('TFT19'), committed.currentLabel);
 if (previous !== undefined) process.env.CURRENT_PATCH = previous;
 assert.deepEqual(getPatchReleases('TFT18'), []);
 pass('Display patch follows releases');

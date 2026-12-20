@@ -2,8 +2,8 @@ name: Live Static Sync
 
 on:
   schedule:
-    # Once a day at 02:00 UTC (09:00 VN) to catch overnight Riot patch updates.
-    - cron: '0 2 * * *'
+    # Check for new releases before each ranked window.
+    - cron: '17 6,18 * * *'
   workflow_dispatch:
   push:
     branches:

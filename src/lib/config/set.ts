@@ -16,12 +16,12 @@ export function getConfiguredPatch(
   configuredPatch = process.env.CURRENT_PATCH
 ): string {
   const setNumber = setId.replace(/\D/g, '') || ACTIVE_SET_DIGITS;
-  const patch = configuredPatch?.trim();
-  const match = patch ? /^(\d+\.\d+)[a-zA-Z]?$/.exec(patch) : null;
+  const patch = configuredPatch?.trim().toUpperCase();
+  const match = patch ? /^(\d+\.\d+[B-Z]?)$/.exec(patch) : null;
   if (match && match[1].split('.')[0] === setNumber) {
     return match[1];
   }
-  return getReleasePatch(setId);
+  return getDisplayPatch(setId);
 }
 
 /** Official patch releases (newest last) for a set, or [] when none are tracked. */

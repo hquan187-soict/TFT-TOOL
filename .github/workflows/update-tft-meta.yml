@@ -1,14 +1,14 @@
-name: Update TFT Meta AI (Daily LightGBM + Tier List)
+name: Update TFT Meta AI (12-hour LightGBM + Tier List)
 
 # Pipeline DUY NHẤT ghi dữ liệu ranked (tft_meta, meta_comps, entity_telemetry, meta_tier_list, champion_build_daily).
 on:
   schedule:
-    # 03:00 giờ Việt Nam (GMT+7) = 20:00 UTC
-    - cron: '0 20 * * *'
+    # 03:00 and 15:00 Vietnam time
+    - cron: '0 8,20 * * *'
   workflow_dispatch:
     inputs:
       target_matches:
-        description: 'Số lượng trận Ranked mục tiêu cần thu thập (để trống = biến repo TARGET_MATCHES, mặc định 3000)'
+        description: 'Số lượng trận Ranked mục tiêu cần thu thập (để trống = biến repo TARGET_MATCHES, mặc định 10000)'
         required: false
       min_matches_to_publish:
         description: 'Ngưỡng trận sạch tối thiểu mới cho phép ghi đè public.tft_meta'
@@ -50,8 +50,8 @@ jobs:
   train-and-sync-meta:
     if: github.repository_id == '1460198448' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Budget: ≤ 33 runner minutes per scheduled run (≤ 1,000/month). Crawl stops at CRAWL_TIME_BUDGET_MIN.
-    timeout-minutes: 40
+    # Reserve 30 minutes after the crawl for training, publishing and encryption.
+    timeout-minutes: 120
 
     steps:
       - name: Record job start
@@ -82,7 +82,7 @@ jobs:
             echo "::error::Invalid target set. Select auto or enter a positive set number."
             exit 1
           fi
-          if [[ ! "$patch" =~ ^${target_set}\.[0-9]+$ ]]; then
+          if [[ ! "$patch" =~ ^${target_set}\.[0-9]+[B-Z]?$ ]]; then
             patch=latest
           fi
           work_dir=tft_meta_v2
@@ -163,13 +163,13 @@ jobs:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          TARGET_MATCHES: ${{ inputs.target_matches || vars.TARGET_MATCHES || '3000' }}
+          TARGET_MATCHES: ${{ inputs.target_matches || vars.TARGET_MATCHES || '10000' }}
           MIN_MATCHES_TO_PUBLISH: ${{ github.event.inputs.min_matches_to_publish || '200' }}
           TARGET_SET_NUMBER: ${{ steps.target.outputs.set }}
           TARGET_PATCH_MODE: ${{ steps.target.outputs.patch }}
           SEED_RANK_FLOOR: ${{ steps.target.outputs.rank_floor }}
           CRAWL_REGIONS: ${{ inputs.crawl_regions || vars.CRAWL_REGIONS || 'vn2,kr,na1,euw1' }}
-          CRAWL_TIME_BUDGET_MIN: ${{ vars.CRAWL_TIME_BUDGET_MIN || '25' }}
+          CRAWL_TIME_BUDGET_MIN: ${{ vars.CRAWL_TIME_BUDGET_MIN || '90' }}
           WINDOW_DAYS: ${{ inputs.window_days || vars.WINDOW_DAYS || '4' }}
           PUSH_TO_SUPABASE: ${{ github.event_name == 'schedule' && 'true' || format('{0}', github.event.inputs.push_to_supabase) }}
           PYTHONUNBUFFERED: '1'
@@ -214,10 +214,9 @@ jobs:
           path = Path(os.environ["TFT_RUN_DIR"]) / "pipeline_run_summary.json"
           data = json.loads(path.read_text()) if path.is_file() else {}
           minutes = math.ceil((time.time() - int(os.environ["TFT_JOB_STARTED"])) / 60)
-          estimated = minutes * 30
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               print("### Meta AI and Champion Builds", file=summary)
-              print(f"\nElapsed runner minutes: **{minutes}** · Projected for 30 runs: **{estimated}**\n", file=summary)
+              print(f"\nElapsed runner minutes: **{minutes}**\n", file=summary)
               print("| Stage | Minutes |\n| --- | ---: |", file=summary)
               for stage in ("crawl", "train", "cluster", "builds", "upload"):
                   duration = data.get("minutes", {}).get(stage)
@@ -229,6 +228,4 @@ jobs:
               print("\nUnresolved IDs:", json.dumps(builds.get("unresolved", {})), file=summary)
               if builds.get("error"):
                   print("\nChampion Builds upload or aggregation error. See the pipeline log.", file=summary)
-          if estimated > 1000:
-              print(f"::warning::This run projects to {estimated} Actions minutes per month.")
           PY

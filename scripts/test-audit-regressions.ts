@@ -20,7 +20,7 @@ import { parseChampionTelemetry } from '../src/lib/adapters/champion-ability';
 import { createEntityResolverIndex, resolveUnit } from '../src/lib/adapters/entity-resolver';
 import { SET19_CHAMPIONS } from '../src/lib/adapters/set19-ground-truth';
 import { getSet19UnitArt } from '../src/lib/data/set19-unit-art';
-import { getConfiguredPatch, getReleasePatch } from '../src/lib/config/set';
+import { getConfiguredPatch, getDisplayPatch } from '../src/lib/config/set';
 import { parseAndResolveTftMeta } from '../src/lib/meta/ai-meta-insights';
 import { buildCompBoardCode } from '../src/lib/adapters/comp-board';
 import { decodeBoardState } from '../src/lib/builder-codec';
@@ -319,15 +319,11 @@ async function runTests(): Promise<void> {
       aiWorkflowSrc.includes('actions/cache/save@v4'),
     'update-tft-meta.yml must use restore + always-save cache steps'
   );
-  assert.ok(
-    aiWorkflowSrc.includes("cron: '0 20 * * *'"),
-    'update-tft-meta.yml must run once daily at 03:00 Vietnam time (20:00 UTC)'
-  );
-  assert.equal(
-    aiWorkflowSrc.includes("cron: '0 20,8 * * *'"),
-    false,
-    'update-tft-meta.yml must not keep the old twice-daily cron'
-  );
+  assert.ok(aiWorkflowSrc.includes("cron: '0 8,20 * * *'"));
+  assert.ok(aiWorkflowSrc.includes("vars.TARGET_MATCHES || '10000'"));
+  assert.ok(aiWorkflowSrc.includes("vars.CRAWL_TIME_BUDGET_MIN || '90'"));
+  assert.match(aiWorkflowSrc, /runs-on: ubuntu-latest/);
+  assert.match(aiWorkflowSrc, /timeout-minutes: 120/);
   assert.ok(
     aiWorkflowSrc.includes('test_meta_pipeline.py'),
     'update-tft-meta.yml must test the Meta AI helpers before publishing'
@@ -474,8 +470,8 @@ async function runTests(): Promise<void> {
 
   assert.equal(getConfiguredPatch('TFT19', ' 19.1 '), '19.1');
   assert.equal(getConfiguredPatch('TFT19', '19.2'), '19.2');
-  assert.equal(getConfiguredPatch('TFT19', '19.1 PBE'), getReleasePatch('TFT19'));
-  assert.equal(getConfiguredPatch('TFT19', '18.7'), getReleasePatch('TFT19'));
+  assert.equal(getConfiguredPatch('TFT19', '19.1 PBE'), getDisplayPatch('TFT19'));
+  assert.equal(getConfiguredPatch('TFT19', '18.7'), getDisplayPatch('TFT19'));
   const crawler: SystemSyncStatusRow = {
     job_name: 'riot_meta_crawler',
     active_set_id: 'TFT19',
@@ -505,6 +501,11 @@ async function runTests(): Promise<void> {
     },
   };
   const published = { ...aiJob, last_success_at: '2026-12-04T08:20:00Z' };
+  for (const patch of ['19.2B', '19.2C', '19.2D', '19.3']) {
+    const job = { ...published, detected_patch: patch, summary: { ...published.summary, published_patch: patch } };
+    assert.equal(resolveDataPatch({ ...job, status: 'ok' }, 'TFT19'), patch);
+    assert.equal(resolveDataPatch({ ...job, status: 'waiting_for_live_set', detected_patch: '19.4' }, 'TFT19'), patch);
+  }
   assert.equal(resolveDataPatch(published, 'TFT19'), '19.1');
   assert.equal(resolveDataPatch({ ...published, status: 'ok' }, 'TFT19'), '19.1');
   assert.equal(resolveDataPatch(published, 'TFT18'), getConfiguredPatch('TFT18'));

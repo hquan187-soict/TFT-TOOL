@@ -21,7 +21,7 @@ import { MetaChangelogStrip } from './MetaChangelogStrip';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
 import { deriveDailyTierShifts } from '@/lib/meta/daily-tier-list';
-import { getReleasePatch, getPatchReleases } from '@/lib/config/set';
+import { getDisplayPatch, getPatchReleases } from '@/lib/config/set';
 import { formatCount } from '@/lib/utils';
 import { ChevronDown, ChevronUp, RotateCcw, SearchX } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -726,7 +726,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   const isExpandedBeyondFirstPage = visibleCount > PAGE_SIZE;
 
   const setNumber = activeSetId.replace(/^TFT/i, '') || '19';
-  const release = getReleasePatch(activeSetId);
+  const release = getDisplayPatch(activeSetId);
   const patchParts = patchLabel?.split('.') ?? [];
   const patchMajor = patchParts[0] || setNumber;
   const cleanPatch =
@@ -806,8 +806,8 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         {cleanPatch !== release && (
           <p className="text-xs text-on-surface-muted">
             {language === 'vi'
-              ? `Dữ liệu trận của bản ${cleanPatch}; đang thu thập đủ trận bản ${release}.`
-              : `Match data from patch ${cleanPatch}; collecting enough ${release} games.`}
+              ? `Đang hiển thị trận bản ${cleanPatch} trong khi chờ đủ dữ liệu bản ${release}.`
+              : `Showing patch ${cleanPatch} until enough ${release} games are available.`}
           </p>
         )}
         <MetaChangelogStrip

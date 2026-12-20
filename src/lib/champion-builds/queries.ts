@@ -85,7 +85,7 @@ async function readScopes(setId: string, current: string) {
     keepLatest(scopes, row.base_patch + '-all', null, row);
   }
   if (!scopes.has(current)) {
-    scopes.set(current, { key: current, label: current, basePatch: current, latestDate: '', updatedAt: '' });
+    scopes.set(current, { key: current, label: current, basePatch: current.replace(/[B-Z]$/, ''), latestDate: '', updatedAt: '' });
   }
   return [...scopes.values()].sort((a, b) => b.latestDate.localeCompare(a.latestDate) ||
     b.key.localeCompare(a.key, 'en', { numeric: true }));
@@ -100,8 +100,9 @@ export async function getBuildScopes(setId: string, dataPatch?: string) {
 export async function getBuildContext(setId: string, params: BuildSearchParams): Promise<BuildContext> {
   const patch = await getDataPatch(setId);
   const scopes = await getBuildScopes(setId, patch);
-  const current = getPatchReleases(setId).filter(r => r.basePatch === patch)
-    .reverse().find(r => scopes.some(scope => scope.label === r.label && scope.latestDate))?.label ?? patch;
+  const current = scopes.some(scope => scope.label === patch && scope.latestDate) ? patch :
+    getPatchReleases(setId).filter(r => r.basePatch === patch)
+      .reverse().find(r => scopes.some(scope => scope.label === r.label && scope.latestDate))?.label ?? patch;
   const floor = rankFloor(process.env.SEED_RANK_FLOOR ?? process.env.NEXT_PUBLIC_SEED_RANK_FLOOR);
   return { scopes, floor, filters: parseBuildScope(params, scopes, current, floor) };
 }
