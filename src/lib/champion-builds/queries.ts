@@ -6,7 +6,7 @@ import path from 'node:path';
 import { unstable_cache } from 'next/cache';
 import type { BuildContext, ChampionBuildDailyRow, ChampionBuildFilters, ChampionBuildScope, RankBandFilter } from '@/types/tft';
 import { getDataPatch } from '@/lib/sync/sync-status';
-import { getPatchReleases } from '@/lib/config/set';
+import { getPatchReleases, getReleaseForDay } from '@/lib/config/set';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { bandsForRank, parseBuildScope, rankFloor, startDateForDays, type BuildSearchParams } from './labels';
 import {
@@ -19,7 +19,7 @@ type ScopeRow = Pick<ChampionBuildDailyRow, 'base_patch' | 'patch_label' | 'stat
 const CACHE_OPTIONS = { tags: ['champion-builds'], revalidate: 3600 };
 // PostgREST returns at most 1,000 rows per request by default; fewer round trips on a cache miss.
 const PAGE_SIZE = 1000;
-const LIST_COLUMNS = 'champion_id,instances,sum_place,top4,top1,matches,items';
+const LIST_COLUMNS = 'base_patch,patch_label,stat_date,champion_id,instances,sum_place,top4,top1,matches,items';
 
 function fixtureEnabled() {
   return process.env.NODE_ENV !== 'production' && process.env.CHAMPION_BUILDS_FIXTURE === '1';
@@ -41,8 +41,15 @@ async function readRows<T>(setId: string, columns: string, options: ReadOptions)
   const { scope, filters, floor, champions } = options;
   const bands = filters && floor ? bandsForRank(filters.rank, floor) : null;
   const since = scope && filters ? startDateForDays(scope.latestDate, filters.days) : undefined;
+  // Older runs assigned all masked games to the launch patch. Exclude stale rows without rewriting history.
+  const tracked = getPatchReleases(setId).length > 0;
+  const valid = (row: Pick<ScopeRow, 'base_patch' | 'patch_label' | 'stat_date'>) => {
+    if (!tracked) return true;
+    const release = getReleaseForDay(setId, row.stat_date);
+    return release && release.basePatch === row.base_patch && release.label === row.patch_label;
+  };
   if (fixtureEnabled()) {
-    return (await fixtureRows(setId)).filter(row =>
+    return (await fixtureRows(setId)).filter(row => valid(row) &&
       (!champions || champions.includes(row.champion_id)) &&
       (!scope || (row.base_patch === scope.basePatch && (!scope.label || row.patch_label === scope.label))) &&
       (!bands || bands.includes(row.rank_band)) && (!since || row.stat_date >= since)) as T[];
@@ -63,7 +70,7 @@ async function readRows<T>(setId: string, columns: string, options: ReadOptions)
       .order('champion_id').range(offset, offset + PAGE_SIZE - 1);
     if (error?.code === 'PGRST205' || error?.code === '42P01') return [];
     if (error) throw new Error('Champion Builds query failed: ' + error.message);
-    if (data) rows.push(...(data as unknown as T[]));
+    if (data) rows.push(...(data as unknown as (T & ScopeRow)[]).filter(valid));
     if (!data || data.length < PAGE_SIZE) return rows;
   }
 }
@@ -100,11 +107,8 @@ export async function getBuildScopes(setId: string, dataPatch?: string) {
 export async function getBuildContext(setId: string, params: BuildSearchParams): Promise<BuildContext> {
   const patch = await getDataPatch(setId);
   const scopes = await getBuildScopes(setId, patch);
-  const current = scopes.some(scope => scope.label === patch && scope.latestDate) ? patch :
-    getPatchReleases(setId).filter(r => r.basePatch === patch)
-      .reverse().find(r => scopes.some(scope => scope.label === r.label && scope.latestDate))?.label ?? patch;
   const floor = rankFloor(process.env.SEED_RANK_FLOOR ?? process.env.NEXT_PUBLIC_SEED_RANK_FLOOR);
-  return { scopes, floor, filters: parseBuildScope(params, scopes, current, floor) };
+  return { scopes, floor, filters: parseBuildScope(params, scopes, patch, floor) };
 }
 
 function readOptions(context: BuildContext, champions?: string[]): ReadOptions {

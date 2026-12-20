@@ -4022,6 +4022,7 @@ if rows and not build_summary["error"] and CONFIG["PUSH_TO_SUPABASE"] and len(se
         STAGE_MINUTES["upload"] += (time.monotonic() - build_upload_started) / 60
 try:
     (WORK_DIR / "pipeline_run_summary.json").write_text(json.dumps({
+        "published": MAIN_PUBLISH_OK,
         "minutes": STAGE_MINUTES,
         "matches_per_region": dict(Counter(match_region(mid) or CONFIG["PLATFORM_REGION"]
                                            for mid in {board["match_id"] for board in BUILD_BOARDS})),

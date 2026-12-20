@@ -88,7 +88,7 @@ function parseSummaryRegions(summary: Record<string, unknown> | undefined): stri
 }
 
 // Share the same read across ISR pages and the shell. Admin diagnostics stay uncached.
-export const getCachedSyncStatuses = unstable_cache(getSystemSyncStatuses, ['sync-status'], { revalidate: 3600 });
+export const getCachedSyncStatuses = unstable_cache(getSystemSyncStatuses, ['sync-status'], { revalidate: 3600, tags: ['sync-status'] });
 
 export function resolveDataPatch(job: SystemSyncStatusRow | undefined, setId: string): string {
   const patch = job?.status === 'ok' ? job.detected_patch : job?.summary.published_patch;

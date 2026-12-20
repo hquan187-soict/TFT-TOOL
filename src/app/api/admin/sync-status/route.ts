@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getActiveRiotKeyInfo } from '@/lib/riot/riot-key-resolver';
 import { verifyAdminRequest } from '@/lib/security/admin-auth';
@@ -47,4 +48,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }
+}
+
+// Refresh only the known data consumers. Never accept arbitrary paths or tags from a caller.
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const authError = await verifyAdminRequest(request);
+  if (authError) return authError;
+  for (const tag of ['sync-status', 'shell-data', 'meta-comps', 'ai-meta', 'champion-builds']) {
+    revalidateTag(tag);
+  }
+  revalidatePath('/', 'layout');
+  return NextResponse.json({ refreshed: true }, { headers: NO_STORE_HEADERS });
 }

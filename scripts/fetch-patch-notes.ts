@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { StaticEntity } from '../src/types/tft';
 import {
   buildPatchReleaseFile,
+  mergePatchHistory,
   type ParsedPatchArticleResult,
 } from '../src/lib/data/patches/parse-patch-notes';
 import {
@@ -47,9 +48,7 @@ async function discoverSetArticles(setNum = '19'): Promise<Array<{ patchNum: num
       byNum.set(patchNum, `${BASE_ORIGIN}${rawHref}`);
     }
   }
-  if (byNum.size === 0) {
-    byNum.set(1, `${BASE_ORIGIN}/en-us/news/game-updates/teamfight-tactics-patch-${setNum}-1`);
-  }
+  if (!byNum.size) throw new Error(`No Riot articles discovered for set ${setNum}`);
   return Array.from(byNum.entries())
     .sort((a, b) => a[0] - b[0])
     .map(([patchNum, url]) => ({ patchNum, url }));
@@ -88,6 +87,11 @@ async function main(): Promise<void> {
 
   const parsed: ParsedPatchArticleResult & { file: ReturnType<typeof buildPatchReleaseFile>['file'] } =
     buildPatchReleaseFile(articles);
+
+  if (!offlineMode && fs.existsSync(OUTPUT_PATH)) {
+    parsed.file = mergePatchHistory(JSON.parse(fs.readFileSync(OUTPUT_PATH, 'utf8')), parsed.file);
+    parsed.releases = parsed.file.releases;
+  }
 
   if (parsed.unmappedEntities.length > 0) {
     console.error('[Patch Fetch] Unmapped non-system entity names found:');

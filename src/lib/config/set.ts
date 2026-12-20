@@ -39,3 +39,14 @@ export function getDisplayPatch(setId = ACTIVE_SET_ID): string {
   return setId.toUpperCase() === releasesJson.setId.toUpperCase()
     ? releasesJson.currentLabel : getReleasePatch(setId);
 }
+
+/** Publication days are ambiguous across regions. Use only complete UTC days, like the ranked crawler. */
+export function getReleaseForDay(setId: string, day: string) {
+  const releases = getPatchReleases(setId);
+  for (let i = releases.length - 1; i >= 0; i--) {
+    const release = releases[i];
+    if (day === release.publishedDate) return undefined;
+    if (day > release.publishedDate) return release;
+  }
+  return undefined;
+}

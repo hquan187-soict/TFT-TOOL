@@ -69,7 +69,7 @@ flowchart LR
 
 **Ranked matches.** The [Python pipeline](scripts/kaggle/train_meta_v2.py) collects ranked matches from VN2, KR, NA1 and EUW1 by default. It groups similar boards using cosine nearest neighbors and Louvain communities. Two LightGBM models estimate top-four probability and placement. Training and validation split by match so players from the same lobby stay together.
 
-**Publishing.** PostgreSQL stores comps, entity statistics, daily tiers and champion builds. The [sync status](src/lib/sync/sync-status.ts) records which patch has enough games to publish. The default scheduled job requires 200 matches. After a patch, the catalog can move ahead while the ranked pages still display the last published sample.
+**Publishing.** PostgreSQL stores comps, entity statistics, daily tiers and champion builds. The [sync status](src/lib/sync/sync-status.ts) records which patch has enough games to publish. When Riot masks game versions, the crawler matches the set and game timestamp against the [release calendar](src/lib/data/patches/tft19-releases.json). Riot publishes dates without a regional rollout time. The crawler skips the UTC date of each update and excludes older matches, including cached ones. The catalog can move ahead while ranked pages keep the last published sample until at least 200 eligible matches are available.
 
 **Player lookup.** [Route handlers](src/app/api) validate requests and call the [Riot client](src/lib/riot) on the server. The shared cache reduces repeat requests. Pinned comps and saved friends live in the browser.
 
@@ -107,7 +107,9 @@ npx tsx --env-file=.env.local scripts/sync-live-static.ts --dry-run
 npx tsx --env-file=.env.local scripts/sync-live-static.ts
 ```
 
-Static sync supplies game entities. Ranked aggregates come from a separate job. The [static workflow](.github/workflows/sync-live-static.yml) can merge generated updates and write to Supabase. The [ranked workflow](.github/workflows/update-tft-meta.yml) stores match checkpoints and publishes daily results. Both run on the original repository's main branch, regardless of visibility. Forks only run CI by default.
+Static sync supplies game entities. Ranked aggregates come from a separate job. Before each ranked publication, the [static workflow](.github/workflows/sync-live-static.yml) checks Riot’s patch notes, tests generated changes and syncs the catalog to Supabase. The crawler then reads the updated release calendar from `main`. If this check fails, the last published sample stays online. The [ranked workflow](.github/workflows/update-tft-meta.yml) runs at 03:00 and 15:00 Vietnam time (08:00 and 20:00 UTC). Each run targets a rolling sample of 10,000 ranked matches across four regions, with a four-day window and a 90-minute crawl budget. The job has a two-hour timeout. API limits, a new release or a quiet region can reduce the sample size. Both run on the original repository's main branch, regardless of visibility. Forks only run CI by default.
+
+After publishing, the job uses a short-lived admin session to invalidate cached pages on the original deployment. The session uses the same `ADMIN_SECRET_KEY` as the server.
 
 The ranked job encrypts its checkpoint with GnuPG and the GitHub Actions secret `CHECKPOINT_KEY` before caching it. Only the encrypted archive goes into the checkpoint cache. A manual run with `push_to_supabase` disabled leaves the published results and shared checkpoint untouched. If rotating the key, clear the encrypted checkpoint cache first.
 

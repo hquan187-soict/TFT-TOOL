@@ -307,7 +307,16 @@ async function runTests(): Promise<void> {
     jobs: Record<string, { if: string; steps: Array<{ uses?: string; with?: { path?: string } }> }>;
   };
   const train = meta.jobs['train-and-sync-meta'];
-  assert.equal(train.if, trustedRepo + " && github.ref == 'refs/heads/main'");
+  const catalog = meta.jobs['refresh-catalog'];
+  for (const job of [train, catalog]) {
+    assert.ok(job.if.includes(trustedRepo + " && github.ref == 'refs/heads/main'"));
+  }
+  assert.match(catalog.if, /github.event_name == 'schedule' \|\| inputs.push_to_supabase/);
+  assert.match(train.if, /needs.refresh-catalog.result == 'success'/);
+  assert.match(train.if, /!inputs.push_to_supabase && needs.refresh-catalog.result == 'skipped'/);
+  assert.match(aiWorkflowSrc, /needs: refresh-catalog/);
+  assert.match(aiWorkflowSrc, /checkout@v4[\s\S]*ref: main/);
+  assert.match(aiWorkflowSrc, /if: steps.published.outputs.refresh == 'true'[\s\S]*refresh-ranked-cache.ts/);
   const caches = train.steps.filter(step => step.uses?.startsWith('actions/cache/'));
   assert.deepEqual(caches.map(step => step.with?.path), ['checkpoint.gpg', 'checkpoint.gpg']);
   assert.match(aiWorkflowSrc, /cache_prefix=sealed-/);

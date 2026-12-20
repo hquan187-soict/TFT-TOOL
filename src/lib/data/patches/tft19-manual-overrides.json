@@ -1,4 +1,10 @@
 {
+  "19.2B:TFT19_Annie:shield": {
+    "reason": "The telemetry export predates the shield values in the 19.2 catalog.",
+    "target": "champion",
+    "entityId": "TFT19_Annie",
+    "scaling": { "label": "Shield", "values": "300 / 350 / 475", "replaceBefore": "350 / 400 / 550" }
+  },
   "19.1B:TFT19_Yone:strikes-on-primary-target": {
     "reason": "19.1 launch text omits the 50% primary-target share; append the 19.1B 60% ratio and scaling row.",
     "target": "champion",

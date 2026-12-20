@@ -383,7 +383,7 @@ export function computeChangeDirection(
   return inverted ? (isHigher ? 'nerf' : 'buff') : isHigher ? 'buff' : 'nerf';
 }
 
-function parseDateHeadingToIso(heading: string, defaultYear: number): string | null {
+function parseDateHeadingToIso(heading: string, published: string): string | null {
   const clean = decodeHtmlEntities(heading).toLowerCase();
   const match = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?\b/i.exec(
     clean
@@ -391,15 +391,20 @@ function parseDateHeadingToIso(heading: string, defaultYear: number): string | n
   if (!match) return null;
   const mm = MONTH_MAP[match[1].toLowerCase()];
   const dd = match[2].padStart(2, '0');
-  return mm ? `${defaultYear}-${mm}-${dd}` : null;
+  const year = Number(published.slice(0, 4)) + (mm < published.slice(5, 7) ? 1 : 0);
+  const day = `${year}-${mm}-${dd}`;
+  if (new Date(day).toISOString().slice(0, 10) !== day) throw new Error(`Invalid patch date: ${heading}`);
+  return day;
 }
 
 function extractPublishedDateFromHtml(html: string): string {
   const isoMatch =
     /"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})/i.exec(html) ??
     /<time[^>]*datetime="(\d{4}-\d{2}-\d{2})/i.exec(html);
-  if (isoMatch) return isoMatch[1];
-  return '2026-12-01';
+  if (!isoMatch || new Date(isoMatch[1]).toISOString().slice(0, 10) !== isoMatch[1]) {
+    throw new Error('Missing or invalid Riot publication date');
+  }
+  return isoMatch[1];
 }
 
 interface ParsedLiNode {
@@ -718,9 +723,8 @@ export function parsePatchArticleHtml(
   const unknownLabels = new Set<string>();
 
   const mainPublishedDate = extractPublishedDateFromHtml(html);
-  const year = Number(mainPublishedDate.slice(0, 4)) || 2026;
 
-  const midSection = /<section[^>]*id="MID-PATCH UPDATES"[^>]*>([\s\S]*?)<\/section>/i;
+  const midSection = /<section[^>]*id="MID[- ]PATCH(?:%20|[- ])UPDATES"[^>]*>([\s\S]*?)<\/section>/i;
   const midSectionMatch = midSection.exec(html);
   // Riot can place a mid-patch section above or below the base changes.
   const baseHtml = basePatch.endsWith('.1') ? '' : html.replace(midSection, '');
@@ -765,9 +769,11 @@ export function parsePatchArticleHtml(
     const rawMidBlocks: RawMidBlock[] = [];
     for (const block of changeBlocks) {
       const titleMatch = /data-testid="character-ability-title"[^>]*>([\s\S]*?)<\/p>/i.exec(block);
-      const isoDate = titleMatch ? parseDateHeadingToIso(stripTags(titleMatch[1]), year) : null;
+      const isoDate = titleMatch ? parseDateHeadingToIso(stripTags(titleMatch[1]), mainPublishedDate) : null;
       const richIdx = block.indexOf('data-testid="rich-text-html"');
-      if (isoDate) rawMidBlocks.push({ publishedDate: isoDate, richHtml: '' });
+      if (isoDate && rawMidBlocks.at(-1)?.publishedDate !== isoDate) {
+        rawMidBlocks.push({ publishedDate: isoDate, richHtml: '' });
+      }
       const current = rawMidBlocks.at(-1);
       if (!current || richIdx < 0) continue;
       // Some dates have separate sibling blocks for balance changes and bug fixes.
@@ -775,12 +781,12 @@ export function parsePatchArticleHtml(
       current.richHtml += block.slice(block.indexOf('>', richIdx) + 1);
     }
 
+    if (!rawMidBlocks.length) throw new Error(`Cannot date mid-patch updates for ${basePatch}`);
     // Walk mid-patch dates oldest -> newest so letter suffixes (B, C, D...) assign chronologically
     rawMidBlocks.sort((a, b) => a.publishedDate.localeCompare(b.publishedDate));
 
     let letterCode = 'B'.charCodeAt(0);
     for (const blk of rawMidBlocks) {
-      // Probe without mutating sets first? We assign tentative label, then re-key if needed.
       const tentativeLabel =
         LABEL_OVERRIDES[blk.publishedDate] ?? `${basePatch}${String.fromCharCode(letterCode)}`;
       const parsed = parseRichTextSections(
@@ -799,9 +805,7 @@ export function parsePatchArticleHtml(
         continue;
       }
 
-      if (!LABEL_OVERRIDES[blk.publishedDate]) {
-        letterCode++;
-      }
+      letterCode = tentativeLabel.charCodeAt(tentativeLabel.length - 1) + 1;
 
       releases.push({
         label: tentativeLabel,
@@ -828,15 +832,16 @@ export function buildPatchReleaseFile(
   const allUnmapped = new Set<string>();
   const allUnknownLabels = new Set<string>();
 
-  for (const art of articles) {
+  if (!articles.length) throw new Error('No Riot patch articles discovered');
+  const ordered = [...articles].sort((a, b) => a.basePatch.localeCompare(b.basePatch, 'en', { numeric: true }));
+  for (const art of ordered) {
     const parsed = parsePatchArticleHtml(art.html, art.basePatch, art.sourceUrl);
     allReleases.push(...parsed.releases);
     for (const u of parsed.unmappedEntities) allUnmapped.add(u);
     for (const l of parsed.unknownStatLabels) allUnknownLabels.add(l);
   }
 
-  const currentLabel =
-    allReleases.length > 0 ? allReleases[allReleases.length - 1].label : '19.1';
+  const currentLabel = allReleases[allReleases.length - 1].label;
 
   return {
     file: {
@@ -848,4 +853,32 @@ export function buildPatchReleaseFile(
     unmappedEntities: Array.from(allUnmapped),
     unknownStatLabels: Array.from(allUnknownLabels),
   };
+}
+
+/** An index page can drop archived articles. A partial response must never roll back a known release. */
+export function mergePatchHistory(previous: PatchReleaseFile, fresh: PatchReleaseFile): PatchReleaseFile {
+  if (previous.setId !== fresh.setId) throw new Error('Patch set mismatch');
+  const releases = [...fresh.releases];
+  const bases = new Set(releases.map(r => r.basePatch));
+  if (!bases.has(previous.releases.at(-1)?.basePatch ?? '')) {
+    throw new Error('Riot index omitted the most recent known patch');
+  }
+  for (const known of previous.releases) {
+    if (!bases.has(known.basePatch)) {
+      releases.push(known);
+      continue;
+    }
+    const next = releases.find(r => r.label === known.label);
+    if (!next || next.publishedDate !== known.publishedDate) {
+      throw new Error(`Riot release missing or re-dated: ${known.label}`);
+    }
+  }
+  releases.sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }));
+  for (const [index, row] of releases.entries()) {
+    const prior = releases[index - 1];
+    if (prior && (prior.publishedDate >= row.publishedDate || prior.label === row.label)) {
+      throw new Error(`Inconsistent patch sequence at ${row.label}`);
+    }
+  }
+  return { ...fresh, releases, currentLabel: releases[releases.length - 1].label };
 }

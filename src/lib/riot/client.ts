@@ -12,6 +12,7 @@
  * - Vercel serverless-safe 5-minute cache (`public.riot_api_cache` + in-memory fallback)
  */
 
+import { getReleaseForDay } from '@/lib/config/set';
 import { findSetEquipment } from '@/lib/data/catalog/equipment';
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { RegionCode, RiotMatchDto, RiotParticipantDto, StaticEntity } from '@/types/tft';
@@ -443,16 +444,13 @@ export interface ParsedMatchSetInfo {
 /**
  * Extracts verified TFT Set number and set-matched patch string from Riot Match-v1 `info`.
  *
- * CRITICAL GUARD: Riot Set 18 Unreal Engine returns `"TFT Unreal Version ?.?.?.?"`,
- * and older LoL-client builds may embed a LoL patch like `"Version 16.24.xxx"` that does
- * NOT match `tft_set_number` (`18`). We ONLY emit `parsedPatch` when `game_version` has
- * a real numeric `major.minor` whose `major` equals `tftSetNumber` — never `?.?` and
- * never a misleading LoL version next to a TFT set badge.
+ * Ignore mismatched LoL versions. For masked versions use only a dated release for the same set.
  */
 export function parseTftMatchSetAndPatch(info: {
   tft_set_number?: number;
   tft_set_core_name?: string;
   game_version?: string;
+  game_datetime?: number;
   units?: Array<{ character_id?: string }>;
 }): ParsedMatchSetInfo {
   const coreName =
@@ -492,7 +490,7 @@ export function parseTftMatchSetAndPatch(info: {
   let parsedPatch: string | undefined;
   const rawVersion = typeof info.game_version === 'string' ? info.game_version.trim() : '';
   if (rawVersion && !rawVersion.includes('?')) {
-    const verMatch = rawVersion.match(/(?:version|release|patch)?\s*\b(\d{1,2})\.(\d{1,2})(?:\.\d+)?\b/i);
+    const verMatch = rawVersion.match(/(?:version|release|patch)?\s*\b(\d{1,2})\.(\d{1,2})([B-Z]?)(?:\.\d+)?\b/i);
     if (verMatch) {
       const major = parseInt(verMatch[1], 10);
       const minor = parseInt(verMatch[2], 10);
@@ -502,9 +500,17 @@ export function parseTftMatchSetAndPatch(info: {
         tftSetNumber !== undefined &&
         major === tftSetNumber
       ) {
-        parsedPatch = `${major}.${minor}`;
+        parsedPatch = `${major}.${minor}${verMatch[3].toUpperCase()}`;
       }
     }
+  }
+
+  if (tftSetNumber && info.game_datetime) {
+    const time = new Date(info.game_datetime);
+    const release = Number.isFinite(time.getTime())
+      ? getReleaseForDay(`TFT${tftSetNumber}`, time.toISOString().slice(0, 10)) : undefined;
+    const masked = /^TFT Unreal Version \?(?:\.\?)+$/i.test(rawVersion);
+    if (release && (masked || parsedPatch === release.basePatch)) parsedPatch = release.label;
   }
 
   return {
@@ -1230,6 +1236,7 @@ export function mapRawRiotMatchToDetail(
     tft_set_number: m.info.tft_set_number,
     tft_set_core_name: m.info.tft_set_core_name,
     game_version: m.info.game_version,
+    game_datetime: m.info.game_datetime,
     units: participant.units,
   });
 

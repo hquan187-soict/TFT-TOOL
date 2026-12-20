@@ -114,7 +114,7 @@ export interface PlayerMatchDetail {
   tftSetNumber?: number;
   tftSetCoreName?: string;
   gameVersion?: string;
-  parsedPatch?: string; // Clean set-matched TFT patch (e.g. '18.7'), omitted if Unreal '?.?.?.?' or mismatched LoL version
+  parsedPatch?: string; // Set-matched version or a dated release outside a transition day
   hasCombatTelemetry?: boolean; // True when Riot Match-v1 populated non-zero damage/KO for any lobby participant
   placement: number;
   level: number;

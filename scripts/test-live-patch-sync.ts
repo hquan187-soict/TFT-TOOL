@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildPatchReleaseFile, translateStatLabelVi } from '../src/lib/data/patches/parse-patch-notes';
+import { parseTftMatchSetAndPatch } from '../src/lib/riot/client';
+import { buildPatchReleaseFile, mergePatchHistory, translateStatLabelVi } from '../src/lib/data/patches/parse-patch-notes';
 import { applyPatchChanges, type ManualOverridesMap } from '../src/lib/data/patches/apply-patch-changes';
 import manualOverrides from '../src/lib/data/patches/tft19-manual-overrides.json';
 import releasesJson from '../src/lib/data/patches/tft19-releases.json';
@@ -66,6 +67,42 @@ assert.equal(mid.bugFixCount, 3);
 assert.deepEqual(mid.changes.map(c => [c.entityNameEn, c.after]), [
   ['Annie', '300/350/475 AP'], ['Jax', '190/285/450 AP'],
 ]);
+// Riot edits the existing article in reverse date order, including after New Year.
+const datedUpdate = (date: string) =>
+  `<div data-testid="character-change-0"><p data-testid="character-ability-title">${date}</p></div>` +
+  '<div data-testid="character-change-1"><p data-testid="character-ability-title">2-COST UNITS</p>' +
+  '<div data-testid="rich-text-html"><ul><li>Annie Shield: 300/350/475 AP → 300/350/470 AP</li></ul></div></div>';
+const updated = fs.readFileSync('scripts/fixtures/tft-patch-19-2.html', 'utf8')
+  .replace('id="MID-PATCH UPDATES">', `id="MID-PATCH UPDATES">${datedUpdate('January 2nd')}${datedUpdate('December 22nd')}`);
+const future = buildPatchReleaseFile([
+  { html: '<time datetime="2027-01-07"></time>', basePatch: '19.3', sourceUrl: 'next' },
+  { html: updated, basePatch: '19.2', sourceUrl: 'current' },
+]).file;
+assert.deepEqual(future.releases.map(r => [r.label, r.publishedDate]), [
+  ['19.2', '2026-12-15'], ['19.2B', '2026-12-18'], ['19.2C', '2026-12-22'],
+  ['19.2D', '2027-01-02'], ['19.3', '2027-01-07'],
+]);
+const history = { ...fixture2.file, releases: [...parsed.releases, ...fixture2.releases] };
+const merged = mergePatchHistory(history, future);
+assert.equal(merged.currentLabel, '19.3');
+assert.deepEqual(merged.releases.slice(0, 3), parsed.releases);
+assert.throws(() => mergePatchHistory(merged, fixture2.file), /omitted/);
+assert.throws(() => mergePatchHistory(history, { ...fixture2.file, releases: [release] }), /missing/);
+assert.throws(() => buildPatchReleaseFile([{ html: '', basePatch: '19.3', sourceUrl: '' }]), /publication date/);
+pass('Mid-patches, year rollover, archive preservation and rollback protection');
+
+const masked = { tft_set_number: 19, game_version: 'TFT Unreal Version ?.?.?.?' };
+const matchPatch = (day: string, game_version = masked.game_version) =>
+  parseTftMatchSetAndPatch({ ...masked, game_version, game_datetime: Date.parse(day) }).parsedPatch;
+assert.equal(matchPatch('2026-12-14'), '19.1C');
+assert.equal(matchPatch('2026-12-15'), undefined);
+assert.equal(matchPatch('2026-12-17'), '19.2');
+assert.equal(matchPatch('2026-12-18'), undefined);
+assert.equal(matchPatch('2026-12-19'), '19.2B');
+assert.equal(matchPatch('2026-12-19', '19.2.0'), '19.2B');
+assert.equal(matchPatch('2026-12-19', 'Version 16.24.0'), undefined);
+assert.equal(parseTftMatchSetAndPatch(masked).parsedPatch, undefined);
+
 const fixtures = [...parsed.releases, ...fixture2.releases];
 assert.deepEqual(fixtures.map(r => r.label), ['19.1', '19.1B', '19.1C', '19.2', '19.2B']);
 for (const [index, expected] of fixtures.entries()) {
@@ -117,6 +154,19 @@ const champ = (id: string) => {
   assert.ok(c?.ability, id);
   return `${c.ability.description_en} ${(c.ability.scaling ?? []).map((s) => s.values).join(' | ')}`;
 };
+// Only assert the last published value for a stat. A later balance change supersedes the fixture.
+for (const change of mid.changes) {
+  const latest = committed.releases.flatMap(r => r.changes)
+    .filter(row => row.entityId === change.entityId && row.statLabelEn === change.statLabelEn).at(-1);
+  const ability = SET19_CHAMPIONS.find(c => c.id === change.entityId)?.ability;
+  assert.ok(ability && latest);
+  const values = latest.after.split(' ')[0];
+  for (const text of [ability.description, ability.description_en]) {
+    assert.ok(text?.includes(values), latest.id);
+    assert.ok(text?.includes(`: ${values.split('/')[1]} [${values}`), latest.id);
+  }
+  assert.ok(ability.scaling?.some(row => row.values.replace(/ /g, '') === values), latest.id);
+}
 const champStat = (id: string) => SET19_CHAMPIONS.find((x) => x.id === id)?.stats;
 assert.match(champ('TFT19_Seraphine'), /520\/780\/1150/);
 assert.match(champ('TFT19_Ahri'), /27 \/ 40/);

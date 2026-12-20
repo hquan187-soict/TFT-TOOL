@@ -1,9 +1,16 @@
 name: Live Static Sync
 
 on:
-  schedule:
-    # Check for new releases before each ranked window.
-    - cron: '17 6,18 * * *'
+  workflow_call:
+    secrets:
+      SUPABASE_URL:
+        required: true
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: true
+      NEXT_PUBLIC_ACTIVE_SET_ID:
+        required: false
+      VERCEL_DEPLOY_HOOK_URL:
+        required: false
   workflow_dispatch:
   push:
     branches:
@@ -35,6 +42,8 @@ jobs:
     steps:
       - name: Checkout Codebase
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node.js Runtime
         uses: actions/setup-node@v4
@@ -155,7 +164,7 @@ jobs:
       - name: Run Live Static Sync
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19' }}
         run: npx tsx scripts/sync-live-static.ts

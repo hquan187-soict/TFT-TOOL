@@ -47,8 +47,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  refresh-catalog:
+    if: github.repository_id == '1460198448' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.push_to_supabase)
+    uses: ./.github/workflows/sync-live-static.yml
+    permissions:
+      contents: write
+      pull-requests: write
+    secrets:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      NEXT_PUBLIC_ACTIVE_SET_ID: ${{ secrets.NEXT_PUBLIC_ACTIVE_SET_ID }}
+      VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+
   train-and-sync-meta:
-    if: github.repository_id == '1460198448' && github.ref == 'refs/heads/main'
+    needs: refresh-catalog
+    if: >-
+      !cancelled() && github.repository_id == '1460198448' && github.ref == 'refs/heads/main' &&
+      (needs.refresh-catalog.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && !inputs.push_to_supabase && needs.refresh-catalog.result == 'skipped'))
     runs-on: ubuntu-latest
     # Reserve 30 minutes after the crawl for training, publishing and encryption.
     timeout-minutes: 120
@@ -60,6 +76,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          # The catalog sync may just have merged a new release.
+          ref: main
           persist-credentials: false
 
       - name: Resolve target set, patch, and seed rank floor
@@ -201,6 +219,25 @@ jobs:
             ${{ steps.target.outputs.work_dir }}/champion_build_daily.json*
           if-no-files-found: ignore
           retention-days: 3
+
+      - name: Check for a new publication
+        id: published
+        env:
+          SUMMARY: ${{ steps.target.outputs.work_dir }}/pipeline_run_summary.json
+        run: |
+          if [[ -f "$SUMMARY" ]] && jq -e '.published == true' "$SUMMARY" >/dev/null; then
+            echo "refresh=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install cache refresh dependencies
+        if: steps.published.outputs.refresh == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Refresh ranked pages after publication
+        if: steps.published.outputs.refresh == 'true'
+        env:
+          ADMIN_SECRET_KEY: ${{ secrets.ADMIN_SECRET_KEY }}
+        run: npx --no-install tsx scripts/refresh-ranked-cache.ts
 
       - name: Report pipeline and Actions minutes
         if: always()

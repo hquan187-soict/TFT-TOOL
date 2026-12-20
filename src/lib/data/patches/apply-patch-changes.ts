@@ -171,7 +171,7 @@ function replaceTupleInText(
   }
   const beforeRe = buildTupleRegex(beforeParts);
   let changed = false;
-  const next = text.replace(beforeRe, (...args: unknown[]) => {
+  let next = text.replace(beforeRe, (...args: unknown[]) => {
     changed = true;
     const seps = args.slice(1, beforeParts.length) as string[];
     let out = afterParts[0];
@@ -181,6 +181,12 @@ function replaceTupleInText(
     return out;
   });
   if (changed) {
+    // A catalog tooltip can repeat its two-star value immediately before the full star table.
+    if (beforeParts.length >= 3 && beforeParts[1] !== afterParts[1]) {
+      const tuple = buildTupleRegex(afterParts).source;
+      const preview = new RegExp(`(:\\s*)${escapeRegExp(beforeParts[1])}(?=\\s*\\[${tuple})`, 'g');
+      next = next.replace(preview, (_, prefix: string) => prefix + afterParts[1]);
+    }
     return { next, changed: true, alreadyMatched: false };
   }
   const afterRe = buildTupleRegex(afterParts);
