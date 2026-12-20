@@ -2,7 +2,7 @@
 """
 Pure-Python (zero external dependencies) PNG trait icon normalizer & pixel auditor.
 
-Reads raw opaque #32312F RGB PNGs from `backups/traits-raw/{origins,classes,unique}/*.png`,
+Reads raw opaque #32312F RGB PNGs from `scripts/traits-raw/{origins,classes,unique}/*.png`,
 extracts smooth luminance-mapped alpha transparency onto pure white RGB (255, 255, 255),
 tight-crops the glyph, bilinearly scales it preserving aspect ratio to TARGET_MAX_DIM = 54
 (~84.4% of 64x64 frame), centers it on a 64x64 RGBA (color_type=6) canvas, and writes
@@ -251,7 +251,7 @@ def audit_all(public_root: Path, backup_root: Path) -> int:
     public_files = list(iter_pngs(public_root))
     backup_files = list(iter_pngs(backup_root))
 
-    print(f"Audit: public/traits count = {len(public_files)}, backups/traits-raw count = {len(backup_files)}")
+    print(f"Audit: public/traits count = {len(public_files)}, scripts/traits-raw count = {len(backup_files)}")
     if len(public_files) != 49:
         print(f"FAIL: Expected 49 files in {public_root}, found {len(public_files)}", file=sys.stderr)
         return 1
@@ -322,7 +322,7 @@ def audit_all(public_root: Path, backup_root: Path) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Normalize trait PNG icons to 64x64 RGBA silhouettes.")
     parser.add_argument("--audit", action="store_true", help="Run pixel audit only without writing files")
-    parser.add_argument("--src", default="backups/traits-raw", help="Raw backup source directory")
+    parser.add_argument("--src", default="scripts/traits-raw", help="Raw trait icon directory")
     parser.add_argument("--dst", default="public/traits", help="Output public/traits directory")
     args = parser.parse_args()
 

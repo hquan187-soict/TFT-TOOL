@@ -4,7 +4,7 @@
  * Implements:
  * - Sanitized RIOT_API_KEY reading (strips whitespace & surrounding quotes)
  * - Exact multi-region routing split (`account-v1` vs `tft-match-v1` vs platform)
- * - Clean UTF-8 `encodeURIComponent` for Vietnamese diacritics (`VíDụ#VN2`)
+ * - Clean UTF-8 `encodeURIComponent` for Vietnamese diacritics (`Tên#VN2`)
  * - Honest HTTP error classification (400 / 401 / 403 / 404 / 429 with Retry-After)
  * - Exact `tft-match-v1` field mapping (`gold_left`, `last_round`, `level`, `placement`,
  *   `players_eliminated`, `total_damage_to_players`, `time_eliminated`)

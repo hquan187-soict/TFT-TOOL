@@ -431,7 +431,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           </div>
         </form>
 
-        {/* Quick Friends Chips (Synced from Left Wing W5) + Default Hint */}
+        {/* Saved friends and default region tag */}
         <div className="hairline-divider pt-2.5 flex flex-wrap items-center justify-between gap-2 text-caption">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="inline-flex items-center gap-1 text-[var(--text-muted)] font-medium shrink-0">
@@ -477,14 +477,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                 );
               })
             ) : (
-              <button
-                type="button"
-                onClick={() => handleQuickFriendInspect('VíDụ#VN2', 'vn2')}
-                className="inline-flex min-h-10 md:min-h-0 items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] text-caption tabular-nums text-[var(--text-primary)] transition-colors"
-              >
-                <span>VíDụ#VN2</span>
-                <span className="text-caption text-[var(--text-muted)]">VN2</span>
-              </button>
+              <span className="text-[var(--text-muted)]">{getPlayerText(language, 'no_friends')}</span>
             )}
           </div>
 

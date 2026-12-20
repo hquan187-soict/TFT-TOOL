@@ -1,95 +1,136 @@
-# TFT Tool — Nền Tảng Phân Tích Meta ĐTCL ($0/Tháng)
+# TFT Tool
 
-Hệ thống phân tích meta và tiện ích Đấu Trường Chân Lý (Teamfight Tactics) tối ưu hóa chi phí vận hành $0/tháng (Vercel Hobby + Supabase Free Tier + GitHub Actions Cron), thiết kế chuẩn Cloud-Native và sẵn sàng cho các mùa giải tương lai (Set 18, Set 19 Unlockables, v.v.).
+A Teamfight Tactics companion for planning a board, finding a use for spare components and checking how a comp performs in ranked games. The interface is available in Vietnamese and English.
 
----
+![A K/DA board with eight units, their items and active traits in the team builder](docs/images/builder.png)
 
-## ⚡ Công Nghệ Cốt Lõi (Tech Stack)
-- **Framework:** Next.js 15+ (App Router), React 19
-- **Ngôn ngữ:** TypeScript (Chế độ Strict Mode 100%, cấm `any`)
-- **Giao diện:** Tailwind CSS (Dark Mode chuyên dụng: `#0B0F19`, `#131B2E`), Lucide React
-- **Cơ sở dữ liệu:** Supabase (PostgreSQL với RLS & trường `mechanics JSONB` linh hoạt theo mùa)
-- **Thuật toán Crawler:** Thuật toán gom cụm Jaccard Similarity (≥ 70%) phân tích trận đấu Thách Đấu từ 4 khu vực (`vn2`, `kr`, `na1`, `euw1`)
+[Run locally](#run-locally) · [Try a board](#try-a-board) · [How the data fits together](#how-the-data-fits-together) · [Optional setup](#optional-setup) · [Tests](#tests)
 
----
+## Run locally
 
-## 🚀 Hướng Dẫn Cài Đặt Nhanh
+Use **Node.js 22** and npm. The repository includes the Set 19 catalog, artwork and example boards. You can explore them without a database or API key.
 
-### 1. Yêu cầu hệ thống
-- Node.js version 20 trở lên (khuyên dùng Node 22+)
-- Trình quản lý gói `npm`
+If you downloaded a ZIP, open a terminal in the extracted project and start with `npm ci`.
 
-### 2. Cài đặt thư viện
-```bash
-npm install
-```
-
-### 3. Cấu hình biến môi trường
-Tạo file `.env.local` từ mẫu `.env.example`:
-```bash
-cp .env.example .env.local
-```
-Điền các giá trị:
-- `NEXT_PUBLIC_SUPABASE_URL`: Đường dẫn URL dự án Supabase.
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Khóa công khai anon của Supabase.
-- `SUPABASE_SERVICE_ROLE_KEY`: Khóa dịch vụ quản trị Supabase (dùng cho scripts và cron).
-- `RIOT_API_KEY`: Khóa Riot API (lấy từ https://developer.riotgames.com/).
-- `NEXT_PUBLIC_ACTIVE_SET_ID`: Mã mùa giải kích hoạt (mặc định: `TFT18` hoặc `TFT19`).
-
-### 4. Khởi tạo Cơ Sở Dữ Liệu
-Chạy file script SQL `supabase/migrations/001_init_schema.sql` trong giao diện **SQL Editor** của Supabase Dashboard.
-
-### 5. Đồng bộ dữ liệu tướng & trang bị từ CommunityDragon
-```bash
-npm run sync:cdragon
-```
-
-### 6. Chạy máy chủ phát triển (Development Server)
-```bash
+```sh
+git clone https://github.com/hquan187-soict/TFT-TOOL.git tft-tool
+cd tft-tool
+npm ci
 npm run dev
 ```
-Mở trình duyệt tại [http://localhost:3000](http://localhost:3000). Ứng dụng có sẵn dữ liệu mẫu chuẩn (Mock Seed), tự động chuyển sang đọc cơ sở dữ liệu thật khi có kết nối Supabase.
 
----
+Open [localhost:3000](http://localhost:3000). Use the language control at the top right to switch between **VI** and **EN**. With nvm installed, `nvm use` selects the version in [.nvmrc](.nvmrc) before you install dependencies.
 
-## 🤖 Hệ Thống Tự Động Hóa (GitHub Actions Worker)
-Quy trình `.github/workflows/crawler.yml` được cấu hình tự động kích hoạt mỗi 30 phút một lần:
-1. Thu thập trận đấu rank Thách Đấu & Đại Cao Thủ từ 4 cụm máy chủ.
-2. Áp dụng thuật toán Jaccard để gom cụm các bộ cờ vào `meta_comps`.
-3. Tự động nhận diện bài dị (**Bài Dị Leo Rank** - Tỉ lệ chơi thấp < 3% nhưng thứ hạng trung bình xuất sắc < 3.6).
-4. Cập nhật bảng xếp hạng mà không tốn chi phí máy chủ.
+The local demo uses reference boards. A dash in the ranked table means the statistic is unavailable. Item suggestions can still show values from the bundled examples. Player search and leaderboards require a Riot API key. Seeing a missing Supabase configuration warning in development is expected when running the demo.
 
-Để kích hoạt trên GitHub:
-Vào **Settings > Secrets and variables > Actions** của Repository và thêm:
-- `RIOT_API_KEY`
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_ACTIVE_SET_ID`
+## Try a board
 
----
+1. On **Đội hình** (`/`), find **Neeko & Akali**. Expand the row to inspect positioning, then choose **Mở trong Xếp đội**.
+2. In **Xếp đội** (`/builder`), move a champion to a different hex. Try adding another unit and watch the trait counts change.
+3. Choose **Sao chép link** to share the board, including positions and items. **Xuất mã in-game** copies the champion lineup for the in-game Team Planner. A link copied from localhost works on your machine. To share it with a friend running their own copy, replace the host with theirs.
 
-## 📐 Cấu Trúc Thư Mục
+### Start with the items you have
+
+Open **Xoay theo mảnh đồ** (`/items`) and pick a Rod, Tear, Bow, Sword and Glove. Compare the items you can make now with the components each suggested comp still needs. Select a bench slot to remove it. The bench accepts duplicates and holds up to eight components.
+
+![Five components on the bench, suggested teams on the left and craftable items on the right](docs/images/items.png)
+
+### Look up a champion
+
+Open **Dữ liệu** (`/database`), search for Neeko and select her portrait. The panel shows how her ability scales with star level and which items to build first. The other tabs cover traits, augments, recipes and shop odds.
+
+![Neeko's ability, stats by star level and item progression in the champion panel](docs/images/neeko.png)
+
+| Other tools | What to try |
+| --- | --- |
+| `/rewards` and `/collab` | Check a reward table or compare Collab options for a pool of champions. |
+| `/flex-toc-he` | Explore trait combinations for different board sizes. |
+| `/tier-list` and `/builds` | Compare tiers and item combinations once ranked aggregates are available. |
+| `/player` | Select a region and enter a Riot ID in the form `Name#Tag`. Open a past board in the builder. |
+
+## How the data fits together
+
+```mermaid
+flowchart LR
+    DD["Data Dragon and patch notes"] --> Static["Catalog sync"]
+    Static --> Files["Versioned JSON and artwork"]
+    Static --> DB[("Supabase / PostgreSQL")]
+    Matches["Riot ranked matches"] --> Batch["Python batch job"]
+    Batch --> DB
+    Files --> Web["Next.js App Router"]
+    DB --> Web
+    Web --> UI["React interface"]
+    UI --> API["Player and leaderboard routes"]
+    API --> Riot["Riot API"]
+    API <--> Cache[("Riot response cache")]
 ```
-├── .github/workflows/       # GitHub Actions Cron Workers
-│   └── crawler.yml
-├── scripts/                 # Worker scripts thu thập dữ liệu & gom cụm
-│   ├── crawl-meta.ts
-│   └── sync-cdragon.ts
-├── src/
-│   ├── app/                 # Next.js 15 App Router
-│   ├── components/          # UI Components & Thẻ đội hình Meta Accordion
-│   │   ├── layout/
-│   │   ├── meta/
-│   │   └── ui/
-│   ├── lib/                 # Adapters & Supabase clients
-│   │   ├── adapters/
-│   │   └── supabase/
-│   └── types/               # Single Source of Truth TypeScript interfaces
-└── supabase/migrations/     # PostgreSQL RLS & Schema migrations
+
+**Game data.** The [patch parser](src/lib/data/patches/parse-patch-notes.ts) turns Riot's articles into versioned changes. The [static sync](scripts/sync-live-static.ts) combines catalog data, translations and patch adjustments for `static_entities`. The web app can also read the [bundled catalog](src/lib/data/catalog) and [local artwork](public).
+
+**Ranked matches.** The [Python pipeline](scripts/kaggle/train_meta_v2.py) collects ranked matches from VN2, KR, NA1 and EUW1 by default. It groups similar boards using cosine nearest neighbors and Louvain communities. Two LightGBM models estimate top-four probability and placement. Training and validation split by match so players from the same lobby stay together.
+
+**Publishing.** PostgreSQL stores comps, entity statistics, daily tiers and champion builds. The [sync status](src/lib/sync/sync-status.ts) records which patch has enough games to publish. The default scheduled job requires 200 matches. After a patch, the catalog can move ahead while the ranked pages still display the last published sample.
+
+**Player lookup.** [Route handlers](src/app/api) validate requests and call the [Riot client](src/lib/riot) on the server. The shared cache reduces repeat requests. Pinned comps and saved friends live in the browser.
+
+| Layer | Tools and responsibilities |
+| --- | --- |
+| Web | Next.js 15 App Router, React 19 and strict TypeScript. Server rendering and cached reads feed interactive filters and the board editor. |
+| Interface | Tailwind CSS, Lucide React and locally hosted Google Sans Flex. |
+| Storage | Supabase, PostgreSQL, row-level security and [SQL migrations](supabase/migrations). |
+| Analysis | Python 3.11, pandas, NumPy, PyArrow, scikit-learn, NetworkX and LightGBM. |
+| Delivery | GitHub Actions runs checks. Vercel serves the web app. The data workflows run in a private repository. |
+
+## Optional setup
+
+Copy [.env.example](.env.example) to `.env.local` if you want live features. Fill in only the values you need and restart the dev server. Use your own accounts and a separate development database.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_ACTIVE_SET_ID` | Defaults to `TFT19`. The catalog must support the selected set. |
+| `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project URL and publishable or anon key for public reads under row-level security. |
+| `RIOT_API_KEY` | Server-side player and leaderboard requests. Obtain a key from the [Riot Developer Portal](https://developer.riotgames.com/). |
+| `SUPABASE_SERVICE_ROLE_KEY` | Privileged server operations and data imports. |
+| `ADMIN_SECRET_KEY` | A long, random secret for admin access. Leave blank to keep admin login disabled. |
+| `CURRENT_PATCH` | Optional fallback override. Leave unset for automatic patch selection. |
+
+Only public configuration belongs in `NEXT_PUBLIC_*`. Keep secrets out of commits, screenshots and client code.
+
+### Populate a development database
+
+1. Create a separate Supabase project. Run the SQL files under [supabase/migrations](supabase/migrations) in numerical order, from `001` through `010`.
+2. Set the Supabase URL and keys in `.env.local`. The standalone sync script reads `.env` automatically. Pass `.env.local` explicitly when using the commands below.
+3. Preview the static sync. It can fetch remote game data. Run the second command only when you intend to write to the configured project.
+
+```sh
+npx tsx --env-file=.env.local scripts/sync-live-static.ts --dry-run
+npx tsx --env-file=.env.local scripts/sync-live-static.ts
 ```
 
----
+Static sync supplies game entities. Ranked aggregates come from a separate job. The [static workflow](.github/workflows/sync-live-static.yml) can merge generated updates and write to Supabase. The [ranked workflow](.github/workflows/update-tft-meta.yml) stores match checkpoints and publishes daily results. Both are restricted to private repositories. The Python job uses `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `RIOT_API_KEY` from its environment. Running the training script directly enables database writes by default.
 
-## 🛡️ Nguyên Tắc Thiết Kế Không Phụ Thuộc Mùa Giải (Set-Agnostic)
-- Không bao giờ fix cứng tên tướng hoặc số mùa giải trong UI logic.
-- Tất cả cơ chế mùa giải đặc biệt (như Bùa Chú mùa 18, Nhiệm Vụ Mở Khóa tướng mùa 19) được lưu trữ trong cột `mechanics JSONB` và xử lý linh hoạt thông qua adapter `src/lib/adapters/set-mechanic.ts`.
+## Tests
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npx tsx scripts/fetch-patch-notes.ts --offline --check
+```
+
+To check the production build, stop the dev server, run `npm run build`, then `npm start`.
+
+The Python tests work with local fixtures. In a Python 3.11 virtual environment, run the following from the project root.
+
+```sh
+python -m pip install -r scripts/kaggle/requirements.txt
+python scripts/kaggle/test_crawl_rollover.py
+python scripts/kaggle/test_meta_pipeline.py
+python scripts/kaggle/sync_notebook.py --check
+```
+
+## Credits
+
+Game data and artwork come from Riot Games, Data Dragon and [CommunityDragon](https://communitydragon.org/). The Team Planner mappings include calibration data from [tactics.tools](https://tactics.tools/). Google Sans Flex ships with its [font license](public/fonts/google-sans-flex/OFL.txt).
+
+TFT Tool isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

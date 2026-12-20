@@ -68,6 +68,6 @@ export function Set19Encounters() {
       {selected === 'beat' && <div className="grid gap-px bg-[var(--border-subtle)] lg:grid-cols-2">{([[en ? 'High Quality · 18%' : 'Chất lượng cao · 18%', beatHigh],[en ? 'Standard · 82%' : 'Thông thường · 82%', beatStandard]] as const).map(([title,rows]) => <div key={title} className="bg-[var(--bg-surface)]"><h3 className="bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">{title}</h3>{table(rows)}</div>)}</div>}
       {selected === 'scuttle' && <div className="grid gap-px bg-[var(--border-subtle)] lg:grid-cols-2">{[scuttle.slice(0,5),scuttle.slice(5)].map((rows,index) => <div key={index} className="bg-[var(--bg-surface)]"><div className="bg-[var(--bg-elevated)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)]">{en ? 'Round · Extra loot' : 'Vòng · Quà thêm'}</div>{table(rows)}</div>)}</div>}
     </section>
-    <p className="text-caption text-[var(--text-muted)]">{en ? 'Source: user-provided Set 19 screenshots. Values may change by patch.' : 'Nguồn: ảnh Mùa 19 bạn cung cấp. Số liệu có thể đổi theo bản vá.'}</p>
+    <p className="text-caption text-[var(--text-muted)]">{en ? 'Source: Set 19 screenshots. Values may change by patch.' : 'Nguồn: ảnh Mùa 19. Số liệu có thể đổi theo bản vá.'}</p>
   </div>;
 }

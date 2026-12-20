@@ -1,6 +1,6 @@
 name: CI Quality & Security Gates
 
-# Docs-only changes skip CI to save private-repo Actions minutes (2,000/month).
+# Skip documentation-only changes.
 on:
   push:
     branches: [main]

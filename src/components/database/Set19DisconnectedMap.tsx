@@ -400,8 +400,8 @@ export function Set19DisconnectedMap({
       {/* ── Concise Rule Footer ── */}
       <p className="text-caption leading-4 text-[var(--text-muted)]">
         {isEn
-          ? 'Source: user-provided Set 19 Disconnected snapshot (updated 25 Nov 2026). All 14 standard 1-cost orbs drop in alphabetical order counter-clockwise from Elise (12:00); unlockable Kobuko is excluded.'
-          : 'Nguồn: ảnh kết nối gián đoạn Mùa 19 bạn cung cấp (cập nhật 25/11/2026). Cả 14 báu vật tướng 1 vàng rơi theo thứ tự A–Z ngược chiều kim đồng hồ từ Elise (12:00), không tính Kobuko (tướng mở khóa).'}
+          ? 'Source: Set 19 Disconnected snapshot (updated 25 Nov 2026). All 14 standard 1-cost orbs drop in alphabetical order counter-clockwise from Elise (12:00); unlockable Kobuko is excluded.'
+          : 'Nguồn: ảnh kết nối gián đoạn Mùa 19 (cập nhật 25/11/2026). Cả 14 báu vật tướng 1 vàng rơi theo thứ tự A–Z ngược chiều kim đồng hồ từ Elise (12:00), không tính Kobuko (tướng mở khóa).'}
       </p>
     </div>
   );

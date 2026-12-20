@@ -13,7 +13,7 @@ import tft19TeamPlanner from '../src/lib/data/catalog/tft19-team-planner.json';
 import ddragon from '../src/lib/data/generated/ddragon-tft19.json';
 
 function runAssertions() {
-  console.log('--- Starting Task 10 Automated Verification ---');
+  console.log('Team Planner code round trips');
   let passed = 0;
   let total = 0;
 

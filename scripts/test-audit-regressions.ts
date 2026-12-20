@@ -281,9 +281,11 @@ async function runTests(): Promise<void> {
 
   const yaml = createRequire(import.meta.url)('js-yaml') as { load: (source: string) => unknown };
   const workflow = yaml.load(fs.readFileSync('.github/workflows/sync-live-static.yml', 'utf8')) as {
-    jobs: { sync: { needs: string }; detect: { steps: Array<{ id?: string; if?: string; run?: string }> } };
+    jobs: { sync: { needs: string; if: string }; detect: { if: string; steps: Array<{ id?: string; if?: string; run?: string }> } };
   };
   assert.equal(workflow.jobs.sync.needs, 'detect');
+  assert.match(workflow.jobs.detect.if, /^github\.event\.repository\.private == true &&/);
+  assert.match(workflow.jobs.sync.if, /^always\(\) && github\.event\.repository\.private == true &&/);
   const steps = workflow.jobs.detect.steps;
   const merge = steps.find(step => step.run?.includes('gh pr merge'));
   assert.match(merge?.if ?? '', /steps\.gates\.outputs\.passed == 'true'/);
@@ -298,6 +300,8 @@ async function runTests(): Promise<void> {
     aiWorkflowSrc.includes("format('{0}', github.event.inputs.push_to_supabase)"),
     'update-tft-meta.yml must preserve boolean false on push_to_supabase'
   );
+  const meta = yaml.load(aiWorkflowSrc) as { jobs: Record<string, { if: string }> };
+  assert.equal(meta.jobs['train-and-sync-meta'].if, 'github.event.repository.private == true');
   assert.ok(aiWorkflowSrc.includes('patch="${CONFIGURED_PATCH:-latest}"'));
   assert.doesNotMatch(aiWorkflowSrc, /outputs\.patch != 'latest'/, 'Auto mode must retain the checkpoint');
   assert.ok(

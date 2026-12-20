@@ -1,4 +1,4 @@
-/** Set 19 augment loot snapshot transcribed from user-supplied screenshots. Percentages are the displayed rounded values. */
+/** Set 19 augment loot snapshot transcribed from in-game screenshots. Percentages are the displayed rounded values. */
 export interface AugmentRewardRow { chance?: string; rewards: string[]; label: string; labelEn?: string }
 export interface AugmentRewardGroup { titleVi: string; titleEn?: string; subtitleVi?: string; subtitleEn?: string; rows: AugmentRewardRow[] }
 export interface Set19AugmentReward {

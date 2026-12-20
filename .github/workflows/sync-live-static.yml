@@ -3,7 +3,6 @@ name: Live Static Sync
 on:
   schedule:
     # Once a day at 02:00 UTC (09:00 VN) to catch overnight Riot patch updates.
-    # Private repo: 2,000 Actions minutes/month, so no extra daily runs. Use workflow_dispatch on patch day.
     - cron: '0 2 * * *'
   workflow_dispatch:
   push:
@@ -23,7 +22,7 @@ jobs:
     name: Detect Riot Patch Notes & Data Dragon Updates
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    if: github.event.repository.private == true && github.event_name != 'push' && github.ref == 'refs/heads/main'
     outputs:
       merged: ${{ steps.decision.outputs.merged || 'false' }}
     permissions:
@@ -133,7 +132,7 @@ jobs:
     name: Sync Live Static Entities to Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: always() && github.ref == 'refs/heads/main' && (needs.detect.result == 'success' || needs.detect.result == 'skipped')
+    if: always() && github.event.repository.private == true && github.ref == 'refs/heads/main' && (needs.detect.result == 'success' || needs.detect.result == 'skipped')
 
     steps:
       - name: Checkout Codebase

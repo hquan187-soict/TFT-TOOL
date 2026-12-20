@@ -12,11 +12,12 @@ export const playerTranslations = {
       'Phân tích 5 trục lối chơi, top 25 Thách Đấu theo khu vực và lịch sử 20 trận gần nhất.',
     select_region_aria: 'Chọn khu vực máy chủ',
     search_placeholder:
-      'Nhập Riot ID (Ví dụ: VíDụ#VN2 hoặc Tên#{tag})...',
+      'Nhập Riot ID (ví dụ Tên#{tag})...',
     searching: 'Đang tra cứu...',
     search_btn: 'Tra cứu',
     leaderboard_toggle: 'Bảng xếp hạng cao thủ',
     friends_label: 'Hội bạn:',
+    no_friends: 'Chưa lưu người chơi nào',
     friend_lookup_title: 'Tra cứu {riotId} ({region})',
     default_tag_hint: 'Không nhập tag mặc định #{tag}',
     empty_intro_title:
@@ -92,11 +93,12 @@ export const playerTranslations = {
       '5-axis playstyle radar, regional Top 25 Challenger leaderboard, and last 20 matches.',
     select_region_aria: 'Select server region',
     search_placeholder:
-      'Enter Riot ID (e.g., VíDụ#VN2 or Name#{tag})...',
+      'Enter Riot ID (e.g. Name#{tag})...',
     searching: 'Searching...',
     search_btn: 'Search',
     leaderboard_toggle: 'Challenger Leaderboard',
     friends_label: 'Friends:',
+    no_friends: 'No saved players',
     friend_lookup_title: 'Look up {riotId} ({region})',
     default_tag_hint: 'Default tag #{tag} if omitted',
     empty_intro_title:

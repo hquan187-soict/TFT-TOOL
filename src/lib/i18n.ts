@@ -2,7 +2,7 @@ export type Language = 'vi' | 'en';
 
 export const translations = {
   vi: {
-    // Navigation (Phase 2 6-tab bar + legacy keys preserved)
+    // Navigation
     nav_comps: 'Đội hình',
     nav_tier_list: 'Tier list',
     nav_items: 'Xoay theo mảnh đồ',
@@ -529,7 +529,7 @@ export const translations = {
     refresh_cooldown: 'Chờ {seconds}s để làm mới',
   },
   en: {
-    // Navigation (Phase 2 6-tab bar + legacy keys preserved)
+    // Navigation
     nav_comps: 'Comps',
     nav_tier_list: 'Tier List',
     nav_items: 'Item pivot',

@@ -52,7 +52,7 @@
 }
 
 /* ==========================================================================
-   Tokens: "match scoreboard" (docs/UI-REDESIGN-PLAN.md §4).
+   Match scoreboard color tokens.
    Neutral cool grounds; color only for cost, tier, trait and stat quality.
    Legacy names (--bg-page, --accent-primary, ...) stay as the public API.
    ========================================================================== */

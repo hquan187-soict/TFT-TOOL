@@ -68,7 +68,7 @@ import abilityVi from '../src/lib/data/i18n/tft19-ability-vi.json';
 import { upsertSystemSyncStatus } from '../src/lib/sync/sync-status';
 import { isSet19BenchOnlyUnit, isSet19SpecialItem } from '../src/lib/adapters/entity-resolver';
 
-// Auto-load `.env` so `npx tsx scripts/sync-cdragon.ts` works with or without `--env-file=.env`
+// Auto-load `.env` so `npx tsx scripts/sync-live-static.ts` works with or without `--env-file=.env`
 function loadDotEnvIfNeeded(): void {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return;

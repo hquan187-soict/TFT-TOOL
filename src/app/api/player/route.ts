@@ -22,7 +22,7 @@ export const maxDuration = 30;
  *
  * Query Parameters:
  * - `region`: `vn2` (default) | `kr` | `na1` | `euw1`
- * - `q`: Riot ID string (e.g. `VíDụ#VN2`)
+ * - `q`: Riot ID string (e.g. `Tên#VN2`)
  *   OR `gameName` + `tagLine` (also accepts `name` + `tag`)
  * - `refresh`: optional `1` / `true` to trigger cooldown-protected manual refresh
  */

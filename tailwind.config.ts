@@ -11,7 +11,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Semantic aliases backed by CSS variables (see globals.css and docs/UI-REDESIGN-PLAN.md §4)
+        // Semantic aliases backed by CSS variables (see globals.css)
         page: 'var(--bg-page)',
         canvas: 'var(--bg-canvas)',
         surface: 'var(--bg-surface)',

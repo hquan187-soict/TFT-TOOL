@@ -711,7 +711,7 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
             </div>
           </div>
 
-          {/* Stitch Cost Border Legend */}
+          {/* Champion cost legend */}
           <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 tabular-nums text-caption text-on-surface-subtle mt-3 pt-2.5 border-t border-hairline">
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-none bg-cost-1" /> 1g
