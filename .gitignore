@@ -38,6 +38,8 @@ test-results/
 
 # Raw matches, checkpoints and generated data
 /tft_meta_v2/
+/checkpoint.gpg
+/checkpoint.tmp
 data/raw/
 public/data/*.json
 /*.sql

@@ -188,6 +188,7 @@ const EXACT_LABELS_VI: Record<string, string> = {
   "On-Hit effectiveness": "Hiệu quả hiệu ứng trên đòn đánh",
   "EDM Laser Damage": "Sát thương tia laser EDM",
   "On-hit damage from Whimsy now properly respects on-hit effectiveness multipliers from other champions.": "Sát thương trên đòn đánh của Biến Hóa giờ tính đúng hệ số hiệu ứng trên đòn đánh của các tướng khác.",
+  "Ability Empowered Attack Damage": "Sát thương đòn đánh cường hóa từ kỹ năng",
   "Enhanced Auto Attack Damage": "Sát thương đòn đánh cường hóa",
   "Rewind Passive": "Nội tại tua ngược",
   "Resist Ignore": "Bỏ qua Giáp và Kháng Phép",
@@ -719,15 +720,14 @@ export function parsePatchArticleHtml(
   const mainPublishedDate = extractPublishedDateFromHtml(html);
   const year = Number(mainPublishedDate.slice(0, 4)) || 2026;
 
-  // Locate MID-PATCH UPDATES section if present
-  const midSectionMatch = /<section[^>]*id="MID-PATCH UPDATES"[^>]*>([\s\S]*?)<\/section>/i.exec(
-    html
-  );
-  const preMidHtml = midSectionMatch ? html.slice(0, midSectionMatch.index) : html;
+  const midSection = /<section[^>]*id="MID-PATCH UPDATES"[^>]*>([\s\S]*?)<\/section>/i;
+  const midSectionMatch = midSection.exec(html);
+  // Riot can place a mid-patch section above or below the base changes.
+  const baseHtml = basePatch.endsWith('.1') ? '' : html.replace(midSection, '');
 
   // Base release (for 19.2+, parse main article balance sections; for 19.1 set launch, changes is [])
   const blades: string[] = [];
-  for (const section of preMidHtml.matchAll(/<section\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/gi)) {
+  for (const section of baseHtml.matchAll(/<section\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/section>/gi)) {
     if (headingMeta(section[1]).kind === 'skip') continue;
     for (const block of section[2].split(/data-testid="character-change-\d+"/i).slice(1)) {
       const title = /data-testid="character-ability-title"[^>]*>([\s\S]*?)<\/p>/i.exec(block);
@@ -737,7 +737,7 @@ export function parsePatchArticleHtml(
     }
   }
   const mainRich = blades.length ? blades.join('') :
-    [...preMidHtml.matchAll(/data-testid="rich-text-html"[^>]*>([\s\S]*?)<\/div><\/div><\/div>/gi)]
+    [...baseHtml.matchAll(/data-testid="rich-text-html"[^>]*>([\s\S]*?)<\/div><\/div><\/div>/gi)]
       .map((block) => block[1]).join('');
   const { changes: baseChanges, bugFixCount: baseBugFixCount } =
     parseRichTextSections(mainRich, basePatch, unmappedEntities, unknownLabels);
@@ -767,12 +767,12 @@ export function parsePatchArticleHtml(
       const titleMatch = /data-testid="character-ability-title"[^>]*>([\s\S]*?)<\/p>/i.exec(block);
       const isoDate = titleMatch ? parseDateHeadingToIso(stripTags(titleMatch[1]), year) : null;
       const richIdx = block.indexOf('data-testid="rich-text-html"');
-      if (!isoDate || richIdx < 0) continue;
-      const richStart = block.indexOf('>', richIdx) + 1;
-      rawMidBlocks.push({
-        publishedDate: isoDate,
-        richHtml: block.slice(richStart),
-      });
+      if (isoDate) rawMidBlocks.push({ publishedDate: isoDate, richHtml: '' });
+      const current = rawMidBlocks.at(-1);
+      if (!current || richIdx < 0) continue;
+      // Some dates have separate sibling blocks for balance changes and bug fixes.
+      if (!isoDate && titleMatch) current.richHtml += '<h2>' + stripTags(titleMatch[1]) + '</h2>';
+      current.richHtml += block.slice(block.indexOf('>', richIdx) + 1);
     }
 
     // Walk mid-patch dates oldest -> newest so letter suffixes (B, C, D...) assign chronologically

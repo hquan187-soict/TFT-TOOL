@@ -53,6 +53,19 @@ jobs:
           python3 scripts/kaggle/test_crawl_rollover.py
           python3 scripts/kaggle/sync_notebook.py --check
 
+      - name: Check encrypted checkpoint round trip
+        run: |
+          export CHECKPOINT_KEY="$(openssl rand -hex 32)"
+          script="$PWD/scripts/kaggle/checkpoint.sh"
+          fixtures="$PWD/scripts/fixtures/champion-builds"
+          cd "$RUNNER_TEMP"
+          bash "$script" save "$fixtures"
+          bash "$script" restore restored
+          cmp "$fixtures/matches_raw.jsonl" restored/matches_raw.jsonl
+          test ! -e restored/daily.json
+          if CHECKPOINT_KEY=wrong bash "$script" restore invalid 2>/dev/null; then exit 1; fi
+          test ! -e invalid/matches_raw.jsonl
+
       # Vercel already builds every push to main, so CI builds only pull requests (saves ~1 min per push).
       - name: Restore Next.js build cache
         if: github.event_name == 'pull_request'

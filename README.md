@@ -79,7 +79,7 @@ flowchart LR
 | Interface | Tailwind CSS, Lucide React and locally hosted Google Sans Flex. |
 | Storage | Supabase, PostgreSQL, row-level security and [SQL migrations](supabase/migrations). |
 | Analysis | Python 3.11, pandas, NumPy, PyArrow, scikit-learn, NetworkX and LightGBM. |
-| Delivery | GitHub Actions runs checks. Vercel serves the web app. The data workflows run in a private repository. |
+| Delivery | GitHub Actions runs checks. Vercel serves the web app. Scheduled data jobs run on the main branch of this repository. |
 
 ## Optional setup
 
@@ -107,7 +107,11 @@ npx tsx --env-file=.env.local scripts/sync-live-static.ts --dry-run
 npx tsx --env-file=.env.local scripts/sync-live-static.ts
 ```
 
-Static sync supplies game entities. Ranked aggregates come from a separate job. The [static workflow](.github/workflows/sync-live-static.yml) can merge generated updates and write to Supabase. The [ranked workflow](.github/workflows/update-tft-meta.yml) stores match checkpoints and publishes daily results. Both are restricted to private repositories. The Python job uses `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `RIOT_API_KEY` from its environment. Running the training script directly enables database writes by default.
+Static sync supplies game entities. Ranked aggregates come from a separate job. The [static workflow](.github/workflows/sync-live-static.yml) can merge generated updates and write to Supabase. The [ranked workflow](.github/workflows/update-tft-meta.yml) stores match checkpoints and publishes daily results. Both run on the original repository's main branch, regardless of visibility. Forks only run CI by default.
+
+The ranked job encrypts its checkpoint with GnuPG and the GitHub Actions secret `CHECKPOINT_KEY` before caching it. Only the encrypted archive goes into the checkpoint cache. A manual run with `push_to_supabase` disabled leaves the published results and shared checkpoint untouched. If rotating the key, clear the encrypted checkpoint cache first.
+
+The Python job uses `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `RIOT_API_KEY` from its environment. Running the training script directly enables database writes by default.
 
 ## Tests
 

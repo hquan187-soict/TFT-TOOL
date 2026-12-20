@@ -48,8 +48,7 @@ concurrency:
 
 jobs:
   train-and-sync-meta:
-    # Checkpoints contain raw matches and player identifiers.
-    if: github.event.repository.private == true
+    if: github.repository_id == '1460198448' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Budget: ≤ 33 runner minutes per scheduled run (≤ 1,000/month). Crawl stops at CRAWL_TIME_BUDGET_MIN.
     timeout-minutes: 40
@@ -60,6 +59,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Resolve target set, patch, and seed rank floor
         id: target
@@ -98,7 +99,7 @@ jobs:
             echo "set=$target_set"
             echo "patch=$patch"
             echo "work_dir=$work_dir"
-            echo "cache_prefix=$cache_prefix"
+            echo "cache_prefix=sealed-$cache_prefix"
             echo "rank_floor=$SEED_RANK_FLOOR"
           } >> "$GITHUB_OUTPUT"
           echo "Target set: $target_set, patch: $patch, seed rank floor: $SEED_RANK_FLOOR"
@@ -139,18 +140,25 @@ jobs:
       - name: Test Meta AI helpers (sanity, tiers, admin data protection)
         run: python scripts/kaggle/test_meta_pipeline.py
 
-      - name: Restore crawl checkpoint cache
+      - name: Restore encrypted checkpoint
+        id: checkpoint
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ${{ steps.target.outputs.work_dir }}/matches_raw.jsonl
-            ${{ steps.target.outputs.work_dir }}/skipped_match_ids.txt
-            ${{ steps.target.outputs.work_dir }}/player_tiers.json
+          path: checkpoint.gpg
           key: ${{ steps.target.outputs.cache_prefix }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ steps.target.outputs.cache_prefix }}-
 
+      - name: Decrypt checkpoint
+        if: steps.checkpoint.outputs.cache-matched-key != ''
+        env:
+          CHECKPOINT_KEY: ${{ secrets.CHECKPOINT_KEY }}
+        run: |
+          bash scripts/kaggle/checkpoint.sh restore "${{ steps.target.outputs.work_dir }}"
+          rm checkpoint.gpg
+
       - name: Run TFT Meta AI Pipeline (Crawl -> LightGBM -> Clustering -> Supabase)
+        id: pipeline
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -168,14 +176,18 @@ jobs:
         run: |
           python scripts/kaggle/train_meta_v2.py
 
-      - name: Always save crawl checkpoint cache (even on 403/timeout)
-        if: always() && steps.target.outputs.patch != ''
+      - name: Encrypt checkpoint including partial progress
+        id: encrypt
+        if: always() && steps.pipeline.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.push_to_supabase)
+        env:
+          CHECKPOINT_KEY: ${{ secrets.CHECKPOINT_KEY }}
+        run: bash scripts/kaggle/checkpoint.sh save "${{ steps.target.outputs.work_dir }}"
+
+      - name: Save encrypted checkpoint
+        if: always() && steps.encrypt.outcome == 'success' && hashFiles('checkpoint.gpg') != ''
         uses: actions/cache/save@v4
         with:
-          path: |
-            ${{ steps.target.outputs.work_dir }}/matches_raw.jsonl
-            ${{ steps.target.outputs.work_dir }}/skipped_match_ids.txt
-            ${{ steps.target.outputs.work_dir }}/player_tiers.json
+          path: checkpoint.gpg
           key: ${{ steps.target.outputs.cache_prefix }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload meta_insights_v2.json artifact

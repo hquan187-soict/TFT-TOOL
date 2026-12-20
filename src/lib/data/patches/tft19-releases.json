@@ -1,6 +1,6 @@
 {
   "setId": "TFT19",
-  "currentLabel": "19.2",
+  "currentLabel": "19.2B",
   "releases": [
     {
       "label": "19.1",
@@ -882,8 +882,8 @@
           "entityNameEn": "Camille",
           "statLabelEn": "Ability Damage",
           "statLabelVi": "Sát thương kỹ năng",
-          "before": "180/270/450/800 AP",
-          "after": "195/290/475/825 AP",
+          "before": "180/270/450/800 AD",
+          "after": "195/290/475/825 AD",
           "direction": "buff",
           "unitCost": 2,
           "applyStatus": "applied"
@@ -2424,6 +2424,41 @@
         }
       ],
       "bugFixCount": 33
+    },
+    {
+      "label": "19.2B",
+      "basePatch": "19.2",
+      "publishedDate": "2026-12-18",
+      "sourceUrl": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-2#MID-PATCH%20UPDATES",
+      "changes": [
+        {
+          "id": "19.2B:TFT19_Annie:shield",
+          "category": "champion",
+          "entityId": "TFT19_Annie",
+          "entityNameEn": "Annie",
+          "statLabelEn": "Shield",
+          "statLabelVi": "Lá chắn",
+          "before": "325/375/525 AP",
+          "after": "300/350/475 AP",
+          "direction": "nerf",
+          "unitCost": 2,
+          "applyStatus": "applied"
+        },
+        {
+          "id": "19.2B:TFT19_Jax:ability-empowered-attack-damage",
+          "category": "champion",
+          "entityId": "TFT19_Jax",
+          "entityNameEn": "Jax",
+          "statLabelEn": "Ability Empowered Attack Damage",
+          "statLabelVi": "Sát thương đòn đánh cường hóa từ kỹ năng",
+          "before": "200/300/480 AP",
+          "after": "190/285/450 AP",
+          "direction": "nerf",
+          "unitCost": 2,
+          "applyStatus": "applied"
+        }
+      ],
+      "bugFixCount": 3
     }
   ]
 }

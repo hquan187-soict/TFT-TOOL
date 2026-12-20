@@ -13,6 +13,9 @@ on:
       - 'src/lib/data/generated/**'
       - 'src/lib/adapters/set19-ground-truth.ts'
 
+permissions:
+  contents: read
+
 concurrency:
   group: sync-live-static
   cancel-in-progress: false
@@ -22,7 +25,7 @@ jobs:
     name: Detect Riot Patch Notes & Data Dragon Updates
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event.repository.private == true && github.event_name != 'push' && github.ref == 'refs/heads/main'
+    if: github.repository_id == '1460198448' && github.event_name != 'push' && github.ref == 'refs/heads/main'
     outputs:
       merged: ${{ steps.decision.outputs.merged || 'false' }}
     permissions:
@@ -74,7 +77,7 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          PR=$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          PR=$(gh pr list --base main --head "$BRANCH" --state open --json number,isCrossRepository --jq 'map(select(.isCrossRepository == false))[0].number // empty')
           git checkout -B "$BRANCH"
           git add src/lib/data/patches/ src/lib/data/generated/
           # --force-with-lease rejects a leftover remote branch it has never fetched ("stale info").
@@ -132,7 +135,7 @@ jobs:
     name: Sync Live Static Entities to Supabase
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: always() && github.event.repository.private == true && github.ref == 'refs/heads/main' && (needs.detect.result == 'success' || needs.detect.result == 'skipped')
+    if: always() && github.repository_id == '1460198448' && github.ref == 'refs/heads/main' && (needs.detect.result == 'success' || needs.detect.result == 'skipped')
 
     steps:
       - name: Checkout Codebase

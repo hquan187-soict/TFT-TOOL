@@ -60,8 +60,14 @@ for (const { id, ability } of SET19_CHAMPIONS) {
 }
 const release = fixture2.releases[0];
 assert.ok(release.changes.length >= 60 && release.bugFixCount >= 30);
-const fixtures = [...parsed.releases, release];
-assert.deepEqual(fixtures.map(r => r.label), ['19.1', '19.1B', '19.1C', '19.2']);
+const mid = fixture2.releases[1];
+assert.equal(mid.publishedDate, '2026-12-18');
+assert.equal(mid.bugFixCount, 3);
+assert.deepEqual(mid.changes.map(c => [c.entityNameEn, c.after]), [
+  ['Annie', '300/350/475 AP'], ['Jax', '190/285/450 AP'],
+]);
+const fixtures = [...parsed.releases, ...fixture2.releases];
+assert.deepEqual(fixtures.map(r => r.label), ['19.1', '19.1B', '19.1C', '19.2', '19.2B']);
 for (const [index, expected] of fixtures.entries()) {
   const actual = committed.releases[index];
   // The fetch script evaluates application status after parsing. Later fixes can increase the count.
