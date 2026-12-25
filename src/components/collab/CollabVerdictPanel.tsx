@@ -5,7 +5,6 @@ import { AlertTriangle, CheckCircle2, Coins, Layers, Lock, Music2, Shield } from
 import { usePreferences } from '@/context/PreferencesContext';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
-import { TierCrest } from '@/components/ui/TierCrest';
 import {
   COLLAB_RULES,
   CollabEvaluationResult,
@@ -47,12 +46,12 @@ const VERDICT_META: Record<
   },
 };
 
-const TIER_TEXT_COLOR: Record<CollabTier, string> = {
-  S: 'var(--tier-s)',
-  A: 'var(--tier-a)',
-  B: 'var(--tier-b)',
-  C: 'var(--tier-c)',
-  D: 'var(--tier-d)',
+const STAMP_COLOR: Record<CollabTier, string> = {
+  S: 'var(--delta-bad)',
+  A: 'var(--orange-text)',
+  B: 'var(--blue-text)',
+  C: 'var(--green-text)',
+  D: 'var(--text-secondary)',
 };
 
 function getBarColor(pct: number): string {
@@ -70,7 +69,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
   const isEn = language === 'en';
 
   const verdictMeta = VERDICT_META[result.verdict];
-  const tierColor = TIER_TEXT_COLOR[result.tier];
+  const tierColor = STAMP_COLOR[result.tier];
 
   const pillars: Array<{ key: TranslationKey; data: CollabSubScore }> = [
     { key: 'collab_pillar_early_tempo', data: result.subScores.earlyTempo },
@@ -86,17 +85,15 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
   return (
     <section
       aria-label={t('collab_verdict_title')}
-      className="surface-card hairline-divide-y"
+      className="station-paper hairline-divide-y"
     >
       {/* 1. Top Verdict Header */}
-      <div className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex items-start gap-3.5 min-w-0">
-          <TierCrest
-            tier={result.tier}
-            size="lg"
-            className="shrink-0 mt-0.5"
-            aria-label={`Tier ${result.tier}`}
-          />
+      <div className="p-4 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex grow basis-80 items-start gap-3.5 min-w-0">
+          <span role="img" className="collab-stamp" style={{ color: tierColor }}
+            aria-label={t('filter_tier_label') + ' ' + result.tier}>
+            {result.tier}
+          </span>
 
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -105,16 +102,16 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
               </h2>
 
               {matchedGroupId !== null && (
-                <span className="px-2 py-0.5 rounded-sm text-caption font-bold bg-[var(--bg-slot)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none tabular-nums whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-xs text-caption font-bold bg-[var(--bg-slot)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none tabular-nums">
                   {isEn ? `Group #${matchedGroupId}` : `Bộ #${matchedGroupId}`}
                 </span>
               )}
 
               {/* Verdict Badge */}
               <span
-                className="px-2 py-0.5 rounded-sm text-caption font-bold border leading-none whitespace-nowrap"
+                className="px-2 py-0.5 rounded-xs text-caption font-bold border leading-none"
                 style={{
-                  color: verdictMeta.colorVar,
+                  color: 'var(--text-primary)',
                   backgroundColor: verdictMeta.bgVar,
                   borderColor: `color-mix(in srgb, ${verdictMeta.colorVar} 35%, transparent)`,
                 }}
@@ -123,7 +120,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
               </span>
 
               {/* Recommendation Pill */}
-              <span className="px-2 py-0.5 rounded-sm text-caption font-semibold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none whitespace-nowrap">
+              <span className="px-2 py-0.5 rounded-xs text-caption font-semibold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none">
                 {result.recommendationLabel[language]}
               </span>
             </div>
@@ -169,7 +166,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
           </span>
           <div className="flex items-baseline gap-0.5 tabular-nums">
             <span
-              className="text-2xl sm:text-h1 font-bold leading-none tracking-tight"
+              className="text-2xl sm:text-h1 font-bold leading-none"
               style={{ color: tierColor }}
             >
               {result.score}
@@ -194,7 +191,6 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                 </span>
                 <span
                   className="text-xs tabular-nums font-bold shrink-0"
-                  style={{ color: barColor }}
                 >
                   {data.score}
                   <span className="text-caption font-normal text-[var(--text-muted)]">
@@ -230,7 +226,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
       {/* 2. Stage 2 Sona Tax Strategy Card + Tactical Callouts */}
       {result.stage2Tax && result.stage2Tax.recommendedUnits.length > 0 && (
-        <div className="px-4 py-3 space-y-2.5 bg-[var(--bg-slot)]/45">
+        <div className="px-4 py-3 space-y-2.5 bg-[var(--bg-slot)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Shield
@@ -245,10 +241,10 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
             <span
               className={cn(
-                'px-2 py-0.5 rounded-sm text-caption font-bold border leading-none whitespace-nowrap',
+                'px-2 py-0.5 rounded-xs text-caption font-bold border leading-none',
                 result.stage2Tax.hasFrontlineTank
-                  ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/35'
-                  : 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/35'
+                  ? 'bg-[var(--tier-c-bg)] text-[var(--delta-good)] border-[var(--tier-c)]/35'
+                  : 'bg-[var(--tier-s-bg)] text-[var(--delta-bad)] border-[var(--tier-s)]/35'
               )}
             >
               {result.stage2Tax.hasFrontlineTank
@@ -257,7 +253,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2">
             {result.stage2Tax.recommendedUnits.map((unit) => {
               const unitName = isEn ? unit.nameEn : unit.name;
               const isFront = unit.isFrontlineTank || unit.isFrontline;
@@ -267,7 +263,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                   className={cn(
                     'rounded-sm px-2.5 py-2 bg-[var(--bg-surface)] border flex items-center gap-2.5 min-w-0',
                     unit.isUnlockable
-                      ? 'border-amber-500/45'
+                      ? 'border-[var(--orange-text)]'
                       : 'border-[var(--border-subtle)]'
                   )}
                 >
@@ -290,10 +286,10 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
                         {unitName}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded text-caption font-bold tabular-nums bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none shrink-0">
+                      <span className="px-1.5 py-0.5 rounded-xs text-caption font-bold tabular-nums bg-[var(--bg-slot)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none shrink-0">
                         {unit.cost}
                         {isEn ? 'g' : 'V'}
                       </span>
@@ -302,9 +298,9 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                     <div className="flex flex-wrap items-center gap-1">
                       <span
                         className={cn(
-                          'px-1.5 py-0.5 rounded text-caption font-semibold leading-none whitespace-nowrap',
+                          'px-1.5 py-0.5 rounded-xs text-caption font-semibold leading-none',
                           isFront
-                            ? 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30'
+                            ? 'bg-[var(--blue-tint)] text-[var(--blue-text)] border border-[var(--blue-text)]'
                             : 'bg-[var(--bg-slot)] text-[var(--text-muted)] border border-[var(--border-subtle)]'
                         )}
                       >
@@ -318,7 +314,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
                       </span>
 
                       {unit.isUnlockable && (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-caption font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 leading-none whitespace-nowrap">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs text-caption font-bold bg-[var(--orange-tint)] text-[var(--orange-text)] border border-[var(--orange-text)] leading-none">
                           <Lock className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
                           {isEn ? 'Unlock' : 'Mở khóa'}
                         </span>
@@ -336,7 +332,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
               {result.stage2Tax.tankAdvice[language]}
             </p>
             {result.stage2Tax.unlockablesInPool.length > 0 && (
-              <p className="text-amber-700 dark:text-amber-300 font-medium">
+              <p className="text-[var(--orange-text)] font-medium">
                 {isEn
                   ? `Unlockables in group (${result.stage2Tax.unlockablesInPool.length}): ${result.stage2Tax.unlockablesInPool
                       .map((u) => u.nameEn)
@@ -352,7 +348,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
       {/* 2b. Tactical Callout Pills (Sona Tax / Jazz + Smeech) */}
       {(result.sonaTaxRecommended || result.jazzSmeechCombo) && (
-        <div className="px-4 py-2.5 flex flex-col gap-1.5 bg-[var(--bg-slot)]/45">
+        <div className="px-4 py-2.5 flex flex-col gap-1.5 bg-[var(--bg-slot)]">
           {result.sonaTaxRecommended && (
             <div className="flex items-start gap-2 rounded-sm px-2.5 py-1.5 bg-[var(--bg-elevated)] border border-[var(--text-muted)]">
               <Coins
@@ -382,12 +378,12 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
           {result.jazzSmeechCombo && (
             <div className="flex items-start gap-2 rounded-sm px-2.5 py-1.5 bg-[var(--tier-c-bg)] border border-[var(--tier-c)]/35">
               <Music2
-                className="w-3.5 h-3.5 text-[var(--tier-c)] shrink-0 mt-0.5"
+                className="w-3.5 h-3.5 text-[var(--delta-good)] shrink-0 mt-0.5"
                 strokeWidth={2}
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <p className="text-caption font-bold text-[var(--tier-c)] leading-tight">
+                <p className="text-caption font-bold text-[var(--delta-good)] leading-tight">
                   {t('collab_jazz_smeech_title')}
                 </p>
                 <p className="text-caption text-[var(--text-secondary)] leading-snug mt-0.5">
@@ -400,10 +396,10 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
       )}
 
       {/* 3. 2-Column Strengths & Weaknesses */}
-      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] divide-y divide-[var(--divider-hairline)]">
         {/* Strengths */}
         <div className="p-4 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--tier-c)]">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--delta-good)]">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>{t('collab_strengths')}</span>
           </div>
@@ -431,7 +427,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
 
         {/* Weaknesses & Risks */}
         <div className="p-4 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--tier-s)]">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--delta-bad)]">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>{t('collab_weaknesses')}</span>
           </div>
@@ -469,7 +465,7 @@ export const CollabVerdictPanel: React.FC<CollabVerdictPanelProps> = ({
             <span
               key={tr.id}
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-caption font-medium bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] tabular-nums'
+                'inline-flex items-center gap-1 px-2 py-0.5 rounded-xs text-caption font-medium bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] tabular-nums'
               )}
               title={tr.championNames.join(', ')}
             >

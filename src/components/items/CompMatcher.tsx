@@ -207,7 +207,7 @@ export function CompMatcher({
   };
 
   return (
-    <section className="surface-card-flat min-w-0 p-3 space-y-3 sm:p-4">
+    <section className="station-paper min-w-0 p-3 space-y-3 sm:p-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -228,8 +228,8 @@ export function CompMatcher({
 
       {/* Content */}
       {benchLength === 0 ? (
-        <div className="flex flex-col items-center justify-center h-32 text-center">
-          <Crosshair size={22} className="text-[var(--text-muted)] opacity-50 mb-2" />
+        <div className="flex flex-col items-center justify-center min-h-32 text-center">
+          <Crosshair size={22} className="text-[var(--text-muted)] mb-2" />
           <p className="text-caption text-[var(--text-muted)]">
             {isEn
               ? 'Select components on the bench to match Set 19 meta comps'
@@ -237,7 +237,7 @@ export function CompMatcher({
           </p>
         </div>
       ) : topComps.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-32 text-center">
+        <div className="flex flex-col items-center justify-center min-h-32 text-center">
           <p className="text-caption text-[var(--text-secondary)] font-medium">
             {isEn
               ? 'No matching comps found for current bench'
@@ -308,17 +308,17 @@ export function CompMatcher({
                           tier={tierInfo.isSpicy ? 'Spicy' : tierInfo.rank}
                           size="sm"
                         />
-                        <span className="text-body-sm font-bold text-[var(--text-primary)] truncate">
+                        <span className="text-body-sm font-bold text-[var(--text-primary)]">
                           {compName}
                         </span>
                         {playstyleLabel && (
-                          <span className="hidden sm:inline-block text-caption font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none">
+                          <span className="inline-block text-caption font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] leading-none">
                             {playstyleLabel}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3 text-caption text-[var(--text-muted)] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-3 text-caption text-[var(--text-muted)] tabular-nums">
                         <span>
                           {isEn ? 'Avg' : 'Hạng TB'}:{' '}
                           <strong className="text-[var(--text-primary)] tabular-nums">
@@ -465,7 +465,7 @@ export function CompMatcher({
                                     size={16}
                                     showTooltip={false}
                                   />
-                                  <span className="text-[var(--text-primary)] font-semibold truncate max-w-[115px]">
+                                  <span className="text-[var(--text-primary)] font-semibold max-w-[115px]">
                                     {slamName}
                                   </span>
                                   <MatchKindTag kind={slam.matchKind} isEn={isEn} />
@@ -517,7 +517,7 @@ export function CompMatcher({
                                     size={15}
                                     showTooltip={false}
                                   />
-                                  <span className="text-[var(--text-primary)] font-bold truncate max-w-[115px]">
+                                  <span className="text-[var(--text-primary)] font-bold max-w-[115px]">
                                     {carouselPriority.componentName}
                                   </span>
                                 </span>
@@ -537,7 +537,7 @@ export function CompMatcher({
                                     size={14}
                                     showTooltip={false}
                                   />
-                                  <span className="truncate max-w-[125px]">
+                                  <span className="break-words max-w-[125px]">
                                     {targetResolved.name}
                                   </span>
                                 </span>
@@ -548,7 +548,7 @@ export function CompMatcher({
                       ) : allCoreBisCraftable ? (
                         <span
                           className="font-semibold"
-                          style={{ color: 'var(--tier-c)' }}
+                          style={{ color: 'var(--delta-good)' }}
                         >
                           {isEn ? 'Core BiS ready' : 'Đủ đồ chuẩn'}
                         </span>
@@ -568,7 +568,7 @@ export function CompMatcher({
                       <span className="text-[var(--text-muted)] flex items-center gap-1 tabular-nums">
                         <CheckCircle2
                           size={10}
-                          style={{ color: 'var(--tier-c)' }}
+                          style={{ color: 'var(--delta-good)' }}
                         />
                         {isEn
                           ? `More craftable (${extraSlams.length}):`
@@ -617,13 +617,13 @@ export function CompMatcher({
                   )}
 
                   {/* Row 5: Ghim, Chép mã & mở Xếp đội */}
-                  <div className="flex items-center justify-between gap-2 pt-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <button
                         type="button"
                         onClick={() => handleTogglePin(comp)}
                         aria-pressed={pinned}
-                        className="h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="station-button station-secondary px-2.5 rounded-md text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                         style={
                           isLimitToast
                             ? getTierBadgeStyle('S')
@@ -661,7 +661,7 @@ export function CompMatcher({
                         onClick={() => void handleCopyPlannerCode(comp.comp_signature, teamPlannerCode)}
                         disabled={!teamPlannerCode}
                         title={t(teamPlannerCode ? 'copy_team_planner' : 'team_planner_code_unavailable')}
-                        className="h-7 px-2.5 rounded-sm border text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="station-button station-secondary px-2.5 rounded-md text-caption font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed"
                         style={
                           isCopied
                             ? {
@@ -693,7 +693,7 @@ export function CompMatcher({
                       href={`/builder?comp=${encodeURIComponent(
                         comp.comp_signature
                       )}`}
-                      className="h-7 px-2.5 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] text-caption font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
+                      className="station-button station-secondary px-2.5 rounded-md border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] text-caption font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors shrink-0"
                     >
                       <span>{isEn ? 'Open Builder' : 'Mở Builder'}</span>
                       <ExternalLink size={11} />

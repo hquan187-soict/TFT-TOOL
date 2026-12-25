@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { UnitStars, StarText } from '@/components/ui/UnitStars';
+import { usePreferences } from '@/context/PreferencesContext';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
@@ -18,12 +20,12 @@ function boardCount(board: FlexBoard) {
 
 function Portraits({ catalog, board, showHolder }: { catalog: FlexCatalog; board: FlexBoard; showHolder?: string }) {
   return (
-    <div className="flex min-w-0 items-end gap-1.5 overflow-x-auto pb-0.5">
+    <div className="flex-portraits flex min-w-0 items-start gap-1.5 overflow-x-auto pb-0.5">
       {board.ids.map((id) => {
         const unit = catalog.champions.find((entry) => entry.id === id);
         if (!unit) return null;
         return <EntityTrigger key={id} type="unit" id={id} focusable={Boolean(showHolder)} className="shrink-0">
-          <ChampionIcon name={unit.name} cost={unit.cost} iconUrl={unit.icon} size="sm"
+          <ChampionIcon name={unit.name} cost={unit.cost} iconUrl={unit.icon} className="flex-face" size="sm"
             starLevel={board.stars[id] as 1 | 2 | 3 | 4} slotsRequired={unit.slots}
             isMainTank={board.tanks[0] === id} isCarry={(showHolder ?? board.carries[0]) === id} />
         </EntityTrigger>;
@@ -39,6 +41,7 @@ function stageTitle(stage: FlexStage) {
 }
 
 export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; catalog: FlexCatalog; options: FlexOptions }) {
+  const { language, t } = usePreferences();
   const [expanded, setExpanded] = useState(false);
   const { final, stages } = plan;
   const name = (id: string) => catalog.champions.find((unit) => unit.id === id)?.name ?? id;
@@ -54,11 +57,11 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
   const [health, damage] = final.jazz === 4 ? [2, 1.75] : final.jazz === 3 ? [1.5, 1.5] : [1, 1];
 
   return (
-    <details className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)]" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary className="group grid min-w-0 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-md px-3 py-2 focus-visible:outline md:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
+    <details className="flex-plan" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary className="group grid min-w-0 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 focus-visible:outline hover:bg-[var(--route-tint)] md:grid-cols-[minmax(10rem,15rem)_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
         <div className="col-start-1 row-start-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
-            <span>{name(carry)} {final.stars[carry]}★</span>
+          <div className="flex flex-wrap items-center gap-x-2 text-base font-bold">
+            <span>{name(carry)} <UnitStars level={final.stars[carry]} label={final.stars[carry] + ' ' + t('station_star')} /></span>
             {final.jazz > 0 && <span className="text-xs text-[var(--text-primary)]">Jazz {final.jazz}</span>}
           </div>
           <p className="mt-0.5 text-xs tabular-nums text-[var(--text-secondary)]">{boardCount(final)}</p>
@@ -66,8 +69,8 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
             <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-caption text-[var(--text-secondary)]">
               {opening && <span>{fieldsSmeech ? 'Mở và dùng ' + smeech : 'Mở ' + smeech + (changesForm ? ' rồi xoay bàn' : ' · Giữ form')}</span>}
               {!opening && ownsSmeech && fieldsSmeech && <span>{smeech} đã mở</span>}
-              {unusedEmblems && <span className="rounded-sm border border-[var(--border-subtle)] px-1">Không dùng ấn</span>}
-              {unusedCollab && <span className="rounded-sm border border-[var(--border-subtle)] px-1">Không dùng Collab</span>}
+              {unusedEmblems && <span className="rounded-xs border border-[var(--border-subtle)] px-1">Không dùng ấn</span>}
+              {unusedCollab && <span className="rounded-xs border border-[var(--border-subtle)] px-1">Không dùng Collab</span>}
             </div>
           )}
         </div>
@@ -87,13 +90,13 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
           const band = catalog.traits.find((trait) => trait.id === board.producerTraitId);
           const title = stageTitle(stage);
           const encoded = encodeFlexBoard(catalog, board, title);
-          return <section key={stage.kind} className="space-y-2 py-3">
+          return <section key={stage.kind} className={stage.kind === 'final' ? 'space-y-2 py-3 bg-[var(--route-tint)] -mx-3 px-3' : 'space-y-2 py-3'}>
             <header className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="font-semibold">{title}</h3>
                 <p className="text-xs tabular-nums text-[var(--text-secondary)]">{boardCount(board)}{board.jazz ? ' · Jazz ' + board.jazz : ''}</p>
               </div>
-              <Link className="inline-flex min-h-8 items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 text-xs font-medium hover:border-[var(--border-strong)] focus-visible:outline"
+              <Link className="station-button station-secondary inline-flex items-center gap-1 rounded-md px-2.5 text-xs font-medium hover:border-[var(--border-strong)] focus-visible:outline"
                 href={{ pathname: '/builder', query: { board: encoded } }}>Mở trong Xếp đội <ArrowUpRight size={14} aria-hidden /></Link>
             </header>
             {stage.kind !== 'final' && <Portraits catalog={catalog} board={board} showHolder={stage.holder} />}
@@ -103,7 +106,7 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
                 if (!trait) return null;
                 return <EntityTrigger key={hit.id} type="trait" id={hit.id} activeCount={hit.count} showOnTouch
                   className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-xs tabular-nums">
-                  {trait.name} {trait.countingMode === 'stars' ? hit.count + '★ · mốc ' + hit.tier : hit.tier}
+                  {trait.name} {trait.countingMode === 'stars' ? <StarText language={language} text={hit.count + '★ · mốc ' + hit.tier} /> : hit.tier}
                   {hit.id === catalog.collabId ? ' · chưa xác minh Jazz/Smeech' : !hit.counted ? ' · độc nhất' : ''}
                 </EntityTrigger>;
               })}
@@ -152,7 +155,7 @@ export function FlexResultRow({ plan, catalog, options }: { plan: FlexPlan; cata
           {final.jazz > 0 && <p>Jazz cho cả đội +{final.traitCount * health}% Máu và +{final.traitCount * damage}% Khuếch Đại Sát Thương từ {final.traitCount} tộc/hệ đã xác minh.</p>}
           {plan.usesEmblems && !options.emblems.ids && <p>Cần kiếm đúng các ấn ghi ở từng bàn.</p>}
           {plan.prerequisites.length > 0 && <ul className="space-y-1">
-            {plan.prerequisites.map((id) => <li key={id}>Cần mở {name(id)}. {catalog.champions.find((unit) => unit.id === id)?.unlock}</li>)}
+            {plan.prerequisites.map((id) => <li key={id}>Cần mở {name(id)}. <StarText language={language} text={catalog.champions.find((unit) => unit.id === id)?.unlock ?? ''} /></li>)}
           </ul>}
         </div>}
       </div>}

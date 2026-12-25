@@ -15,6 +15,7 @@ import {
 import type { ChampionCost, SupportedLanguage } from '@/types/tft';
 import { cn, getCostBorderColor } from '@/lib/utils';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { StarText } from '@/components/ui/UnitStars';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { EmblemCompositeIcon } from '@/components/ui/EmblemCompositeIcon';
 import { TraitIcon } from '@/components/ui/TraitIcon';
@@ -86,7 +87,7 @@ interface ColumnDef {
 const TAB_COLUMNS: Record<TierListTabKey, readonly ColumnDef[]> = {
   comps: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Đội hình', labelEn: 'Comp', widthClass: 'min-w-[180px]', align: 'left', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Đội hình', labelEn: 'Comp', widthClass: 'min-w-[15rem]', align: 'left', defaultDir: 'asc' },
     { key: 'coreUnits', labelVi: 'Tướng chủ lực', labelEn: 'Core units', widthClass: 'w-[228px]', align: 'left', defaultDir: 'desc' },
     { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
     { key: 'top4Rate', labelVi: 'Top 4', labelEn: 'Top 4', widthClass: 'w-[82px]', align: 'right', defaultDir: 'desc' },
@@ -95,7 +96,7 @@ const TAB_COLUMNS: Record<TierListTabKey, readonly ColumnDef[]> = {
   ],
   units: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Tướng', labelEn: 'Unit', widthClass: 'min-w-[200px]', align: 'left', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Tướng', labelEn: 'Unit', widthClass: 'min-w-[16rem]', align: 'left', defaultDir: 'asc' },
     { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[92px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[84px]', align: 'right', defaultDir: 'asc' },
     { key: 'top4Rate', labelVi: 'Top 4', labelEn: 'Top 4', widthClass: 'w-[84px]', align: 'right', defaultDir: 'desc' },
@@ -112,7 +113,7 @@ const TAB_COLUMNS: Record<TierListTabKey, readonly ColumnDef[]> = {
   ],
   traits: [
     { key: 'tier', labelVi: 'Hạng', labelEn: 'Tier', widthClass: 'w-14', align: 'center', defaultDir: 'asc' },
-    { key: 'name', labelVi: 'Tộc / Hệ', labelEn: 'Trait', widthClass: 'min-w-[220px]', align: 'left', defaultDir: 'asc' },
+    { key: 'name', labelVi: 'Tộc / Hệ', labelEn: 'Trait', widthClass: 'min-w-[16rem]', align: 'left', defaultDir: 'asc' },
     { key: 'avgPlacement', labelVi: 'Hạng TB', labelEn: 'Avg place', widthClass: 'w-[96px]', align: 'right', defaultDir: 'asc' },
     { key: 'delta', labelVi: 'Delta', labelEn: 'Delta', widthClass: 'w-[88px]', align: 'right', defaultDir: 'asc' },
     { key: 'top4Rate', labelVi: 'Top 4', labelEn: 'Top 4', widthClass: 'w-[92px]', align: 'right', defaultDir: 'desc' },
@@ -229,14 +230,14 @@ const NO_DATA = <span className="font-normal text-on-surface-subtle">—</span>;
 function getCostTagStyle(cost: number): React.CSSProperties {
   if (cost === 7) {
     return {
-      color: 'var(--cost-7)',
+      color: 'var(--text-primary)',
       backgroundColor: 'var(--cost-7-bg)',
       borderColor: 'var(--cost-7)',
     };
   }
   const color = getCostBorderColor(cost);
   return {
-    color,
+    color: 'var(--text-primary)',
     backgroundColor: 'var(--bg-slot)',
     borderColor: color,
   };
@@ -322,14 +323,14 @@ function getAugmentCategoryMeta(
     case 'prismatic':
       return {
         label: language === 'en' ? 'Prismatic' : 'Kim cương',
-        badgeClass: 'bg-surface-lowest text-cost-7 border-cost-7',
+        badgeClass: 'bg-surface-lowest text-on-surface border-cost-7',
         iconBorderClass: 'border-2 border-trait-prismatic',
         sortOrder: 2,
       };
     case 'gold':
       return {
         label: language === 'en' ? 'Gold' : 'Vàng',
-        badgeClass: 'bg-secondary-container text-secondary border-secondary',
+        badgeClass: 'bg-surface text-on-surface border-secondary',
         iconBorderClass: 'border-2 border-secondary',
         sortOrder: 3,
       };
@@ -488,7 +489,7 @@ const ChampionCostAvatar: React.FC<ChampionCostAvatarProps> = ({
       </div>
       {isLocked && (
         <span
-          className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong text-on-surface-muted flex items-center justify-center pointer-events-none"
+          className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-xs bg-surface-lowest border border-hairline-strong text-on-surface-muted flex items-center justify-center pointer-events-none"
           aria-hidden="true"
         >
           <Lock className="w-2 h-2" strokeWidth={2.25} />
@@ -529,7 +530,7 @@ const SortableTh: React.FC<SortableThProps> = ({
         isActive ? (activeSortDir === 'asc' ? 'ascending' : 'descending') : 'none'
       }
       className={cn(
-        'bg-surface-low px-2.5 py-2.5 text-label font-semibold text-on-surface-muted select-none whitespace-nowrap',
+        'px-2.5 py-1 text-label font-semibold select-none whitespace-nowrap',
         column.align === 'right' && 'text-right',
         column.align === 'center' && 'text-center',
         column.widthClass
@@ -539,21 +540,21 @@ const SortableTh: React.FC<SortableThProps> = ({
         type="button"
         onClick={() => onSort(column.key, column.defaultDir)}
         className={cn(
-          'inline-flex items-center gap-1 rounded-sm py-0.5 transition-colors duration-100 hover:text-on-surface',
+          'station-button inline-flex items-center gap-1 rounded-sm hover:underline',
           column.align === 'right' && 'ml-auto flex-row-reverse',
           column.align === 'center' && 'mx-auto',
-          isActive && 'text-on-surface'
+          isActive && 'text-[var(--board-text)]'
         )}
       >
         <span>{label}</span>
         {isActive ? (
           activeSortDir === 'asc' ? (
-            <ArrowUp className="w-3 h-3 shrink-0 text-on-surface" />
+            <ArrowUp className="w-3 h-3 shrink-0" />
           ) : (
-            <ArrowDown className="w-3 h-3 shrink-0 text-on-surface" />
+            <ArrowDown className="w-3 h-3 shrink-0" />
           )
         ) : (
-          <ArrowUpDown className="w-3 h-3 shrink-0 text-on-surface-subtle opacity-60" />
+          <ArrowUpDown className="w-3 h-3 shrink-0" />
         )}
       </button>
     </th>
@@ -807,7 +808,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       className: cn(
         'transition-colors duration-100 motion-reduce:transition-none',
         adminMode && 'cursor-pointer',
-        isSelected ? 'bg-[var(--bg-elevated)] outline outline-2 -outline-offset-2 outline-[var(--text-primary)]' : 'hover:bg-surface-low'
+        isSelected ? 'bg-[var(--bg-elevated)] outline outline-2 -outline-offset-2 outline-[var(--text-primary)]' : 'hover:bg-[var(--route-tint)]'
       ),
     };
   };
@@ -832,10 +833,10 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
       aria-label={
         language === 'en' ? 'Ranked Telemetry Table' : 'Bảng số liệu xếp hạng'
       }
-      className="border border-hairline rounded-sm bg-hud-surface overflow-x-auto lg:overflow-visible"
+      className="station-paper station-table schedule overflow-x-auto"
     >
       <table className="w-full border-collapse text-left">
-        <thead className="lg:sticky lg:top-14 z-20 bg-surface-low border-b border-hairline">
+        <thead className="bg-[var(--board)] text-[var(--board-head)]">
           <tr>
             {activeColumns.map((col) => (
               <SortableTh
@@ -891,10 +892,10 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       </td>
 
                       <td className="px-2.5 py-2.5 align-middle max-w-0">
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                           {adminMode ? (
                             <span
-                              className="font-headline text-base font-semibold text-on-surface truncate"
+                              className="font-headline text-base font-semibold text-on-surface"
                               title={compName}
                             >
                               {compName}
@@ -903,7 +904,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             <Link
                               href={`/?comp=${encodeURIComponent(row.id)}`}
                               prefetch={true}
-                              className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4 truncate"
+                              className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4"
                               title={compName}
                             >
                               {compName}
@@ -916,17 +917,17 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 mt-1 min-w-0">
-                          <span className="tabular-nums text-caption text-on-surface-muted truncate">
+                        <div className="flex items-center gap-1.5 mt-1 min-w-0 flex-wrap">
+                          <span className="tabular-nums text-caption text-on-surface-muted">
                             {localizePlaystyle(row.playstyle, language)}
                           </span>
                           {(chainTag || row.unlockCount > 0) && (
                             <span
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline text-caption font-semibold text-on-surface-muted truncate max-w-[190px] leading-none"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-surface-lowest border border-hairline text-caption font-semibold text-on-surface-muted max-w-[190px] leading-none"
                               title={chainTag || undefined}
                             >
                               <Lock className="w-2.5 h-2.5 shrink-0" strokeWidth={2} />
-                              <span className="truncate">
+                              <span className="whitespace-normal">
                                 {chainTag ||
                                   (language === 'en'
                                     ? `${row.unlockCount} unlocks`
@@ -1052,10 +1053,10 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                           </EntityTrigger>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                               {adminMode ? (
                                 <span
-                                  className="font-headline text-base font-semibold text-on-surface truncate"
+                                  className="font-headline text-base font-semibold text-on-surface"
                                   title={unitName}
                                 >
                                   {unitName}
@@ -1064,21 +1065,21 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                 <Link
                                   href={`/units/${unitSlug}`}
                                   prefetch={true}
-                                  className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4 truncate"
+                                  className="font-headline text-base font-semibold text-on-surface hover:underline underline-offset-4"
                                   title={unitName}
                                 >
                                   {unitName}
                                 </Link>
                               )}
                               <span
-                                className="px-1.5 py-0.5 rounded-sm border tabular-nums text-caption font-bold leading-none shrink-0"
+                                className="px-1.5 py-0.5 rounded-xs border tabular-nums text-caption font-bold leading-none shrink-0"
                                 style={getCostTagStyle(row.cost)}
                               >
                                 {language === 'en' ? `${row.cost}g` : `${row.cost}V`}
                               </span>
                               {row.isLocked && (
                                 <span
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest tabular-nums text-caption font-semibold text-on-surface-muted leading-none shrink-0"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs border border-hairline-strong bg-surface-lowest tabular-nums text-caption font-semibold text-on-surface-muted leading-none shrink-0"
                                   title={
                                     unlockCond ||
                                     (language === 'en'
@@ -1093,7 +1094,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                 </span>
                               )}
                               {row.slotsRequired > 1 && (
-                                <span className="px-1.5 py-0.5 rounded-sm border border-cost-7 bg-surface-lowest tabular-nums text-caption font-bold text-cost-7 leading-none shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-xs border border-cost-7 bg-surface-lowest tabular-nums text-caption font-bold text-on-surface leading-none shrink-0">
                                   {language === 'en'
                                     ? `${row.slotsRequired}x`
                                     : `${row.slotsRequired}Ô`}
@@ -1102,7 +1103,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             </div>
 
                             {traitList.length > 0 && (
-                              <div className="tabular-nums text-caption text-on-surface-muted truncate mt-0.5">
+                              <div className="tabular-nums text-caption text-on-surface-muted mt-0.5">
                                 {traitList.join(' / ')}
                               </div>
                             )}
@@ -1132,7 +1133,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                   focusable={!adminMode}
                                 >
                                   <div
-                                    className="w-6 h-6 rounded-sm overflow-hidden bg-surface-lowest border border-hairline-strong shrink-0"
+                                    className="w-6 h-6 rounded-xs overflow-hidden bg-surface-lowest border border-hairline-strong shrink-0"
                                     title={bisName}
                                   >
                                     <FallbackThumb
@@ -1201,7 +1202,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                           <div className="min-w-0 flex-1">
                             <div
-                              className="font-headline text-base font-semibold text-on-surface truncate"
+                              className="font-headline text-base font-semibold text-on-surface"
                               title={itemName}
                             >
                               {itemName}
@@ -1224,7 +1225,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                                         focusable={!adminMode}
                                       >
                                         <div
-                                          className="w-4 h-4 rounded-sm overflow-hidden bg-surface-lowest border border-hairline shrink-0"
+                                          className="w-4 h-4 rounded-xs overflow-hidden bg-surface-lowest border border-hairline shrink-0"
                                           title={compName}
                                         >
                                           <FallbackThumb
@@ -1247,7 +1248,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex items-center px-2 py-0.5 rounded-sm border tabular-nums text-caption font-semibold leading-none whitespace-nowrap',
+                            'inline-flex items-center px-2 py-0.5 rounded-xs border tabular-nums text-caption font-semibold leading-none whitespace-nowrap',
                             catMeta.className
                           )}
                         >
@@ -1330,21 +1331,21 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                               <span
-                                className="font-headline text-base font-semibold text-on-surface truncate"
+                                className="font-headline text-base font-semibold text-on-surface"
                                 title={traitName}
                               >
                                 {traitName}
                               </span>
                               <span
                                 className={cn(
-                                  'inline-flex items-center px-1.5 py-0.5 rounded-sm border tabular-nums text-caption font-semibold leading-none shrink-0 whitespace-nowrap',
+                                  'inline-flex items-center px-1.5 py-0.5 rounded-xs border tabular-nums text-caption font-semibold leading-none shrink-0 whitespace-nowrap',
                                   typeMeta.className
                                 )}
                               >
                                 {typeMeta.label}
                               </span>
                               {row.breakpoints.length > 0 && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted leading-none shrink-0">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted leading-none shrink-0">
                                   {row.breakpoints.join(' / ')}
                                 </span>
                               )}
@@ -1409,14 +1410,14 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                           <div className="min-w-0 flex-1">
                             <div
-                              className="font-headline text-base font-semibold text-on-surface truncate"
+                              className="font-headline text-base font-semibold text-on-surface"
                               title={augName}
                             >
                               {augName}
                             </div>
                             {secondaryName && (
                               <div
-                                className="tabular-nums text-caption text-on-surface-muted truncate"
+                                className="tabular-nums text-caption text-on-surface-muted"
                                 title={secondaryName}
                               >
                                 {secondaryName}
@@ -1429,7 +1430,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                       <td className="px-2.5 py-2.5 align-middle whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex items-center px-2 py-0.5 rounded-sm border tabular-nums text-caption font-semibold leading-none whitespace-nowrap',
+                            'inline-flex items-center px-2 py-0.5 rounded-xs border tabular-nums text-caption font-semibold leading-none whitespace-nowrap',
                             catMeta.badgeClass
                           )}
                         >
@@ -1447,7 +1448,7 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
                             {row.stages.map((st) => (
                               <span
                                 key={st}
-                                className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted leading-none"
+                                className="px-1.5 py-0.5 rounded-xs bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted leading-none"
                               >
                                 {st}
                               </span>
@@ -1458,10 +1459,10 @@ export const TierTelemetryTable: React.FC<TierTelemetryTableProps> = ({
 
                       <td className="px-2.5 py-2.5 align-middle max-w-0">
                         <p
-                          className="text-xs text-on-surface-muted leading-relaxed line-clamp-2 max-w-[65ch]"
-                          title={noteText ? `${effectText} — ${noteText}` : effectText}
+                          className="text-xs text-on-surface-muted leading-relaxed max-w-[65ch]"
+                          title={(noteText ? `${effectText} — ${noteText}` : effectText).replaceAll('★', ' ' + getTranslation(language, 'station_star'))}
                         >
-                          {effectText || '—'}
+                          <StarText text={effectText || '—'} language={language} />
                         </p>
                       </td>
                     </tr>

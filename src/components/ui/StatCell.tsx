@@ -25,7 +25,7 @@ export function StatCell({ label, value, tone = 'neutral', className }: {
 }) {
   return (
     <div className={cn('flex flex-col items-end', className)}>
-      <span className={cn('text-stat tabular-nums', value === null ? 'text-[var(--text-muted)]' : TONE[tone])}>
+      <span className={cn('text-stat font-extrabold tabular-nums', value === null ? 'text-[var(--text-muted)]' : TONE[tone])}>
         {value ?? '—'}
       </span>
       <span className="whitespace-nowrap text-caption text-[var(--text-muted)]">{label}</span>

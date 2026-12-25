@@ -66,7 +66,7 @@ export function SpecialBoardToolbar({
   hereIAmEnabled,
   onToggleHereIAm,
 }: SpecialBoardToolbarProps) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const isEn = language === 'en';
   const beachCount = boardObjects.filter(
     (object) => object.type === 'beach_instrument'
@@ -77,11 +77,11 @@ export function SpecialBoardToolbar({
 
   return (
     <div
-      className="flex flex-wrap items-center justify-between gap-2 bg-surface-low border border-hairline px-3 py-1.5 rounded-sm"
+      className="studio-tools flex flex-wrap items-center gap-2"
       aria-label={isEn ? 'Special board tools' : 'Công cụ ô đặc biệt'}
     >
       {/* Left: Deployable Board Objects */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
         <span className="text-caption font-semibold text-on-surface-muted mr-0.5">
           {isEn ? 'Objects' : 'Vật thể'}
         </span>
@@ -119,11 +119,7 @@ export function SpecialBoardToolbar({
                 onSelectTool(isActive ? null : option.type)
               }
               title={isEn ? special?.descriptionEn : special?.descriptionVi}
-              className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-sm border font-label text-caption font-semibold transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-40 ${
-                isActive
-                  ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
-                  : 'bg-surface-container border-hairline-strong text-on-surface hover:border-[var(--text-muted)]'
-              }`}
+              className="station-button station-secondary inline-flex items-center justify-center gap-1 rounded-md px-2 text-caption font-bold"
             >
               {image ? (
                 <Image
@@ -138,7 +134,7 @@ export function SpecialBoardToolbar({
               ) : (
                 <option.icon className="h-3.5 w-3.5 text-on-surface" />
               )}
-              <span>+ {isEn ? option.shortEn : option.shortVi}</span>
+              <span>{isEn ? option.shortEn : option.shortVi}</span>
               {option.type === 'beach_instrument' && (
                 <span className="tabular-nums text-caption text-on-surface-subtle">
                   {beachCount}/2
@@ -149,8 +145,8 @@ export function SpecialBoardToolbar({
         })}
       </div>
 
-      {/* Right: Special Hex Modifiers (Spotlight & Here I Am) */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-caption font-bold">{t('builder_special_hexes')}</span>
         <button
           type="button"
           aria-pressed={hereIAmEnabled}
@@ -160,11 +156,7 @@ export function SpecialBoardToolbar({
               ? 'Here I Am: gold aura on hex (4,7)'
               : 'Là Ta Đây: hào quang vàng tại ô (4,7)'
           }
-          className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-sm border font-label text-caption font-semibold transition-colors duration-100 ${
-            hereIAmEnabled
-              ? 'bg-secondary-container border-secondary text-on-secondary-container'
-              : 'bg-surface-container border-hairline-strong text-on-surface-muted hover:text-on-surface hover:border-secondary'
-          }`}
+          className="station-button station-secondary inline-flex items-center justify-center gap-1 rounded-md px-2 text-caption font-bold"
         >
           <Crosshair className="h-3 w-3" />
           <span>{isEn ? 'Here I Am (4,7)' : 'Là Ta Đây (4,7)'}</span>
@@ -178,13 +170,7 @@ export function SpecialBoardToolbar({
               onSelectTool(activeTool === 'spotlight' ? null : 'spotlight')
             }
             title={isEn ? spotlight?.descriptionEn : spotlight?.descriptionVi}
-            className={`h-7 px-2.5 inline-flex items-center gap-1 rounded-sm border font-label text-caption font-semibold transition-colors duration-100 ${
-              activeTool === 'spotlight'
-                ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
-                : spotlightHex
-                  ? 'bg-secondary-container border-secondary text-on-secondary-container'
-                  : 'bg-surface-container border-hairline-strong text-on-surface-muted hover:text-on-surface hover:border-secondary'
-            }`}
+            className="station-button station-secondary inline-flex items-center justify-center gap-1 rounded-md px-2 text-caption font-bold"
           >
             <Sun className="h-3.5 w-3.5" />
             <span>

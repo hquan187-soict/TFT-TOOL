@@ -362,12 +362,12 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
   const defaultTagHint = region === 'vn2' ? 'VN2' : region.toUpperCase();
 
   return (
-    <div className="w-full space-y-4">
+    <div className="player-sheet station-tools w-full space-y-4">
       {/* Search Bar & Quick Friends + Leaderboard Toggle */}
-      <div className="surface-card-flat p-3 sm:p-3.5 space-y-2.5">
+      <div className="station-paper p-3 sm:p-3.5 space-y-2.5">
         <form
           onSubmit={handleFormSubmit}
-          className="flex flex-col sm:flex-row items-stretch gap-2"
+          className="flex flex-wrap items-center gap-2"
         >
           <Tabs
             variant="segmented"
@@ -379,11 +379,11 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             }))}
             value={region}
             onChange={setRegion}
-            className="self-start sm:self-center"
+            className="self-center"
           />
 
           {/* Riot ID Input */}
-          <div className="relative flex-1">
+          <div className="relative flex-[1_1_16rem] min-w-0">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
               <Search className="w-4 h-4" />
             </div>
@@ -395,16 +395,16 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               placeholder={getPlayerText(language, 'search_placeholder', {
                 tag: defaultTagHint,
               })}
-              className="w-full h-10 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-body-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)]"
+              className="w-full h-11 pl-9 pr-3 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-body-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)]"
             />
           </div>
 
           {/* Submit (Primary Warm Gold CTA) + Leaderboard Toggle Cluster */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="player-actions flex flex-wrap items-center gap-2">
             <button
               type="submit"
               disabled={isLoading || !query.trim()}
-              className={buttonClass({ variant: 'primary', size: 'lg' }, 'flex-1 sm:flex-initial px-5')}
+              className={buttonClass({ variant: 'primary', size: 'lg' }, 'grow px-4')}
             >
               {isLoading ? (
                 <>
@@ -423,7 +423,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
               type="button"
               onClick={() => setShowLeaderboard((prev) => !prev)}
               aria-expanded={showLeaderboard}
-              className={buttonClass({ variant: 'secondary', size: 'lg' }, showLeaderboard ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)]' : undefined)}
+              className={buttonClass({ variant: 'secondary', size: 'lg' }, showLeaderboard ? 'grow station-active' : 'grow')}
             >
               <Trophy className="w-3.5 h-3.5 shrink-0" />
               <span>{getPlayerText(language, 'leaderboard_toggle')}</span>
@@ -454,7 +454,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
                     type="button"
                     onClick={() => handleQuickFriendInspect(fullId, friend.region)}
                     className={cn(
-                      'inline-flex min-h-10 md:min-h-0 items-center gap-1.5 px-2 py-0.5 rounded border text-caption transition-colors',
+                      'inline-flex min-h-10 md:min-h-0 items-center gap-1.5 px-2 py-0.5 rounded-xs border text-caption transition-colors',
                       isActive
                         ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-[var(--text-primary)] font-semibold'
                         : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
@@ -504,18 +504,18 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           className="w-full p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{
             backgroundColor: 'var(--tier-s-bg)',
-            borderColor: 'color-mix(in srgb, var(--tier-s) 35%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--tier-s) 35%, var(--bg-surface))',
           }}
         >
           <div className="flex items-start gap-3">
             <AlertCircle
               className="w-5 h-5 shrink-0 mt-0.5"
-              style={{ color: 'var(--tier-s)' }}
+              style={{ color: 'var(--text-primary)' }}
             />
             <div className="text-xs space-y-1">
               <div
                 className="font-bold flex items-center gap-2 flex-wrap"
-                style={{ color: 'var(--tier-s)' }}
+                style={{ color: 'var(--text-primary)' }}
               >
                 <span>
                   {getLocalizedRiotErrorHeadline(
@@ -548,23 +548,23 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
 
       {/* Loading Skeleton while switching players */}
       {isLoading && (
-        <div className="space-y-4 animate-pulse">
-          <div className="h-28 surface-card-flat p-4 flex items-center justify-between">
+        <div className="space-y-4">
+          <div className="h-28 station-paper p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-14 h-14 rounded-lg bg-[var(--bg-slot)]" />
               <div className="space-y-2">
-                <div className="w-44 h-5 rounded bg-[var(--bg-slot)]" />
-                <div className="w-28 h-3.5 rounded bg-[var(--bg-slot)]" />
+                <div className="w-44 h-5 rounded-xs bg-[var(--bg-slot)]" />
+                <div className="w-28 h-3.5 rounded-xs bg-[var(--bg-slot)]" />
               </div>
             </div>
             <div className="hidden sm:flex gap-2">
-              <div className="w-24 h-10 rounded bg-[var(--bg-slot)]" />
-              <div className="w-24 h-10 rounded bg-[var(--bg-slot)]" />
+              <div className="w-24 h-10 rounded-xs bg-[var(--bg-slot)]" />
+              <div className="w-24 h-10 rounded-xs bg-[var(--bg-slot)]" />
             </div>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-            <div className="lg:col-span-5 h-72 surface-card-flat" />
-            <div className="lg:col-span-7 h-72 surface-card-flat" />
+            <div className="lg:col-span-5 h-72 station-paper" />
+            <div className="lg:col-span-7 h-72 station-paper" />
           </div>
         </div>
       )}
@@ -576,8 +576,8 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
           className="w-full px-4 py-2.5 rounded-lg border flex items-center gap-2.5 text-xs"
           style={{
             backgroundColor: 'var(--tier-b-bg)',
-            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
-            color: 'var(--tier-b)',
+            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, var(--bg-surface))',
+            color: 'var(--text-primary)',
           }}
         >
           <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -616,7 +616,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
 
       {/* Empty Intro State when no profile & leaderboard collapsed */}
       {!isLoading && !profile && !errorInfo && !showLeaderboard && (
-        <div className="w-full px-4 py-5 surface-card-flat space-y-2">
+        <div className="w-full px-4 py-5 station-paper space-y-2">
           <h2 className="font-headline text-xl font-bold text-on-surface">
             {getPlayerText(language, 'empty_intro_title')}
           </h2>
@@ -627,7 +627,7 @@ export const PlayerClient: React.FC<PlayerClientProps> = ({
             <button
               type="button"
               onClick={() => setShowLeaderboard(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--route-tint)] transition-opacity"
             >
               <Trophy className="w-3.5 h-3.5" />
               <span>{getPlayerText(language, 'open_leaderboard_btn')}</span>

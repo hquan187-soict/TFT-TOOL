@@ -56,13 +56,13 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
           fallbackName={displayName}
           iconUrl={safeIconUrl}
           size={size}
-          roundedClassName="rounded-sm"
+          roundedClassName={size < 32 ? 'rounded-xs' : 'rounded-sm'}
           showCraftPip={size >= 22}
           className="transition-transform duration-100 group-hover:scale-105"
         />
       ) : (
         <div
-          className="w-full h-full rounded-sm overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] transition-transform duration-100 group-hover:scale-105"
+          className="w-full h-full rounded-[20%] overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] transition-transform duration-100 group-hover:scale-105"
         >
           {!imgError && safeIconUrl ? (
             <Image
@@ -85,7 +85,7 @@ export const ItemIcon: React.FC<ItemIconProps> = ({
       {/* Hover Tooltip with Vietnamese Name & Recipe */}
       {showTooltip && (
         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:flex flex-col items-center z-50 pointer-events-none min-w-[130px]">
-          <div className="bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-sm px-2 py-1 text-center">
+          <div className="bg-[var(--bg-elevated)] border-2 border-[var(--border-strong)] rounded-md px-2 py-1 text-center">
             <div className="text-caption font-bold text-[var(--text-primary)] whitespace-nowrap">
               {displayName}
             </div>

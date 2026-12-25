@@ -311,10 +311,10 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
   );
 
   return (
-    <div className="space-y-4" data-set-id={activeSetId}>
+    <div className="station-tools collab space-y-4" data-line={embedded ? undefined : 'orange'} data-set-id={activeSetId}>
       {/* ── Header Strip ────────────────────────────────────────────────────── */}
-      <div className={embedded ? 'border-b border-hairline pb-2' : ' border-b border-hairline px-2 py-3 sm:px-4 space-y-3'}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className={embedded ? 'border-b border-hairline pb-2' : 'space-y-3'}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {!embedded && <div className="min-w-0">
             <h1 className="text-h1 text-on-surface">
               {t('collab_title')}
@@ -329,7 +329,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <button
               type="button"
               onClick={handleRandomize}
-              className={buttonClass({ variant: 'primary' })}
+              className={buttonClass({ variant: embedded ? 'secondary' : 'primary' })}
             >
               <Shuffle className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
               <span>{t('collab_btn_random')}</span>
@@ -369,7 +369,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
         </div>
 
         {/* Compact Collab Rule Pills */}
-        {!embedded && <div className="hairline-divider pt-2.5 flex flex-wrap items-center gap-1.5">
+        {!embedded && <div className="border-t border-dashed border-hairline-strong pt-2.5 flex flex-wrap items-center gap-1.5">
           {[
             t('collab_rule_3', {
               count: COLLAB_RULES.BREAKPOINTS.three.count,
@@ -390,9 +390,9 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
             <span
               key={`rule-${idx}`}
               className={cn(
-                'inline-flex items-center px-2 py-0.5 rounded-sm text-caption font-semibold border tabular-nums',
+                'inline-flex items-center px-2 py-0.5 rounded-xs text-caption font-semibold border tabular-nums',
                 idx === 3
-                  ? 'bg-[var(--cost-7-bg)] text-[var(--cost-7)] border-[var(--cost-7)]/35'
+                  ? 'bg-[var(--cost-7-bg)] text-on-surface border-[color-mix(in_srgb,var(--cost-7)_35%,transparent)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
               )}
             >
@@ -403,7 +403,7 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
       </div>
 
       {/* ── Main 2-Column Desktop Layout ─────────────────────────────────────── */}
-      <div className={cn('grid grid-cols-1 gap-4 items-start', embedded ? 'floating-collab-grid' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}>
+      <div className={cn('grid grid-cols-1 gap-4 items-start', embedded ? 'floating-collab-grid' : 'collab-grid')}>
         {/* Left: Collab Pool Picker */}
         <CollabPoolPicker
           champions={champions}
@@ -421,10 +421,10 @@ export const CollabFlexClient: React.FC<CollabFlexClientProps> = ({
           {!canEvaluate || !evaluation ? (
             <section
               aria-live="polite"
-              className="border border-hairline bg-surface-low p-4 sm:p-5 flex flex-col items-start space-y-2"
+              className="station-paper p-4 sm:p-5 flex flex-col items-start space-y-2"
             >
               <div className="space-y-1 max-w-md">
-                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
+                <h2 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                   {t('collab_empty_title')}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">

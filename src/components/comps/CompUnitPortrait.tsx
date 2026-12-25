@@ -31,7 +31,6 @@ export interface CompUnitPortraitProps {
   index: EntityResolverIndex;
   language: SupportedLanguage;
   resolveByIconUrl?: (url: string) => ResolvedItem | null;
-  showAllStars?: boolean;
   showCompItemsInTooltip?: boolean;
 }
 
@@ -40,7 +39,6 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
   index,
   language,
   resolveByIconUrl,
-  showAllStars = false,
   showCompItemsInTooltip = false,
 }) => {
   const [imgErr, setImgErr] = useState(false);
@@ -107,10 +105,10 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
   }, [unit.bis_items, index, language, resolveByIconUrl]);
 
   return (
-    <div className="w-[var(--portrait,44px)] flex flex-col items-center shrink-0 select-none">
+    <div className="comp-unit">
       {/* Dedicated 12px Star Micro-Header Above Portrait (SVG icons -> zero sub-10px text) */}
       <div className="h-3 mb-0.5 flex items-center justify-center">
-        {(showAllStars || unit.star_level >= 3) && (
+        {unit.star_level > 0 && (
           <UnitStars
             level={unit.star_level}
             label={language === 'en' ? `${unit.star_level}-star unit` : `Tướng ${unit.star_level} sao`}
@@ -119,7 +117,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
       </div>
 
       {/* Relative Portrait + Outside Crest Badges + Docked Sibling Items */}
-      <div className="relative isolate">
+      <div className="relative w-full isolate">
         <EntityTrigger
           type="unit"
           id={canonicalId}
@@ -129,7 +127,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         >
           <div
             className={cn(
-              'relative w-[var(--portrait,44px)] h-[var(--portrait,44px)] rounded-md overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-100 hover:scale-[1.03]',
+              'relative w-full aspect-square rounded-[min(22%,10px)] overflow-hidden bg-[var(--bg-slot)] champion-cost-border transition-transform duration-100 hover:scale-[1.03]',
               isCost7 && 'cost-7-prismatic'
             )}
             style={{
@@ -169,7 +167,7 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         {isLocked && (
           <span
             role="img"
-            className="pointer-events-none absolute -top-1 -right-1 z-20 w-[14px] h-[14px] rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[var(--trait-gold)] flex items-center justify-center"
+            className="pointer-events-none absolute -top-1 right-0 z-20 w-[16px] h-[16px] rounded-xs bg-[var(--board)] border border-[var(--board-text)] text-[var(--board-text)] flex items-center justify-center"
             title={
               language === 'en'
                 ? 'Unlockable unit — requires in-game unlock condition'
@@ -206,56 +204,52 @@ export const CompUnitPortrait: React.FC<CompUnitPortraitProps> = ({
         {/* 2-Slot Unit Badge (Outside overflow-hidden, top-left) */}
         {slotsRequired === 2 && (
           <span
-            className="pointer-events-none absolute -top-1 -left-1 z-20 px-1 py-[1px] rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] font-semibold text-micro"
+            className="pointer-events-none absolute -top-1 left-0 z-20 px-1 py-[1px] rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] font-semibold text-micro"
             title={
               language === 'en'
                 ? '2-slot board unit'
                 : 'Tướng chiếm 2 ô bàn cờ'
             }
           >
-            2Ô
+            {language === 'en' ? '2×' : '2Ô'}
           </span>
         )}
 
-        {/* Up to 3 16x16px BiS Item Icons Overlapping Bottom 4px Rim (keyboard-focusable for desktop tooltips) */}
-        {dockedItems.length > 0 && (
-          <div className="pointer-events-none md:pointer-events-auto absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-[1px] z-20">
-            {dockedItems.map((it, idx) => (
-              <EntityTrigger
-                key={`${it.id}-${idx}`}
-                type="item"
-                id={it.id}
-                ariaLabel={it.name}
-              >
-                <span
-                  title={it.fallbackKind === 'generic' ? it.name : undefined}
-                  className="w-[var(--portrait-item,16px)] h-[var(--portrait-item,16px)] rounded-sm overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center"
-                >
-                  {it.iconUrl ? (
-                    <Image
-                      src={it.iconUrl}
-                      alt={it.name}
-                      width={16}
-                      height={16}
-                      className="w-full h-full object-cover"
-                      unoptimized
-                    />
-                  ) : it.fallbackKind === 'scroll' ? (
-                    <ScrollText className="w-2.5 h-2.5 text-amber-400" aria-hidden="true" />
-                  ) : it.fallbackKind === 'horn' ? (
-                    <Music className="w-2.5 h-2.5 text-[var(--trait-gold)]" aria-hidden="true" />
-                  ) : it.fallbackKind === 'contract' ? (
-                    <Disc3 className="w-2.5 h-2.5 text-purple-400" aria-hidden="true" />
-                  ) : (
-                    <Hexagon className="w-2.5 h-2.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                  )}
-                </span>
-              </EntityTrigger>
-            ))}
-          </div>
-        )}
       </div>
-
+      <div className="comp-gear">
+        {dockedItems.map((it, idx) => (
+          <EntityTrigger
+            key={`${it.id}-${idx}`}
+            type="item"
+            id={it.id}
+            ariaLabel={it.name}
+          >
+            <span
+              title={it.fallbackKind === 'generic' ? it.name : undefined}
+              className="w-full aspect-square rounded-xs overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center"
+            >
+              {it.iconUrl ? (
+                <Image
+                  src={it.iconUrl}
+                  alt={it.name}
+                  width={16}
+                  height={16}
+                  className="w-full h-full object-cover"
+                  unoptimized
+                />
+              ) : it.fallbackKind === 'scroll' ? (
+                <ScrollText className="w-2.5 h-2.5 text-[var(--trait-gold)]" aria-hidden="true" />
+              ) : it.fallbackKind === 'horn' ? (
+                <Music className="w-2.5 h-2.5 text-[var(--trait-gold)]" aria-hidden="true" />
+              ) : it.fallbackKind === 'contract' ? (
+                <Disc3 className="w-2.5 h-2.5 text-[var(--cost-4)]" aria-hidden="true" />
+              ) : (
+                <Hexagon className="w-2.5 h-2.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              )}
+            </span>
+          </EntityTrigger>
+        ))}
+      </div>
     </div>
   );
 };

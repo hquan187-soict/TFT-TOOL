@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { normalizeTierCrestTier } from '@/components/ui/TierCrest';
@@ -14,8 +13,6 @@ export interface CompRowStat {
   /** `null` renders "—" (no real data). */
   value: string | null;
   tone?: StatTone;
-  /** Shown only in the wide (one-line) layout; narrower rows keep the first two figures. */
-  extra?: boolean;
 }
 
 export interface CompRowProps {
@@ -28,12 +25,9 @@ export interface CompRowProps {
   traits: TraitBadgeTraitInput[];
   /** Portraits, already rendered (they need the caller's resolver). */
   units: React.ReactNode;
-  splashUrl?: string;
-  priority?: boolean;
   stats: CompRowStat[];
   /** Explains the figures, e.g. why they are missing. */
   statsTitle?: string;
-  /** Icon buttons; shown on the row from 560px, inside the expanded area below that. */
   actions: React.ReactNode;
   expanded: boolean;
   onToggle: () => void;
@@ -44,7 +38,6 @@ export interface CompRowProps {
 
 const TIER_KEY = { S: 's', A: 'a', B: 'b', C: 'c', D: 'd', SPECIAL: 'special' } as const;
 
-/** The one comp row: tier rail and cell, title over the carry's faded splash, traits, full board, honest stats, ghost actions. */
 export function CompRow({
   tier,
   title,
@@ -52,8 +45,6 @@ export function CompRow({
   badge,
   traits,
   units,
-  splashUrl,
-  priority = false,
   stats,
   statsTitle,
   actions,
@@ -68,35 +59,26 @@ export function CompRow({
   const tierLabel = normalized === 'SPECIAL' ? (language === 'en' ? 'X' : 'Dị') : normalized;
 
   return (
-    <article className={cn('relative isolate border-b border-[var(--border-subtle)]', expanded && 'bg-[var(--bg-surface)]')}>
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ background: `var(--tier-${key})` }} />
+    <article className="comp-entry">
       <div
         onClick={(e) => {
           if ((e.target as HTMLElement).closest('button, a, input, select, textarea')) return;
           onToggle();
         }}
-        className="comp-row relative cursor-pointer overflow-hidden py-2.5 pl-4 pr-3 transition-colors duration-[120ms] hover:bg-[var(--bg-surface)]"
+        className="comp-row cursor-pointer"
       >
-        {splashUrl && (
-          <span aria-hidden="true" className="comp-row__splash">
-            <Image src={splashUrl} alt="" fill sizes="352px" quality={60} priority={priority} className="object-cover object-[center_25%]" />
-          </span>
-        )}
-
-        <div className="comp-row__head relative flex min-w-0 items-start gap-2.5">
+        <div className="comp-row__head relative flex min-w-0 items-center gap-2.5">
           <span
             title={normalized === 'SPECIAL' ? (language === 'en' ? 'Off-meta' : 'Bài dị') : `Tier ${normalized}`}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-body-sm font-bold"
+            className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full text-h2 font-bold"
             style={{ background: `var(--tier-${key})`, color: `var(--tier-${key}-text)` }}
           >
             {tierLabel}
           </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h3 title={title} className="min-w-0 max-w-full truncate text-title text-[var(--text-primary)]">
-                {title}
-              </h3>
-              <span className="whitespace-nowrap text-label text-[var(--text-muted)]">{meta.join(' · ')}</span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h3 className="text-[1.0625rem] leading-tight font-bold [overflow-wrap:anywhere]">{title}</h3>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body-sm font-semibold text-text-muted">
+              <span>{meta.join(' · ')}</span>
               {badge}
             </div>
             {traits.length > 0 && (
@@ -109,15 +91,13 @@ export function CompRow({
           </div>
         </div>
 
-        <div className="comp-row__units relative flex min-w-0 items-start gap-1 overflow-x-auto scrollbar-none pb-1">
+        <div className="comp-row__units scrollbar-none">
           {units}
         </div>
 
         <div className="comp-row__stats relative" title={statsTitle}>
           {stats.map((stat) => (
-            <div key={stat.label} className={stat.extra ? 'comp-row__stat-extra' : undefined}>
-              <StatCell label={stat.label} value={stat.value} tone={stat.tone} />
-            </div>
+            <StatCell key={stat.label} label={stat.label} value={stat.value} tone={stat.tone} />
           ))}
         </div>
 
@@ -137,12 +117,7 @@ export function CompRow({
         </div>
       </div>
 
-      {expanded && (
-        <div id={panelId}>
-          <div className="comp-row__actions-inline border-t border-[var(--border-subtle)] px-3 py-1.5">{actions}</div>
-          {children}
-        </div>
-      )}
+      {expanded && <div id={panelId} className="comp-detail">{children}</div>}
     </article>
   );
 }

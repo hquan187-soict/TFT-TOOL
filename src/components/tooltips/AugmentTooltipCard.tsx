@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { TierCrest } from '@/components/ui/TierCrest';
@@ -124,7 +126,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
   if (!resolvedAugment && !gtFallback) {
     return (
       <div className="w-[280px] p-3 text-xs text-[var(--text-secondary)]">
-        <div className="font-semibold text-[var(--text-primary)] truncate">
+        <div className="font-semibold text-[var(--text-primary)] break-words">
           {entityId}
         </div>
         <p className="mt-1 text-caption text-[var(--text-muted)]">
@@ -203,7 +205,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
       topAccent: 'border-t-2 border-t-[var(--accent-gold)]',
       iconBorder: 'border-[var(--accent-gold)]',
       badgeClass:
-        'bg-[var(--secondary-container)] text-[var(--accent-gold)] border-[var(--border-strong)]',
+        'bg-[var(--secondary-container)] text-[var(--route-text)] border-[var(--border-strong)]',
       labelVi: 'Vàng',
       labelEn: 'Gold',
     },
@@ -211,7 +213,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
       topAccent: 'border-t-2 border-t-[var(--cost-7)]',
       iconBorder: 'border-[var(--cost-7)]',
       badgeClass:
-        'bg-[var(--cost-7-bg)] text-[var(--cost-7)] border-[var(--cost-7)]',
+        'bg-[var(--cost-7-bg)] text-on-surface border-[var(--cost-7)]',
       labelVi: 'Kim Cương',
       labelEn: 'Prismatic',
     },
@@ -233,7 +235,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] leading-snug">
+            <h4 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
               {displayName}
             </h4>
             {tier && <TierCrest tier={tier} size={20} />}
@@ -241,19 +243,19 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
 
           <div className="flex flex-wrap items-center gap-1 mt-1">
             <span
-              className={`px-1.5 py-0.5 rounded-[6px] text-caption font-semibold border ${rarityStyle.badgeClass}`}
+              className={`px-1.5 py-0.5 rounded-xs text-caption font-semibold border ${rarityStyle.badgeClass}`}
             >
               {language === 'en' ? rarityStyle.labelEn : rarityStyle.labelVi}
             </span>
 
             {isPrismaticQuest && (
-              <span className="px-1.5 py-0.5 rounded-[6px] text-caption font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
+              <span className="px-1.5 py-0.5 rounded-xs text-caption font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]">
                 {language === 'en' ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
               </span>
             )}
 
             {isHeroAugment && (
-              <span className="px-1.5 py-0.5 rounded-[6px] text-caption font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
+              <span className="px-1.5 py-0.5 rounded-xs text-caption font-bold border bg-[var(--orange-tint)] text-[var(--orange-text)] border-[var(--trait-gold)]">
                 {language === 'en' ? 'Hero Augment' : 'Lõi Anh Hùng'}
               </span>
             )}
@@ -261,7 +263,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
             {stagePills.map((stage) => (
               <span
                 key={stage}
-                className="px-1.5 py-0.5 rounded-[6px] bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-medium tabular-nums text-[var(--text-muted)]"
+                className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-medium tabular-nums text-[var(--text-muted)]"
               >
                 {stage}
               </span>
@@ -273,7 +275,7 @@ export const AugmentTooltipCard: React.FC<AugmentTooltipCardProps> = ({
       {/* Effect Description */}
       {cleanDesc && (
         <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
-          {cleanDesc}
+          <StarText text={cleanDesc} language={language} />
         </p>
       )}
     </div>

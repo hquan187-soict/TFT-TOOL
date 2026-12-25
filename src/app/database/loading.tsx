@@ -1,54 +1,18 @@
-import React from 'react';
-
 export default function DatabaseLoading() {
   return (
-    <div className="space-y-4 animate-pulse select-none">
-      {/* Header Skeleton */}
-      <div className="surface-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-2">
-          <div className="h-5 w-64 bg-[var(--bg-slot)] rounded" />
-          <div className="h-3.5 w-80 max-w-full bg-[var(--bg-slot)] rounded" />
-        </div>
-        <div className="h-7 w-40 bg-[var(--bg-slot)] rounded-[6px] border border-[var(--border-subtle)]" />
+    <div aria-busy="true" className="station-loading space-y-3">
+      <div className="h-14 w-2/3 rounded-md bg-surface-container" />
+      <div className="flex gap-2 overflow-hidden">
+        {Array.from({ length: 7 }, (_, i) => <div key={i} className="h-11 w-28 shrink-0 rounded-md bg-surface" />)}
       </div>
-
-      {/* 4-Tab Bar Skeleton */}
-      <div className="grid grid-cols-2 md:flex md:items-center gap-1.5 border-b border-[var(--border-subtle)] pb-2">
-        {[1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className={`h-8 md:w-40 rounded-[8px] border ${
-              i === 1
-                ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
-                : 'bg-[var(--bg-slot)] border-[var(--border-subtle)]'
-            }`}
-          />
-        ))}
-      </div>
-
-      {/* Shop Odds & Pool Skeleton */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 min-w-0 surface-card p-4 space-y-3">
-          <div className="h-5 w-64 bg-[var(--bg-slot)] rounded" />
-          <div className="space-y-2">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((row) => (
-              <div
-                key={row}
-                className="h-8 w-full bg-[var(--bg-slot)] rounded-[6px] border border-[var(--border-subtle)]"
-              />
-            ))}
+      <div className="h-28 rounded-md bg-surface-container" />
+      <div className="catalog-roster station-paper grid overflow-hidden">
+        {Array.from({ length: 20 }, (_, i) => (
+          <div key={i} className="flex h-20 items-center gap-3 bg-surface p-3">
+            <div className="size-12 rounded-sm bg-surface-container" />
+            <div className="h-8 w-1/2 rounded-sm bg-surface-container" />
           </div>
-        </div>
-
-        <div className="xl:col-span-4 min-w-0 surface-card p-4 space-y-2.5">
-          <div className="h-5 w-52 bg-[var(--bg-slot)] rounded" />
-          {[1, 2, 3, 4, 5].map((tier) => (
-            <div
-              key={tier}
-              className="h-16 w-full bg-[var(--bg-slot)] rounded border border-[var(--border-subtle)]"
-            />
-          ))}
-        </div>
+        ))}
       </div>
     </div>
   );

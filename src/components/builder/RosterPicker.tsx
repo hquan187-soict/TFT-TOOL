@@ -137,8 +137,45 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
 
   return (
     <div className="w-full flex flex-col gap-2.5">
-      {/* Header Row: Title + Trait Select + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline">
+      <div className="flex flex-wrap gap-2">
+        <CustomSelect
+          options={[
+            { value: 'all', label: isEn ? 'All traits' : 'Tất cả tộc/hệ' },
+            ...allTraits.map((trait) => ({
+              value: trait,
+              label: isEn ? traitNamesEn.get(trait) || trait : trait,
+            })),
+          ]}
+          value={selectedTrait}
+          onChange={setSelectedTrait}
+          ariaLabel={isEn ? 'Filter by trait' : 'Lọc theo Tộc/Hệ'}
+          fixedWidthClass="w-[144px]"
+          size="sm"
+        />
+
+        <div className="relative min-w-32 flex-1">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-subtle pointer-events-none" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={isEn ? 'Search champions' : 'Tìm tướng'}
+            placeholder={isEn ? 'Search units...' : 'Tìm tướng...'}
+            className="w-full pl-7 pr-2 bg-surface border-2 border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
+          />
+        </div>
+      </div>
+
+      {/* Cost filter + unlockables */}
+      <div className="flex items-center gap-1 flex-wrap">
+        <CostFilter
+          value={selectedCost === 0 ? 'all' : selectedCost}
+          onChange={(value) => setSelectedCost(value === 'all' || value === selectedCost ? 0 : value)}
+          className="w-full [&>button]:grow"
+          language={isEn ? 'en' : 'vi'}
+        />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <div className="flex items-baseline gap-2">
           <h2 className="font-headline text-base font-bold text-on-surface">
             {t('builder_roster', { count: playableChampions.length })}
@@ -148,49 +185,11 @@ export const RosterPicker: React.FC<RosterPickerProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <CustomSelect
-            options={[
-              { value: 'all', label: isEn ? 'All traits' : 'Tất cả tộc/hệ' },
-              ...allTraits.map((trait) => ({
-                value: trait,
-                label: isEn ? traitNamesEn.get(trait) || trait : trait,
-              })),
-            ]}
-            value={selectedTrait}
-            onChange={setSelectedTrait}
-            ariaLabel={isEn ? 'Filter by trait' : 'Lọc theo Tộc/Hệ'}
-            fixedWidthClass="w-[144px]"
-            size="sm"
-          />
-
-          <div className="relative w-40 sm:w-44">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-subtle pointer-events-none" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label={isEn ? 'Search champions' : 'Tìm tướng'}
-              placeholder={isEn ? 'Search units...' : 'Tìm tướng...'}
-              className="w-full h-[30px] pl-7 pr-2 bg-surface-lowest border border-hairline-strong rounded-sm text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Cost filter + unlockables */}
-      <div className="flex items-center gap-1 flex-wrap">
-        <CostFilter
-          value={selectedCost === 0 ? 'all' : selectedCost}
-          onChange={(value) => setSelectedCost(value === 'all' || value === selectedCost ? 0 : value)}
-          language={isEn ? 'en' : 'vi'}
-        />
-
         <button
           type="button"
           onClick={() => setOnlyLocked((prev) => !prev)}
           aria-pressed={onlyLocked}
-className={filterChipClass(onlyLocked)}
+          className={filterChipClass(onlyLocked)}
           title={isEn ? 'Show unlockable champions' : 'Lọc các tướng Mở khóa'}
         >
           <UnlockCrestIcon size={12} />
@@ -202,7 +201,7 @@ className={filterChipClass(onlyLocked)}
       </div>
 
       {/* Champion Grid */}
-      <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-9 lg:grid-cols-7 xl:grid-cols-9 gap-1.5 max-h-[252px] overflow-y-auto pr-1">
+      <div className="studio-roster">
         {filteredChampions.map((champ) => (
           <RosterChampionTile
             key={champ.id}
@@ -261,12 +260,12 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
       draggable
       onDragStart={onDragStart}
       onClick={onSelect}
-      className="group relative flex flex-col items-center cursor-pointer p-1 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline hover:border-hairline-strong transition-colors duration-100 text-left"
+      className="group relative flex flex-col items-center min-w-0 gap-1 py-1 rounded-sm hover:bg-[var(--route-tint)]"
     >
       <EntityTrigger type="unit" id={champion.id} focusable={false}>
         <div className="relative">
           <div
-            className={`w-10 h-10 rounded-sm overflow-hidden bg-surface-lowest group-hover:scale-105 transition-transform duration-100 ${
+            className={`studio-face rounded-sm overflow-hidden bg-surface-lowest ${
               isCost7 ? 'champion-cost-7' : ''
             }`}
             style={{ border: `2px solid ${borderColor}` }}
@@ -275,10 +274,10 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
               <Image
                 src={champion.icon_url}
                 alt={isEn ? champion.name_en || champion.name : champion.name}
-                width={40}
-                height={40}
+                width={60}
+                height={60}
                 draggable={false}
-                className="w-full h-full object-cover scale-110"
+                className="w-full h-full object-cover"
                 unoptimized
                 onError={() => setImgError(true)}
               />
@@ -292,7 +291,7 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
           {/* Corner Lock Stamp for Unlockable Champions */}
           {locked && (
             <span
-              className="absolute -top-1 -left-1 z-10 w-3.5 h-3.5 rounded-sm bg-surface-lowest border border-hairline-strong flex items-center justify-center text-on-surface"
+              className="absolute top-0 left-0 z-10 w-4 h-4 rounded-xs bg-surface-lowest border border-hairline-strong flex items-center justify-center text-on-surface"
               aria-label={isEn ? 'Unlockable champion' : 'Tướng Mở khóa'}
             >
               <Lock className="w-2 h-2" aria-hidden="true" />
@@ -301,14 +300,14 @@ const RosterChampionTile: React.FC<RosterChampionTileProps> = ({
 
           {/* 2-Slot Stamp (Baron Nashor) */}
           {twoSlots && (
-            <span className="absolute -bottom-1 -right-1 z-10 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-cost-7">
+            <span className="absolute bottom-0 right-0 z-10 px-1 py-px rounded-xs bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-on-surface">
               {isEn ? '2x' : '2 Ô'}
             </span>
           )}
         </div>
       </EntityTrigger>
 
-      <span className="text-caption font-medium text-on-surface-muted group-hover:text-on-surface truncate max-w-full text-center mt-1 leading-tight">
+      <span className="text-caption font-bold text-on-surface max-w-full text-center leading-tight">
         {isEn ? champion.name_en || champion.name : champion.name}
       </span>
     </button>

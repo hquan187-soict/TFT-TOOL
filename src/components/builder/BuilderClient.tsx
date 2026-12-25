@@ -31,6 +31,8 @@ import {
   AlertTriangle,
   RotateCcw,
 } from 'lucide-react';
+import { Tabs } from '@/components/ui/Tabs';
+import { UnitStars } from '@/components/ui/UnitStars';
 import { usePreferences } from '@/context/PreferencesContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
 import { isProducerUnit, isTwoSlotUnit, resolveProducerTrait } from '@/lib/adapters/set-mechanic';
@@ -923,14 +925,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
     Object.keys(traitConfig).length === 0;
 
   return (
-    <div className="w-full flex flex-col gap-4">
+    <div className="station-tools studio w-full flex flex-col gap-4">
       {/* 1. COMPACT TOP TACTICAL COMMAND BAR (NO EYEBROW KICKER ABOVE H1) */}
       <section
         aria-label={isEn ? 'Team builder actions' : 'Thanh tác vụ đội hình'}
-        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-hairline"
+        className="flex flex-wrap items-center justify-between gap-3"
       >
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-          <h1 className="text-h1 text-on-surface shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 grow min-w-0">
+          <h1 className="text-h1 text-on-surface">
             {t('builder_heading')}
           </h1>
 
@@ -950,14 +952,14 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 ? 'Đặt tên đội hình...'
                 : 'Name your team comp...'
             }
-            className="w-full sm:w-56 md:w-64 h-9 px-3 bg-surface-lowest border border-hairline-strong rounded-md text-title text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
+            className="min-w-32 flex-1 max-w-48 px-3 bg-surface-lowest border border-hairline-strong rounded-md text-title text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-[var(--text-muted)]"
           />
 
 
         </div>
 
         {/* Crisp Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="studio-actions">
           {/* Import a team code */}
           <button
             type="button"
@@ -1016,11 +1018,11 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             type="button"
             onClick={handleClearBoard}
             disabled={isBoardEmpty}
-            className={buttonClass({ variant: 'ghost' }, 'hover:text-delta-bad')}
+            className={buttonClass({ variant: 'secondary' }, 'hover:text-delta-bad')}
             title={t('builder_clear')}
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t('builder_clear')}</span>
+            <span>{t('builder_clear')}</span>
           </button>
         </div>
       </section>
@@ -1047,7 +1049,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="submit"
-              className="rounded-md h-8 px-3.5 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 transition-opacity duration-100"
+              className="station-button station-secondary rounded-md px-3.5 font-label text-xs font-semibold transition-colors duration-100"
             >
               {t('builder_import_team')}
             </button>
@@ -1067,22 +1069,22 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
       {toast && (
         <div
           role="status"
-          className={`flex items-center justify-between gap-3 px-3 py-2 rounded-sm border text-xs ${
+          className={`flex items-center justify-between gap-x-3 px-3 py-2 rounded-sm border text-xs max-sm:flex-wrap ${
             toast.type === 'error'
               ? 'bg-error-container border-error text-on-error-container'
               : 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="min-w-0 sm:flex sm:items-center sm:gap-2 max-sm:[&>svg]:inline max-sm:[&>svg]:mr-2">
             {toast.type === 'error' ? (
               <AlertTriangle className="w-4 h-4 shrink-0 text-delta-bad" />
             ) : (
               <Check className="w-4 h-4 text-on-surface shrink-0" />
             )}
-            <span className="truncate font-medium">{toast.message}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] font-medium">{toast.message}</span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="ml-auto flex items-center gap-2 shrink-0">
             {toast.type === 'undo' && (
               <button
                 type="button"
@@ -1096,7 +1098,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="text-on-surface-muted hover:text-on-surface"
+              className="grid place-items-center text-on-surface-muted hover:text-on-surface"
               aria-label={t('builder_close_notice')}
             >
               <X className="w-3.5 h-3.5" />
@@ -1105,19 +1107,15 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
         </div>
       )}
 
-      <div className="reference-builder-grid grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section aria-label={isEn ? 'Champions and items armory' : 'Kho tướng và trang bị'} className="min-w-0 rounded-md border border-hairline bg-surface-low p-3">
-          <div role="group" aria-label={isEn ? 'Armory tabs' : 'Chọn kho'} className="mb-3 flex gap-3 border-b border-hairline">
-            <button type="button" aria-pressed={activeTab === 'roster'} onClick={() => setActiveTab('roster')}
-              className="inline-flex min-h-10 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-[var(--text-muted)] aria-pressed:text-on-surface">
-              <Layers className="size-4" aria-hidden /> {isEn ? 'Champions' : 'Tướng'}
-            </button>
-            <button type="button" aria-pressed={activeTab === 'items'} onClick={() => setActiveTab('items')}
-              className="inline-flex min-h-10 items-center gap-1.5 border-b-2 border-transparent px-2 text-sm font-semibold text-on-surface-muted aria-pressed:border-[var(--text-muted)] aria-pressed:text-on-surface">
-              <Sword className="size-4" aria-hidden /> {isEn ? 'Items & Emblems' : 'Trang bị & Ấn'}
-            </button>
-          </div>
-          <div hidden={activeTab !== 'roster'} className="max-h-[370px] overflow-y-auto lg:max-h-[520px]">
+      <div className="studio-grid">
+        <section aria-label={isEn ? 'Champions and items armory' : 'Kho tướng và trang bị'} className="station-paper studio-picker p-3">
+          <Tabs value={activeTab} onChange={setActiveTab} fill className="mb-3"
+            ariaLabel={isEn ? 'Armory tabs' : 'Chọn kho'}
+            items={[
+              { value: 'roster', label: <><Layers className="size-4" aria-hidden />{isEn ? 'Champions' : 'Tướng'}</> },
+              { value: 'items', label: <><Sword className="size-4" aria-hidden />{isEn ? 'Items & Emblems' : 'Trang bị & Ấn'}</> },
+            ]} />
+          <div hidden={activeTab !== 'roster'}>
             <RosterPicker champions={allChampions} onSelectChampion={handleSelectChampion} />
           </div>
           <div hidden={activeTab !== 'items'}>
@@ -1189,19 +1187,8 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
             onDropItem={handleDropItem}
           />
 
-          <TraitSidebar
-            activeTraits={sidebarTraits.activeTraits}
-            inactiveTraits={sidebarTraits.inactiveTraits}
-            units={boardUnits}
-            objectSlots={objectSlots}
-          />
-        </section>
-      </div>
-
-      <section aria-label={isEn ? 'Hex and team details' : 'Thông tin ô và đội hình'} className="space-y-4 border-t border-hairline pt-4">
-          {/* Inline Selected Unit Bar OR Compact Set/Share Strip */}
-          {selectedUnit && selectedHex ? (
-            <div className="bg-surface-container border border-hairline-strong px-3 py-1.5 rounded-sm flex flex-wrap items-center justify-between gap-2.5">
+          {selectedUnit && selectedHex && (
+            <div className="border-y border-dashed border-hairline-strong py-2 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-caption font-semibold text-on-surface-muted">
                   {isEn ? 'Selected:' : 'Đang chọn:'}
@@ -1213,7 +1200,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
 
                 {/* Direct Star Selector 1★ - 4★ */}
                 <div
-                  className="inline-flex border border-hairline-strong bg-surface-lowest rounded-sm overflow-hidden"
+                  className="station-segment flex max-w-full"
                   role="group"
                   aria-label={isEn ? 'Star level' : 'Cấp sao'}
                 >
@@ -1231,13 +1218,13 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                             star
                           )
                         }
-                        className={`px-2 py-0.5 tabular-nums text-caption font-semibold transition-colors duration-100 ${
+                        className={`px-1.5 flex items-center justify-center text-caption font-semibold transition-colors duration-100 ${
                           active
-                            ? 'bg-primary text-on-primary'
+                            ? 'station-active'
                             : 'text-on-surface-muted hover:text-on-surface'
                         }`}
                       >
-                        {star}★
+                        <UnitStars level={star} label={star + ' ' + t('station_star')} />
                       </button>
                     );
                   })}
@@ -1249,6 +1236,12 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                 <span className="tabular-nums text-caption text-on-surface-muted">
                   {isEn ? 'Items' : 'Trang bị'} ({selectedUnit.items?.length || 0}/3):
                 </span>
+                {selectedUnit.bias && (
+                  <button type="button" className="station-button station-secondary rounded-md px-2 text-caption"
+                    onClick={() => handleRemoveBias(selectedHex.row, selectedHex.col)}>
+                    {t('builder_remove_bias', { level: selectedUnit.bias })}
+                  </button>
+                )}
                 {(selectedUnit.items || []).map((itemId, idx) => {
                   const dbItem = itemEntityMap.get(itemId.toLowerCase());
                   const specialItem = SET19_SPECIALS.find(
@@ -1280,7 +1273,7 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                         size={14}
                         showTooltip={false}
                       />
-                      <span className="max-w-[96px] truncate">{label}</span>
+                      <span className="text-left">{label}</span>
                       <span className="text-on-surface-subtle hover:text-delta-bad">
                         ×
                       </span>
@@ -1292,15 +1285,26 @@ export const BuilderClient: React.FC<BuilderClientProps> = ({
                   onClick={() =>
                     handleRemoveUnit(selectedHex.row, selectedHex.col)
                   }
-                  className="h-6 px-2 rounded-sm bg-surface-low border border-hairline text-delta-bad font-label text-caption font-semibold hover:border-delta-bad transition-colors duration-100"
+                  className="px-2 rounded-sm bg-surface-low border border-hairline text-delta-bad font-label text-caption font-semibold hover:border-delta-bad transition-colors duration-100"
                 >
                   {isEn ? 'Remove unit' : 'Xóa khỏi ô'}
                 </button>
               </div>
             </div>
-          ) : (
+          )}
+          <TraitSidebar
+            activeTraits={sidebarTraits.activeTraits}
+            inactiveTraits={sidebarTraits.inactiveTraits}
+            units={boardUnits}
+            objectSlots={objectSlots}
+          />
+        </section>
+      </div>
+
+      <section aria-label={isEn ? 'Hex and team details' : 'Thông tin ô và đội hình'} className="space-y-4 border-t border-hairline pt-4">
+        {!selectedUnit && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-surface-low border border-hairline rounded-sm text-caption text-on-surface-muted">
-              <span className="truncate">{t('builder_share_desc')}</span>
+              <span>{t('builder_share_desc')}</span>
               <span className="tabular-nums text-caption text-on-surface-subtle shrink-0">
                 {t('builder_set_summary', {
                   set: activeSetId.replace(/\D/g, '') || '19',

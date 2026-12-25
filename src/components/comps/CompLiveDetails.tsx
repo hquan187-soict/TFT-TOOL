@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
+import { getTranslation } from '@/lib/i18n';
 import type {
   AiPlaystyleKey,
   CompDifficulty,
@@ -77,7 +79,7 @@ export function DifficultyBadge({ difficulty, language }: { difficulty: CompDiff
     <span
       title={title}
       aria-label={`${title}: ${label}`}
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-[var(--border-subtle)] px-1.5 text-caption font-semibold text-[var(--text-secondary)]"
+      className="inline-flex items-center gap-1 whitespace-nowrap text-caption font-semibold text-[var(--text-secondary)]"
     >
       <span aria-hidden="true" className="flex items-end gap-px">
         {[1, 2, 3].map((step) => (
@@ -99,33 +101,24 @@ function fmt(value: number | null | undefined, digits: number, suffix = ''): str
 
 function PlacementBars({ dist, language }: { dist: number[]; language: SupportedLanguage }) {
   const en = language === 'en';
-  const max = Math.max(...dist, 1);
   return (
-    <figure className="flex flex-col gap-1">
-      <figcaption className="text-caption text-[var(--text-muted)]">
-        {en ? 'Placement distribution' : 'Phân bố thứ hạng'}
-      </figcaption>
-      <ol className="flex h-14 items-end gap-1">
-        {dist.map((value, idx) => (
-          <li key={idx} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5" title={`#${idx + 1}: ${value.toFixed(1)}%`}>
-            <span className="sr-only">{`${en ? 'Place' : 'Hạng'} ${idx + 1}: ${value.toFixed(1)}%`}</span>
-            <span
-              aria-hidden="true"
-              className="w-full max-w-5 rounded-t-[2px]"
-              style={{
-                height: `${Math.max((value / max) * 100, 3)}%`,
-                background: idx < 4 ? 'var(--delta-good)' : 'var(--text-muted)',
-                opacity: idx < 4 ? 0.85 : 0.55,
-              }}
-            />
-          </li>
-        ))}
+    <figure>
+      <figcaption className="text-title">{en ? 'Placement distribution' : 'Phân bố thứ hạng'}</figcaption>
+      <ol className="placement-train">
+        {dist.map((value, idx) => {
+          const percentage = `${value.toFixed(1)}%`;
+          const label = `${en ? 'Place' : 'Hạng'} ${idx + 1}: ${percentage}`;
+          return (
+            <li key={idx} aria-label={label} title={label}>
+              <span aria-hidden>{idx + 1}</span>
+              <div aria-hidden>
+                <span style={{ height: percentage }} />
+                <b>{percentage}</b>
+              </div>
+            </li>
+          );
+        })}
       </ol>
-      <div aria-hidden="true" className="flex gap-1">
-        {dist.map((_, idx) => (
-          <span key={idx} className="flex-1 text-center text-caption tabular-nums text-[var(--text-muted)]">{idx + 1}</span>
-        ))}
-      </div>
     </figure>
   );
 }
@@ -161,7 +154,7 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
       const items = live.unit_bis?.[u.champion_id] ?? [];
       if (items.length === 0) return [];
       const unit = resolveUnit(u.champion_id, { index, lang: language });
-      return [{ id: u.champion_id, name: unit?.name ?? u.name, items }];
+      return [{ id: u.champion_id, name: unit?.name ?? u.name, icon: unit?.iconUrl || u.icon_url, items }];
     });
   const augments = (live.best_augments ?? []).flatMap((aug) => {
     const resolved = resolveAugment(aug.augment_id, { index, lang: language });
@@ -196,10 +189,10 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
   const peakDays = peak?.days_seen ?? 1;
 
   return (
-    <section aria-label={en ? 'Ranked statistics' : 'Số liệu xếp hạng'} className={cn('flex flex-col gap-3', className)}>
+    <section aria-label={en ? 'Ranked statistics' : 'Số liệu xếp hạng'} className={cn('live-details flex flex-col gap-3 pb-3', className)}>
       {peak && peakEv && (
-        <div className="flex flex-col gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5">
-          <span className="text-label font-semibold text-[var(--tier-special)]">
+        <div className="flex flex-col gap-1 border-b border-hairline pb-2">
+          <span className="text-title">
             {en ? 'Why Peak' : 'Vì sao là Peak'}
           </span>
           <p className="text-body-sm font-medium text-[var(--text-primary)]">
@@ -237,7 +230,7 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
 
       {(dist || hasStats || bisRows.length > 0 || augments.length > 0 || live.difficulty) && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <span className="text-label font-semibold text-[var(--text-muted)]">
+          <span className="text-h2">
             {en ? 'Ranked statistics' : 'Số liệu xếp hạng'}
           </span>
           {sampleFacts.length > 0 && (
@@ -247,10 +240,10 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
       )}
 
       {(dist || hasStats) && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+        <div className="live-stats grid gap-3">
           {dist && <PlacementBars dist={dist} language={language} />}
           {hasStats && (
-            <div className="grid grid-cols-3 gap-x-4 gap-y-2 self-end lg:grid-cols-6">
+            <div className="live-numbers grid grid-cols-3 gap-2">
               {stats.map((stat) => (
                 <StatCell key={stat.label} label={stat.label} value={stat.value} className="items-start" />
               ))}
@@ -285,24 +278,31 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
       )}
 
       {bisRows.length > 0 && (
-        <dl className="flex flex-col gap-1.5 text-body-sm">
-          {bisRows.map((row) => (
-            <div key={row.id} className="flex flex-wrap items-center gap-1.5">
-              <dt className="w-full font-semibold text-[var(--text-primary)] sm:w-auto sm:min-w-24">{row.name}</dt>
-              {row.items.map((item) => {
-                const resolved = resolveItem(item.item_id, { index, lang: language });
-                return (
-                  <dd key={item.item_id}>
-                    <EntityTrigger id={resolved?.id ?? item.item_id} type="item" className="items-center gap-1 rounded-sm border border-[var(--border-subtle)] px-1.5 py-0.5 text-[var(--text-secondary)]">
-                      {resolved?.name ?? item.name_vi ?? item.item_id}
-                      <DeltaBadge delta={item.delta} size="sm" className="min-w-0" />
-                    </EntityTrigger>
-                  </dd>
-                );
-              })}
-            </div>
-          ))}
-        </dl>
+        <div>
+          <h4 className="text-title">{getTranslation(language, 'station_best_items')}</h4>
+          <dl className="best-items text-body-sm">
+            {bisRows.map((row) => (
+              <div key={row.id} className="grid items-center gap-2 border-b border-dashed border-border-strong py-2">
+                <dt className="flex items-center gap-1 font-semibold">
+                  {row.icon && <Image unoptimized src={row.icon} width={26} height={26} className="rounded-xs" alt="" />}
+                  {row.name}
+                </dt>
+                {row.items.map((item) => {
+                  const resolved = resolveItem(item.item_id, { index, lang: language });
+                  return (
+                    <dd key={item.item_id}>
+                      <EntityTrigger id={resolved?.id ?? item.item_id} type="item" className="items-center gap-1">
+                        {resolved?.iconUrl && <Image unoptimized src={resolved.iconUrl} width={26} height={26} className="rounded-xs shrink-0" alt="" />}
+                        <span>{resolved?.name ?? item.name_vi ?? item.item_id}{' '}
+                        <DeltaBadge delta={item.delta} size="sm" className="min-w-0" /></span>
+                      </EntityTrigger>
+                    </dd>
+                  );
+                })}
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
 
       {augments.length > 0 && (
@@ -310,7 +310,7 @@ export function CompLiveDetails({ live, index, language, units = [], gamesCount,
           <span className="text-caption text-[var(--text-muted)]">{en ? 'Best augments' : 'Lõi nâng cấp tốt nhất'}</span>
           <div className="flex flex-wrap gap-1.5">
             {augments.map((aug) => (
-              <EntityTrigger key={aug.id} id={aug.id} type="augment" className="items-center gap-1 rounded-sm border border-[var(--border-subtle)] px-1.5 py-0.5 text-body-sm text-[var(--text-secondary)]">
+              <EntityTrigger key={aug.id} id={aug.id} type="augment" className="items-center gap-1 px-1.5 py-0.5 text-body-sm text-[var(--text-secondary)]">
                 {aug.name}
                 <DeltaBadge delta={aug.delta} size="sm" className="min-w-0" />
               </EntityTrigger>

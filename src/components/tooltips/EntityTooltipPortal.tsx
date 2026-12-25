@@ -1,5 +1,7 @@
 'use client';
 
+import type { StationLine } from '@/components/ui/StationArt';
+
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -59,12 +61,12 @@ export function sanitizeTooltipText(raw?: string | null): string {
  * Shared placement color helper for Challenger telemetry footers.
  */
 export function getAvgPlaceColorClass(avgPlacement: number): string {
-  if (avgPlacement <= 3.8) return 'text-emerald-600 dark:text-emerald-400';
+  if (avgPlacement <= 3.8) return 'text-[var(--green-text)]';
   if (avgPlacement <= 4.3) return 'text-[var(--text-primary)]';
-  return 'text-[var(--tier-a)]';
+  return 'text-[var(--orange-text)]';
 }
 
-export const EntityTooltipPortal: React.FC = () => {
+export const EntityTooltipPortal: React.FC<{ line: StationLine }> = ({ line }) => {
   const { activeTooltip, isVisible } = useEntityTooltip();
   const { language } = usePreferences();
 
@@ -137,6 +139,7 @@ export const EntityTooltipPortal: React.FC = () => {
   return createPortal(
     <div
       data-entity-tooltip-portal="true"
+      data-line={line}
       className="fixed top-0 left-0 z-[100] pointer-events-none"
       aria-hidden={!activeTooltip}
     >
@@ -152,7 +155,7 @@ export const EntityTooltipPortal: React.FC = () => {
               position.placement === 'top' ? 'bottom center' : 'top center',
           }}
           className={cn(
-            'pointer-events-none rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-strong)] tooltip-portal-surface overflow-hidden',
+            'pointer-events-none tooltip-portal-surface overflow-hidden',
             'transition-[opacity,transform] duration-[120ms] ease-out',
             isVisible && entered
               ? 'opacity-100 translate-y-0'

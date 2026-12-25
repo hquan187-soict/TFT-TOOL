@@ -18,6 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { TraitIcon } from '@/components/ui/TraitIcon';
+import { StarText } from '@/components/ui/UnitStars';
 import { TierCrest } from '@/components/ui/TierCrest';
 import { MetaComp, StaticEntity, TierRating } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -167,6 +168,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const { language, t } = usePreferences();
   const activeSetId = process.env.NEXT_PUBLIC_ACTIVE_SET_ID || 'TFT19';
 
+  const [recent, setRecent] = useState<SearchResultItem[]>([]);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [lazyEntities, setLazyEntities] = useState<StaticEntity[]>(
@@ -208,12 +210,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   // Reset and auto-focus on open
   useEffect(() => {
     if (isOpen) {
+      const previousFocus = document.activeElement;
       setQuery('');
       setActiveIndex(0);
       const timer = setTimeout(() => {
         inputRef.current?.focus();
       }, 10);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+      };
     }
     return undefined;
   }, [isOpen]);
@@ -310,7 +316,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   }, [activeSetId, resolverIndex]);
 
   // Compute filtered & grouped search results
-  const results = useMemo<SearchResultItem[]>(() => {
+  const matches = useMemo<SearchResultItem[]>(() => {
     const trimmed = query.trim();
     const folded = foldForSearch(trimmed);
     const itemsList: SearchResultItem[] = [];
@@ -544,6 +550,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     return itemsList;
   }, [query, effectiveComps, allUnits, allItems, allTraits, resolverIndex, language, t]);
 
+  const showRecent = !query.trim() && recent.length > 0;
+  const results = useMemo(
+    () => showRecent ? [...recent, ...matches] : matches,
+    [matches, recent, showRecent]
+  );
+
   // Keep activeIndex within bounds when results change
   useEffect(() => {
     setActiveIndex((prev) => {
@@ -554,6 +566,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   const navigateToResult = useCallback(
     (item: SearchResultItem) => {
+      setRecent((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 4));
       onClose();
       router.push(item.href);
     },
@@ -570,6 +583,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onClose();
         return;
       }
+      if (e.key === 'Tab' && modalRef.current) {
+        const controls = modalRef.current.querySelectorAll<HTMLElement>('input:enabled, button:enabled');
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (!modalRef.current.contains(document.activeElement) ||
+            document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+        return;
+      }
       if (results.length === 0) return;
 
       if (e.key === 'ArrowDown') {
@@ -578,7 +602,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIndex((prev) => (prev - 1 + results.length) % results.length);
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && e.target === inputRef.current) {
         e.preventDefault();
         const selected = results[activeIndex];
         if (selected) {
@@ -608,7 +632,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   if (!isOpen) return null;
 
   // Group results preserving flat global index for keyboard navigation
-  const groupOrder = GROUP_ORDER;
+  const groupOrder = showRecent ? ['recent' as const, ...GROUP_ORDER] : GROUP_ORDER;
   const groupLabels: Record<SearchResultGroup, string> = {
     player: 'Riot ID',
     tools: t('search_group_tools'),
@@ -632,17 +656,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <div
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-3 sm:px-4 bg-black/60"
+      className="fixed inset-0 z-[110] flex items-center justify-center p-3 station-scrim"
       role="dialog"
       aria-modal="true"
       aria-label={t('search_trigger')}
     >
       <div
         ref={modalRef}
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-lg shadow-[var(--shadow-popover)] overflow-hidden flex flex-col max-h-[75vh]"
+        className="w-full max-w-2xl bg-[var(--bg-surface)] border-2 border-[var(--edge)] rounded-lg overflow-hidden flex flex-col max-h-[min(38rem,85dvh)]"
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+        <div className="flex items-center gap-2.5 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--route-tint)]">
           <Search
             className="w-4 h-4 shrink-0 text-[var(--text-muted)]"
             strokeWidth={1.75}
@@ -655,8 +679,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
+            aria-label={t('search_trigger')}
             placeholder={t('search_placeholder')}
-            className="flex-1 min-w-0 bg-transparent text-body text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent border-none text-body text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
             autoComplete="off"
             spellCheck={false}
           />
@@ -668,8 +693,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 setActiveIndex(0);
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
-              aria-label="Clear search"
+              className="station-target inline-grid place-items-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+              aria-label={t('search_clear_query')}
             >
               <X className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
@@ -677,29 +702,29 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="station-button px-1.5 py-0.5 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
             ESC
           </button>
         </div>
 
         {/* Search Results Body */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-2">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-2 space-y-2">
           {results.length === 0 ? (
             <div className="py-10 text-center text-xs text-[var(--text-muted)]">
               {t('search_no_results')}
             </div>
           ) : (
             groupOrder.map((groupKey) => {
-              const groupItems = results.filter((r) => r.group === groupKey);
+              const groupItems = groupKey === 'recent' ? recent : matches.filter((r) => r.group === groupKey);
               if (groupItems.length === 0) return null;
 
               return (
                 <div key={groupKey} className="space-y-1">
                   {groupKey !== 'player' && (
-                    <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-0.5 text-caption font-semibold text-[var(--text-muted)]">
-                      {groupIcons[groupKey]}
-                      <span>{groupLabels[groupKey]}</span>
+                    <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-0.5 text-label font-bold text-[var(--route-text)]">
+                      {groupKey !== 'recent' && groupIcons[groupKey]}
+                      <span>{groupKey === 'recent' ? t('search_recent') : groupLabels[groupKey]}</span>
                     </div>
                   )}
 
@@ -716,29 +741,29 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         type="button"
                         onMouseEnter={() => setActiveIndex(flatIndex)}
                         onClick={() => navigateToResult(item)}
-                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left transition-colors duration-100 border ${
+                        className={`w-full min-h-11 flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-left transition-colors duration-100 border ${
                           isSelected
-                            ? 'bg-[var(--bg-elevated)] border-[var(--border-subtle)]'
-                            : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)]'
+                            ? 'bg-[var(--route-tint)] border-[var(--route-text)]'
+                            : 'bg-transparent border-transparent hover:bg-[var(--bg-slot)]'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           {/* Icon / Avatar / Badge */}
                           {item.group === 'player' && (
-                            <div className="w-7 h-7 rounded-md bg-[var(--bg-container)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
+                            <div className="w-7 h-7 rounded-xs bg-[var(--bg-container)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
                               <UserSearch className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'tools' && (
-                            <div className="w-7 h-7 rounded-md bg-[var(--bg-container)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
+                            <div className="w-7 h-7 rounded-xs bg-[var(--bg-container)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
                               <Wrench className="w-4 h-4" strokeWidth={1.75} />
                             </div>
                           )}
 
                           {item.group === 'champions' && (
                             <div
-                              className={`w-7 h-7 rounded-sm overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
+                              className={`w-7 h-7 rounded-xs overflow-hidden shrink-0 bg-[var(--bg-slot)] champion-cost-border ${
                                 (item.cost ?? 1) >= 7 ? 'cost-7-prismatic' : ''
                               }`}
                               style={{
@@ -763,7 +788,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           )}
 
                           {item.group === 'items' && (
-                            <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                            <div className="w-7 h-7 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
                               <ItemIcon
                                 item={item.iconUrl || item.itemSlug || item.label}
                                 name={item.label}
@@ -789,12 +814,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
                           {/* Text */}
                           <div className="min-w-0 flex-1">
-                            <div className="text-body-sm font-semibold text-[var(--text-primary)] truncate">
-                              {item.label}
+                            <div className="text-body-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                              <StarText text={item.label} language={language} />
                             </div>
                             {item.sublabel && (
-                              <div className="text-caption text-[var(--text-muted)] truncate">
-                                {item.sublabel}
+                              <div className="text-caption text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                                <StarText text={item.sublabel} language={language} />
                               </div>
                             )}
                           </div>
@@ -803,15 +828,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         {/* Right Meta */}
                         <div className="flex items-center gap-2 shrink-0">
                           {item.group === 'tools' && item.badge && (
-                            <span className="px-1.5 py-0.5 rounded-sm border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)]">
+                            <span className="px-1.5 py-0.5 rounded-xs border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)]">
                               {item.badge}
                             </span>
                           )}
 
                           {item.group === 'champions' && item.cost !== undefined && (
                             <span
-                              className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-bold tabular-nums"
-                              style={{ color: getCostBorderColor(item.cost) }}
+                              className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-bold tabular-nums"
+                              style={{ color: 'var(--text-primary)' }}
                             >
                               {item.cost}g
                             </span>
@@ -824,10 +849,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           )}
 
                           <ArrowUpRight
-                            className={`w-3.5 h-3.5 transition-opacity ${
+                            className={`w-3.5 h-3.5 transition-colors ${
                               isSelected
-                                ? 'text-[var(--text-primary)] opacity-100'
-                                : 'text-[var(--text-muted)] opacity-40'
+                                ? 'text-[var(--text-primary)]'
+                                : 'text-[var(--text-muted)]'
                             }`}
                             strokeWidth={1.75}
                           />

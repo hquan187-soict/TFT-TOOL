@@ -234,7 +234,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
   return (
     <section
       aria-label={t('collab_pool_title')}
-      className="surface-card hairline-divide-y"
+      className="station-paper collab-picker hairline-divide-y"
     >
       {/* 1. Section Header, Group Counter & Inline Reset */}
       <div className="px-4 py-3 flex items-center justify-between gap-2">
@@ -245,9 +245,9 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
           <span
             data-testid="collab-match-counter"
             className={cn(
-              'px-2 py-0.5 rounded-sm text-caption font-bold tabular-nums border whitespace-nowrap',
+              'px-2 py-0.5 rounded-xs text-caption font-bold tabular-nums border',
               isLockedGroup
-                ? 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/40'
+                ? 'bg-[var(--tier-c-bg)] text-[var(--delta-good)] border-[var(--tier-c)]/40'
                 : matchingGroups.length === 1 && hasSelection
                 ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -262,7 +262,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             type="button"
             onClick={onReset}
             aria-label={t('collab_btn_reset')}
-            className="h-6 px-2 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+            className="min-h-9 px-2 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
           >
             <RotateCcw className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
             <span>{t('collab_btn_reset')}</span>
@@ -273,8 +273,8 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
       {/* 2. Locked Sona 7g Anchor + Interactive Slots + Smart Group Narrowing */}
       <div className="p-3.5 space-y-3">
         {/* Sona 7g Fixed Anchor */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 rounded-sm px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--text-muted)]">
-          <div className="flex items-center gap-2.5 min-w-[220px] sm:min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 rounded-sm px-2.5 py-2 bg-[var(--bg-slot)] border border-[var(--text-muted)]">
+          <div className="flex items-center gap-2.5 min-w-0 basis-52 grow">
             <EntityTrigger type="unit" id={sonaChampion.id} className="shrink-0" showOnTouch>
               <ChampionIcon
                 name={sonaName}
@@ -291,15 +291,15 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             </EntityTrigger>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)] sm:truncate">
+                <span className="text-xs font-bold text-[var(--text-primary)]">
                   {t('collab_sona_fixed_card')}
                 </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-caption font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--text-muted)] leading-none">
                   <Lock className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
                   {isEn ? '7g' : '7V'}
                 </span>
               </div>
-              <p className="text-caption text-[var(--text-secondary)] sm:truncate mt-0.5">
+              <p className="text-caption text-[var(--text-secondary)] mt-0.5">
                 {t('collab_sona_anchor_label')}
               </p>
             </div>
@@ -311,14 +311,14 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             infoData={sonaInfoData}
             className="shrink-0"
           >
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-caption font-semibold bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] transition-colors cursor-help whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-xs text-caption font-semibold bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] transition-colors cursor-help">
               {t('collab_sona_unlock_short', { level: COLLAB_RULES.SONA_UNLOCK.level, count: COLLAB_RULES.SONA_UNLOCK.inspirations })}
             </span>
           </EntityTrigger>
         </div>
 
         {/* 6 Interactive Random Collab Slots */}
-        <div className="flex flex-wrap gap-1.5" aria-label={isEn ? 'Selected Collab units' : 'Tướng Collab đã chọn'}>
+        <div className="collab-slots" aria-label={isEn ? 'Selected Collab units' : 'Tướng Collab đã chọn'}>
           {Array.from({ length: COLLAB_RULES.MAX_RANDOM_SLOTS }).map((_, idx) => {
             const champ = selectedChampions[idx];
             if (!champ) {
@@ -338,10 +338,10 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       : `Ô trống ${idx + 1}`
                   }
                   className={cn(
-                    'h-[62px] w-[49px] rounded-sm border border-dashed border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]',
+                    'min-h-[72px] w-full rounded-sm border border-dashed border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]',
                     isUnusedFiveGroupSlot
-                      ? 'bg-[var(--bg-slot)]/25 opacity-55'
-                      : 'bg-[var(--bg-slot)]/55'
+                      ? 'bg-[var(--bg-slot)] border-[var(--edge)]'
+                      : 'bg-[var(--bg-slot)]'
                   )}
                 >
                   {isUnusedFiveGroupSlot ? (
@@ -349,7 +349,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       {isEn ? '5-unit' : 'Bộ 5'}
                     </span>
                   ) : (
-                    <Plus className="w-3.5 h-3.5 opacity-60" strokeWidth={1.75} aria-hidden="true" />
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   )}
                 </div>
               );
@@ -374,11 +374,11 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                     ? `Remove ${displayName}`
                     : `Bỏ chọn ${displayName}`
                 }
-                className="group relative h-[62px] w-[49px] rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--text-muted)] flex flex-col items-center justify-center p-0.5 transition-colors cursor-pointer focus-visible:outline"
+                className="group relative min-h-[72px] w-full rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--text-muted)] flex flex-col items-center justify-center p-0.5 transition-colors cursor-pointer focus-visible:outline"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute top-0 left-0 w-3.5 h-3.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-muted)] group-hover:text-[var(--tier-s)] flex items-center justify-center z-20"
+                  className="absolute top-0 left-0 w-3.5 h-3.5 rounded-xs bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-muted)] group-hover:text-[var(--delta-bad)] flex items-center justify-center z-20"
                 >
                   <X className="w-2.5 h-2.5" strokeWidth={2.5} />
                 </span>
@@ -391,7 +391,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                     showName={true}
                     mechanics={champ.mechanics}
                     showMechanicBadge={false}
-                    className="[&>div:first-child]:hidden [&>span:last-child]:max-w-[43px]"
+                    className="[&>div:first-child]:hidden flex-face"
                   />
               </button>
               </EntityTrigger>
@@ -431,7 +431,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                 <button
                   type="button"
                   onClick={() => onApplyPreset(exactGroup.resolvedIds)}
-                  className="rounded-md min-h-9 bg-primary px-3 py-1.5 text-on-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="station-button station-secondary rounded-md px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>
                     {t('collab_one_group_banner', { id: exactGroup.group.id })}
@@ -443,7 +443,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                 <button
                   type="button"
                   onClick={onJumpToMeta}
-                  className="h-10 md:h-7 px-2.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  className="min-h-10 px-2.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <span>{t('collab_jump_to_meta')}</span>
                   <ArrowDown className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
@@ -456,7 +456,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
         {/* 2-3 Column Matching Group Cards (>= 2 matching groups when user picked >= 1 unit) */}
         {hasSelection && matchingGroups.length >= 2 && (
           <div className="space-y-1.5">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
               {matchingGroups.map((match) => (
                 <div
                   key={`preset-${match.group.id}`}
@@ -485,7 +485,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                           <span
                             key={`${match.group.id}-${uid}`}
                             className={cn(
-                              'px-1 py-[1px] rounded text-caption leading-tight truncate max-w-full',
+                              'px-1 py-[1px] rounded-xs text-caption leading-tight max-w-full',
                               isPicked
                                 ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold'
                                 : 'text-[var(--text-secondary)]'
@@ -501,7 +501,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                   <button
                     type="button"
                     onClick={() => onApplyPreset(match.resolvedIds)}
-                    className="w-full h-6 px-1.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] text-caption font-bold text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer truncate tabular-nums"
+                    className="w-full min-h-9 px-1.5 rounded-sm bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] text-caption font-bold text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer tabular-nums"
                   >
                     {t('collab_add_remaining', { count: match.missingCount })}
                   </button>
@@ -529,7 +529,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
               type="button"
               onClick={() => setShowAllPresets((prev) => !prev)}
               aria-expanded={showAllPresets}
-              className="w-full h-10 md:h-7 px-2.5 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)] flex items-center justify-between transition-colors cursor-pointer"
+              className="w-full min-h-10 px-2.5 rounded-sm bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)] flex items-center justify-between transition-colors cursor-pointer"
             >
               <span>
                 {isEn
@@ -546,7 +546,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             </button>
 
             {showAllPresets && (
-              <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+              <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
                 {matchingGroups.map((match) => (
                   <button
                     key={`all-preset-${match.group.id}`}
@@ -563,7 +563,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                         {isEn ? 'u' : 'T'}
                       </span>
                     </div>
-                    <p className="text-caption text-[var(--text-secondary)] line-clamp-2 leading-tight">
+                    <p className="text-caption text-[var(--text-secondary)] leading-tight">
                       {renderGroupNameList(match.resolvedIds)}
                     </p>
                   </button>
@@ -577,7 +577,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
       {/* 3. Search + Cost Filters + Hide Non-Matching Toggle + 55-Unit Champion Grid */}
       <div className="p-3.5 space-y-2.5">
         {/* Search Input */}
-        <div className="relative">
+        <div className="catalog-search relative" data-hint={t('collab_search_placeholder')}>
           <Search
             className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             strokeWidth={1.75}
@@ -589,14 +589,14 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('collab_search_placeholder')}
             aria-label={t('collab_search_placeholder')}
-            className="w-full h-9 pl-8 pr-8 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] focus:border-[var(--text-muted)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors"
+            className="w-full pl-8 pr-11 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] focus:border-[var(--text-muted)] text-xs text-[var(--text-primary)] placeholder:text-transparent transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label={isEn ? 'Clear search' : 'Xóa tìm kiếm'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="absolute right-0 grid place-items-center top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
@@ -629,7 +629,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
               onClick={() => setHideNonMatching((prev) => !prev)}
               aria-pressed={hideNonMatching}
               className={cn(
-                'h-10 md:h-7 px-2 rounded-sm text-caption font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer whitespace-nowrap',
+                'min-h-10 px-2 rounded-xs text-caption font-semibold inline-flex items-center gap-1 border transition-colors cursor-pointer',
                 hideNonMatching
                   ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -651,7 +651,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
             {t('no_results')}
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,49px)] gap-1.5 max-h-[400px] overflow-y-auto p-0.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.8rem,1fr))] gap-1.5 max-h-[400px] overflow-y-auto p-0.5">
             {filteredChampions.map((champ) => {
               const lowerId = champ.id.toLowerCase();
               const isSelected = selectedSet.has(lowerId);
@@ -681,20 +681,20 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       : displayName
                   }
                   className={cn(
-                    'relative flex h-[58px] w-full min-w-0 flex-col items-center justify-center rounded-sm p-0.5 border transition-colors focus-visible:outline',
+                    'relative flex w-full min-w-0 flex-col items-center justify-center rounded-sm p-0.5 border transition-colors focus-visible:outline',
                     isSelected
                       ? 'bg-[var(--bg-elevated)] border-secondary cursor-pointer'
                       : isNarrowedOut
-                      ? 'bg-transparent border-transparent opacity-20 grayscale pointer-events-none'
+                      ? 'bg-transparent border-transparent grayscale cursor-not-allowed'
                       : isDisabled
-                      ? 'bg-transparent border-transparent opacity-40 cursor-not-allowed'
+                      ? 'bg-transparent border-transparent grayscale cursor-not-allowed'
                       : 'bg-transparent border-transparent hover:bg-[var(--bg-elevated)] hover:border-[var(--border-subtle)] cursor-pointer'
                   )}
                 >
                   {isSelected && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-sm bg-secondary text-on-secondary flex items-center justify-center z-20"
+                      className="absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-xs bg-secondary text-on-secondary flex items-center justify-center z-20"
                     >
                       <Check className="w-2.5 h-2.5" strokeWidth={3} />
                     </span>
@@ -708,7 +708,7 @@ export const CollabPoolPicker: React.FC<CollabPoolPickerProps> = ({
                       showName={true}
                       mechanics={champ.mechanics}
                       showMechanicBadge={false}
-                      className="[&>div:first-child]:hidden [&>span:last-child]:max-w-[43px]"
+                      className="[&>div:first-child]:hidden flex-face"
                     />
                 </button>
                 </EntityTrigger>

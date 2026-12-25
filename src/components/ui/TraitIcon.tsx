@@ -38,14 +38,14 @@ function isUsableTraitUrl(url?: string): url is string {
 function getHexSurfaceClasses(style?: TraitVisualStyle | null): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-[var(--trait-prism)] text-[#0E1015]';
+      return 'bg-[var(--trait-prism)] text-[var(--on-action)]';
     case 'gold':
     case 'unique':
-      return 'bg-[var(--trait-gold)] text-[#0E1015]';
+      return 'bg-[var(--trait-gold)] text-[var(--on-action)]';
     case 'silver':
-      return 'bg-[var(--trait-silver)] text-[#0E1015]';
+      return 'bg-[var(--trait-silver)] text-[var(--on-action)]';
     case 'bronze':
-      return 'bg-[var(--trait-bronze)] text-white';
+      return 'bg-[var(--trait-bronze)] text-[var(--bg-surface)]';
     case 'neutral':
     default:
       return 'bg-[var(--trait-inactive)] text-[var(--text-primary)]';
@@ -140,7 +140,7 @@ export const TraitIcon: React.FC<TraitIconProps> = ({
     return (
       <span
         className={cn(
-          'inline-flex items-center justify-center shrink-0 rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-[1px] overflow-hidden select-none',
+          'inline-flex items-center justify-center shrink-0 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-strong)] p-[1px] overflow-hidden select-none',
           className
         )}
         style={{ width: size, height: size }}

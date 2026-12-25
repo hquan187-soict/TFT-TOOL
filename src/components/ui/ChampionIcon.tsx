@@ -90,14 +90,14 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
   return (
     <div className={`flex flex-col items-center group relative select-none ${className}`}>
       {/* ── Role Micro-Pill (Cleanly Centered Above Avatar, Zero Clipping) ── */}
-      {!compact && <div className="h-4 flex items-center justify-center mb-0.5">
+      {!compact && <div className="h-5 flex items-center justify-center mb-0.5">
         {isCarry && (
-          <span className="text-micro font-semibold px-1 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--trait-gold)] border border-[var(--border-subtle)] leading-none">
+          <span className="text-micro font-semibold px-1 py-0.5 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] leading-none">
             {language === 'en' ? 'Carry' : 'Chủ lực'}
           </span>
         )}
         {isMainTank && !isCarry && (
-          <span className="text-micro font-semibold px-1 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none">
+          <span className="text-micro font-semibold px-1 py-0.5 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] leading-none">
             {language === 'en' ? 'Tank' : 'Đỡ đòn'}
           </span>
         )}
@@ -105,7 +105,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
       {/* ── Champion Container with Cost Border ── */}
       <div
-        className={`relative rounded-sm overflow-hidden bg-[var(--bg-slot)] transition-transform duration-100 group-hover:scale-[1.03] champion-cost-border ${
+        className={`relative ${size === 'sm' && compact ? 'rounded-[8px]' : 'rounded-sm'} overflow-hidden bg-[var(--bg-slot)] transition-transform duration-100 group-hover:scale-[1.03] champion-cost-border ${
           isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
         } ${sizeClasses[size]}`}
         style={{
@@ -132,7 +132,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
 
         {/* Star Level Indicator (Top Left) */}
         {!compact && starLevel > 1 && (
-          <div className="absolute top-0.5 left-0.5 px-0.5 py-px rounded-sm bg-black/60 leading-none z-10">
+          <div className="absolute top-0.5 left-0.5 px-0.5 py-px rounded-xs bg-[var(--board)] leading-none z-10">
             <UnitStars
               level={starLevel}
               label={language === 'en' ? `${starLevel}-star unit` : `Tướng ${starLevel} sao`}
@@ -143,7 +143,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         {/* Lock Badge (Top Right) */}
         {isActuallyLocked && (
           <div
-            className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--trait-gold)] border border-[var(--border-strong)] flex items-center justify-center z-10"
+            className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] flex items-center justify-center z-10"
             title="Tướng yêu cầu điều kiện mở khóa trong trận"
           >
             <Lock className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
@@ -153,8 +153,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         {/* 2-Slot Unit Badge */}
         {unitSlots === 2 && (
           <div
-            className="absolute top-0.5 right-0.5 px-1 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] font-semibold text-caption leading-tight z-10"
-            style={{ right: isActuallyLocked ? '18px' : '2px' }}
+            className={`absolute right-0.5 ${isActuallyLocked ? 'bottom-0.5' : 'top-0.5'} whitespace-nowrap px-1 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] font-semibold text-caption leading-tight z-10`}
             title="Tướng chiếm 2 ô bàn cờ"
           >
             2Ô
@@ -164,7 +163,7 @@ export const ChampionIcon: React.FC<ChampionIconProps> = ({
         {/* Mechanic Badge (e.g. Set 18 Charm / Set 19 Unlockable) */}
         {activeBadge && showMechanicBadge && (
           <div
-            className="absolute bottom-0 left-0 right-0 text-micro font-semibold text-center py-0.5 bg-black/70 text-[var(--trait-gold)] truncate z-10"
+            className="absolute bottom-0 left-0 right-0 text-micro font-semibold text-center py-0.5 bg-[var(--board)] text-[var(--board-head)] truncate z-10"
             title={parsedMechanic?.tooltip}
           >
             {activeBadge}

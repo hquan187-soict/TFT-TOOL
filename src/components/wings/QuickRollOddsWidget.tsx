@@ -9,25 +9,6 @@ import { getCostBorderColor } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
 import { AlertTriangle, Percent, Zap } from 'lucide-react';
 
-function getCostLabelClass(cost: number): string {
-  switch (cost) {
-    case 1:
-      return 'text-slate-600 dark:text-slate-400';
-    case 2:
-      return 'text-emerald-700 dark:text-emerald-400';
-    case 3:
-      return 'text-blue-700 dark:text-blue-400';
-    case 4:
-      return 'text-purple-700 dark:text-purple-400';
-    case 5:
-      return 'text-amber-700 dark:text-amber-400';
-    case 7:
-      return 'text-teal-700 dark:text-teal-300';
-    default:
-      return 'text-[var(--text-secondary)]';
-  }
-}
-
 const INSPECTABLE_LEVELS = [4, 5, 6, 7, 8, 9, 10, 11] as const;
 
 const STANDARD_LEVEL_TIMINGS: Array<{ stage: string; level: number }> = [
@@ -59,7 +40,7 @@ export const QuickRollOddsWidget: React.FC = () => {
   return (
     <section
       aria-label={t('wing_roll_title')}
-      className="rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5"
+      className="border-b border-[var(--border-subtle)] pb-3"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2">
@@ -68,7 +49,7 @@ export const QuickRollOddsWidget: React.FC = () => {
             className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
             strokeWidth={1.75}
           />
-          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] break-words">
             {t('wing_roll_title')}
           </div>
         </div>
@@ -79,7 +60,7 @@ export const QuickRollOddsWidget: React.FC = () => {
 
       {/* Lv4–Lv11 Selector Pills (hover or click updates immediately) */}
       <div
-        className="grid grid-cols-4 sm:grid-cols-8 gap-1 mb-2"
+        className="grid grid-cols-[repeat(auto-fit,minmax(var(--target),1fr))] gap-1 mb-2"
         onMouseLeave={() => setHoveredLevel(null)}
       >
         {INSPECTABLE_LEVELS.map((lvl) => {
@@ -94,9 +75,9 @@ export const QuickRollOddsWidget: React.FC = () => {
               onBlur={() => setHoveredLevel(null)}
               onClick={() => setSelectedLevel(lvl)}
               aria-pressed={isPinned}
-              className={`h-9 md:h-6 rounded text-caption font-bold tabular-nums border transition-colors ${
+              className={`h-9 md:h-6 rounded-xs text-caption font-bold tabular-nums border transition-colors ${
                 isActive
-                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -124,8 +105,9 @@ export const QuickRollOddsWidget: React.FC = () => {
               }`}
             >
               <span
-                className={`text-caption font-bold tabular-nums leading-none mb-1 ${getCostLabelClass(cost)}`}
+                className="text-caption font-bold tabular-nums leading-none mb-1 text-on-surface"
               >
+                <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full" style={{ background: costColor }} />
                 {t('wing_roll_cost_label', { cost })}
               </span>
               <span
@@ -168,9 +150,9 @@ export const QuickRollOddsWidget: React.FC = () => {
                 onMouseEnter={() => setHoveredLevel(timing.level)}
                 onMouseLeave={() => setHoveredLevel(null)}
                 onClick={() => setSelectedLevel(timing.level)}
-                className={`h-10 md:h-9 px-1 rounded tabular-nums border transition-colors flex flex-col items-center justify-center ${
+                className={`h-10 md:h-9 px-1 rounded-xs tabular-nums border transition-colors flex flex-col items-center justify-center ${
                   isActive
-                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/45'
+                    ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                 }`}
               >
@@ -197,7 +179,7 @@ export const QuickRollOddsWidget: React.FC = () => {
           }
         >
           <AlertTriangle
-            className="w-3 h-3 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"
+            className="w-3 h-3 shrink-0 mt-0.5 text-[var(--orange-text)]"
             aria-hidden="true"
           />
           <span>

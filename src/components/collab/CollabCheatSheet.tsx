@@ -51,25 +51,25 @@ export const CollabCheatSheet: React.FC = () => {
 
       {/* Expanded 1-Layer Hairline Content */}
       {isOpen && (
-        <div className="hairline-divider grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--divider-hairline)]">
+        <div className="hairline-divider grid grid-cols-[repeat(auto-fit,minmax(min(100%,25rem),1fr))] divide-y divide-[var(--divider-hairline)]">
           {/* Left: Stage 2..5+ Cashout Table (Every 7 Inspirations) */}
           <div className="p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold tracking-tight text-[var(--text-primary)]">
+              <h3 className="text-xs font-bold text-[var(--text-primary)]">
                 {t('collab_cheatsheet_cashout_title')}
               </h3>
-              <span className="text-caption font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--text-muted)] px-1.5 py-0.5 rounded-sm tabular-nums">
+              <span className="text-caption font-semibold text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--text-muted)] px-1.5 py-0.5 rounded-xs tabular-nums">
                 7 / 14 / 21+
               </span>
             </div>
 
-            <div className="rounded-sm border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--divider-hairline)] bg-[var(--bg-slot)]/40">
+            <div className="rounded-sm border border-[var(--border-subtle)] overflow-hidden divide-y divide-[var(--divider-hairline)] bg-[var(--bg-slot)]">
               {COLLAB_CASHOUT_TABLE.map((row) => (
                 <div
                   key={row.stage.en}
                   className="px-3 py-2 grid grid-cols-[72px_minmax(0,1fr)] gap-2.5 items-baseline text-xs"
                 >
-                  <span className="tabular-nums font-bold text-[var(--text-primary)] whitespace-nowrap">
+                  <span className="tabular-nums font-bold text-[var(--text-primary)]">
                     {row.stage[language]}
                   </span>
                   <div className="min-w-0">
@@ -88,7 +88,7 @@ export const CollabCheatSheet: React.FC = () => {
           {/* Right: Sona (7g) Producer & BiS + Anti-Shojin Warning */}
           <div className="p-4 space-y-3">
             <div className="space-y-1">
-              <h3 className="text-xs font-bold tracking-tight text-[var(--text-primary)]">
+              <h3 className="text-xs font-bold text-[var(--text-primary)]">
                 {t('collab_cheatsheet_sona_title')}
               </h3>
               <p className="text-caption text-[var(--text-secondary)] leading-relaxed">
@@ -97,7 +97,7 @@ export const CollabCheatSheet: React.FC = () => {
             </div>
 
             {/* 5 BiS Items */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1.5">
               {SONA_GUIDE.bisItems.map((entry) => {
                 const resolved = resolveItem(entry.id);
                 return (
@@ -117,10 +117,10 @@ export const CollabCheatSheet: React.FC = () => {
                       />
                     </EntityTrigger>
                     <div className="min-w-0">
-                      <p className="text-caption font-bold text-[var(--text-primary)] truncate">
+                      <p className="text-caption font-bold text-[var(--text-primary)]">
                         {isEn ? entry.name.en : resolved?.name || entry.name.vi}
                       </p>
-                      <p className="text-caption text-[var(--text-muted)] truncate">
+                      <p className="text-caption text-[var(--text-muted)]">
                         {entry.role[language]}
                       </p>
                     </div>
@@ -146,7 +146,7 @@ export const CollabCheatSheet: React.FC = () => {
                 />
               </EntityTrigger>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--tier-s)]">
+                <div className="flex items-center gap-1.5 text-caption font-bold text-[var(--delta-bad)]">
                   <AlertOctagon className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
                   <span>{t('collab_cheatsheet_anti_shojin_title')}</span>
                 </div>

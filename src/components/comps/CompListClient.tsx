@@ -18,12 +18,12 @@ import {
   TierFilter,
 } from './MetaFilterToolbar';
 import { MetaChangelogStrip } from './MetaChangelogStrip';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { Cat, Station, StationSign } from '@/components/ui/StationArt';
 import { buttonClass } from '@/components/ui/Button';
 import { deriveDailyTierShifts } from '@/lib/meta/daily-tier-list';
 import { getDisplayPatch, getPatchReleases } from '@/lib/config/set';
 import { formatCount } from '@/lib/utils';
-import { ChevronDown, ChevronUp, RotateCcw, SearchX } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { usePinnedComps } from '@/contexts/PinnedCompsContext';
 import { useOptionalEntityTooltip } from '@/contexts/EntityTooltipContext';
@@ -522,7 +522,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   dailyTierList = null,
 }) => {
   const { t, language, isMounted } = usePreferences();
-  const { isPinned } = usePinnedComps();
+  const { isPinned, pinnedComps } = usePinnedComps();
   const tooltipCtx = useOptionalEntityTooltip();
 
   const defaultSort: SortOption = hasDailyTierList ? 'tier_list' : 'avg_placement';
@@ -772,45 +772,21 @@ export const CompListClient: React.FC<CompListClientProps> = ({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="meta-home">
       <Suspense fallback={null}>
         <CompQuerySync onSync={applyUrlParams} />
       </Suspense>
-      <section aria-label={language === 'vi' ? 'Tổng quan meta' : 'Meta overview'} className="flex flex-col gap-3">
-        <PageHeader
-          title={language === 'vi' ? `Đội hình meta Mùa ${setNumber}` : `Set ${setNumber} meta comps`}
-          meta={
-            isLiveCrawler ? (
-              [
-                `${formattedGames} ${language === 'vi' ? 'trận' : 'games'}`,
-                regionMetaLabel,
-                `${language === 'vi' ? 'Cập nhật' : 'Updated'} ${formattedUpdated}`,
-                `${language === 'vi' ? 'Bản' : 'Patch'} ${cleanPatch}`,
-                ...(tierDateLabel ? [tierDateLabel] : []),
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            ) : (
-              <span title={referenceTooltip}>
-                {[
-                  language === 'vi' ? 'Giáo án tham khảo' : 'Reference comps',
-                  language === 'vi' ? 'chưa có dữ liệu rank' : 'no ranked data yet',
-                  `${language === 'vi' ? 'cập nhật' : 'updated'} ${formattedUpdated}`,
-                  `${language === 'vi' ? 'bản' : 'patch'} ${cleanPatch}`,
-                ].join(' · ')}
-              </span>
-            )
-          }
-        />
-
-        {cleanPatch !== release && (
-          <p className="text-xs text-on-surface-muted">
-            {language === 'vi'
-              ? `Đang hiển thị trận bản ${cleanPatch} trong khi chờ đủ dữ liệu bản ${release}.`
-              : `Showing patch ${cleanPatch} until enough ${release} games are available.`}
-          </p>
-        )}
+      <section aria-label={language === 'vi' ? 'Tổng quan meta' : 'Meta overview'}>
         <MetaChangelogStrip
+          facts={isLiveCrawler ? [
+            `${formattedGames} ${language === 'vi' ? 'trận' : 'games'}`,
+            regionMetaLabel,
+            tierDateLabel,
+          ].filter(Boolean).join(' · ') : (
+            <span title={referenceTooltip}>
+              {language === 'vi' ? 'Giáo án tham khảo · chưa có dữ liệu rank' : 'Reference comps · no ranked data yet'}
+            </span>
+          )}
           shifts={dailyShifts}
           releases={getPatchReleases(activeSetId)}
           resolverIndex={resolverIndex}
@@ -833,38 +809,55 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             setFilters(nextFilters);
             syncUrlParams(shift.compSignature, nextFilters);
           }}
-        />
+        >
+          <div className="meta-scene">
+            <Station line="green" />
+            <StationSign
+              line="green"
+              name={t('station_set', { set: setNumber })}
+              title={t('station_meta')}
+              start={`${language === 'vi' ? 'Bản' : 'Patch'} ${cleanPatch}`}
+              end={`${language === 'vi' ? 'Cập nhật' : 'Updated'} ${formattedUpdated}`}
+            />
+          </div>
+        </MetaChangelogStrip>
+        {cleanPatch !== release && (
+          <p className="text-xs text-on-surface-muted">
+            {language === 'vi'
+              ? `Đang hiển thị trận bản ${cleanPatch} trong khi chờ đủ dữ liệu bản ${release}.`
+              : `Showing patch ${cleanPatch} until enough ${release} games are available.`}
+          </p>
+        )}
       </section>
 
-      {/* ── Streamlined Horizontal Filter & Sort Toolbar ── */}
-      <div ref={toolbarRef}>
-        <MetaFilterToolbar
-          filters={effectiveFilters}
-          totalCount={comps.length}
-          filteredCount={filteredAndSorted.length}
-          onChange={handleFiltersChange}
-          dataSource={resolvedDataSource}
-          hasDailyTierList={hasDailyTierList}
-        />
-        {selectedCompSignature && (
-          <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-label text-[var(--text-secondary)]">
-            <span>
-              {language === 'vi'
-                ? 'Đang mở đội hình đã chọn'
-                : 'Viewing selected composition'}
-            </span>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="font-semibold text-[var(--text-primary)] hover:underline"
-            >
-              {language === 'vi'
-                ? `Xem tất cả (${comps.length})`
-                : `Show all (${comps.length})`}
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Keep the collapse scroll target in normal flow, outside the sticky filter. */}
+      <div ref={toolbarRef} aria-hidden />
+      <MetaFilterToolbar
+        filters={effectiveFilters}
+        totalCount={comps.length}
+        filteredCount={filteredAndSorted.length}
+        onChange={handleFiltersChange}
+        dataSource={resolvedDataSource}
+        hasDailyTierList={hasDailyTierList}
+      />
+      {selectedCompSignature && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-label text-[var(--text-secondary)]">
+          <span>
+            {language === 'vi'
+              ? 'Đang mở đội hình đã chọn'
+              : 'Viewing selected composition'}
+          </span>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="font-semibold text-[var(--text-primary)] hover:underline"
+          >
+            {language === 'vi'
+              ? `Xem tất cả (${comps.length})`
+              : `Show all (${comps.length})`}
+          </button>
+        </div>
+      )}
 
       {/* ── High-Clarity Composition Feed (Hairline-Separated Rows) ── */}
       <section aria-labelledby="meta-comps-heading">
@@ -875,18 +868,15 @@ export const CompListClient: React.FC<CompListClientProps> = ({
         </h2>
         {filteredAndSorted.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] px-6 py-12 text-center">
-            <SearchX className="mb-3 h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
-            <div className="text-title text-[var(--text-primary)]">
-              {filters.search.trim()
-                ? language === 'vi'
-                  ? `Không tìm thấy đội hình khớp "${filters.search.trim()}"`
-                  : `No compositions matching "${filters.search.trim()}"`
-                : t('no_results')}
-            </div>
-            <p className="mt-1 max-w-md text-body-sm text-[var(--text-muted)]">
-              {language === 'vi'
-                ? 'Hãy nới rộng bộ lọc hạng, lối chơi hoặc xóa từ khóa tìm kiếm để xem lại toàn bộ meta.'
-                : 'Relax your tier or playstyle filters, or clear the search query to view all meta compositions.'}
+            <Cat />
+            <p className="mt-3 text-title [overflow-wrap:anywhere]" role="status">
+              {filters.mode === 'pinned' && !pinnedComps.length
+                ? t('wing_pinned_empty')
+                : filters.search.trim()
+                  ? language === 'vi'
+                    ? `Không tìm thấy đội hình khớp "${filters.search.trim()}"`
+                    : `No compositions matching "${filters.search.trim()}"`
+                  : t('no_results')}
             </p>
             <button
               type="button"
@@ -895,19 +885,18 @@ export const CompListClient: React.FC<CompListClientProps> = ({
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                {language === 'vi' ? 'Đặt lại bộ lọc' : 'Reset filters'}
+                {t('station_clear')}
               </span>
             </button>
           </div>
         ) : (
-          <div className="comp-list border-t border-[var(--border-subtle)]">
+          <div className="comp-list">
             {displayedComps.map((comp, idx) => (
               <CompCard
                 key={comp.comp_signature}
                 comp={comp}
                 defaultExpanded={false}
                 forceExpanded={selectedCompSignature === comp.comp_signature}
-                priority={idx === 0}
                 isSpicy={computeIsSpicy(comp)}
                 isHotMeta={hotMetaSignatures.has(comp.comp_signature)}
                 suppressEditorialBadge={idx >= 2}
@@ -921,7 +910,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
 
       {/* ── Pagination Bar ── */}
       {filteredAndSorted.length > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 pb-4 tabular-nums">
           <span className="text-label text-[var(--text-muted)]">
             {language === 'vi'
               ? `Đang hiển thị ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length} đội hình`
@@ -955,7 +944,7 @@ export const CompListClient: React.FC<CompListClientProps> = ({
                 onClick={() => {
                   setVisibleCount(PAGE_SIZE);
                   toolbarRef.current?.scrollIntoView({
-                    behavior: 'smooth',
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
                     block: 'start',
                   });
                 }}

@@ -144,7 +144,7 @@ export function TraitSelectorPanel({
             True Damage · {en ? 'Vinyl Side' : 'Mặt Đĩa'}
           </span>
           <div
-            className="inline-flex border border-hairline-strong rounded-sm self-start overflow-hidden"
+            className="inline-flex border border-hairline-strong rounded-sm self-start max-w-full flex-wrap"
             role="group"
             aria-label={en ? 'Vinyl side' : 'Mặt đĩa'}
           >
@@ -160,7 +160,7 @@ export function TraitSelectorPanel({
                   }
                   className={`px-2 py-1 tabular-nums text-caption font-semibold transition-colors duration-100 ${
                     active
-                      ? 'bg-primary text-on-primary'
+                      ? 'station-active'
                       : 'bg-surface-container text-on-surface-muted hover:text-on-surface'
                   }`}
                 >
@@ -182,13 +182,13 @@ export function TraitSelectorPanel({
               {mixerTotal}/{mixerTotal}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-x-2.5 gap-y-1">
+          <div className="grid sm:grid-cols-2 gap-x-2.5 gap-y-1">
             {MIXER_KEYS.map((key) => (
               <div
                 key={key}
                 className="flex items-center justify-between gap-1.5 text-caption"
               >
-                <span className="text-on-surface-muted truncate">
+                <span className="text-on-surface-muted">
                   {mixerLabels[key]}
                 </span>
                 <div className="flex items-center gap-1 tabular-nums">
@@ -202,7 +202,7 @@ export function TraitSelectorPanel({
                     }
                     disabled={mixer[key] === 0}
                     aria-label={`${en ? 'Decrease' : 'Giảm'} ${mixerLabels[key]}`}
-                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong tabular-nums text-xs text-on-surface hover:border-[var(--text-muted)] disabled:opacity-35"
+                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong tabular-nums text-xs text-on-surface hover:border-[var(--text-muted)] disabled:text-on-surface-muted"
                   >
                     −
                   </button>
@@ -219,7 +219,7 @@ export function TraitSelectorPanel({
                     }
                     disabled={mixer[key] === mixerTotal}
                     aria-label={`${en ? 'Increase' : 'Tăng'} ${mixerLabels[key]}`}
-                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong tabular-nums text-xs text-on-surface hover:border-[var(--text-muted)] disabled:opacity-35"
+                    className="h-5 w-5 rounded-sm bg-surface-container border border-hairline-strong tabular-nums text-xs text-on-surface hover:border-[var(--text-muted)] disabled:text-on-surface-muted"
                   >
                     +
                   </button>

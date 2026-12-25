@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { UnitStars } from '@/components/ui/UnitStars';
 import Image from 'next/image';
 import {
   BoardObjectType,
@@ -18,7 +19,7 @@ import {
 } from '@/lib/adapters/entity-resolver';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
-import { cn } from '@/lib/utils';
+import { cn, getCostBorderColor } from '@/lib/utils';
 import { getAdjacentHexes } from '@/lib/builder/hex-adjacency';
 import { SET19_SPECIALS } from '@/lib/data/set19-specials';
 import { BOARD_OBJECT_OPTIONS } from '@/components/builder/SpecialBoardToolbar';
@@ -41,35 +42,8 @@ const INNER_BEVEL_POINTS = '28,5.4 50.2,18.2 50.2,45.8 28,58.6 5.8,45.8 5.8,18.2
 const PORTRAIT_CLIP_PATH =
   'polygon(50% 4.5%, 94% 27.2%, 94% 72.8%, 50% 95.5%, 6% 72.8%, 6% 27.2%)';
 
-interface CostStrokePalette {
-  top: string;
-  mid: string;
-  bottom: string;
-  base: string;
-}
-
-function getCostStrokePalette(cost: number): CostStrokePalette {
-  switch (cost) {
-    case 2:
-      return { top: '#4ade80', mid: '#22c55e', bottom: '#16a34a', base: '#22c55e' };
-    case 3:
-      return { top: '#60a5fa', mid: '#3b82f6', bottom: '#2563eb', base: '#3b82f6' };
-    case 4:
-      return { top: '#c084fc', mid: '#a855f7', bottom: '#9333ea', base: '#a855f7' };
-    case 5:
-      return { top: '#facc15', mid: '#eab308', bottom: '#ca8a04', base: '#eab308' };
-    case 7:
-      return { top: '#5eead4', mid: '#2dd4bf', bottom: '#14b8a6', base: '#2dd4bf' };
-    case 1:
-    default:
-      return { top: '#94a3b8', mid: '#64748b', bottom: '#475569', base: '#64748b' };
-  }
-}
-
 interface CoreUnitMeta {
   starLevel?: 1 | 2 | 3 | 4;
-  isCarry: boolean;
-  isMainTank: boolean;
   bisItems: string[];
   slotsRequired?: number;
 }
@@ -142,12 +116,12 @@ function SpecialCellOverlay({
         </svg>
       )}
       {isSpotlight && (
-        <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-sm bg-surface-lowest border border-hairline px-1 tabular-nums text-micro font-bold text-primary-text">
+        <span className="pointer-events-none absolute bottom-1 left-0.5 z-20 rounded-xs bg-surface-lowest border border-hairline px-1 tabular-nums text-micro font-bold text-primary-text">
           {isEn ? 'Spot' : 'Tâm'}
         </span>
       )}
       {isHereIAm && (
-        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-hairline px-1 tabular-nums text-micro font-bold text-primary-text">
+        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-xs bg-surface-lowest border border-hairline px-1 tabular-nums text-micro font-bold text-primary-text">
           +15%
         </span>
       )}
@@ -183,7 +157,6 @@ const HexCell: React.FC<HexCellProps> = ({
   isSpotlight,
   isHereIAm,
 }) => {
-  const uid = useId().replace(/:/g, '');
   const [imgErr, setImgErr] = useState(false);
 
   const resolvedUnit = useMemo(() => {
@@ -193,7 +166,6 @@ const HexCell: React.FC<HexCellProps> = ({
 
   const cost = resolvedUnit?.cost ?? unit?.cost ?? 1;
   const isCost7 = cost === 7;
-  const strokePalette = getCostStrokePalette(cost);
   const starLevel =
     coreMeta?.starLevel ??
     (unit && 'star_level' in unit ? unit.star_level : undefined);
@@ -239,35 +211,6 @@ const HexCell: React.FC<HexCellProps> = ({
     });
   }, [unit?.items, coreMeta?.bisItems, index, lang, resolveByIconUrl]);
 
-  const visibleStarBadge: { text: string; className: string } | null = (() => {
-    if (!unit || !starLevel) return null;
-    if (starLevel === 4) {
-      return {
-        text: '★★★★',
-        className: 'text-[var(--cost-7)] border-[var(--cost-7)] bg-surface-lowest',
-      };
-    }
-    if (starLevel === 3) {
-      return {
-        text: '★★★',
-        className: 'text-secondary border-secondary bg-surface-lowest',
-      };
-    }
-    if (
-      starLevel === 2 &&
-      (coreMeta?.isCarry || coreMeta?.isMainTank || equippedItems.length > 0)
-    ) {
-      return {
-        text: '★★',
-        className: 'text-on-surface border-hairline-strong bg-surface-lowest',
-      };
-    }
-    return null;
-  })();
-
-  const frameGradId = `hex-stroke-${uid}`;
-
-  // ── Empty Sumi-Ink Hex Tile ────────────────────────────────────────────────
   if (!unit) {
     const zoneAccent =
       zone === 'frontline' ? 'var(--tier-c)' : 'var(--accent-solid)';
@@ -284,8 +227,8 @@ const HexCell: React.FC<HexCellProps> = ({
           <polygon
             points={OUTER_HEX_POINTS}
             fill="var(--bg-container)"
-            stroke="var(--border-subtle)"
-            strokeWidth="1.25"
+            stroke="var(--edge)"
+            strokeWidth="2.5"
             strokeLinejoin="round"
           />
           <polygon
@@ -343,7 +286,7 @@ const HexCell: React.FC<HexCellProps> = ({
             ) : (
               <div
                 className="w-full h-full flex items-center justify-center bg-surface-lowest tabular-nums text-caption font-bold"
-                style={{ color: strokePalette.base }}
+                style={{ color: 'var(--text-primary)' }}
               >
                 {displayName.slice(0, 3).toUpperCase()}
               </div>
@@ -356,20 +299,6 @@ const HexCell: React.FC<HexCellProps> = ({
             overflow="visible"
             aria-hidden="true"
           >
-            <defs>
-              <linearGradient
-                id={frameGradId}
-                x1="15%"
-                y1="0%"
-                x2="85%"
-                y2="100%"
-              >
-                <stop offset="0%" stopColor={strokePalette.top} />
-                <stop offset="50%" stopColor={strokePalette.mid} />
-                <stop offset="100%" stopColor={strokePalette.bottom} />
-              </linearGradient>
-            </defs>
-
             <polygon
               points={OUTER_HEX_POINTS}
               fill="none"
@@ -380,7 +309,7 @@ const HexCell: React.FC<HexCellProps> = ({
             <polygon
               points={OUTER_HEX_POINTS}
               fill="none"
-              stroke={`url(#${frameGradId})`}
+              stroke={getCostBorderColor(cost)}
               strokeWidth={isCost7 ? '2.8' : '2.4'}
               strokeLinejoin="round"
             />
@@ -389,22 +318,17 @@ const HexCell: React.FC<HexCellProps> = ({
       </EntityTrigger>
 
       {/* Star Badge Above Hex */}
-      {visibleStarBadge && (
-        <span
-          className={cn(
-            'absolute -top-[6px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1 py-px rounded-sm border tabular-nums text-micro font-bold leading-none tracking-tighter whitespace-nowrap',
-            visibleStarBadge.className
-          )}
-          aria-hidden="true"
-        >
-          {visibleStarBadge.text}
-        </span>
+      {starLevel && (
+        <UnitStars
+          level={starLevel}
+          label={lang === 'en' ? `${starLevel}-star unit` : `Tướng ${starLevel} sao`}
+          className="hex-stars"
+        />
       )}
 
-      {/* 2-Slot Unit Footprint Stamp */}
       {isTwoSlot && (
         <span
-          className="absolute top-[10px] -right-[4px] z-20 pointer-events-none px-1 py-px rounded-sm bg-surface-lowest border border-[var(--cost-7)] tabular-nums text-micro font-bold leading-none text-[var(--cost-7)]"
+          className="absolute top-[10px] -right-[4px] z-20 pointer-events-none px-1 py-px rounded-xs bg-surface-lowest border border-[var(--cost-7)] tabular-nums text-micro font-bold leading-none text-on-surface"
           aria-hidden="true"
         >
           2Ô
@@ -413,7 +337,7 @@ const HexCell: React.FC<HexCellProps> = ({
 
       {/* Anchored BiS Mini-Items */}
       {equippedItems.length > 0 && (
-        <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
+        <div className="hex-items absolute -bottom-[2px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
           {equippedItems.map((it, idx) =>
             it.special && !it.iconUrl && !it.special.apiNameMatch ? (
               <EntityTrigger
@@ -432,7 +356,7 @@ const HexCell: React.FC<HexCellProps> = ({
                 id={it.id}
                 ariaLabel={it.name}
               >
-                <span className="inline-flex items-center justify-center rounded-sm bg-surface-lowest">
+                <span className="inline-flex items-center justify-center rounded-xs bg-surface-lowest">
                   <ItemIcon
                     item={it.id}
                     iconUrl={it.iconUrl}
@@ -574,8 +498,6 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
     for (const u of coreUnits) {
       const meta: CoreUnitMeta = {
         starLevel: u.star_level,
-        isCarry: Boolean(u.is_carry),
-        isMainTank: Boolean(u.is_main_tank),
         bisItems: u.bis_items ?? [],
         slotsRequired: u.slots_required,
       };
@@ -638,27 +560,26 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
   };
 
   return (
-    <div className="bg-surface-low border border-hairline rounded-lg p-3 sm:p-3.5">
+    <div className="comp-board">
       {/* Header Strip */}
-      <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-hairline">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 mb-2">
         <div className="flex items-center gap-1.5 min-w-0 tabular-nums text-caption font-semibold">
-          <span className="text-on-surface truncate">
+          <span className="text-on-surface">
             {headerTitle ??
               (isEn ? '28-Hex Positioning Board' : 'Sơ đồ đội hình 4×7')}
           </span>
         </div>
-        <span className="tabular-nums text-caption text-on-surface-subtle shrink-0 hidden sm:inline">
+        <span className="tabular-nums text-caption text-on-surface-subtle">
           {headerSubtitle ??
             (isEn ? 'Challenger Positioning' : 'Đội hình chuẩn Thách Đấu')}
         </span>
       </div>
 
-      {/* Scrollable 28-Hex Honeycomb Grid (Single-Layer Surface) */}
-      <div className="w-full overflow-x-auto select-none scrollbar-none">
-        <div className="mx-auto py-1 [--hex-width:min(7.5vw,48px)] [--hex-gap:2px] sm:[--hex-width:48px] sm:[--hex-gap:4px] [--hex-offset:calc((var(--hex-width)+var(--hex-gap))/2)]">
-          <div className="flex items-stretch justify-center gap-1 sm:gap-2.5">
+      <div className="board-grid select-none">
+        <div className="mx-auto">
+          <div className="flex items-stretch justify-center gap-1">
             {/* Left Zone Rail (Frontline / Backline) */}
-            <div className="w-9 sm:w-[62px] shrink-0 flex flex-col justify-between py-1">
+            <div className="w-[60px] shrink-0 flex flex-col justify-between py-1">
               <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
                 <div className="flex flex-col items-end text-right leading-tight">
                   <span className="text-caption font-semibold text-on-surface-muted">
@@ -712,7 +633,7 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
           </div>
 
           {/* Champion cost legend */}
-          <div className="w-full flex items-center justify-center flex-wrap gap-3 sm:gap-4 tabular-nums text-caption text-on-surface-subtle mt-3 pt-2.5 border-t border-hairline">
+          <div className="w-full flex items-center justify-center flex-wrap gap-2 tabular-nums text-caption text-on-surface-subtle mt-3 pt-2.5 border-t border-hairline">
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-none bg-cost-1" /> 1g
             </span>
@@ -728,7 +649,7 @@ export const CompHexBoard: React.FC<CompHexBoardProps> = ({
             <span className="inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-none bg-cost-5" /> 5g
             </span>
-            <span className="inline-flex items-center gap-1 font-bold text-[var(--cost-7)]">
+            <span className="inline-flex items-center gap-1 font-bold text-on-surface">
               <span className="w-2 h-2 rounded-none bg-[var(--cost-7)]" /> 7g
             </span>
           </div>

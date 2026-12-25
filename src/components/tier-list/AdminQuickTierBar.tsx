@@ -45,22 +45,22 @@ const TIER_STAMP_CLASSES: Record<
   S: {
     active: 'bg-tier-s text-on-tier-s border-tier-s',
     inactive:
-      'bg-surface-lowest text-tier-s border-hairline hover:border-tier-s',
+      'bg-surface text-on-surface border-[var(--edge)] hover:border-tier-s',
   },
   A: {
     active: 'bg-tier-a text-on-tier-a border-tier-a',
     inactive:
-      'bg-surface-lowest text-tier-a border-hairline hover:border-tier-a',
+      'bg-surface text-on-surface border-[var(--edge)] hover:border-tier-a',
   },
   B: {
     active: 'bg-tier-b text-on-tier-b border-tier-b',
     inactive:
-      'bg-surface-lowest text-tier-b border-hairline hover:border-tier-b',
+      'bg-surface text-on-surface border-[var(--edge)] hover:border-tier-b',
   },
   C: {
     active: 'bg-tier-c text-on-tier-c border-tier-c',
     inactive:
-      'bg-surface-lowest text-tier-c border-hairline hover:border-tier-c',
+      'bg-surface text-on-surface border-[var(--edge)] hover:border-tier-c',
   },
   D: {
     active: 'bg-tier-d text-on-tier-d border-tier-d',
@@ -306,7 +306,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
 
   return (
     <div
-      className="w-full rounded-sm bg-surface-low border border-hairline-strong px-3.5 py-2.5"
+      className="station-paper w-full px-3.5 py-2.5"
       role="region"
       aria-label={
         language === 'vi' ? 'Thanh quản trị xếp hạng nhanh' : 'Admin quick tier bar'
@@ -317,8 +317,8 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
           onSubmit={handleUnlock}
           className="flex flex-wrap items-center justify-between gap-2.5"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-sm bg-surface-lowest border border-hairline text-on-surface-muted shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-xs bg-surface-lowest border border-hairline text-on-surface-muted shrink-0">
               <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} />
             </span>
             <span className="font-headline text-sm font-semibold text-on-surface whitespace-nowrap">
@@ -326,14 +326,14 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                 ? 'Chế độ Admin xếp hạng'
                 : 'Admin Tier Curation'}
             </span>
-            <span className="hidden sm:inline text-xs text-on-surface-muted truncate">
+            <span className="hidden sm:inline text-xs text-on-surface-muted">
               {language === 'vi'
                 ? 'Nhập khóa bí mật để sửa bậc S–D trực tiếp'
                 : 'Enter secret key to reassign S–D tiers live'}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 ml-auto">
+          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
             <input
               type="password"
               value={keyInput}
@@ -345,12 +345,12 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                 language === 'vi' ? 'Khóa Admin...' : 'Admin key...'
               }
               autoComplete="current-password"
-              className="w-40 sm:w-48 h-8 px-2.5 rounded-sm bg-surface-lowest border border-hairline-strong text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
+              className="w-40 sm:w-48 station-button px-2.5 rounded-sm bg-surface-lowest border border-hairline-strong text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none focus:border-primary"
             />
             <button
               type="submit"
               disabled={isVerifying}
-              className="rounded-md inline-flex items-center justify-center min-w-[82px] h-8 px-3 bg-primary text-on-primary font-label text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors duration-100 whitespace-nowrap"
+              className="rounded-md inline-flex items-center justify-center min-w-[82px] station-button px-3 bg-primary text-on-primary font-label text-xs font-semibold station-primary transition-colors duration-100 whitespace-nowrap"
             >
               {isVerifying
                 ? language === 'vi'
@@ -365,7 +365,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label={language === 'vi' ? 'Đóng thanh Admin' : 'Close Admin bar'}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-container border border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong transition-colors duration-100"
+                className="inline-flex items-center justify-center station-target rounded-sm bg-surface-container border border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong transition-colors duration-100"
               >
                 <X className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
@@ -375,23 +375,23 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Left: Unlocked status & selected entity */}
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-hairline-strong text-on-surface tabular-nums text-caption font-semibold shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[var(--bg-elevated)] border border-hairline-strong text-on-surface tabular-nums text-caption font-semibold shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>ADMIN</span>
             </span>
 
             {selectedEntity ? (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="px-1.5 py-0.5 rounded-sm bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted shrink-0 uppercase">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span className="px-1.5 py-0.5 rounded-xs bg-surface-lowest border border-hairline tabular-nums text-caption font-semibold text-on-surface-muted shrink-0">
                   {getEntityTypeLabel(selectedEntity.entityType, language)}
                 </span>
-                <span className="font-headline text-sm font-semibold text-on-surface truncate max-w-[180px] sm:max-w-[260px]">
+                <span className="font-headline text-sm font-semibold text-on-surface max-w-[180px] sm:max-w-[260px]">
                   {selectedEntity.name}
                 </span>
                 <span
                   className={cn(
-                    'rounded-md inline-flex items-center justify-center w-6 h-6 tabular-nums text-xs font-bold shrink-0',
+                    'rounded-full inline-flex items-center justify-center w-6 h-6 tabular-nums text-xs font-bold shrink-0',
                     TIER_STAMP_CLASSES[selectedEntity.currentTier].active
                   )}
                 >
@@ -403,14 +403,14 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                     onClick={onClearSelection}
                     title={language === 'vi' ? 'Bỏ chọn' : 'Clear selection'}
                     aria-label={language === 'vi' ? 'Bỏ chọn' : 'Clear selection'}
-                    className="inline-flex items-center justify-center w-6 h-6 rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors duration-100 shrink-0"
+                    className="inline-flex items-center justify-center station-target rounded-sm text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors duration-100 shrink-0"
                   >
                     <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                 )}
               </div>
             ) : (
-              <span className="text-xs text-on-surface-muted truncate">
+              <span className="text-xs text-on-surface-muted">
                 {language === 'vi'
                   ? 'Chọn 1 mục bất kỳ bên dưới để đổi hạng S–D'
                   : 'Click any item below to reassign S–D tier'}
@@ -419,7 +419,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
           </div>
 
           {/* Right: 5 one-click tier buttons + Lock + Close */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 max-w-full">
             <div
               className="inline-flex items-center gap-1 bg-surface-lowest border border-hairline rounded-sm p-0.5"
               role="group"
@@ -440,7 +440,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                     onClick={() => handleAssignTier(tier)}
                     aria-pressed={isCurrent}
                     className={cn(
-                      'rounded-md inline-flex items-center justify-center w-7 h-7 tabular-nums text-xs font-bold border transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
+                      'rounded-full inline-flex items-center justify-center station-target tabular-nums text-xs font-bold border transition-colors duration-100 disabled:cursor-not-allowed',
                       isCurrent ? stampSpec.active : stampSpec.inactive
                     )}
                   >
@@ -453,7 +453,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
             <button
               type="button"
               onClick={handleLock}
-              className="inline-flex items-center justify-center gap-1 min-w-[68px] h-8 px-2.5 rounded-sm bg-surface-container border border-hairline hover:border-hairline-strong font-label text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1 min-w-[68px] station-button px-2.5 rounded-sm bg-surface-container border border-hairline hover:border-hairline-strong font-label text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap"
             >
               <Lock className="w-3 h-3 shrink-0" strokeWidth={1.75} />
               <span>{language === 'vi' ? 'Khóa' : 'Lock'}</span>
@@ -464,7 +464,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label={language === 'vi' ? 'Đóng thanh Admin' : 'Close Admin bar'}
-                className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-container border border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong transition-colors duration-100"
+                className="inline-flex items-center justify-center station-target rounded-sm bg-surface-container border border-hairline text-on-surface-muted hover:text-on-surface hover:border-hairline-strong transition-colors duration-100"
               >
                 <X className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
@@ -477,7 +477,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="mt-2 pt-2 border-t border-hairline flex items-center gap-1.5 text-xs font-medium text-delta-bad"
+          className="mt-2 pt-2 border-t border-hairline flex flex-wrap items-center gap-1.5 text-xs font-medium text-delta-bad"
         >
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           <span>{errorMsg}</span>
@@ -488,7 +488,7 @@ export const AdminQuickTierBar: React.FC<AdminQuickTierBarProps> = ({
         <div
           role="status"
           className={cn(
-            'mt-2 pt-2 border-t border-hairline flex items-center gap-1.5 text-xs font-medium',
+            'mt-2 pt-2 border-t border-hairline flex flex-wrap items-center gap-1.5 text-xs font-medium',
             toast.migrationPending ? 'text-secondary' : 'text-delta-good'
           )}
         >

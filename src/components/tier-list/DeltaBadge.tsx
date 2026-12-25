@@ -39,7 +39,7 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
       label,
       style: {
         color: 'var(--delta-good)',
-        backgroundColor: 'color-mix(in srgb, var(--delta-good) 12%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--delta-good) 8%, var(--bg-surface))',
         borderColor: 'color-mix(in srgb, var(--delta-good) 32%, transparent)',
       },
     };
@@ -50,7 +50,7 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
       label,
       style: {
         color: 'var(--delta-bad)',
-        backgroundColor: 'color-mix(in srgb, var(--delta-bad) 12%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--delta-bad) 8%, var(--bg-surface))',
         borderColor: 'color-mix(in srgb, var(--delta-bad) 32%, transparent)',
       },
     };
@@ -67,7 +67,7 @@ function resolveDeltaVisual(delta: number | null | undefined): DeltaVisualConfig
 }
 
 /**
- * Compact monospace placement-delta badge (negative = better than lobby mean).
+ * Compact placement-delta badge (negative = better than lobby mean).
  */
 export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
   delta,
@@ -79,7 +79,7 @@ export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center min-w-[56px] rounded-sm border tabular-nums font-semibold leading-none tracking-tight select-none whitespace-nowrap',
+        'inline-flex items-center justify-center min-w-[56px] rounded-full border tabular-nums font-bold leading-none select-none whitespace-nowrap',
         size === 'md' ? 'px-2 py-1 text-xs' : 'px-1.5 py-0.5 text-caption',
         className
       )}

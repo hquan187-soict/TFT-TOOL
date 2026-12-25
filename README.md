@@ -76,7 +76,7 @@ flowchart LR
 | Layer | Tools and responsibilities |
 | --- | --- |
 | Web | Next.js 15 App Router, React 19 and strict TypeScript. Server rendering and cached reads feed interactive filters and the board editor. |
-| Interface | Tailwind CSS, Lucide React and locally hosted Google Sans Flex. |
+| Interface | Tailwind CSS, Lucide React and locally hosted M PLUS Rounded 1c. |
 | Storage | Supabase, PostgreSQL, row-level security and [SQL migrations](supabase/migrations). |
 | Analysis | Python 3.11, pandas, NumPy, PyArrow, scikit-learn, NetworkX and LightGBM. |
 | Delivery | GitHub Actions runs checks. Vercel serves the web app. Scheduled data jobs run on the main branch of this repository. |
@@ -137,6 +137,6 @@ python scripts/kaggle/sync_notebook.py --check
 
 ## Credits
 
-Game data and artwork come from Riot Games, Data Dragon and [CommunityDragon](https://communitydragon.org/). The Team Planner mappings include calibration data from [tactics.tools](https://tactics.tools/). Google Sans Flex ships with its [font license](public/fonts/google-sans-flex/OFL.txt).
+Game data and artwork come from Riot Games, Data Dragon and [CommunityDragon](https://communitydragon.org/). The Team Planner mappings include calibration data from [tactics.tools](https://tactics.tools/). M PLUS Rounded 1c ships with its [font license](public/fonts/OFL.txt).
 
 TFT Tool isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

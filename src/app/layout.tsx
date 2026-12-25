@@ -45,8 +45,8 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className="dark"
-      data-theme="dark"
+      className="light"
+      data-theme="light"
       data-font-scale="md"
       data-font-family="tactical-hud"
       data-set={ACTIVE_SET_ID.toUpperCase()}
@@ -62,11 +62,7 @@ export default function RootLayout({
                   if (saved) {
                     var p = JSON.parse(saved);
                     if (p && typeof p === 'object') {
-                      if (p.theme === 'light') {
-                        document.documentElement.setAttribute('data-theme', 'light');
-                        document.documentElement.classList.add('light');
-                        document.documentElement.classList.remove('dark');
-                      } else {
+                      if (p.theme === 'dark') {
                         document.documentElement.setAttribute('data-theme', 'dark');
                         document.documentElement.classList.add('dark');
                         document.documentElement.classList.remove('light');
@@ -94,7 +90,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased selection:bg-[var(--season-accent)] selection:text-white transition-colors duration-150"
+        className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] antialiased"
       >
         <PreferencesProvider>
           <PinnedCompsProvider>

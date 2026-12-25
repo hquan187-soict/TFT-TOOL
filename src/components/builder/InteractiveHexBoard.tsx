@@ -10,10 +10,12 @@ import {
   StaticEntity,
 } from '@/types/tft';
 import { isTwoSlotUnit } from '@/lib/adapters/set-mechanic';
+import { getTranslation } from '@/lib/i18n';
+import { StarText, UnitStars } from '@/components/ui/UnitStars';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { usePreferences } from '@/context/PreferencesContext';
-import { Lock, ScrollText, X } from 'lucide-react';
+import { Lock, ScrollText, Sun, X } from 'lucide-react';
 import { ExtendedBuilderUnit } from './builder-utils';
 import { getAdjacentHexes } from '@/lib/builder/hex-adjacency';
 import { SET19_SPECIALS } from '@/lib/data/set19-specials';
@@ -224,14 +226,14 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
     }
   };
 
-  const renderRow = (row: number, zone: 'frontline' | 'backline') => {
+  const renderRow = (row: number) => {
     const isOddRow = row % 2 === 1;
     return (
       <div
         key={row}
         className={cn(
-          'flex items-center gap-[var(--hex-gap)]',
-          isOddRow ? 'pl-[var(--hex-offset)] -mt-[6px]' : 'pr-[var(--hex-offset)]'
+          'flex items-center',
+          isOddRow && 'justify-end'
         )}
       >
         {BOARD_COLS.map((col) => {
@@ -249,7 +251,6 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
               key={`${row}-${col}`}
               row={row}
               col={col}
-              zone={zone}
               unit={unit}
               isSelected={isSelected}
               isDraggingSource={isDraggingSource}
@@ -290,105 +291,46 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
 
   return (
     <div className="w-full select-none">
-      {/* Flat Sumi-Ink Board Surface with Tactical Reticle Corners */}
-      <div className="bg-surface-low border border-hairline px-3 py-3 overflow-x-auto">
-        <div className="flex flex-col items-center [--hex-width:min(8.4vw,54px)] [--hex-gap:3px] sm:[--hex-width:54px] sm:[--hex-gap:5px] [--hex-offset:calc((var(--hex-width)+var(--hex-gap))/2)]">
-          {/* Vertical Zone Margin Rail + 4×7 Staggered Honeycomb Matrix */}
-          <div className="flex items-stretch justify-center gap-1 sm:gap-3">
-            {/* Left Zone Margin (Frontline R1–2 · Backline R3–4) */}
-            <div className="w-9 sm:w-[66px] shrink-0 flex flex-col justify-between py-1">
-              <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
-                <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="text-caption font-semibold text-on-surface-muted">
-                    {isEn ? 'Frontline' : 'Tiền tuyến'}
-                  </span>
-                  <span className="tabular-nums text-caption text-on-surface-subtle mt-0.5">
-                    {isEn ? 'R1–2' : 'H1–2'}
-                  </span>
-                </div>
-                <div
-                  className="w-[2px] self-stretch my-0.5 bg-hairline-strong"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div className="h-[10px] flex items-center justify-end pr-0.5">
-                <div className="w-4 border-t border-hairline-strong" />
-              </div>
-
-              <div className="flex-1 flex items-center justify-end gap-1.5 pr-0.5">
-                <div className="flex flex-col items-end text-right leading-tight">
-                  <span className="text-caption font-semibold text-on-surface-muted">
-                    {isEn ? 'Backline' : 'Hậu phương'}
-                  </span>
-                  <span className="tabular-nums text-caption text-on-surface-subtle mt-0.5">
-                    {isEn ? 'R3–4' : 'H3–4'}
-                  </span>
-                </div>
-                <div
-                  className="w-[2px] self-stretch my-0.5 bg-hairline-strong"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-
-            {/* 4×7 Staggered Hex Matrix */}
-            <div className="flex flex-col py-0.5">
-              <div className="flex flex-col">
-                {FRONTLINE_ROWS.map((row) => renderRow(row, 'frontline'))}
-              </div>
-
-              <div
-                className="my-[4px] mx-2 border-t border-dashed border-hairline-strong"
-                aria-hidden="true"
-              />
-
-              <div className="flex flex-col">
-                {BACKLINE_ROWS.map((row) => renderRow(row, 'backline'))}
-              </div>
-            </div>
-          </div>
-
-          {/* Slim Cost Legend + Interaction Hint Strip */}
-          <div className="w-full flex flex-wrap items-center justify-between gap-2 text-caption text-on-surface-subtle mt-2.5 pt-2 border-t border-hairline">
-            <div className="flex items-center flex-wrap gap-2.5 tabular-nums">
-              {COST_LEGEND.map(({ cost, label }) => {
-                const isCost7 = cost === 7;
-                return (
-                  <span
-                    key={cost}
-                    className={cn(
-                      'inline-flex items-center gap-1',
-                      isCost7 ? 'font-bold text-cost-7' : 'text-on-surface-muted'
-                    )}
-                  >
-                    <span
-                      className="w-2.5 h-2.5 rounded-none border border-hairline-strong"
-                      style={{
-                        backgroundColor: isCost7
-                          ? 'var(--cost-7)'
-                          : getCostBorderColor(cost),
-                      }}
-                    />
-                    <span>{label}</span>
-                  </span>
-                );
-              })}
-            </div>
-
-            <span className="text-caption text-on-surface-muted">
-              {isEn ? (
-                <>
-                  Click stars <span className="tabular-nums text-on-surface">1★→4★</span> · Right-click to remove
-                </>
-              ) : (
-                <>
-                  Nhấp sao <span className="tabular-nums text-on-surface">1★→4★</span> · Chuột phải để gỡ nhanh
-                </>
-              )}
-            </span>
-          </div>
+      <div className="studio-arena">
+        <div className="studio-matrix">
+          <span className="text-caption font-bold">{isEn ? 'Frontline · R1–2' : 'Tiền tuyến · H1–2'}</span>
+          {FRONTLINE_ROWS.map(renderRow)}
+          {BACKLINE_ROWS.map(renderRow)}
+          <span className="self-center text-caption font-bold">{isEn ? 'Backline · R3–4' : 'Hậu phương · H3–4'}</span>
         </div>
+      </div>
+      {/* Slim Cost Legend + Interaction Hint Strip */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 text-caption text-on-surface-subtle mt-2.5 pt-2 border-t border-hairline">
+        <div className="flex items-center flex-wrap gap-2.5 tabular-nums">
+          {COST_LEGEND.map(({ cost, label }) => {
+            const isCost7 = cost === 7;
+            return (
+              <span
+                key={cost}
+                className={cn(
+                  'inline-flex items-center gap-1',
+                  isCost7 ? 'font-bold text-on-surface' : 'text-on-surface-muted'
+                )}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-hairline-strong"
+                  style={{
+                    backgroundColor: isCost7
+                      ? 'var(--cost-7)'
+                      : getCostBorderColor(cost),
+                  }}
+                />
+                <span>{label}</span>
+              </span>
+            );
+          })}
+        </div>
+
+        <span>
+          <StarText language={isEn ? 'en' : 'vi'} text={isEn
+            ? 'Click stars 1★→4★ · Right-click to remove'
+            : 'Nhấp sao 1★→4★ · Chuột phải để gỡ nhanh'} />
+        </span>
       </div>
     </div>
   );
@@ -399,7 +341,6 @@ export const InteractiveHexBoard: React.FC<InteractiveHexBoardProps> = ({
 interface HexCellProps {
   row: number;
   col: number;
-  zone: 'frontline' | 'backline';
   unit?: ExtendedBuilderUnit;
   isSelected: boolean;
   isDraggingSource: boolean;
@@ -427,7 +368,6 @@ interface HexCellProps {
 const HexCell: React.FC<HexCellProps> = ({
   row,
   col,
-  zone,
   unit,
   isSelected,
   isDraggingSource,
@@ -465,16 +405,6 @@ const HexCell: React.FC<HexCellProps> = ({
   const isLocked = Boolean(unit?.isLocked);
 
   const starLevel = unit?.star_level ?? 2;
-  const starString =
-    starLevel === 4
-      ? '★★★★'
-      : starLevel === 3
-        ? '★★★'
-        : starLevel === 2
-          ? '★★'
-          : '★';
-
-  const zonePipColor = 'var(--text-muted)';
   const objectOption = BOARD_OBJECT_OPTIONS.find(
     (option) => option.type === objectType
   );
@@ -482,11 +412,7 @@ const HexCell: React.FC<HexCellProps> = ({
     objectOption &&
     SET19_SPECIALS.find((special) => special.id === objectOption.catalogId);
 
-  const activeStrokeColor = isDragOver
-    ? 'var(--accent-gold)'
-    : isSelected
-      ? 'var(--accent-solid)'
-      : costColor;
+  const activeStrokeColor = isSelected || isDragOver ? 'var(--here)' : costColor;
 
   return (
     <div
@@ -503,11 +429,9 @@ const HexCell: React.FC<HexCellProps> = ({
       draggable={Boolean(unit || objectType)}
       onDragStart={onDragStart}
       className={cn(
-        'relative group shrink-0 cursor-pointer transition-transform duration-100 w-[var(--hex-width)] aspect-[54/62]',
-        isSelected || isDragOver
-          ? 'scale-105 z-30'
-          : 'hover:scale-105 hover:z-20',
-        isDraggingSource && 'opacity-55'
+        'studio-hex relative group shrink-0 cursor-pointer aspect-[54/62]',
+        (isSelected || isDragOver) && 'z-30',
+        isDraggingSource && 'outline-dashed'
       )}
       title={
         unit
@@ -521,6 +445,19 @@ const HexCell: React.FC<HexCellProps> = ({
               : `Ô trống (${row + 1}, ${col + 1}) — Nhấp hoặc kéo tướng vào ô`
       }
     >
+      <button type="button" className="absolute inset-0 hex-target hex-cell"
+        aria-pressed={isSelected}
+        aria-label={getTranslation(isEn ? 'en' : 'vi', 'builder_hex', {
+          row: row + 1, col: col + 1,
+          name: unit?.name || (isEn ? objectSpecial?.nameEn : objectSpecial?.nameVi)
+            || getTranslation(isEn ? 'en' : 'vi', 'builder_empty_hex'),
+        })}
+        onKeyDown={(event) => {
+          if (unit && (event.key === 'Delete' || event.key === 'Backspace')) {
+            event.preventDefault();
+            onRemoveUnit();
+          }
+        }} />
       {!unit && !objectType ? (
         /* Crisp Sumi-Ink Empty Hex Cell */
         <svg
@@ -532,37 +469,9 @@ const HexCell: React.FC<HexCellProps> = ({
           <polygon
             points={OUTER_HEX_POINTS}
             className="fill-[var(--bg-container)] group-hover:fill-[var(--bg-elevated)] transition-colors duration-100"
-            stroke={
-              isDragOver
-                ? 'var(--accent-gold)'
-                : isSelected
-                  ? 'var(--accent-solid)'
-                  : 'var(--border-strong)'
-            }
-            strokeWidth={isSelected || isDragOver ? '2.2' : '1.2'}
+            stroke={isSelected || isDragOver ? 'var(--here)' : 'var(--rim)'}
+            strokeWidth={isSelected || isDragOver ? '4' : '1.8'}
             strokeLinejoin="round"
-          />
-          <polygon
-            points={INNER_BEVEL_POINTS}
-            fill="var(--bg-elevated)"
-            fillOpacity="0.5"
-            stroke="var(--border-subtle)"
-            strokeWidth="0.75"
-            strokeLinejoin="round"
-          />
-          <rect
-            x="26.5"
-            y="30.5"
-            width="3"
-            height="3"
-            fill={
-              isDragOver
-                ? 'var(--accent-gold)'
-                : isSelected
-                  ? 'var(--accent-solid)'
-                  : zonePipColor
-            }
-            fillOpacity={isSelected || isDragOver ? '0.95' : '0.35'}
           />
         </svg>
       ) : unit ? (
@@ -581,14 +490,14 @@ const HexCell: React.FC<HexCellProps> = ({
                     width={54}
                     height={62}
                     draggable={false}
-                    className="w-full h-full object-cover scale-110"
+                    className="w-full h-full object-cover"
                     unoptimized
                     onError={() => setImgError(true)}
                   />
                 ) : (
                   <div
                     className="w-full h-full flex items-center justify-center bg-surface-high font-headline text-xs font-bold"
-                    style={{ color: costColor }}
+                    style={{ color: 'var(--text-primary)' }}
                   >
                     {unit.name.slice(0, 2).toUpperCase()}
                   </div>
@@ -613,42 +522,25 @@ const HexCell: React.FC<HexCellProps> = ({
                   points={OUTER_HEX_POINTS}
                   fill="none"
                   stroke={activeStrokeColor}
-                  strokeWidth={isSelected || isDragOver ? '3.0' : '2.5'}
+                  strokeWidth={isSelected || isDragOver ? '4' : '2.5'}
                   strokeLinejoin="round"
                 />
               </svg>
             </div>
           </EntityTrigger>
 
-          {/* Star Badge on Top */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onCycleStar();
-            }}
-            className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 py-0.5 rounded-sm border border-hairline-strong bg-surface-lowest tabular-nums text-micro font-bold leading-none cursor-pointer hover:border-[var(--text-muted)] z-20 whitespace-nowrap"
-            style={{
-              color:
-                starLevel === 4
-                  ? 'var(--cost-7)'
-                  : starLevel >= 2
-                    ? 'var(--accent-gold)'
-                    : 'var(--text-muted)',
-            }}
-            title={
-              isEn
-                ? 'Click to cycle star level (1★ -> 2★ -> 3★ -> 4★)'
-                : 'Nhấp để đổi số sao (1★ -> 2★ -> 3★ -> 4★)'
-            }
-          >
-            {starString}
-          </button>
+          <span className="studio-stars absolute left-1/2 -translate-x-1/2 top-[9%] flex rounded-xs bg-[var(--board)] p-px z-20">
+            <UnitStars level={starLevel} className="text-[var(--action)] gap-0"
+              label={starLevel + (isEn ? ' stars' : ' sao')} />
+            <button type="button" className="absolute inset-0"
+              onClick={(event) => { event.stopPropagation(); onCycleStar(); }}
+              title={isEn ? 'Click to cycle stars (1–4)' : 'Nhấp để đổi số sao (1–4)'} />
+          </span>
 
           {/* Corner Lock Micro-Stamp */}
           {isLocked && (
             <span
-              className={cn('absolute top-1.5 z-20 flex size-3.5 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest text-on-surface pointer-events-none', unit.bias ? '-right-1' : '-left-1')}
+              className={cn('absolute top-1.5 z-20 flex size-3.5 items-center justify-center rounded-xs border border-hairline-strong bg-surface-lowest text-on-surface pointer-events-none', unit.bias ? '-right-1' : '-left-1')}
               aria-label={isEn ? 'Unlockable Unit' : 'Tướng Mở khóa'}
             >
               <Lock className="w-2 h-2" aria-hidden="true" />
@@ -656,26 +548,26 @@ const HexCell: React.FC<HexCellProps> = ({
           )}
 
           {unit.bias && (
-            <button type="button"
-              onClick={(event) => { event.stopPropagation(); onRemoveBias(); }}
-              onPointerDown={(event) => event.stopPropagation()}
-              className="absolute top-0 -left-1 z-30 rounded-sm ring-1 ring-[var(--text-muted)]"
-              aria-label={isEn ? `Remove Bias ${unit.bias}` : `Gỡ Bias ${unit.bias}`}>
+            <span className="studio-bias absolute top-0 -left-1 z-30 rounded-xs ring-1 ring-[var(--text-muted)]">
               <ItemIcon item={unit.bias === 1 ? SET19_EQUIPMENT.bias1 : SET19_EQUIPMENT.bias2}
                 name={`Bias ${unit.bias}`} size={16} showTooltip={false} />
-            </button>
+              <button type="button" className="absolute inset-0"
+                onClick={(event) => { event.stopPropagation(); onRemoveBias(); }}
+                onPointerDown={(event) => event.stopPropagation()}
+                aria-label={isEn ? `Remove Bias ${unit.bias}` : `Gỡ Bias ${unit.bias}`} />
+            </span>
           )}
 
           {/* Baron Nashor / 2-Slot Stamp */}
           {twoSlots && (
-            <span className="absolute top-[11px] -right-[4px] z-20 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-cost-7 whitespace-nowrap pointer-events-none">
-              2 Ô
+            <span className="absolute top-[11px] -right-[4px] z-20 px-1 py-px rounded-xs bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-on-surface whitespace-nowrap pointer-events-none">
+              {isEn ? '2x' : '2 Ô'}
             </span>
           )}
 
           {/* 3-Item Bottom Slots */}
           {unit.items && unit.items.length > 0 && (
-            <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
+            <div className="studio-gear absolute bottom-[8%] left-1/2 -translate-x-1/2 flex items-center justify-center gap-[2px] z-20">
               {unit.items.slice(0, 3).map((itemUrlOrId, idx) => {
                 const dbItem = itemEntityMap.get(itemUrlOrId.toLowerCase());
                 const specialItem = SET19_SPECIALS.find(
@@ -699,7 +591,7 @@ const HexCell: React.FC<HexCellProps> = ({
                       e.stopPropagation();
                       onRemoveItem(idx);
                     }}
-                    className="cursor-pointer hover:opacity-80 transition-opacity rounded-sm ring-1 ring-hairline-strong bg-surface-lowest"
+                    className="cursor-pointer hover:outline rounded-xs ring-1 ring-hairline-strong bg-surface-lowest"
                     title={
                       specialItem
                         ? `${isEn ? specialItem.nameEn : specialItem.nameVi}: ${
@@ -721,7 +613,7 @@ const HexCell: React.FC<HexCellProps> = ({
                           showTooltip={false}
                         />
                       ) : (
-                        <span className="flex h-[15px] w-[15px] items-center justify-center rounded-sm border border-[var(--text-muted)] bg-surface-lowest text-on-surface">
+                        <span className="flex h-[15px] w-[15px] items-center justify-center rounded-xs border border-[var(--text-muted)] bg-surface-lowest text-on-surface">
                           <ScrollText
                             className="h-[10px] w-[10px]"
                             aria-hidden="true"
@@ -756,7 +648,7 @@ const HexCell: React.FC<HexCellProps> = ({
               e.stopPropagation();
               onRemoveUnit();
             }}
-            className="absolute top-0.5 right-0 hidden group-hover:flex items-center justify-center w-4 h-4 rounded-sm bg-primary text-on-primary z-30 cursor-pointer"
+            className="studio-delete absolute top-0.5 right-0 hidden group-hover:flex items-center justify-center w-4 h-4 rounded-xs bg-surface text-on-surface z-30 cursor-pointer"
             title={isEn ? 'Remove unit' : 'Xóa tướng khỏi bàn cờ'}
           >
             <X className="w-2.5 h-2.5" />
@@ -780,7 +672,7 @@ const HexCell: React.FC<HexCellProps> = ({
             {isAura && (
               <polygon
                 points={INNER_BEVEL_POINTS}
-                fill="rgba(217, 164, 65, 0.20)"
+                fill="var(--action)" fillOpacity="0.20"
                 stroke="var(--accent-gold)"
                 strokeWidth="1.8"
               />
@@ -788,7 +680,7 @@ const HexCell: React.FC<HexCellProps> = ({
             {isSpotlight && (
               <polygon
                 points={OUTER_HEX_POINTS}
-                fill="rgba(217, 164, 65, 0.14)"
+                fill="var(--action)" fillOpacity="0.14"
                 stroke="var(--accent-gold)"
                 strokeWidth="2.2"
               />
@@ -796,7 +688,7 @@ const HexCell: React.FC<HexCellProps> = ({
             {isHereIAm && (
               <polygon
                 points={INNER_BEVEL_POINTS}
-                fill="rgba(217, 164, 65, 0.22)"
+                fill="var(--action)" fillOpacity="0.22"
                 stroke="var(--accent-solid)"
                 strokeWidth="2"
               />
@@ -806,17 +698,22 @@ const HexCell: React.FC<HexCellProps> = ({
       )}
 
       {isSpotlight && (
-        <span className="pointer-events-none absolute bottom-1 left-1 z-20 rounded-sm bg-surface-lowest border border-secondary px-0.5 tabular-nums text-micro font-bold text-secondary">
-          {isEn ? 'Spotlight' : 'Tâm Điểm'}
+        <span className="pointer-events-none studio-spot absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap z-20 rounded-xs bg-surface-lowest border border-secondary px-0.5 tabular-nums text-micro font-bold text-on-surface">
+          <span>{isEn ? 'Spotlight' : 'Tâm Điểm'}</span>
+          <Sun className="hidden" size={12} aria-label={isEn ? 'Spotlight' : 'Tâm Điểm'} />
         </span>
       )}
 
       {isHereIAm && (
-        <span className="pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-lowest border border-secondary px-1 tabular-nums text-micro font-bold text-secondary">
+        <span className="pointer-events-none absolute -bottom-3 right-0 z-20 whitespace-nowrap rounded-xs bg-surface-lowest border border-secondary px-1 tabular-nums text-micro font-bold text-on-surface">
           +15% {isEn ? 'DMG/AS' : 'ST/AS'}
         </span>
       )}
 
+      {objectOption && (
+        <objectOption.icon aria-hidden size={15}
+          className="studio-object-icon pointer-events-none absolute bottom-1 left-1/2 z-20 hidden -translate-x-1/2 rounded-xs bg-surface-lowest text-on-surface" />
+      )}
       {objectOption && objectType?.startsWith('dummy_') && (
         <button
           type="button"
@@ -832,7 +729,7 @@ const HexCell: React.FC<HexCellProps> = ({
           aria-label={`${isEn ? 'Remove' : 'Gỡ'} ${
             isEn ? objectSpecial?.nameEn : objectSpecial?.nameVi
           }`}
-          className="absolute top-0 right-0 z-30 flex h-4 min-w-4 items-center justify-center rounded-sm border border-hairline-strong bg-surface-lowest px-0.5 text-on-surface-muted hover:text-delta-bad hover:border-delta-bad"
+          className="studio-object absolute top-0 right-0 z-30 flex h-4 min-w-4 items-center justify-center rounded-xs border border-hairline-strong bg-surface-lowest px-0.5 text-on-surface-muted hover:text-delta-bad hover:border-delta-bad"
         >
           <X className="h-2.5 w-2.5" />
         </button>

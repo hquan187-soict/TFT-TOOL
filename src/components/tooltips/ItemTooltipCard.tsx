@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { EntityTelemetryRelation, ItemCategory, StaticEntity, SupportedLanguage } from '@/types/tft';
@@ -63,25 +65,25 @@ const CATEGORY_LABELS: Record<
     vi: 'Ấn',
     en: 'Emblem',
     className:
-      'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
+      'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]',
   },
   artifact: {
     vi: 'Tạo Tác',
     en: 'Artifact',
     className:
-      'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/35',
+      'bg-[var(--orange-tint)] text-[var(--orange-text)] border-[var(--line-orange)]',
   },
   radiant: {
     vi: 'Ánh Sáng',
     en: 'Radiant',
     className:
-      'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40',
+      'bg-[var(--orange-tint)] text-[var(--orange-text)] border-[var(--trait-gold)]',
   },
   support: {
     vi: 'Hỗ Trợ',
     en: 'Support',
     className:
-      'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
+      'bg-[var(--green-tint)] text-[var(--green-text)] border-[var(--line-green)]',
   },
   special: {
     vi: 'Đặc Biệt',
@@ -137,78 +139,78 @@ function getStatBadgeMeta(statText: string): {
   if (/hút máu|omnivamp/.test(s)) {
     return {
       icon: Activity,
-      iconClass: 'text-rose-600 dark:text-rose-400',
-      pillClass: 'bg-rose-500/10 border-rose-500/25',
+      iconClass: 'text-[var(--delta-bad)]',
+      pillClass: 'bg-[var(--error-container)] border-[var(--tier-s)]',
     };
   }
   if (/khuếch đại|dmg amp|damage amp/.test(s)) {
     return {
       icon: Flame,
-      iconClass: 'text-violet-600 dark:text-violet-300',
-      pillClass: 'bg-violet-500/10 border-violet-500/25',
+      iconClass: 'text-[var(--blue-text)]',
+      pillClass: 'bg-[var(--blue-tint)] border-[var(--cost-4)]',
     };
   }
   if (/chí mạng|crit/.test(s)) {
     return {
       icon: Crosshair,
-      iconClass: 'text-red-600 dark:text-red-400',
-      pillClass: 'bg-red-500/10 border-red-500/25',
+      iconClass: 'text-[var(--delta-bad)]',
+      pillClass: 'bg-[var(--error-container)] border-[var(--tier-s)]',
     };
   }
   if (/tốc đánh|tốc độ đánh|\bas\b|attack speed/.test(s)) {
     return {
       icon: Zap,
-      iconClass: 'text-amber-600 dark:text-amber-300',
-      pillClass: 'bg-amber-500/10 border-amber-500/25',
+      iconClass: 'text-[var(--orange-text)]',
+      pillClass: 'bg-[var(--orange-tint)] border-[var(--trait-gold)]',
     };
   }
   if (/smck|\bad\b|attack damage/.test(s)) {
     return {
       icon: Sword,
-      iconClass: 'text-orange-600 dark:text-orange-400',
-      pillClass: 'bg-orange-500/10 border-orange-500/25',
+      iconClass: 'text-[var(--orange-text)]',
+      pillClass: 'bg-[var(--orange-tint)] border-[var(--line-orange)]',
     };
   }
   if (/smpt|\bap\b|ability power/.test(s)) {
     return {
       icon: Zap,
-      iconClass: 'text-sky-600 dark:text-sky-400',
-      pillClass: 'bg-sky-500/10 border-sky-500/25',
+      iconClass: 'text-[var(--blue-text)]',
+      pillClass: 'bg-[var(--blue-tint)] border-[var(--line-blue)]',
     };
   }
   if (/năng lượng|mana/.test(s)) {
     return {
       icon: Droplets,
-      iconClass: 'text-cyan-600 dark:text-cyan-300',
-      pillClass: 'bg-cyan-500/10 border-cyan-500/25',
+      iconClass: 'text-[var(--blue-text)]',
+      pillClass: 'bg-[var(--blue-tint)] border-[var(--trait-prism)]',
     };
   }
   if (/kháng phép|\bmr\b|magic resist/.test(s)) {
     return {
       icon: Shield,
-      iconClass: 'text-indigo-600 dark:text-indigo-300',
-      pillClass: 'bg-indigo-500/10 border-indigo-500/25',
+      iconClass: 'text-[var(--blue-text)]',
+      pillClass: 'bg-[var(--blue-tint)] border-[var(--line-blue)]',
     };
   }
   if (/giáp|armor/.test(s)) {
     return {
       icon: Shield,
-      iconClass: 'text-amber-700 dark:text-amber-400',
-      pillClass: 'bg-amber-500/10 border-amber-500/25',
+      iconClass: 'text-[var(--orange-text)]',
+      pillClass: 'bg-[var(--orange-tint)] border-[var(--trait-gold)]',
     };
   }
   if (/máu|\bhp\b|health/.test(s)) {
     return {
       icon: Heart,
-      iconClass: 'text-emerald-600 dark:text-emerald-400',
-      pillClass: 'bg-emerald-500/10 border-emerald-500/25',
+      iconClass: 'text-[var(--green-text)]',
+      pillClass: 'bg-[var(--green-tint)] border-[var(--line-green)]',
     };
   }
   if (/quy mô|team size/.test(s)) {
     return {
       icon: Users,
-      iconClass: 'text-teal-700 dark:text-teal-300',
-      pillClass: 'bg-teal-500/10 border-teal-500/25',
+      iconClass: 'text-[var(--green-text)]',
+      pillClass: 'bg-[var(--green-tint)] border-[var(--trait-prism)]',
     };
   }
   return {
@@ -269,18 +271,18 @@ function splitReworkPrefix(
   return { reworkLabel: null, bodyText: text };
 }
 
-function renderHighlightedPercentages(text: string): React.ReactNode {
+function renderHighlightedPercentages(text: string, language: 'vi' | 'en'): React.ReactNode {
   const parts = text.split(/(\d+(?:[.,]\d+)?%)/g);
   return parts.map((part, idx) =>
     /^\d+(?:[.,]\d+)?%$/.test(part) ? (
       <span
         key={`${part}-${idx}`}
-        className="font-bold text-amber-700 dark:text-amber-300 tabular-nums"
+        className="font-bold text-[var(--orange-text)] tabular-nums"
       >
         {part}
       </span>
     ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
+      <React.Fragment key={idx}><StarText text={part} language={language} /></React.Fragment>
     )
   );
 }
@@ -313,7 +315,7 @@ function ItemThumb({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center rounded-xs bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
         style={{ width: size, height: size }}
       >
         {alt.slice(0, 2).toUpperCase()}
@@ -361,7 +363,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
     return (
       <div className="w-[315px] rounded-sm p-3.5 text-xs text-[var(--text-secondary)]">
-        <div className="font-semibold text-[var(--text-primary)] truncate">
+        <div className="font-semibold text-[var(--text-primary)] break-words">
           {special ? (isEn ? special.nameEn : special.nameVi) : entityId}
         </div>
         <p className="mt-1 text-caption leading-relaxed">
@@ -519,18 +521,18 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
               src={resolved.iconUrl}
               alt={resolved.name}
               size={46}
-              className="rounded-sm"
+              className="rounded-xs"
             />
           </div>
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] leading-snug">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h4 className="text-sm font-bold text-[var(--text-primary)] leading-snug">
               {resolved.name}
             </h4>
             <span
-              className={`px-1.5 py-0.5 rounded-[6px] text-caption font-semibold border shrink-0 ${categoryMeta.className}`}
+              className={`px-1.5 py-0.5 rounded-xs text-caption font-semibold border shrink-0 ${categoryMeta.className}`}
             >
               {language === 'en' ? categoryMeta.en : categoryMeta.vi}
             </span>
@@ -544,7 +546,7 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
                 return (
                   <span
                     key={`${stat}-${idx}`}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-caption font-semibold tabular-nums text-[var(--text-primary)] ${badgeMeta.pillClass}`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border text-caption font-semibold tabular-nums text-[var(--text-primary)] ${badgeMeta.pillClass}`}
                   >
                     <StatIcon
                       className={`w-2.5 h-2.5 shrink-0 ${badgeMeta.iconClass}`}
@@ -567,14 +569,14 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
       {(reworkLabel || bodyText) && (
         <div className="space-y-1.5">
           {reworkLabel && (
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-caption font-semibold text-sky-800 dark:text-sky-300">
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--blue-tint)] border border-[var(--line-blue)] text-caption font-semibold text-[var(--blue-text)]">
               <RefreshCw className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>{reworkLabel}</span>
             </div>
           )}
           {bodyText && (
             <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
-              {renderHighlightedPercentages(bodyText)}
+              {renderHighlightedPercentages(bodyText, language)}
             </p>
           )}
         </div>
@@ -584,29 +586,29 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
       {recipeComponents.length === 2 && (
         <div className="flex items-center justify-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption text-[var(--text-secondary)]">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center shrink-0">
               <ItemThumb
                 src={recipeComponents[0].iconUrl}
                 alt={recipeComponents[0].name}
                 size={26}
-                className="rounded-sm"
+                className="rounded-xs"
               />
             </div>
-            <span className="truncate font-medium">
+            <span className="break-words font-medium">
               {recipeComponents[0].name}
             </span>
           </div>
           <span className="text-[var(--text-muted)] font-bold shrink-0">+</span>
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            <div className="w-7 h-7 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center shrink-0">
               <ItemThumb
                 src={recipeComponents[1].iconUrl}
                 alt={recipeComponents[1].name}
                 size={26}
-                className="rounded-sm"
+                className="rounded-xs"
               />
             </div>
-            <span className="truncate font-medium">
+            <span className="break-words font-medium">
               {recipeComponents[1].name}
             </span>
           </div>
@@ -615,13 +617,13 @@ export const ItemTooltipCard: React.FC<ItemTooltipCardProps> = ({ entityId }) =>
 
       {/* Highlighted Recommended Holders / Tướng Phù Hợp Box */}
       {(telemetry || holderRelations.length > 0) && (
-        <div className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-slot)] p-2.5 space-y-2">
+        <div className="border-t border-[var(--border-subtle)] pt-2 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-caption font-bold uppercase text-[var(--accent-gold)]">
+            <span className="text-caption font-bold text-[var(--route-text)]">
               {language === 'en' ? 'Recommended Holders' : 'Tướng Phù Hợp'}
             </span>
             {telemetry && (
-              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                 <span className="text-caption font-medium text-[var(--text-muted)]">
                   {language === 'en' ? 'Avg' : 'Hạng TB'}
                 </span>

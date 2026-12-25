@@ -127,7 +127,7 @@ export function CraftableItems({
   );
 
   return (
-    <div className="surface-card-flat p-3 space-y-3 flex flex-col sm:p-4">
+    <div className="station-paper p-3 space-y-3 flex flex-col sm:p-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -143,15 +143,12 @@ export function CraftableItems({
 
         {/* Category Filter Pills */}
         {rankedItems.length > 0 && (
-          <div className="flex items-center gap-1 bg-[var(--bg-slot)] rounded-sm p-0.5 text-caption tabular-nums">
+          <div className="station-segment flex max-w-full overflow-x-auto text-caption tabular-nums">
             <button
               type="button"
               onClick={() => setFilter('all')}
-              className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
-                filter === 'all'
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
+              aria-pressed={filter === 'all'}
+              className="shrink-0 px-2 font-bold"
             >
               {isEn ? `All (${rankedItems.length})` : `Tất cả (${rankedItems.length})`}
             </button>
@@ -159,11 +156,8 @@ export function CraftableItems({
               <button
                 type="button"
                 onClick={() => setFilter('standard')}
-                className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
-                  filter === 'standard'
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-bold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
+                aria-pressed={filter === 'standard'}
+                className="shrink-0 px-2 font-bold"
               >
                 {isEn ? `Items (${standardItems.length})` : `Trang bị (${standardItems.length})`}
               </button>
@@ -172,11 +166,8 @@ export function CraftableItems({
               <button
                 type="button"
                 onClick={() => setFilter('emblem')}
-                className={`px-2 py-1 rounded-sm transition-colors cursor-pointer ${
-                  filter === 'emblem'
-                    ? 'bg-[var(--bg-surface)] font-bold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
+                aria-pressed={filter === 'emblem'}
+                className="shrink-0 px-2 font-bold"
               >
                 {isEn ? `Emblems (${emblemItems.length})` : `Ấn tộc/hệ (${emblemItems.length})`}
               </button>
@@ -187,8 +178,8 @@ export function CraftableItems({
 
       {/* Empty states */}
       {benchLength === 0 ? (
-        <div className="flex flex-col items-center justify-center h-32 text-center">
-          <Layers size={22} className="text-[var(--text-muted)] opacity-50 mb-2" />
+        <div className="flex flex-col items-center justify-center min-h-32 text-center">
+          <Layers size={22} className="text-[var(--text-muted)] mb-2" />
           <p className="text-caption text-[var(--text-muted)]">
             {isEn
               ? 'Select components on the bench to see craftable items ranked by Tier & Delta'
@@ -196,7 +187,7 @@ export function CraftableItems({
           </p>
         </div>
       ) : rankedItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-32 text-center">
+        <div className="flex flex-col items-center justify-center min-h-32 text-center">
           <p className="text-caption text-[var(--text-secondary)] font-medium">
             {isEn
               ? 'Need at least 2 components to craft a completed item'
@@ -230,6 +221,7 @@ export function CraftableItems({
                   onClick={() =>
                     setSelectedItemId((prev) => (prev === item.id ? null : item.id))
                   }
+                  aria-pressed={isSelected}
                   className={`group w-full text-left flex items-center gap-3 px-2 py-2.5 surface-row-hover cursor-pointer select-none ${
                     isSelected ? 'bg-[var(--bg-elevated)]' : ''
                   }`}
@@ -259,7 +251,7 @@ export function CraftableItems({
 
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
                         {item.name}
                       </span>
                       {isEmblem && (
@@ -281,7 +273,7 @@ export function CraftableItems({
                     </div>
 
                     {item.recipe && (
-                      <div className="text-caption text-[var(--text-muted)] truncate">
+                      <div className="text-caption text-[var(--text-muted)]">
                         {shortenComponentLabel(item.recipe[0], isEn)} + {shortenComponentLabel(item.recipe[1], isEn)}
                       </div>
                     )}
@@ -389,7 +381,7 @@ function ItemDetailPanel({
             </EntityTrigger>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                <span className="text-xs font-bold text-[var(--text-primary)]">
                   {item.name}
                 </span>
                 {reworkedDef && (

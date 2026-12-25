@@ -89,12 +89,12 @@ type BadgeTone = 'ok' | 'warn' | 'error';
 
 function getBadgeClasses(tone: BadgeTone): string {
   if (tone === 'ok') {
-    return 'bg-[var(--tier-c-bg)] text-[var(--tier-c)] border-[var(--tier-c)]/30';
+    return 'bg-[var(--tier-c-bg)] text-[var(--green-text)] border-[var(--tier-c)]';
   }
   if (tone === 'error') {
-    return 'bg-[var(--tier-s-bg)] text-[var(--tier-s)] border-[var(--tier-s)]/30';
+    return 'bg-[var(--tier-s-bg)] text-[var(--delta-bad)] border-[var(--tier-s)]';
   }
-  return 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/30';
+  return 'bg-[var(--tier-b-bg)] text-[var(--text-primary)] border-[var(--tier-b)]';
 }
 
 function getRiotKeyBadge(
@@ -266,11 +266,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
 
   if (authRequired) {
     return (
-      <section className="border border-hairline bg-surface-low">
-        <div className="px-3 py-2 border-b border-hairline sm:px-4 flex flex-wrap items-center justify-between gap-2">
+      <section className="station-paper overflow-hidden">
+        <div className="px-3 py-2 border-b border-hairline bg-[var(--route-tint)] sm:px-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
             <KeyRound className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
-            <h2 className="font-headline text-lg leading-tight font-bold text-on-surface">
+            <h2 className="text-lg leading-tight font-bold text-[var(--route-text)]">
               Trạng Thái Hệ Thống &amp; Riot API
             </h2>
           </div>
@@ -282,7 +282,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
           <button
             type="button"
             onClick={onRequireReauth}
-            className="px-3 py-1.5 rounded-md bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-gold-text)] font-bold text-xs shrink-0 transition-colors"
+            className="px-3 py-1.5 rounded-md station-button station-secondary font-bold text-xs shrink-0 transition-colors"
           >
             Đăng nhập lại
           </button>
@@ -300,16 +300,16 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
   const crawlerBadge = getCrawlerBadge(crawlerRow);
 
   return (
-    <section className="border border-hairline bg-surface-low">
+    <section className="station-paper overflow-hidden">
       {/* ── Header Row ───────────────────────────────────────────────────── */}
-      <div className="px-3 py-2 border-b border-hairline sm:px-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-3 py-2 border-b border-hairline bg-[var(--route-tint)] sm:px-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
           <KeyRound className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
-          <h2 className="font-headline text-lg leading-tight font-bold text-on-surface">
+          <h2 className="text-lg leading-tight font-bold text-[var(--route-text)]">
             Trạng Thái Hệ Thống &amp; Riot API
           </h2>
           {statusData && statusData.available === false && (
-            <span className="px-2 py-0.5 rounded text-caption font-medium bg-[var(--tier-b-bg)] text-[var(--tier-b)] border border-[var(--tier-b)]/30 shrink-0">
+            <span className="px-2 py-0.5 rounded-xs text-caption font-medium bg-[var(--tier-b-bg)] text-[var(--text-primary)] border border-[var(--tier-b)] shrink-0">
               Chưa chạy migration 005
             </span>
           )}
@@ -318,7 +318,7 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
           type="button"
           onClick={() => void fetchStatus()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors disabled:opacity-50 shrink-0"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors shrink-0"
         >
           <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
           <span>Làm mới</span>
@@ -330,11 +330,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         {/* Column 1: Riot API Key */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
+            <span className="text-caption font-semibold text-[var(--text-muted)]">
               Riot API Key
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
+              className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
                 riotBadge.tone
               )}`}
             >
@@ -354,11 +354,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         {/* Column 2: Đồng bộ dữ liệu tĩnh (Live) */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
+            <span className="text-caption font-semibold text-[var(--text-muted)]">
               Đồng bộ dữ liệu tĩnh (Live)
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
+              className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
                 cdragonBadge.tone
               )}`}
             >
@@ -380,11 +380,11 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
         {/* Column 3: Crawler Live Meta */}
         <div className="px-3 py-2.5 flex flex-col gap-1.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-caption font-semibold uppercase text-[var(--text-muted)]">
+            <span className="text-caption font-semibold text-[var(--text-muted)]">
               {crawlerRow?.job_name === 'riot_meta_crawler' ? 'Crawler Live Meta' : 'Meta AI (03:00)'}
             </span>
             <span
-              className={`inline-flex items-center px-2 py-0.5 rounded border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
+              className={`inline-flex items-center px-2 py-0.5 rounded-xs border text-caption font-semibold whitespace-nowrap ${getBadgeClasses(
                 crawlerBadge.tone
               )}`}
             >
@@ -421,16 +421,16 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
 
       {/* ── Fetch Error Banner (if any) ──────────────────────────────────── */}
       {fetchError && (
-        <div className="px-4 py-2 border-t border-[var(--divider-hairline)] bg-[var(--tier-s-bg)] text-xs text-[var(--tier-s)] flex items-center gap-2">
+        <div className="px-4 py-2 border-t border-[var(--divider-hairline)] bg-[var(--tier-s-bg)] text-xs text-[var(--delta-bad)] flex items-center gap-2">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           <span>{fetchError}</span>
         </div>
       )}
 
       {/* ── 3-Second Hot-Swap Console ────────────────────────────────────── */}
-      <div className="px-4 py-3 border-t border-[var(--divider-hairline)] bg-[var(--bg-elevated)]/40">
+      <div className="px-4 py-3 border-t border-[var(--divider-hairline)] bg-[var(--bg-elevated)]">
         <form onSubmit={handleHotSwap} className="space-y-1.5">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               key="riot-api-hot-swap-input"
               id="riot-api-hot-swap-input"
@@ -444,12 +444,12 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
               spellCheck={false}
               placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               aria-label="Riot API Key mới"
-              className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] font-mono text-xs focus:border-[var(--text-muted)] transition-colors"
+              className="flex-[1_1_16rem] min-w-0 px-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder-[var(--text-muted)] font-mono text-xs focus:border-[var(--text-muted)] transition-colors"
             />
             <button
               type="submit"
               disabled={saving || !newRiotKey.trim()}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[var(--accent-gold-text)] font-bold text-xs shrink-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md station-button station-secondary font-bold text-xs shrink-0 transition-colors disabled:cursor-not-allowed"
             >
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{saving ? 'Đang kiểm tra...' : 'Kiểm Tra & Lưu Ngay'}</span>
@@ -465,8 +465,8 @@ export const SystemHealthPanel: React.FC<SystemHealthPanelProps> = ({
                 role="status"
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                   feedback.type === 'success'
-                    ? 'text-[var(--tier-c)]'
-                    : 'text-[var(--tier-s)]'
+                    ? 'text-[var(--green-text)]'
+                    : 'text-[var(--delta-bad)]'
                 }`}
               >
                 {feedback.type === 'success' ? (

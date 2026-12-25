@@ -177,7 +177,7 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="station-catalog min-w-0 space-y-3">
       <PageHeader
         title={t('db_title')}
         meta={`${t('db_set_badge', { set: setNumber })} · ${
@@ -194,7 +194,8 @@ export const DatabaseHubClient: React.FC<DatabaseHubClientProps> = ({
         items={TABS}
         value={activeTab}
         onChange={handleTabChange}
-        className="border-b border-hairline"
+        variant="ticket"
+        className="catalog-tabs"
       />
 
       {/* ── Active Tab Content ── */}

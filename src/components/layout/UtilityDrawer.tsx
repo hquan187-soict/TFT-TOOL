@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Layers, Pin, X } from 'lucide-react';
+import { floatingTools, type FloatingTool } from './FloatingToolLauncher';
 import { Tabs } from '@/components/ui/Tabs';
 import { EntityTelemetry, StaticEntity } from '@/types/tft';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -17,6 +18,7 @@ import { QuickRollOddsWidget } from '@/components/wings/QuickRollOddsWidget';
 export interface UtilityDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenTool: (tool: FloatingTool) => void;
   staticEntities?: StaticEntity[];
   entityTelemetry?: EntityTelemetry[];
 }
@@ -26,6 +28,7 @@ type DrawerTab = 'pinned' | 'tools';
 export const UtilityDrawer: React.FC<UtilityDrawerProps> = ({
   isOpen,
   onClose,
+  onOpenTool,
   staticEntities = [],
   entityTelemetry = [],
 }) => {
@@ -40,7 +43,7 @@ export const UtilityDrawer: React.FC<UtilityDrawerProps> = ({
   return (
     <div
       id="utility-drawer"
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-[95] flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-label={language === 'en' ? 'Quick utilities' : 'Tiện ích nhanh'}
@@ -48,25 +51,35 @@ export const UtilityDrawer: React.FC<UtilityDrawerProps> = ({
       {/* Solid dark scrim (no blur) */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/60"
+        className="fixed inset-0 station-scrim"
         aria-hidden="true"
       />
 
       {/* Slide-over panel */}
-      <aside className="relative z-10 h-full w-[420px] max-w-[94vw] bg-[var(--bg-surface)] border-l border-[var(--border-strong)] safe-area-drawer flex flex-col">
+      <aside className="relative z-10 h-full station-tools w-full md:w-[420px] overflow-hidden bg-[var(--bg-surface)] md:border-l-2 border-[var(--border-strong)] md:rounded-l-lg safe-area-drawer flex flex-col">
         {/* Drawer Header */}
-        <div className="px-4 h-14 border-b border-[var(--divider-hairline)] bg-[var(--bg-slot)] flex items-center justify-between gap-3 shrink-0">
-          <h2 className="text-title text-[var(--text-primary)] truncate">
+        <div className="px-4 h-14 border-b border-[var(--divider-hairline)] bg-[var(--route-tint)] flex items-center justify-between gap-3 shrink-0">
+          <h2 className="text-title text-[var(--route-text)]">
             {language === 'en' ? 'Quick utilities' : 'Tiện ích nhanh'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('btn_close')}
-            className="w-8 h-8 rounded-md inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)] transition-colors duration-[120ms]"
+            className="station-target rounded-md inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-container)] transition-colors duration-[120ms]"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
+        </div>
+
+        <div className="grid grid-cols-5 gap-1 p-1 md:hidden">
+          {floatingTools.map(({ id, icon: Icon, ...labels }) => (
+            <button key={id} type="button" onClick={() => onOpenTool(id)}
+              className="flex flex-col items-center gap-1 py-1 text-caption font-bold text-[var(--route-text)]">
+              <Icon size={16} aria-hidden />
+              {labels[language]}
+            </button>
+          ))}
         </div>
 
         {/* 2-Tab Bar: Pinned & Unlocks vs Items, Augments & Roll Odds */}
@@ -100,7 +113,7 @@ export const UtilityDrawer: React.FC<UtilityDrawerProps> = ({
         />
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-4">
           {activeTab === 'pinned' ? (
             <>
               <PinnedCompsWidget />

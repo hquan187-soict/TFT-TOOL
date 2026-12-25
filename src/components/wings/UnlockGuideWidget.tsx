@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
@@ -56,12 +58,12 @@ export const UnlockGuideWidget: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" fill="currentColor" />
-          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <Lock className="w-3.5 h-3.5 text-[var(--orange-text)] shrink-0" fill="currentColor" />
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] break-words">
             {language === 'vi' ? 'Sổ Tay Mở Khóa' : 'Unlock Guide'}
           </div>
         </div>
-        <span className="text-caption font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+        <span className="text-caption font-bold text-[var(--orange-text)] tabular-nums shrink-0">
           {filteredChampions.length}/{lockedChampions.length}
         </span>
       </div>
@@ -75,7 +77,7 @@ export const UnlockGuideWidget: React.FC = () => {
           onChange={(e) => setSearch(e.target.value)}
           placeholder={language === 'vi' ? 'Tìm tướng hoặc điều kiện...' : 'Search unit or condition...'}
           aria-label={language === 'vi' ? 'Tìm tướng hoặc điều kiện mở khóa' : 'Search unlock unit or condition'}
-          className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-amber-500/50 rounded-md pl-7 pr-2 py-1.5 text-xs font-medium text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-colors"
+          className="w-full bg-[var(--bg-slot)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] focus:border-[var(--trait-gold)] rounded-md pl-7 pr-2 py-1.5 text-xs font-medium text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none transition-colors"
         />
       </div>
 
@@ -88,9 +90,9 @@ export const UnlockGuideWidget: React.FC = () => {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`py-1 px-1 rounded text-caption font-bold leading-tight whitespace-nowrap border transition-colors ${
+              className={`py-1 px-1 rounded-xs text-caption font-bold leading-tight whitespace-nowrap border transition-colors ${
                 isActive
-                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/50'
+                  ? 'bg-[var(--orange-tint)] text-[var(--orange-text)] border-[var(--trait-gold)]'
                   : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
               }`}
             >
@@ -121,7 +123,7 @@ export const UnlockGuideWidget: React.FC = () => {
             >
               <div
                 className={`py-2 px-1.5 rounded-md transition-colors hover:bg-[var(--bg-slot)] ${
-                  isCost7 ? 'bg-teal-500/[0.06]' : ''
+                  isCost7 ? 'bg-[var(--green-tint)]' : ''
                 }`}
               >
                 <div className="flex items-start gap-2">
@@ -143,7 +145,7 @@ export const UnlockGuideWidget: React.FC = () => {
                       unoptimized
                     />
                     <div
-                      className="absolute top-0 right-0 w-3 h-3 rounded-bl bg-amber-500/95 flex items-center justify-center text-neutral-950"
+                      className="absolute top-0 right-0 w-3 h-3 rounded-bl bg-[var(--orange-tint)] flex items-center justify-center text-[var(--text-primary)]"
                       aria-hidden="true"
                     >
                       <Lock className="w-2 h-2" fill="currentColor" />
@@ -153,20 +155,20 @@ export const UnlockGuideWidget: React.FC = () => {
                   {/* Champion Info & Condition */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className="text-caption font-bold text-[var(--text-primary)] truncate">
+                      <span className="text-caption font-bold text-[var(--text-primary)] break-words">
                         {displayName}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {champ.slotsRequired === 2 && (
-                          <span className="text-caption font-bold uppercase px-1 py-[1px] rounded bg-teal-500/20 text-teal-600 dark:text-teal-300 border border-teal-500/30 leading-none">
+                          <span className="text-caption font-bold px-1 py-[1px] rounded-xs bg-[var(--green-tint)] text-[var(--green-text)] border border-[var(--trait-prism)] leading-none">
                             2 Ô
                           </span>
                         )}
                         <span
-                          className="text-caption font-bold tabular-nums px-1 py-[1px] rounded leading-none"
+                          className="text-caption font-bold tabular-nums px-1 py-[1px] rounded-xs leading-none"
                           style={{
-                            color: borderColor,
-                            backgroundColor: `${borderColor}15`,
+                            color: 'var(--text-primary)',
+                            backgroundColor: `color-mix(in srgb, ${borderColor} 8%, var(--bg-surface))`,
                           }}
                         >
                           {champ.cost}g
@@ -175,7 +177,7 @@ export const UnlockGuideWidget: React.FC = () => {
                     </div>
 
                     <p className="text-caption text-[var(--text-secondary)] leading-snug line-clamp-3">
-                      {conditionText}
+                      <StarText text={conditionText ?? ''} language={language} />
                     </p>
                   </div>
                 </div>

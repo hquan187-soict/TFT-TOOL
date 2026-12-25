@@ -2,12 +2,12 @@ import React from 'react';
 
 export default function PlayerLoading() {
   return (
-    <div className="space-y-4 animate-pulse select-none">
+    <div aria-busy="true" className="space-y-4 station-loading select-none">
       {/* Header Skeleton */}
       <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="space-y-1.5">
           <div className="h-5 w-48 bg-[var(--bg-slot)] rounded" />
-          <div className="h-3.5 w-72 bg-[var(--bg-slot)] rounded" />
+          <div className="h-3.5 w-72 max-w-full bg-[var(--bg-slot)] rounded" />
         </div>
         <div className="h-6 w-36 bg-[var(--bg-slot)] rounded border border-[var(--border-subtle)]" />
       </div>
@@ -35,7 +35,7 @@ export default function PlayerLoading() {
             {[1, 2, 3, 4].map((s) => (
               <div
                 key={s}
-                className="h-12 w-20 bg-[var(--bg-slot)] rounded border border-[var(--border-subtle)]"
+                className="h-12 w-full bg-[var(--bg-slot)] rounded border border-[var(--border-subtle)]"
               />
             ))}
           </div>

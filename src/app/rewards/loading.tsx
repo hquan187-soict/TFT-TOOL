@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function RewardsLoading() {
   return (
-    <div className="space-y-4 animate-pulse select-none">
+    <div aria-busy="true" className="space-y-4 station-loading select-none">
       {/* Header Strip Skeleton */}
       <div className="surface-card-flat px-4 py-3 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -10,7 +10,7 @@ export default function RewardsLoading() {
             <div className="h-5 w-52 bg-[var(--bg-slot)] rounded" />
             <div className="h-3.5 w-80 max-w-full bg-[var(--bg-slot)] rounded" />
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="h-8 w-28 bg-[var(--bg-slot)] rounded-lg border border-[var(--border-subtle)]" />
             <div className="h-8 w-28 bg-[var(--bg-slot)] rounded-lg border border-[var(--border-subtle)]" />
             <div className="h-8 w-20 bg-[var(--bg-slot)] rounded-lg border border-[var(--border-subtle)]" />
@@ -47,7 +47,7 @@ export default function RewardsLoading() {
           </div>
           <div className="p-4 space-y-3">
             <div className="h-9 rounded-lg bg-[var(--bg-slot)] border border-[var(--border-subtle)]" />
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[1, 2, 3, 4, 5, 6].map((f) => (
                 <div
                   key={f}

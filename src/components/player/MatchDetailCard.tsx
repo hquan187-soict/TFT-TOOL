@@ -1,5 +1,7 @@
 'use client';
 
+import { UnitStars } from '@/components/ui/UnitStars';
+import { getTranslation } from '@/lib/i18n';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -10,7 +12,7 @@ import {
   PlayerUnitMatch,
 } from '@/lib/riot/types';
 import { ChampionCost, SupportedLanguage } from '@/types/tft';
-import { cn, getCostBorderColor } from '@/lib/utils';
+import { getCostBorderColor } from '@/lib/utils';
 import { ItemIcon } from '@/components/ui/ItemIcon';
 import { TraitIcon } from '@/components/ui/TraitIcon';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
@@ -156,34 +158,28 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
 
   const placementTheme = isTop1
     ? {
-        accentBorder: '#eab308',
         badgeStyle: {
-          backgroundColor: 'rgba(234, 179, 8, 0.14)',
-          borderColor: 'rgba(234, 179, 8, 0.45)',
-          color: '#ca8a04',
+          backgroundColor: 'var(--tier-b-bg)',
+          borderColor: 'var(--trait-gold)',
+          color: 'var(--text-primary)',
         },
-        badgeClass: 'text-amber-700 dark:text-amber-300',
         label: 'TOP 1',
       }
     : isTop4
     ? {
-        accentBorder: 'var(--delta-good)',
         badgeStyle: {
-          backgroundColor: 'color-mix(in srgb, var(--delta-good) 12%, transparent)',
-          borderColor: 'color-mix(in srgb, var(--delta-good) 40%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--delta-good) 12%, var(--bg-surface))',
+          borderColor: 'color-mix(in srgb, var(--delta-good) 40%, var(--bg-surface))',
           color: 'var(--delta-good)',
         },
-        badgeClass: '',
         label: 'TOP 4',
       }
     : {
-        accentBorder: 'var(--border-strong)',
         badgeStyle: {
           backgroundColor: 'var(--bg-slot)',
           borderColor: 'var(--border-subtle)',
           color: 'var(--text-secondary)',
         },
-        badgeClass: '',
         label: getPlayerText(language, 'md_bot4_label'),
       };
 
@@ -211,24 +207,14 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
 
   return (
     <article
-      className="surface-card surface-row-hover relative w-full overflow-hidden"
+      className="station-paper relative w-full overflow-hidden"
     >
-      {/* Semantic Left Accent Strip */}
-      <div
-        className="absolute inset-y-0 left-0 w-[3px]"
-        style={{ backgroundColor: placementTheme.accentBorder }}
-        aria-hidden="true"
-      />
-
       <div className="pl-4 pr-3.5 py-3 flex flex-col gap-2.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Left Column: Placement & Verified Riot Telemetry */}
           <div className="flex items-start sm:items-center gap-3 shrink-0 lg:w-[252px]">
             <div
-              className={cn(
-                'w-12 h-12 rounded-sm flex flex-col items-center justify-center tabular-nums shrink-0',
-                placementTheme.badgeClass
-              )}
+              className="w-12 h-12 border rounded-sm flex flex-col items-center justify-center tabular-nums shrink-0"
               style={placementTheme.badgeStyle}
             >
               <span className="text-lg font-bold leading-none">#{match.placement}</span>
@@ -244,7 +230,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 </span>
                 {setBadgeLabel && (
                   <span
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-caption tabular-nums font-semibold text-[var(--text-secondary)] shrink-0"
+                    className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-slot)] text-caption tabular-nums font-semibold text-[var(--text-secondary)] shrink-0"
                     title={getPlayerText(language, 'md_set_badge_title')}
                   >
                     {setBadgeLabel}
@@ -252,8 +238,8 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 )}
                 {match.isAbnormalEcon && (
                   <span
-                    className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-caption tabular-nums font-bold"
-                    style={{ color: 'var(--tier-a)' }}
+                    className="px-1.5 py-0.5 rounded-xs bg-[var(--tier-a-bg)] text-caption tabular-nums font-bold"
+                    style={{ color: 'var(--text-primary)' }}
                     title={getPlayerText(language, 'md_afk_title')}
                   >
                     {getPlayerText(language, 'md_afk_label')}
@@ -274,7 +260,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
               <div className="flex items-center gap-1.5 mt-1 text-caption tabular-nums flex-wrap">
                 {match.stageFormatted && (
                   <span
-                    className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold"
+                    className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] font-bold"
                     title={getPlayerText(language, 'md_stage_title', {
                       lastRound: match.lastRound,
                     })}
@@ -284,7 +270,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                     })}
                   </span>
                 )}
-                <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-[var(--text-secondary)] font-semibold">
+                <span className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-slot)] text-[var(--text-secondary)] font-semibold">
                   {getPlayerText(language, 'md_level_label', {
                     level: match.level,
                   })}
@@ -299,7 +285,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 </span>
                 {match.playersEliminated > 0 && (
                   <span
-                    style={{ color: 'var(--tier-s)' }}
+                    style={{ color: 'var(--text-primary)' }}
                     title={getPlayerText(language, 'md_ko_title')}
                   >
                     {getPlayerText(language, 'md_ko_label', {
@@ -309,7 +295,7 @@ export const MatchDetailCard: React.FC<MatchDetailCardProps> = ({ match }) => {
                 )}
                 {match.totalDamageToPlayers > 0 && (
                   <span
-                    style={{ color: 'var(--tier-a)' }}
+                    style={{ color: 'var(--text-primary)' }}
                     title={getPlayerText(language, 'md_dmg_title')}
                   >
                     {getPlayerText(language, 'md_dmg_label', {
@@ -377,25 +363,13 @@ const MatchUnitAvatar: React.FC<{
   const cost = (unit.cost || 1) as ChampionCost;
   const borderColor = getCostBorderColor(cost);
 
-  const starString =
-    unit.tier >= 4 ? '★★★★' : unit.tier === 3 ? '★★★' : unit.tier === 2 ? '★★' : '★';
-  const starColor =
-    unit.tier >= 4
-      ? 'text-[var(--text-primary)]'
-      : unit.tier === 3
-      ? 'text-amber-700 dark:text-amber-400'
-      : unit.tier === 2
-      ? 'text-[var(--text-secondary)]'
-      : 'text-[var(--text-muted)]';
-
+  const stars = unit.tier >= 4 ? 4 : unit.tier === 3 ? 3 : unit.tier === 2 ? 2 : 1;
   const unitLookupId = unit.characterId || unit.nameEn || unit.nameVi;
   const unitDisplayName = getLocalizedUnitName(unit, language);
 
   return (
     <div className="relative flex flex-col items-center shrink-0">
-      <span className={`text-caption font-bold leading-none mb-0.5 tabular-nums ${starColor}`}>
-        {starString}
-      </span>
+      <UnitStars level={stars} label={`${stars} ${getTranslation(language, 'station_star')}`} className="mb-1" />
 
       <EntityTrigger
         type="unit"
@@ -420,7 +394,7 @@ const MatchUnitAvatar: React.FC<{
           ) : (
             <div
               className="w-full h-full flex items-center justify-center bg-[var(--bg-slot)] text-caption font-bold"
-              style={{ color: borderColor }}
+              style={{ color: 'var(--text-primary)' }}
             >
               {unitDisplayName.slice(0, 2).toUpperCase()}
             </div>
@@ -452,7 +426,7 @@ const MatchUnitAvatar: React.FC<{
                   key={`${unitLookupId}-s18-emblem-${idx}-${itemMeta.id}`}
                   title={emblemName}
                   aria-label={emblemName}
-                  className="w-3.5 h-3.5 rounded-sm inline-flex items-center justify-center bg-[var(--bg-slot)] border border-[var(--text-muted)] shrink-0"
+                  className="w-3.5 h-3.5 rounded-xs inline-flex items-center justify-center bg-[var(--bg-slot)] border border-[var(--text-muted)] shrink-0"
                 >
                   {itemMeta.iconUrl ? (
                     <Image
@@ -491,7 +465,7 @@ const MatchUnitAvatar: React.FC<{
                   showTooltip={false}
                   className={
                     itemMeta.isRadiant
-                      ? 'ring-1 ring-amber-400/80 rounded-sm'
+                      ? 'ring-1 ring-[var(--trait-gold)] rounded-xs'
                       : undefined
                   }
                 />
@@ -517,11 +491,11 @@ const MatchTraitBadge: React.FC<{
   let visualStyle: 'prismatic' | 'gold' | 'silver' | 'bronze' | 'neutral' = 'neutral';
   if (trait.style >= 5) {
     styleClasses =
-      'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/35';
+      'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--trait-prism)]';
     visualStyle = 'prismatic';
   } else if (trait.style === 4 || trait.style === 3) {
     styleClasses =
-      'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35';
+      'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--trait-gold)]';
     visualStyle = 'gold';
   } else if (trait.style === 2) {
     styleClasses =
@@ -529,7 +503,7 @@ const MatchTraitBadge: React.FC<{
     visualStyle = 'silver';
   } else if (trait.style === 1) {
     styleClasses =
-      'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/35';
+      'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--trait-bronze)]';
     visualStyle = 'bronze';
   }
 
@@ -541,7 +515,7 @@ const MatchTraitBadge: React.FC<{
       ariaLabel={`${trait.numUnits} ${traitDisplayName}`}
     >
       <span
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-caption font-medium border ${styleClasses} shrink-0`}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-caption font-medium border ${styleClasses} shrink-0`}
       >
         {trait.iconUrl && (
           <TraitIcon
@@ -556,7 +530,7 @@ const MatchTraitBadge: React.FC<{
         <span className="font-bold tabular-nums text-caption">
           {trait.numUnits}
         </span>
-        <span className="truncate max-w-[85px]">{traitDisplayName}</span>
+        <span className="break-words">{traitDisplayName}</span>
       </span>
     </EntityTrigger>
   );

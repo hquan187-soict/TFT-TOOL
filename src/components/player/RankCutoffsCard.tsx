@@ -28,25 +28,25 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
     return (
       <div
         aria-hidden="true"
-        className="w-full surface-card-flat overflow-hidden animate-pulse"
+        className="w-full station-paper overflow-hidden"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 hairline-divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
-          <div className="md:col-span-4 px-4 py-3 flex items-center gap-3">
+          <div className="bg-[var(--bg-surface)] px-4 py-3 flex items-center gap-3">
             <div className="w-8 h-8 rounded-md bg-[var(--bg-slot)] shrink-0" />
             <div className="space-y-1.5 flex-1">
-              <div className="w-28 h-3 rounded bg-[var(--bg-slot)]" />
-              <div className="w-24 h-4 rounded bg-[var(--bg-slot)]" />
+              <div className="w-28 h-3 rounded-xs bg-[var(--bg-slot)]" />
+              <div className="w-24 h-4 rounded-xs bg-[var(--bg-slot)]" />
             </div>
           </div>
-          <div className="md:col-span-4 px-4 py-3 flex items-center gap-3">
+          <div className="bg-[var(--bg-surface)] px-4 py-3 flex items-center gap-3">
             <div className="w-8 h-8 rounded-md bg-[var(--bg-slot)] shrink-0" />
             <div className="space-y-1.5 flex-1">
-              <div className="w-28 h-3 rounded bg-[var(--bg-slot)]" />
-              <div className="w-24 h-4 rounded bg-[var(--bg-slot)]" />
+              <div className="w-28 h-3 rounded-xs bg-[var(--bg-slot)]" />
+              <div className="w-24 h-4 rounded-xs bg-[var(--bg-slot)]" />
             </div>
           </div>
-          <div className="md:col-span-4 px-4 py-3 flex items-center">
-            <div className="w-full h-4 rounded bg-[var(--bg-slot)]" />
+          <div className="bg-[var(--bg-surface)] px-4 py-3 flex items-center">
+            <div className="w-full h-4 rounded-xs bg-[var(--bg-slot)]" />
           </div>
         </div>
       </div>
@@ -64,15 +64,15 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
   return (
     <section
       aria-label={isEn ? 'Rank Promotion Cutoffs' : 'Ngưỡng điểm lên hạng'}
-      className="w-full surface-card-flat overflow-hidden"
+      className="w-full station-paper overflow-hidden"
     >
-      <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-[var(--divider-hairline)]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-px bg-[var(--border-subtle)]">
         {/* Challenger Cutoff */}
-        <div className="md:col-span-4 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <RankCrest tier="CHALLENGER" size="md" />
             <div className="min-w-0">
-              <div className="text-caption font-semibold text-[var(--text-secondary)] truncate">
+              <div className="text-caption font-semibold text-[var(--text-secondary)]">
                 {isEn ? `Challenger (${regionUpper})` : `Thách Đấu (${regionUpper})`}
               </div>
               <div className="text-sm font-bold tabular-nums text-[var(--text-primary)] leading-tight mt-0.5">
@@ -101,11 +101,11 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
         </div>
 
         {/* Grandmaster Cutoff */}
-        <div className="md:col-span-4 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="bg-[var(--bg-surface)] px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <RankCrest tier="GRANDMASTER" size="md" />
             <div className="min-w-0">
-              <div className="text-caption font-semibold text-[var(--text-secondary)] truncate">
+              <div className="text-caption font-semibold text-[var(--text-secondary)]">
                 {isEn ? `Grandmaster (${regionUpper})` : `Đại Cao Thủ (${regionUpper})`}
               </div>
               <div
@@ -136,7 +136,7 @@ export const RankCutoffsCard: React.FC<RankCutoffsCardProps> = ({
         </div>
 
         {/* Context Note */}
-        <div className="md:col-span-4 px-4 py-3 flex items-center">
+        <div className="bg-[var(--bg-surface)] px-4 py-3 flex items-center">
           <p className="text-caption text-[var(--text-secondary)] leading-snug">
             {isEn
               ? 'Live Riot API cutoffs · Click any player below to inspect 20 matches.'

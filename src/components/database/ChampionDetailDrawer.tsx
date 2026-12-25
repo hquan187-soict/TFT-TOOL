@@ -1,5 +1,6 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
@@ -78,7 +79,7 @@ function DamageTypeBadge({
   switch (type) {
     case 'physical':
       return (
-        <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30">
+        <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-[var(--orange-tint)] text-[var(--orange-text)] border border-[var(--orange-text)]">
           {label}
         </span>
       );
@@ -90,14 +91,14 @@ function DamageTypeBadge({
       );
     case 'utility':
       return (
-        <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
+        <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-[var(--green-tint)] text-[var(--green-text)] border border-[var(--green-text)]">
           {label}
         </span>
       );
     case 'magic':
     default:
       return (
-        <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-500/30">
+        <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-[var(--blue-tint)] text-[var(--blue-text)] border border-[var(--blue-text)]">
           {label}
         </span>
       );
@@ -112,7 +113,7 @@ function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
           <span className="text-caption font-bold px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] shrink-0">
             {row.stageTagVi}
           </span>
-          <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+          <span className="text-xs font-bold text-[var(--text-primary)]">
             {row.labelVi}
           </span>
         </div>
@@ -121,7 +122,7 @@ function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
           {row.subBadgeVi && (
             <span
               className="text-caption tabular-nums font-semibold bg-[var(--tier-a-bg)] border border-[var(--border-strong)] px-1.5 py-0.5 rounded"
-              style={{ color: 'var(--tier-a)' }}
+              style={{ color: 'var(--orange-text)' }}
             >
               {row.subBadgeVi}
             </span>
@@ -131,7 +132,7 @@ function BuildRowCard({ row }: { row: RecommendedBuildRow }) {
             !row.subBadgeVi?.includes('Avg #') && (
               <span
                 className="text-caption tabular-nums font-bold bg-[var(--tier-c-bg)] border border-[var(--border-strong)] px-1.5 py-0.5 rounded"
-                style={{ color: 'var(--tier-c)' }}
+                style={{ color: 'var(--delta-good)' }}
               >
                 #{row.avgPlacement.toFixed(2)}
               </span>
@@ -310,22 +311,22 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
     {
       id: 'standard',
       label: t('db_drawer_build_tab_standard'),
-      icon: <Sword className="w-3 h-3 text-sky-700 dark:text-sky-400" />,
+      icon: <Sword className="w-3 h-3 text-[var(--blue-text)]" />,
     },
     {
       id: 'artifact',
       label: t('db_drawer_build_tab_artifact'),
-      icon: <Wrench className="w-3 h-3 text-emerald-800 dark:text-emerald-400" />,
+      icon: <Wrench className="w-3 h-3 text-[var(--green-text)]" />,
     },
     {
       id: 'emblem',
       label: t('db_drawer_build_tab_emblem'),
-      icon: <Shield className="w-3 h-3 text-amber-800 dark:text-amber-400" />,
+      icon: <Shield className="w-3 h-3 text-[var(--orange-text)]" />,
     },
     {
       id: 'special',
       label: t('db_drawer_build_tab_special'),
-      icon: <Target className="w-3 h-3 text-purple-700 dark:text-purple-400" />,
+      icon: <Target className="w-3 h-3 text-[var(--route-text)]" />,
     },
     {
       id: 'all',
@@ -336,15 +337,16 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex justify-end bg-black/60"
+      className="fixed inset-0 z-[70] flex justify-end bg-[color-mix(in_srgb,var(--board)_60%,transparent)]"
       onClick={onClose}
     >
       <aside
         ref={drawerRef}
+        data-line="blue"
         role="dialog"
         aria-modal="true"
         aria-labelledby="champion-drawer-title"
-        className="relative w-full max-w-2xl h-full bg-[var(--bg-surface)] border-l border-[var(--border-strong)] overflow-y-auto overscroll-contain flex flex-col"
+        className="station-catalog relative w-full max-w-2xl h-full bg-[var(--bg-surface)] border-l border-[var(--edge)] overflow-y-auto overscroll-contain flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── Sticky Inspector Header ── */}
@@ -377,7 +379,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 ) : (
                   <div
                     className="w-full h-full flex items-center justify-center text-sm font-bold bg-[var(--bg-slot)]"
-                    style={{ color: borderColor }}
+                    style={{ color: 'var(--text-primary)' }}
                   >
                     {displayName.slice(0, 2).toUpperCase()}
                   </div>
@@ -399,9 +401,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 <span
                   className="inline-flex items-center gap-1 text-caption tabular-nums font-bold px-1.5 py-0.5 rounded border"
                   style={{
-                    color: borderColor,
-                    borderColor: `${borderColor}55`,
-                    backgroundColor: `${borderColor}18`,
+                    color: 'var(--text-primary)',
+                    borderColor: `color-mix(in srgb, ${borderColor} 33%, transparent)`,
+                    backgroundColor: `color-mix(in srgb, ${borderColor} 9%, transparent)`,
                   }}
                 >
                   <CoinIcon size={11} />
@@ -411,7 +413,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   <span
                     className="text-caption tabular-nums font-bold px-1.5 py-0.5 rounded border"
                     style={{
-                      color: 'var(--cost-7)',
+                      color: 'var(--text-primary)',
                       borderColor: 'color-mix(in srgb, var(--cost-7) 45%, transparent)',
                       backgroundColor: 'var(--cost-7-bg)',
                     }}
@@ -431,7 +433,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                 </span>
                 {unlockable && (
                   <span
-                    className={`text-caption font-bold px-1.5 py-0.5 rounded border ${unlockCatBadge.badgeClass}`}
+                    className="text-caption font-bold px-1.5 py-0.5 rounded-xs border border-[var(--route-text)] bg-[var(--route-tint)] text-[var(--route-text)]"
                   >
                     {unlockCatBadge.label}
                   </span>
@@ -453,7 +455,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                           ? `View ${tLabel} trait breakpoints`
                           : `Xem chi tiết mốc kích hoạt ${tLabel}`
                       }
-                      className="text-caption font-semibold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] transition-colors"
+                      className="text-caption font-semibold px-2 py-0.5 rounded-xs bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--text-muted)] transition-colors"
                     >
                       <EntityTrigger type="trait" id={rawTrait} focusable={false}>
                         <span className="inline-flex items-center gap-1.5">
@@ -502,7 +504,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               type="button"
               ref={closeRef}
               onClick={onClose}
-              className="grid h-9 w-9 place-items-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-rose-700 dark:hover:text-rose-400 hover:border-rose-500/35 transition-colors ml-1"
+              className="grid h-9 w-9 place-items-center bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--orange-text)] hover:border-[var(--orange-text)] transition-colors ml-1"
               title={isEn ? 'Close (Esc)' : 'Đóng (Esc)'}
             >
               <X className="w-4 h-4" />
@@ -518,22 +520,22 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div
                   className="inline-flex items-center gap-1.5 text-caption font-bold"
-                  style={{ color: 'var(--tier-a)' }}
+                  style={{ color: 'var(--orange-text)' }}
                 >
                   <UnlockCrestIcon size={13} />
                   <span>{t('db_drawer_unlock_title', { set: '19' })}</span>
                 </div>
-                <span className={`text-caption font-bold px-1.5 py-0.5 rounded border ${unlockCatBadge.badgeClass}`}>
+                <span className="text-caption font-bold px-1.5 py-0.5 rounded-xs border border-[var(--route-text)] bg-[var(--route-tint)] text-[var(--route-text)]">
                   {unlockCatBadge.label}
                 </span>
               </div>
               <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                {mechanic.tooltip}
+                <StarText text={mechanic.tooltip} language={language} />
               </p>
               {isAkaliPair && (
                 <p
                   className="text-caption font-semibold leading-snug pt-1 border-t border-[var(--divider-hairline)]"
-                  style={{ color: 'var(--tier-s)' }}
+                  style={{ color: 'var(--delta-bad)' }}
                 >
                   {isEn
                     ? `Exclusive lock: Unlocking ${displayName} permanently locks the other Akali variant for the rest of the match!`
@@ -545,9 +547,9 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
 
           {/* ── 1. BASE STATS (HP 1★/2★/3★, Mana, Armor, MR, AD, AS, Range) ── */}
           <section className="space-y-2.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <h3 className="text-caption font-bold text-[var(--text-muted)]">
-                {t('db_drawer_stats_title')}
+                <StarText text={t('db_drawer_stats_title')} language={language} />
               </h3>
               <span className="text-caption tabular-nums text-[var(--text-muted)]">
                 {t('db_drawer_hp_scale')}
@@ -561,7 +563,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   className="inline-flex items-center gap-1.5 text-caption font-semibold mb-1 text-[var(--text-muted)]"
                 >
                   <HPIcon size={13} />
-                  <span>{t('db_drawer_max_hp')}</span>
+                  <span><StarText text={t('db_drawer_max_hp')} language={language} /></span>
                 </div>
                 <div className="flex items-baseline gap-1.5 tabular-nums">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -583,7 +585,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   className="inline-flex items-center gap-1.5 text-caption font-semibold mb-1 text-[var(--text-muted)]"
                 >
                   <ADIcon size={13} />
-                  <span>{t('db_drawer_ad')}</span>
+                  <span><StarText text={t('db_drawer_ad')} language={language} /></span>
                 </div>
                 <div className="flex items-baseline gap-1.5 tabular-nums">
                   <span className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -662,7 +664,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     {[1, 2, 3, 4].map((cell) => (
                       <span
                         key={cell}
-                        className={`w-1.5 h-2 rounded-sm ${
+                        className={`w-1.5 h-2 rounded-xs ${
                           cell <= telemetry.range
                             ? 'bg-[var(--text-secondary)]'
                             : 'bg-[var(--border-strong)]'
@@ -701,7 +703,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   <div className="text-caption font-bold text-[var(--text-muted)]">
                     {t('db_drawer_ability')}
                   </div>
-                  <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                  <h4 className="text-sm font-bold text-[var(--text-primary)]">
                     {telemetry.ability.name}
                   </h4>
                 </div>
@@ -763,8 +765,8 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   onClick={() => setBuildSection(tab.id)}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-caption font-semibold border transition-colors ${
                     buildSection === tab.id
-                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                      ? 'station-active'
+                      : 'station-secondary'
                   }`}
                 >
                   {tab.icon}
@@ -793,7 +795,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                   {buildSection === 'all' && (
                     <div
                       className="text-caption font-bold pt-2"
-                      style={{ color: 'var(--tier-c)' }}
+                      style={{ color: 'var(--delta-good)' }}
                     >
                       2. {t('db_drawer_build_tab_artifact')} (Ornn Artifacts)
                     </div>
@@ -822,7 +824,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
               {(buildSection === 'special' || buildSection === 'all') && (
                 <div className="space-y-2">
                   {buildSection === 'all' && (
-                    <div className="text-caption font-bold text-purple-700 dark:text-purple-400 pt-2">
+                    <div className="text-caption font-bold text-[var(--route-text)] pt-2">
                       4. {t('db_drawer_build_tab_special')}
                     </div>
                   )}
@@ -858,7 +860,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                       <TierCrest tier={fc.tier} size="xs" />
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                        <div className="text-xs font-bold text-[var(--text-primary)]">
                           {fc.name}
                         </div>
                         <div className="text-caption text-[var(--text-muted)]">
@@ -871,7 +873,7 @@ export const ChampionDetailDrawer: React.FC<ChampionDetailDrawerProps> = ({
                       <div className="text-xs font-bold text-[var(--text-primary)]">
                         #{fc.avg_placement.toFixed(2)}
                       </div>
-                      <div className="text-caption" style={{ color: 'var(--tier-c)' }}>
+                      <div className="text-caption" style={{ color: 'var(--delta-good)' }}>
                         {fc.top4_rate.toFixed(1)}% Top 4
                       </div>
                     </div>

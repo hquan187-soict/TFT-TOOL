@@ -42,64 +42,48 @@ function formatTierNameEn(tier: string): string {
 
 function getRankAccent(tier?: string): {
   badgeCls: string;
-  textCls: string;
   barCls: string;
 } {
   switch ((tier || '').toUpperCase()) {
     case 'CHALLENGER':
       return {
-        badgeCls:
-          'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/40',
-        textCls: 'text-amber-700 dark:text-amber-300',
-        barCls: 'bg-amber-500 dark:bg-amber-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--trait-gold)]',
+        barCls: 'bg-[var(--trait-gold)]',
       };
     case 'GRANDMASTER':
       return {
-        badgeCls:
-          'bg-rose-500/12 text-rose-800 dark:text-rose-300 border-rose-500/40',
-        textCls: 'text-rose-700 dark:text-rose-300',
-        barCls: 'bg-rose-500 dark:bg-rose-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--tier-s)]',
+        barCls: 'bg-[var(--tier-s)]',
       };
     case 'MASTER':
       return {
-        badgeCls:
-          'bg-purple-500/12 text-purple-800 dark:text-purple-300 border-purple-500/40',
-        textCls: 'text-purple-700 dark:text-purple-300',
-        barCls: 'bg-purple-500 dark:bg-purple-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--cost-4)]',
+        barCls: 'bg-[var(--cost-4)]',
       };
     case 'DIAMOND':
       return {
-        badgeCls:
-          'bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-500/40',
-        textCls: 'text-sky-800 dark:text-sky-300',
-        barCls: 'bg-sky-500 dark:bg-sky-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--line-blue)]',
+        barCls: 'bg-[var(--line-blue)]',
       };
     case 'EMERALD':
       return {
-        badgeCls:
-          'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border-emerald-500/40',
-        textCls: 'text-emerald-700 dark:text-emerald-300',
-        barCls: 'bg-emerald-500 dark:bg-emerald-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--line-green)]',
+        barCls: 'bg-[var(--line-green)]',
       };
     case 'PLATINUM':
       return {
-        badgeCls:
-          'bg-teal-500/12 text-teal-800 dark:text-teal-300 border-teal-500/40',
-        textCls: 'text-teal-700 dark:text-teal-300',
-        barCls: 'bg-teal-500 dark:bg-teal-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--trait-prism)]',
+        barCls: 'bg-[var(--trait-prism)]',
       };
     case 'GOLD':
       return {
-        badgeCls:
-          'bg-yellow-500/12 text-yellow-800 dark:text-yellow-300 border-yellow-500/40',
-        textCls: 'text-yellow-700 dark:text-yellow-300',
-        barCls: 'bg-yellow-500 dark:bg-yellow-400',
+        badgeCls: 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--trait-gold)]',
+        barCls: 'bg-[var(--trait-gold)]',
       };
     default:
       return {
         badgeCls:
           'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-strong)]',
-        textCls: 'text-[var(--text-primary)]',
         barCls: 'bg-[var(--text-muted)]',
       };
   }
@@ -113,14 +97,14 @@ const RankedStatusRow: React.FC<{
 
   if (!ranked) {
     return (
-      <div className="px-4 py-2.5 bg-[var(--bg-slot)]/40 border-t border-[var(--divider-hairline)] flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-2.5 bg-[var(--bg-slot)] border-t border-[var(--divider-hairline)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <RankCrest tier="UNRANKED" size="md" />
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-caption font-semibold text-[var(--text-muted)]">
               {isEn ? 'Ranked TFT' : 'Xếp hạng TFT'}
             </span>
-            <span className="px-2 py-0.5 rounded bg-[var(--bg-slot)] text-xs font-bold text-[var(--text-secondary)]">
+            <span className="px-2 py-0.5 rounded-xs bg-[var(--bg-slot)] text-xs font-bold text-[var(--text-secondary)]">
               {isEn ? 'Unranked' : 'Chưa xếp hạng'}
             </span>
           </div>
@@ -139,13 +123,13 @@ const RankedStatusRow: React.FC<{
   const fullTier = ranked.rank ? `${tierName} ${ranked.rank}` : tierName;
 
   return (
-    <div className="px-4 py-2.5 bg-[var(--bg-slot)]/40 border-t border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="px-4 py-2.5 bg-[var(--bg-slot)] border-t border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div className="flex items-center gap-2.5 flex-wrap">
         <RankCrest tier={ranked.tier} size="lg" title={fullTier} />
 
         <span
           className={cn(
-            'px-2 py-0.5 rounded border text-xs font-bold ',
+            'px-2 py-0.5 rounded-xs border text-xs font-bold ',
             accent.badgeCls
           )}
         >
@@ -153,30 +137,27 @@ const RankedStatusRow: React.FC<{
         </span>
 
         <span
-          className={cn(
-            'text-base font-bold tabular-nums',
-            accent.textCls
-          )}
+          className="text-base font-bold tabular-nums text-[var(--text-primary)]"
         >
           {formatCount(ranked.leaguePoints, isEn ? 'en' : 'vi')} LP
         </span>
 
         {ranked.hotStreak && (
           <span
-            className="px-1.5 py-0.5 rounded bg-[var(--tier-a-bg)] text-caption tabular-nums font-bold"
-            style={{ color: 'var(--tier-a)' }}
+            className="px-1.5 py-0.5 rounded-xs bg-[var(--tier-a-bg)] text-caption tabular-nums font-bold"
+            style={{ color: 'var(--text-primary)' }}
           >
             {isEn ? 'HOT STREAK' : 'Chuỗi thắng'}
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-xs tabular-nums">
+      <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
         <div className="flex items-center gap-1.5">
           <span className="font-sans text-caption text-[var(--text-muted)]">
             {isEn ? 'W/L' : 'Thắng/Thua'}:
           </span>
-          <span className="font-bold" style={{ color: 'var(--tier-c)' }}>
+          <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
             {ranked.wins}W
           </span>
           <span className="text-[var(--text-muted)]">/</span>
@@ -192,12 +173,12 @@ const RankedStatusRow: React.FC<{
           <span className="font-sans text-caption text-[var(--text-muted)]">
             {isEn ? 'Top 4%' : 'Top 4'}:
           </span>
-          <span className="font-bold" style={{ color: 'var(--tier-c)' }}>
+          <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
             {ranked.winRateSeason.toFixed(1)}%
           </span>
-          <div className="hidden md:block w-14 h-1.5 rounded-sm bg-[var(--bg-slot)] overflow-hidden">
+          <div className="hidden md:block w-14 h-1.5 rounded-xs bg-[var(--bg-slot)] overflow-hidden">
             <div
-              className={cn('h-full rounded-sm', accent.barCls)}
+              className={cn('h-full rounded-xs', accent.barCls)}
               style={{ width: `${Math.min(100, Math.max(0, ranked.winRateSeason))}%` }}
             />
           </div>
@@ -315,10 +296,10 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
   return (
     <section
       aria-label={isEn ? 'Player Profile Header' : 'Thông tin người chơi'}
-      className="surface-card-flat overflow-hidden"
+      className="station-paper overflow-hidden"
     >
       {/* Top Row: Identity + Actions */}
-      <div className="p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="p-3 sm:p-4 flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-3">
         {/* Left: Summoner Icon + Level + Riot ID + Region */}
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="relative shrink-0">
@@ -340,7 +321,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
               )}
             </div>
             <span
-              className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-caption tabular-nums font-bold text-[var(--text-primary)] leading-none"
+              className="absolute whitespace-nowrap -bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-xs bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-caption tabular-nums font-bold text-[var(--text-primary)] leading-none"
               title={isEn ? 'Summoner Level' : 'Cấp độ tài khoản'}
             >
               {profile.summonerLevel}
@@ -349,13 +330,13 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="min-w-0 break-words font-headline text-2xl font-bold leading-none text-on-surface sm:text-3xl">
+              <h2 className="min-w-0 [overflow-wrap:anywhere] font-headline text-2xl font-bold leading-none text-on-surface sm:text-3xl">
                 {profile.gameName}
               </h2>
               <span className="text-sm tabular-nums font-semibold text-[var(--text-muted)] shrink-0">
                 #{profile.tagLine}
               </span>
-              <span className="px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-caption tabular-nums font-bold text-[var(--text-primary)] shrink-0">
+              <span className="px-2 py-0.5 rounded-xs bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-caption tabular-nums font-bold text-[var(--text-primary)] shrink-0">
                 {profile.region.toUpperCase()}
               </span>
             </div>
@@ -380,14 +361,14 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
 
         {/* Right: Save to VN2 Watchlist + Refresh */}
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleToggleWatchlist}
               className={cn(
                 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap',
                 isSavedFriend
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)] hover:opacity-90'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)] hover:bg-[var(--route-tint)]'
                   : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--bg-slot)]'
               )}
               aria-pressed={isSavedFriend}
@@ -442,7 +423,7 @@ export const PlayerHeaderCard: React.FC<PlayerHeaderCardProps> = ({
           </div>
 
           {watchlistNotice && (
-            <span className="text-caption font-medium text-rose-600 dark:text-rose-400">
+            <span className="text-caption font-medium text-[var(--delta-bad)]">
               {watchlistNotice}
             </span>
           )}

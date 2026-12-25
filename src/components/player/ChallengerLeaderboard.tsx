@@ -18,6 +18,7 @@ import {
 } from '@/lib/riot/types';
 import { cn, formatCount } from '@/lib/utils';
 import { usePreferences } from '@/context/PreferencesContext';
+import { Cat } from '@/components/ui/StationArt';
 import { RankCrest } from '@/components/ui/RankCrest';
 import { RankCutoffsCard } from '@/components/player/RankCutoffsCard';
 import {
@@ -194,21 +195,21 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
 
       <section
         aria-label={getPlayerText(language, 'lb_aria')}
-        className="w-full surface-card-flat overflow-hidden"
+        className="w-full station-paper overflow-hidden"
       >
       {/* Header Toolbar */}
-      <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex flex-wrap items-center justify-between gap-2.5 bg-[var(--route-tint)]">
         <div className="flex items-center gap-2.5 min-w-0">
           <RankCrest tier={data?.displayTier || data?.tier || 'CHALLENGER'} size="md" />
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-headline text-lg font-bold text-on-surface">
                 {data?.displayTier === 'GRANDMASTER'
                   ? getPlayerText(language, 'lb_title_gm')
                   : getPlayerText(language, 'lb_title')}
               </h2>
               {data && (
-                <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--bg-slot)] text-caption tabular-nums text-[var(--text-muted)]">
+                <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-xs bg-[var(--bg-slot)] text-caption tabular-nums text-[var(--text-muted)]">
                   {data.displayTier === 'GRANDMASTER'
                     ? getPlayerText(language, 'lb_count_gm', {
                         count: formatCount(
@@ -222,13 +223,13 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-on-surface-muted">
+            <p className="text-xs text-[var(--text-secondary)]">
               {getPlayerText(language, 'lb_subtitle')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 flex-wrap max-w-full">
           {/* Region Selector Pills */}
           <Tabs
             variant="segmented"
@@ -246,7 +247,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             type="button"
             onClick={handleRefresh}
             disabled={isLoading || isRefreshing || retryCountdown > 0}
-            className="h-10 md:h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-caption font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="station-secondary px-2.5 inline-flex items-center gap-1.5 rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-caption font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed transition-colors"
             title={getPlayerText(language, 'lb_refresh_title')}
           >
             <RefreshCw className={cn('w-3.5 h-3.5', isRefreshing && 'animate-spin')} />
@@ -259,7 +260,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="h-10 w-10 md:h-7 md:w-7 inline-flex items-center justify-center rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="station-target station-secondary inline-flex items-center justify-center rounded-md bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               aria-label={getPlayerText(language, 'lb_close_aria')}
               title={getPlayerText(language, 'lb_close_title')}
             >
@@ -276,8 +277,8 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           className="mx-4 mt-3 px-3 py-2 rounded-md border flex items-center gap-2 text-xs"
           style={{
             backgroundColor: 'var(--tier-b-bg)',
-            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, transparent)',
-            color: 'var(--tier-b)',
+            borderColor: 'color-mix(in srgb, var(--tier-b) 35%, var(--bg-surface))',
+            color: 'var(--text-primary)',
           }}
         >
           <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -292,22 +293,22 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             className="p-3.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             style={{
               backgroundColor: 'var(--tier-s-bg)',
-              borderColor: 'color-mix(in srgb, var(--tier-s) 35%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--tier-s) 35%, var(--bg-surface))',
             }}
           >
             <div className="flex items-start gap-2.5">
               <AlertCircle
                 className="w-4 h-4 shrink-0 mt-0.5"
-                style={{ color: 'var(--tier-s)' }}
+                style={{ color: 'var(--delta-bad)' }}
               />
               <div className="text-xs space-y-0.5">
-                <div className="font-bold flex items-center gap-2" style={{ color: 'var(--tier-s)' }}>
+                <div className="font-bold flex items-center gap-2" style={{ color: 'var(--delta-bad)' }}>
                   <span>
                     {getPlayerText(language, 'lb_error_title', {
                       region: region.toUpperCase(),
                     })}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption tabular-nums">
                     HTTP {errorState.status}
                   </span>
                 </div>
@@ -349,21 +350,21 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
 
       {/* Loading Skeleton */}
       {isLoading && !errorState && (
-        <div className="hairline-divide-y animate-pulse">
+        <div className="hairline-divide-y ">
           {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
               className="h-10 flex items-center justify-between px-4 gap-3"
             >
               <div className="flex items-center gap-3">
-                <div className="w-6 h-4 rounded bg-[var(--bg-slot)]" />
-                <div className="w-6 h-6 rounded-sm bg-[var(--bg-slot)]" />
-                <div className="w-36 h-4 rounded bg-[var(--bg-slot)]" />
+                <div className="w-6 h-4 rounded-xs bg-[var(--bg-slot)]" />
+                <div className="w-6 h-6 rounded-xs bg-[var(--bg-slot)]" />
+                <div className="w-36 h-4 rounded-xs bg-[var(--bg-slot)]" />
               </div>
               <div className="flex items-center gap-4">
-                <div className="w-14 h-4 rounded bg-[var(--bg-slot)]" />
-                <div className="w-16 h-4 rounded bg-[var(--bg-slot)] hidden sm:block" />
-                <div className="w-12 h-4 rounded bg-[var(--bg-slot)]" />
+                <div className="w-14 h-4 rounded-xs bg-[var(--bg-slot)]" />
+                <div className="w-16 h-4 rounded-xs bg-[var(--bg-slot)] hidden sm:block" />
+                <div className="w-12 h-4 rounded-xs bg-[var(--bg-slot)]" />
               </div>
             </div>
           ))}
@@ -374,7 +375,8 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
       {!isLoading && !errorState && data && (
         <>
           {data.entries.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[var(--text-muted)]">
+            <div className="p-8 text-center text-body text-[var(--text-muted)]">
+              <Cat />
               {getPlayerText(language, 'lb_empty', {
                 region: region.toUpperCase(),
               })}
@@ -383,7 +385,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full table-fixed border-collapse text-left tabular-nums">
                 <thead>
-                  <tr className="bg-[var(--bg-slot)]/70 border-b border-[var(--divider-hairline)] text-caption font-bold text-[var(--text-muted)]">
+                  <tr className="bg-[var(--board)] text-caption font-bold text-[var(--board-head)]">
                     <th className="w-12 px-1.5 py-2 sm:w-16 sm:pl-4">{t('rank')}</th>
                     <th className="py-2 px-2">
                       {getPlayerText(language, 'lb_col_player')}
@@ -410,7 +412,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
 
                     const rankColor =
                       entry.rank === 1
-                        ? 'var(--tier-b)'
+                        ? 'var(--tier-b-text)'
                         : entry.rank <= 3
                         ? 'var(--text-primary)'
                         : 'var(--text-muted)';
@@ -441,11 +443,11 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                       >
                         <td className="px-1.5 py-2 tabular-nums sm:pl-4 font-bold">
                           <span
-                            className="inline-flex items-center justify-center min-w-[26px] px-1 py-0.5 rounded text-caption"
+                            className="inline-flex items-center justify-center min-w-[26px] px-1 py-0.5 rounded-xs text-caption"
                             style={{
                               color: rankColor,
                               backgroundColor:
-                                entry.rank <= 3 ? 'var(--bg-slot)' : 'transparent',
+                                entry.rank === 1 ? 'var(--tier-b)' : entry.rank <= 3 ? 'var(--bg-slot)' : 'transparent',
                             }}
                           >
                             #{entry.rank}
@@ -467,10 +469,10 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
 
                             {entry.hotStreak && (
                               <span
-                                className="px-1.5 py-0.5 rounded text-caption font-bold"
+                                className="px-1.5 py-0.5 rounded-xs text-caption font-bold"
                                 style={{
                                   backgroundColor: 'var(--tier-a-bg)',
-                                  color: 'var(--tier-a)',
+                                  color: 'var(--text-primary)',
                                 }}
                               >
                                 {getPlayerText(language, 'lb_hot_streak')}
@@ -478,7 +480,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
                             )}
 
                             {entry.freshBlood && (
-                              <span className="px-1.5 py-0.5 rounded text-caption font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                              <span className="px-1.5 py-0.5 rounded-xs text-caption font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                                 {getPlayerText(language, 'lb_fresh_blood')}
                               </span>
                             )}
@@ -520,7 +522,7 @@ export const ChallengerLeaderboard: React.FC<ChallengerLeaderboardProps> = ({
           )}
 
           {/* Footer Telemetry Bar */}
-          <div className="px-4 py-2 bg-[var(--bg-slot)]/70 border-t border-[var(--divider-hairline)] flex items-center justify-between text-caption text-[var(--text-muted)] tabular-nums">
+          <div className="px-4 py-2 bg-[var(--bg-slot)] border-t border-[var(--divider-hairline)] flex flex-wrap gap-1 items-center justify-between text-caption text-[var(--text-muted)] tabular-nums">
             <span>
               {data.leagueName || `${region.toUpperCase()} Challenger`}
             </span>

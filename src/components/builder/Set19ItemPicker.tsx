@@ -52,13 +52,13 @@ export function Set19ItemPicker({ selectedUnit, allItems, units, activeSetId, tr
         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
           aria-label={en ? 'Search equipment' : 'Tìm trang bị'}
           placeholder={en ? 'Search equipment' : 'Tìm trang bị, ấn hoặc dấu Bias'}
-          className="h-9 w-full rounded-md border border-hairline bg-surface-container pl-8 pr-2 text-xs text-on-surface" />
+          className="w-full rounded-md border-2 border-[var(--edge)] bg-surface pl-8 pr-2 text-xs text-on-surface" />
       </label>
       <div role="group" aria-label={en ? 'Equipment groups' : 'Nhóm trang bị'} className="flex flex-wrap gap-1">
         {groups.map((group) => (
           <button key={group.id} type="button" aria-pressed={groupId === group.id && !search}
             onClick={() => { setSearch(''); setRole('all'); setCategory(group.id); }}
-            className="min-h-8 rounded-sm border border-hairline px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface">
+            className="station-button station-secondary rounded-md px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface">
             {group[language]}
           </button>
         ))}
@@ -80,7 +80,7 @@ export function Set19ItemPicker({ selectedUnit, allItems, units, activeSetId, tr
           : en ? 'Select a champion or drag an item onto the board.' : 'Chọn tướng hoặc kéo trang bị vào sân.'}
       </p>
       {visible.length > 0 ? (
-        <div className="grid max-h-[340px] grid-cols-4 gap-1.5 overflow-y-auto sm:grid-cols-6 lg:max-h-[420px]">
+        <div className="studio-roster">
           {visible.map((item) => {
             const name = en ? item.name_en || item.name : item.name;
             const canEquip = selectedUnit && canEquipBoardItem(item.id, selectedUnit, units, activeSetId, traitConfig);
@@ -90,11 +90,11 @@ export function Set19ItemPicker({ selectedUnit, allItems, units, activeSetId, tr
                 draggable onDragStart={(event) => {
                   event.dataTransfer.setData('text/plain', JSON.stringify({ type: 'item', itemId: item.id }));
                 }}
-                className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-md border border-hairline bg-surface-container p-1 text-on-surface hover:border-[var(--text-muted)] aria-disabled:opacity-60">
+                className="flex min-h-14 min-w-0 flex-col items-center gap-1 rounded-sm py-1 text-on-surface hover:bg-[var(--route-tint)] aria-disabled:text-on-surface-muted">
                 <EntityTrigger type="item" id={item.id} focusable={false}>
-                  <ItemIcon item={item.id} iconUrl={item.icon_url} name={name} size={28} showTooltip={false} />
+                  <ItemIcon item={item.id} iconUrl={item.icon_url} name={name} size={44} showTooltip={false} />
                 </EntityTrigger>
-                <span className="w-full truncate text-center text-caption">{name}</span>
+                <span className="w-full text-center text-caption">{name}</span>
               </button>
             );
           })}

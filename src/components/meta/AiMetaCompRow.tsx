@@ -9,7 +9,6 @@ import { buildCompBoardCode } from '@/lib/adapters/comp-board';
 import { encodeTeamPlannerCode } from '@/lib/adapters/team-planner-code';
 import { ACTIVE_SET_ID } from '@/lib/config/set';
 import type { AiMetaComp } from '@/lib/meta/ai-meta-insights';
-import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { CompRow } from '@/components/comps/CompRow';
 import { CompUnitPortrait } from '@/components/comps/CompUnitPortrait';
 import { aiPlaystyleLabel, CompLiveDetails, DifficultyBadge } from '@/components/comps/CompLiveDetails';
@@ -62,7 +61,6 @@ export function AiMetaCompRow({ comp, index, language }: {
   }, title, index);
   const teamPlannerCode = encodeTeamPlannerCode(resolvedPortraits, ACTIVE_SET_ID);
   const itemHolders = units.filter((unit) => unit.role !== 'support' && unit.bisItems.length > 0);
-  const carry = units.find((unit) => unit.role === 'carry') ?? units[0];
   // Same shape as meta_comps.guide_notes.live so the homepage and AI Meta share one details block
   const live: CompLiveStats = {
     source: 'ai_live',
@@ -99,7 +97,7 @@ export function AiMetaCompRow({ comp, index, language }: {
       <CompRow
         tier={comp.tier}
         title={title}
-        meta={comp.playstyle ? ['AI', aiPlaystyleLabel(comp.playstyle, language)] : ['AI']}
+        meta={comp.playstyle ? [aiPlaystyleLabel(comp.playstyle, language), 'AI'] : ['AI']}
         badge={comp.difficulty ? <DifficultyBadge difficulty={comp.difficulty} language={language} /> : undefined}
         traits={comp.coreTraits.map((trait) => ({
           trait_id: trait.traitId,
@@ -109,9 +107,8 @@ export function AiMetaCompRow({ comp, index, language }: {
           style: trait.isUnique ? 'unique' : TRAIT_STYLES[trait.style],
         }))}
         units={portraits.map((unit) => (
-          <CompUnitPortrait key={unit.champion_id} unit={unit} index={index} language={language} showAllStars showCompItemsInTooltip />
+          <CompUnitPortrait key={unit.champion_id} unit={unit} index={index} language={language} showCompItemsInTooltip />
         ))}
-        splashUrl={carry ? getSet19UnitArt(carry.characterId, 'background') : undefined}
         stats={[
           {
             label: en ? 'Avg place' : 'Hạng TB',
@@ -125,12 +122,10 @@ export function AiMetaCompRow({ comp, index, language }: {
           {
             label: en ? 'Win' : 'Thắng',
             value: comp.winRate !== null ? `${comp.winRate.toFixed(1)}%` : null,
-            extra: true,
           },
           {
             label: en ? 'Boards' : 'Số bàn',
             value: comp.gamesCount > 0 ? formatCount(comp.gamesCount, language) : null,
-            extra: true,
           },
         ]}
         actions={
@@ -161,7 +156,7 @@ export function AiMetaCompRow({ comp, index, language }: {
         panelId={panelId}
         language={language}
       >
-        <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex flex-col gap-3">
           <CompLiveDetails live={live} index={index} language={language} gamesCount={comp.gamesCount} />
           {itemHolders.length > 0 ? (
             <dl className="flex flex-wrap gap-x-5 gap-y-2 text-body-sm">
@@ -170,7 +165,7 @@ export function AiMetaCompRow({ comp, index, language }: {
                   <dt className="font-semibold text-[var(--text-primary)]">{en ? holder.nameEn : holder.nameVi}</dt>
                   {holder.bisItems.map((item) => (
                     <dd key={item.itemId}>
-                      <EntityTrigger id={item.itemId} type="item" className="items-center gap-1 rounded-sm border border-[var(--border-subtle)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+                      <EntityTrigger id={item.itemId} type="item" className="items-center gap-1 px-1.5 py-0.5 text-[var(--text-secondary)]">
                         {en ? item.nameEn : item.nameVi}
                         {item.delta !== null && (
                           <span className={`tabular-nums ${item.delta <= 0 ? 'text-[var(--delta-good)]' : 'text-[var(--delta-bad)]'}`}
@@ -197,7 +192,7 @@ export function AiMetaCompRow({ comp, index, language }: {
           <>
             <Check className="h-4 w-4 shrink-0 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
             <span>{en ? 'Copied! Paste into the in-game Team Planner' : 'Đã chép mã đội! Dán vào Team Planner trong game'}</span>
-            <code className="truncate rounded-sm bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
+            <code className="break-all rounded-xs bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
               {teamPlannerCode}
             </code>
           </>

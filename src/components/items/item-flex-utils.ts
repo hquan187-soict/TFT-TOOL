@@ -48,8 +48,8 @@ const TIER_CSS_VARS: Record<TelemetryTierRank, { color: string; bg: string }> = 
 export function getTierBadgeStyle(tier: TelemetryTierRank): CSSProperties {
   const vars = TIER_CSS_VARS[tier] ?? TIER_CSS_VARS.B;
   return {
-    color: vars.color,
-    backgroundColor: vars.bg,
+    color: 'var(--on-action)',
+    backgroundColor: vars.color,
     borderColor: `color-mix(in srgb, ${vars.color} 35%, transparent)`,
   };
 }
@@ -69,7 +69,7 @@ export function formatSignedDelta(delta: number): string {
  */
 export function getDeltaTextStyle(delta: number): CSSProperties {
   if (delta <= -0.15) return { color: 'var(--delta-good)' };
-  if (delta < 0) return { color: 'var(--tier-c)' };
+  if (delta < 0) return { color: 'var(--green-text)' };
   if (delta >= 0.2) return { color: 'var(--delta-bad)' };
   return { color: 'var(--text-muted)' };
 }

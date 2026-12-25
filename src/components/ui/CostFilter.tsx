@@ -16,10 +16,10 @@ export interface CostFilterProps {
 /** Chip class shared by the page's other filter toggles, so cost chips sit flush with them. */
 export function filterChipClass(active: boolean, className?: string): string {
   return cn(
-    'inline-flex h-10 md:h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-label font-semibold transition-colors duration-[120ms]',
+    'station-button inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border-2 px-2 text-label font-bold transition-colors duration-[120ms]',
     active
-      ? 'border-[var(--text-muted)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-      : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-container)] hover:text-[var(--text-primary)]',
+      ? 'station-active'
+      : 'station-secondary',
     className
   );
 }
@@ -34,7 +34,7 @@ export function CostFilter({
 }: CostFilterProps) {
   const en = language === 'en';
   return (
-    <div role="group" aria-label={en ? 'Filter by cost' : 'Lọc theo giá'} className={cn('flex flex-wrap items-center gap-1', className)}>
+    <div role="group" aria-label={en ? 'Filter by cost' : 'Lọc theo giá'} className={cn('station-segment flex max-w-full overflow-x-auto scrollbar-none', className)}>
       <button type="button" aria-pressed={value === 'all'} onClick={() => onChange('all')} className={filterChipClass(value === 'all')}>
         {en ? 'All' : 'Tất cả'}
       </button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
 import { officialItemByName } from '@/lib/assets/official-art';
 
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
@@ -174,14 +175,14 @@ function getComponentEntityId(compName: string): string {
 function getTierStyleClasses(style: TraitEffectTier['style']): string {
   switch (style) {
     case 'prismatic':
-      return 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/40';
+      return 'border-[var(--trait-prism)]';
     case 'gold':
-      return 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/40';
+      return 'border-[var(--trait-gold)]';
     case 'silver':
-      return 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]';
+      return 'border-[var(--trait-silver)]';
     case 'bronze':
     default:
-      return 'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/35';
+      return 'border-[var(--trait-bronze)]';
   }
 }
 
@@ -223,7 +224,7 @@ function TraitUnitAvatar({
         ) : (
           <div
             className="w-full h-full flex items-center justify-center text-caption font-bold bg-[var(--bg-slot)]"
-            style={{ color: borderColor }}
+            style={{ color: 'var(--text-primary)' }}
           >
             {name.slice(0, 2)}
           </div>
@@ -232,7 +233,7 @@ function TraitUnitAvatar({
 
       {isLocked && (
         <span
-          className="absolute -top-1 -right-1 z-10 w-3.5 h-3.5 rounded-sm bg-[#111318]/90 border border-[#F5C451]/45 flex items-center justify-center pointer-events-none"
+          className="absolute -top-1 -right-1 z-10 w-3.5 h-3.5 rounded-xs bg-surface border border-[var(--trait-gold)] flex items-center justify-center pointer-events-none"
           title={lockedLabel}
         >
           <UnlockCrestIcon size={9} />
@@ -289,7 +290,7 @@ function StarterUnitPill({
           ) : (
             <span
               className="w-full h-full flex items-center justify-center text-micro font-bold"
-              style={{ color: borderColor }}
+              style={{ color: 'var(--text-primary)' }}
             >
               {displayName.slice(0, 2)}
             </span>
@@ -325,30 +326,30 @@ function TraitCard({
   const categoryBadge =
     trait.category === 'band'
       ? {
-          label: isEn ? 'ORIGIN' : 'TỘC',
-          cls: 'text-sky-800 dark:text-sky-300 bg-sky-500/15',
+          label: isEn ? 'Origin' : 'Tộc',
+          cls: 'text-[var(--blue-text)] bg-[var(--blue-tint)]',
         }
       : trait.category === 'class'
       ? {
-          label: isEn ? 'CLASS' : 'HỆ',
-          cls: 'text-emerald-800 dark:text-emerald-300 bg-emerald-500/15',
+          label: isEn ? 'Class' : 'Hệ',
+          cls: 'text-[var(--green-text)] bg-[var(--green-tint)]',
         }
       : {
-          label: isEn ? 'UNIQUE' : 'ĐỘC NHẤT',
-          cls: 'text-amber-800 dark:text-amber-300 bg-amber-500/15',
+          label: isEn ? 'Unique' : 'Độc nhất',
+          cls: 'text-[var(--orange-text)] bg-[var(--orange-tint)]',
         };
 
   return (
     <article className="flex flex-col justify-between gap-3 rounded-md border border-hairline bg-surface-low p-3">
       <div className="space-y-3">
         {/* Header: Trait Icon + Name + Category + Highlighted Breakpoints + Emblem Recipe */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
           <EntityTrigger type="trait" id={trait.id} className="flex items-center gap-3 min-w-0">
             <TraitIcon iconUrl={trait.icon_url} name={primaryName} size={34} variant="tile" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] tracking-tight">
+                <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
                   {primaryName}
                 </h3>
                 {secondaryName && (
@@ -357,7 +358,7 @@ function TraitCard({
                   </span>
                 )}
                 <span
-                  className={`text-caption font-bold px-1.5 py-0.5 rounded-sm ${categoryBadge.cls}`}
+                  className={`text-caption font-bold px-1.5 py-0.5 rounded-xs ${categoryBadge.cls}`}
                 >
                   {categoryBadge.label}
                 </span>
@@ -365,7 +366,7 @@ function TraitCard({
 
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 <span className="tabular-nums font-bold text-caption text-[var(--text-primary)]">
-                  {trait.breakpoints.map((bp) => `(${formatBp(bp)})`).join(' / ')}
+                  <StarText text={trait.breakpoints.map((bp) => `(${formatBp(bp)})`).join(' / ')} language={language} />
                 </span>
                 <span className="text-caption text-[var(--text-muted)] tabular-nums">
                   · {isEn ? `${trait.champions.length} units` : `${trait.champions.length} tướng`}
@@ -417,7 +418,7 @@ function TraitCard({
                   showTooltip={false}
                 />
               </EntityTrigger>
-              <span className="text-caption font-semibold text-[var(--text-primary)] max-w-[120px] truncate">
+              <span className="text-caption font-semibold text-[var(--text-primary)] max-w-[120px]">
                 {isEn ? trait.emblem.nameEn : trait.emblem.name}
               </span>
             </div>
@@ -432,7 +433,7 @@ function TraitCard({
 
         {/* Localized Effect Summary */}
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          {primaryDesc}
+          <StarText text={primaryDesc} language={language} />
         </p>
 
         {/* Activation Breakpoints Detail Rows (1-Layer Hairline Dividers) */}
@@ -444,16 +445,16 @@ function TraitCard({
                 className="py-1.5 flex items-center gap-2.5 text-xs"
               >
                 <span
-                  className={`min-w-8 px-1.5 py-0.5 rounded text-center tabular-nums font-bold text-caption border shrink-0 ${getTierStyleClasses(
+                  className={`min-w-8 px-1.5 py-0.5 rounded text-center tabular-nums font-bold text-caption text-on-surface border-2 shrink-0 ${getTierStyleClasses(
                     eff.style
                   )}`}
                 >
-                  ({formatBp(eff.minUnits)})
+                  (<StarText text={formatBp(eff.minUnits)} language={language} />)
                 </span>
                 <span className="text-caption text-[var(--text-primary)] leading-snug">
-                  {isEn
+                  <StarText text={(isEn
                     ? eff.descriptionEn || eff.descriptionVi
-                    : eff.descriptionVi || eff.descriptionEn}
+                    : eff.descriptionVi || eff.descriptionEn) ?? ''} language={language} />
                 </span>
               </div>
             ))}
@@ -480,7 +481,7 @@ function TraitCard({
                   key={champ.id}
                   type="button"
                   onClick={() => onInspectChampion(champ.id)}
-                  className="group flex flex-col items-center gap-1 w-10 text-center cursor-pointer"
+                  className="group flex flex-col items-center gap-1 w-20 text-center cursor-pointer"
                   title={`${champDisplay} (${champ.cost}g)`}
                 >
                   <EntityTrigger
@@ -496,7 +497,7 @@ function TraitCard({
                       isLocked={locked}
                       lockedLabel={t('db_champ_locked_badge')}
                     />
-                    <span className="text-caption leading-tight font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] truncate w-full">
+                    <span className="text-caption leading-tight font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] w-full">
                       {champDisplay}
                     </span>
                   </EntityTrigger>
@@ -778,26 +779,28 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
     },
   ];
 
+  const searchHint = t('db_traits_search_placeholder');
   return (
     <div className="space-y-5">
       {/* ── SECTION C: FULL 47-TRAIT DIRECTORY (14 BANDS, 19 SOLO ARTISTS, 14 CLASSES) ── */}
       <div className="surface-card p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
+          <div data-hint={searchHint} className="catalog-search relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               aria-label={isEn ? 'Search traits' : 'Tìm tộc hệ'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('db_traits_search_placeholder')}
+              placeholder={searchHint}
               className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
             />
             {search && (
               <button
                 type="button"
+                aria-label={isEn ? 'Clear search' : 'Xóa tìm kiếm'}
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -821,8 +824,8 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
               onClick={() => setCategoryFilter(pill.id)}
               className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors tabular-nums ${
                 categoryFilter === pill.id
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  ? 'station-active'
+                  : 'station-secondary'
               }`}
             >
               {pill.label}
@@ -853,14 +856,14 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           {groupedTraits.map((group) => (
             <section key={group.id} className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-1 pb-1.5 border-b border-[var(--divider-hairline)]">
-                <h3 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   {isEn ? group.titleEn : group.titleVi}
                 </h3>
                 <span className="text-caption tabular-nums font-bold text-[var(--text-muted)]">
                   {group.items.length}
                 </span>
               </div>
-              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              <div className="catalog-details grid gap-3">
                 {group.items.map((trait) => (
                   <TraitCard
                     key={trait.id}
@@ -873,7 +876,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           ))}
         </div>
       ) : (
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        <div className="catalog-details grid gap-3">
           {filteredTraits.map((trait) => (
             <TraitCard
               key={trait.id}
@@ -894,7 +897,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
           <div className="flex items-center gap-2">
             <Crown className="w-4 h-4 text-[var(--text-primary)] shrink-0" />
             <div>
-              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
                 {t('db_traits_quests_title', { set: setNumber })}
               </h2>
               <p className="text-caption text-[var(--text-secondary)]">
@@ -911,7 +914,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[var(--bg-slot)] border-b border-[var(--border-subtle)] text-caption font-bold text-[var(--text-muted)]">
+              <tr className="bg-[var(--board)] text-[var(--board-head)] text-caption font-bold">
                 <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_quest')}</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_trait')}</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">{t('db_traits_col_stage')}</th>
@@ -1001,12 +1004,12 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
 
                     {/* Quest Requirement */}
                     <td className="py-2.5 px-3 text-caption text-[var(--text-secondary)] leading-snug">
-                      {isEn ? quest.questRequirementEn : quest.questRequirementVi}
+                      <StarText text={isEn ? quest.questRequirementEn : quest.questRequirementVi} language={language} />
                     </td>
 
                     {/* Ultimate Reward */}
                     <td className="py-2.5 px-3 text-caption font-medium text-[var(--text-primary)] leading-snug">
-                      {isEn ? quest.rewardSummaryEn : quest.rewardSummaryVi}
+                      <StarText text={isEn ? quest.rewardSummaryEn : quest.rewardSummaryVi} language={language} />
                     </td>
                   </tr>
                 );
@@ -1020,9 +1023,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
       <section className="surface-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--divider-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Music className="w-4 h-4 shrink-0" style={{ color: 'var(--tier-b)' }} />
+            <Music className="w-4 h-4 shrink-0" style={{ color: 'var(--text-primary)' }} />
             <div>
-              <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">
                 {t('db_traits_bands_title')}
               </h2>
               <p className="text-caption text-[var(--text-secondary)]">
@@ -1031,7 +1034,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
             </div>
           </div>
 
-          <span className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-slot)] text-[var(--text-secondary)] self-start sm:self-auto">
+          <span className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-xs bg-[var(--bg-slot)] text-[var(--text-secondary)] self-start sm:self-auto">
             {t('db_traits_bands_badge')}
           </span>
         </div>
@@ -1068,12 +1071,12 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                           {bandName}
                         </h3>
                         <span className="text-caption font-semibold text-[var(--text-primary)]">
-                          · {bandTitle}
+                          · <StarText text={bandTitle} language={language} />
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="text-caption tabular-nums font-bold text-[var(--text-secondary)]">
-                          {t('db_traits_breakpoints_prefix')} {band.breakpoints.map(formatBp).join(' / ')}
+                          {t('db_traits_breakpoints_prefix')} <StarText text={band.breakpoints.map(formatBp).join(' / ')} language={language} />
                         </span>
                       </div>
                     </div>
@@ -1116,7 +1119,7 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                 </div>
 
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  {bandSummary}
+                  <StarText text={bandSummary} language={language} />
                 </p>
 
                 {/* Always show compact milestone table when expanded, or concise preview pills when collapsed */}
@@ -1128,13 +1131,13 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                         className="py-1.5 flex items-start gap-2 text-caption"
                       >
                         <span className="tabular-nums font-bold shrink-0 text-[var(--text-primary)]">
-                          {isEn ? m.thresholdEn || m.threshold : m.threshold}
+                          <StarText text={isEn ? m.thresholdEn || m.threshold : m.threshold} language={language} />
                         </span>
                         <span className="font-semibold text-[var(--text-primary)] shrink-0">
-                          {isEn ? m.labelEn : m.labelVi}:
+                          <StarText text={isEn ? m.labelEn : m.labelVi} language={language} />:
                         </span>
                         <span className="text-[var(--text-secondary)] leading-snug">
-                          {isEn ? m.rewardEn : m.rewardVi}
+                          <StarText text={isEn ? m.rewardEn : m.rewardVi} language={language} />
                         </span>
                       </div>
                     ))}
@@ -1147,9 +1150,9 @@ export const TraitsCodexTab: React.FC<TraitsCodexTabProps> = ({
                         className="text-caption tabular-nums px-2 py-0.5 rounded bg-[var(--bg-slot)]/75 text-[var(--text-secondary)]"
                       >
                         <strong className="text-[var(--text-primary)]">
-                          {isEn ? m.thresholdEn || m.threshold : m.threshold}
+                          <StarText text={isEn ? m.thresholdEn || m.threshold : m.threshold} language={language} />
                         </strong>{' '}
-                        {isEn ? m.labelEn : m.labelVi}
+                        <StarText text={isEn ? m.labelEn : m.labelVi} language={language} />
                       </span>
                     ))}
                   </div>

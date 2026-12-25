@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface TabItem<T extends string> {
@@ -18,14 +18,13 @@ export interface TabsProps<T extends string> {
   onChange: (value: T) => void;
   ariaLabel: string;
   /** `underline` for page/section tabs, `segmented` for small view switches. */
-  variant?: 'underline' | 'segmented';
+  variant?: 'underline' | 'segmented' | 'ticket';
   /** Stretch tabs to equal widths across the container. */
   fill?: boolean;
   className?: string;
 }
 
 /**
- * The one tab style: a 2px season-accent underline, or a segmented control.
  * Arrow keys, Home and End move between tabs (roving tabindex, automatic activation).
  */
 export function Tabs<T extends string>({
@@ -38,6 +37,23 @@ export function Tabs<T extends string>({
   className,
 }: TabsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeIndex = items.findIndex(item => item.value === value);
+  useEffect(() => {
+    const tab = refs.current[activeIndex];
+    const strip = tab?.parentElement;
+    if (!tab || !strip) return;
+    // Only move the strip. Scrolling the page would hide the header on deep links.
+    const observer = new ResizeObserver(() => {
+      const offset = tab.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      if (offset < 0 || offset + tab.offsetWidth > strip.clientWidth) {
+        strip.scrollLeft += offset - (strip.clientWidth - tab.offsetWidth) / 2;
+      }
+    });
+    observer.observe(strip);
+    observer.observe(tab);
+    return () => observer.disconnect();
+  }, [activeIndex]);
+
   const isUnderline = variant === 'underline';
 
   const handleKeyDown = (event: React.KeyboardEvent, index: number) => {
@@ -59,10 +75,9 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        fill ? 'grid grid-flow-col auto-cols-fr' : 'flex items-center',
-        isUnderline
-          ? cn('overflow-x-auto scrollbar-none', !fill && 'gap-5 sm:gap-6')
-          : 'inline-flex gap-0.5 p-0.5 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)]',
+        'flex max-w-full items-stretch overflow-x-auto scrollbar-none',
+        fill && 'w-full',
+        variant === 'ticket' ? 'stage-tickets' : isUnderline ? 'gap-1.5' : 'station-segment',
         className
       )}
     >
@@ -81,22 +96,11 @@ export function Tabs<T extends string>({
             title={item.title}
             onClick={() => onChange(item.value)}
             onKeyDown={(e) => handleKeyDown(e, index)}
-            className={cn(
-              'inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-colors duration-[120ms] cursor-pointer',
-              isUnderline
-                ? cn(
-                    'h-10 rounded-none border-b-2 text-body-sm',
-                    fill ? 'px-2' : 'px-0.5',
-                    active
-                      ? 'border-[var(--season-accent)] text-[var(--text-primary)]'
-                      : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  )
-                : cn(
-                    'h-10 md:h-7 px-2.5 rounded-sm text-label',
-                    active
-                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  )
+            className={variant === 'ticket' ? 'ticket font-bold' : cn(
+              'station-tab inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-bold px-2.5 hover:bg-[var(--bg-highest)]',
+              fill ? 'flex-1 min-w-max' : 'shrink-0',
+              isUnderline ? 'min-h-[44px] rounded-md border-2 border-[var(--edge)] bg-[var(--bg-surface)] text-body' : 'text-label rounded-none',
+              !active && 'text-[var(--text-secondary)]'
             )}
           >
             {item.label}

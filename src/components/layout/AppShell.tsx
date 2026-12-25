@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { EntityTelemetry, MetaComp, StaticEntity } from '@/types/tft';
-import { Navbar, SectionNav } from './Navbar';
+import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { CommandPalette } from './CommandPalette';
 import { UtilityDrawer } from './UtilityDrawer';
@@ -67,6 +67,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   patchLabel,
 }) => {
   const pathname = usePathname();
+  const route = pathname.split('/')[1];
+  const line = ['', 'index', 'ai-meta'].includes(route) ? 'green'
+    : ['builder', 'flex-toc-he', 'items', 'collab'].includes(route) ? 'orange' : 'blue';
   const [searchOpen, setSearchOpen] = useState(false);
   const [utilityDrawerOpen, setUtilityDrawerOpen] = useState(false);
   const [floatingTool, setFloatingTool] = useState<FloatingTool | null>(null);
@@ -153,7 +156,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       activeSetId={activeSetId}
     >
       {/* Bottom padding clears the fixed mobile tab bar (below lg). */}
-      <div className="relative min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
+      <div data-line={line} className="relative min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] pb-[calc(68px+env(safe-area-inset-bottom,0px))] lg:pb-0">
         <Navbar
           patchLabel={cleanPatch}
           setNumber={setNumber}
@@ -172,8 +175,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         />
 
         <div data-reference-page={dockSide ?? undefined} className="flex min-w-0 flex-1 flex-col">
-          <SectionNav />
-          <div className={`relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 content-start gap-3 px-4 pb-16 pt-4 md:grid-cols-[2.75rem_minmax(0,1fr)] md:gap-4 lg:pt-6 ${dockSide ? '' : 'lg:px-6'}`}>
+          <div className="station-page relative z-10 mx-auto grid w-full flex-1 content-start">
             <FloatingToolLauncher
               active={floatingTool}
               onOpen={(tool, launcher) => {
@@ -193,6 +195,10 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Unified Slide-Over Quick Utilities Drawer */}
         <UtilityDrawer
           isOpen={utilityDrawerOpen}
+          onOpenTool={(tool) => {
+            setUtilityDrawerOpen(false);
+            setFloatingTool(tool);
+          }}
           onClose={() => setUtilityDrawerOpen(false)}
           staticEntities={effectiveStaticEntities}
           entityTelemetry={effectiveTelemetry}
@@ -201,6 +207,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {floatingTool && (
         <FloatingTools
+          line={line}
           active={floatingTool}
           dockSide={dockSide}
           onDockChange={setDockSide}
@@ -214,7 +221,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       )}
 
       {/* Singleton Global Rich Tooltip Portal */}
-      <EntityTooltipPortal />
+      <EntityTooltipPortal line={line} />
     </EntityTooltipProvider>
   );
 };

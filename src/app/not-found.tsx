@@ -2,53 +2,24 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Compass } from 'lucide-react';
+import { Cat } from '@/components/ui/StationArt';
 import { buttonClass } from '@/components/ui/Button';
 import { usePreferences } from '@/context/PreferencesContext';
 
 export default function NotFoundPage() {
-  const { language } = usePreferences();
-  const isEn = language === 'en';
+  const { t } = usePreferences();
 
   return (
-    <div className="max-w-lg mx-auto my-12 px-4">
-      <div className="surface-card p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center shrink-0">
-            <Compass
-              className="w-5 h-5 text-[var(--accent-primary)]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-base font-bold text-[var(--text-primary)] tabular-nums">
-              {isEn ? '404 · Page Not Found' : '404 · Không tìm thấy trang'}
-            </h1>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              {isEn
-                ? 'The requested URL does not exist or has been moved. Return to Meta Comps or open the Tier List.'
-                : 'Đường dẫn bạn truy cập không tồn tại hoặc đã được di chuyển. Quay lại trang Đội Hình Meta hoặc mở Bảng Xếp Hạng.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--divider-hairline)]">
-          <Link
-            href="/"
-            className={buttonClass({ variant: 'primary', size: 'lg' })}
-          >
-            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>{isEn ? 'Back to Meta Comps' : 'Quay lại Đội Hình Meta'}</span>
-          </Link>
-
-          <Link
-            href="/tier-list"
-            className={buttonClass({ variant: 'secondary', size: 'lg' })}
-          >
-            <span>{isEn ? 'Tier List' : 'Bảng Xếp Hạng'}</span>
-          </Link>
-        </div>
+    <div className="mx-auto my-12 max-w-lg space-y-5 text-center">
+      <Cat />
+      <h1 className="text-h2 font-extrabold">{t('page_missing')}</h1>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Link href="/" className={buttonClass({ variant: 'primary', size: 'lg' })}>
+          {t('nav_home')}
+        </Link>
+        <Link href="/tier-list" className={buttonClass({ variant: 'secondary', size: 'lg' })}>
+          {t('nav_tier_list')}
+        </Link>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-// Optional UI fonts from the settings menu. Google Sans Flex is self-hosted; these
+// Optional UI fonts from the settings menu. M PLUS Rounded 1c is self-hosted; these
 // load from Google Fonts only after the user picks one, so the default page fetches none.
 export const OPTIONAL_FONT_SPECS: Record<string, string> = {
   'be-vietnam-pro': 'Be+Vietnam+Pro:wght@400;500;600;700',

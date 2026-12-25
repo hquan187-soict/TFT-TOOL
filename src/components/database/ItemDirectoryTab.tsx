@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+import { filterChipClass } from '@/components/ui/CostFilter';
 import Image from 'next/image';
 import { Package, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,9 +21,9 @@ const GROUPS = [
 ] as const satisfies ReadonlyArray<{ id: ItemCategory; vi: string; en: string }>;
 
 const BORDER: Partial<Record<ItemCategory, string>> = {
-  artifact: 'border-orange-500/70',
-  radiant: 'border-amber-400/80',
-  emblem: 'border-violet-400/55',
+  artifact: 'border-[var(--orange-text)]',
+  radiant: 'border-[var(--trait-gold)]',
+  emblem: 'border-[var(--route-text)]',
 };
 
 function EquipmentImage({ item, className }: { item: StaticEntity; className: string }) {
@@ -99,7 +101,7 @@ export function ItemDirectoryTab({
             ))}
           </ul>
         )}
-        {effect && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-on-surface">{effect}</p>}
+        {effect && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-on-surface"><StarText text={effect} language={language} /></p>}
         {recipe?.length === 2 && (
           <p className="mt-3 border-t border-hairline pt-3 text-xs text-on-surface-muted">
             {isEn ? 'Recipe' : 'Công thức ghép'} <span className="ml-1 text-on-surface">{recipe.join(' + ')}</span>
@@ -109,22 +111,23 @@ export function ItemDirectoryTab({
     );
   }
 
+  const searchHint = isEn ? 'Search items, separated by commas' : 'Tìm trang bị, cách nhau bằng dấu phẩy';
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-hairline bg-surface-low p-3">
+      <div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative flex min-w-40 flex-1 items-center sm:max-w-sm">
+          <label data-hint={searchHint} className="catalog-search relative min-w-[min(100%,20rem)] flex-1 items-center sm:max-w-sm">
             <Search aria-hidden size={15} className="pointer-events-none absolute left-2.5 text-on-surface-muted" />
             <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
               aria-label={isEn ? 'Search items' : 'Tìm trang bị'}
-              placeholder={isEn ? 'Search items, separated by commas' : 'Tìm trang bị, cách nhau bằng dấu phẩy'}
+              placeholder={searchHint}
               className="h-9 w-full rounded-md border border-hairline bg-surface-container pl-8 pr-2 text-sm text-on-surface" />
           </label>
           <span aria-live="polite" className="ml-auto text-xs tabular-nums text-on-surface-muted">
             {filtered.length}/{items.length}
           </span>
           <button type="button" onClick={onOpenMatrix}
-            className="min-h-9 rounded-md border border-hairline px-2.5 text-xs font-semibold text-on-surface hover:bg-surface-container">
+            className="min-h-9 station-secondary rounded-md border-2 px-2.5 text-xs font-semibold">
             {isEn ? 'Recipe matrix' : 'Ma trận ghép'}
           </button>
         </div>
@@ -134,7 +137,7 @@ export function ItemDirectoryTab({
           ).map((group) => (
             <button key={group.id} type="button" aria-pressed={category === group.id}
               onClick={() => setCategory(group.id)}
-              className="min-h-8 rounded-sm border border-transparent px-2 text-xs text-on-surface-muted hover:bg-surface-container aria-pressed:border-hairline aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface">
+              className={filterChipClass(category === group.id)}>
               {group[language]}
             </button>
           ))}
@@ -143,7 +146,7 @@ export function ItemDirectoryTab({
 
       {inspected ? (
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)]">
-          <div className="min-w-0 divide-y divide-hairline rounded-md border border-hairline bg-surface-low">
+          <div className="min-w-0 divide-y divide-hairline station-paper">
             {groups.map((group) => (
               <section key={group.id} className="p-3 sm:px-4">
                 <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold text-on-surface">
@@ -159,7 +162,7 @@ export function ItemDirectoryTab({
                         setSelected(item);
                         dialogRef.current?.showModal();
                       }}
-                      className={`size-10 overflow-hidden rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:size-11 ${BORDER[group.id] ?? 'border-hairline'} ${inspected.id === item.id ? 'ring-2 ring-[var(--text-muted)]' : ''}`}>
+                      className={`size-11 overflow-hidden rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${BORDER[group.id] ?? 'border-hairline'} ${inspected.id === item.id ? 'ring-2 ring-[var(--text-muted)]' : ''}`}>
                       <EquipmentImage item={item} className="size-full" />
                     </button>
                   ))}
@@ -167,23 +170,23 @@ export function ItemDirectoryTab({
               </section>
             ))}
           </div>
-          <aside className="sticky top-20 hidden self-start rounded-md border border-hairline bg-surface-low p-4 lg:block">
+          <aside className="sticky top-[calc(var(--header-h)+16px)] hidden self-start station-paper p-4 lg:block">
             {renderDetails(inspected)}
           </aside>
         </div>
       ) : (
-        <p className="rounded-md border border-hairline bg-surface-low p-6 text-sm text-on-surface-muted">
+        <p className="station-paper p-6 text-sm text-on-surface-muted">
           {items.length
             ? (isEn ? 'No items match the filters.' : 'Không tìm thấy trang bị phù hợp.')
             : (isEn ? 'Item data is unavailable for this set.' : 'Chưa có dữ liệu trang bị cho mùa này.')}
         </p>
       )}
       <dialog ref={dialogRef} aria-label={selected ? itemName(selected) : undefined}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-md border border-hairline bg-surface-low p-4 text-on-surface backdrop:bg-black/55">
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto station-paper p-4 text-on-surface backdrop:bg-[color-mix(in_srgb,var(--board)_55%,transparent)]">
         <div className="mb-2 flex justify-end">
           <form method="dialog">
             <button type="submit" autoFocus aria-label={isEn ? 'Close' : 'Đóng'}
-              className="grid size-8 place-items-center rounded-sm hover:bg-surface-container">
+              className="grid station-target place-items-center rounded-sm hover:bg-surface-container">
               <X aria-hidden size={18} />
             </button>
           </form>

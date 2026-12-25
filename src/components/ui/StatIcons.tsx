@@ -370,7 +370,7 @@ export function renderRichAbilityText(text: string): React.ReactNode {
           key={`scale-${keyCounter++}`}
           className={
             hasPercent
-              ? 'tabular-nums font-semibold text-[#0284C7] dark:text-[#5CC8FF]'
+              ? 'tabular-nums font-semibold text-[var(--blue-text)]'
               : 'tabular-nums font-semibold text-[var(--accent-primary)]'
           }
         >

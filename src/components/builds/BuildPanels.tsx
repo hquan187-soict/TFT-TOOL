@@ -5,6 +5,8 @@ import { ChevronDown, ChevronUp, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { Cat } from '@/components/ui/StationArt';
+import { TierCrest } from '@/components/ui/TierCrest';
 import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { CustomSelect, type CustomSelectOption } from '@/components/ui/CustomSelect';
 import { ItemIcon } from '@/components/ui/ItemIcon';
@@ -15,10 +17,10 @@ import { buildsHref, type CatalogItem, type CatalogUnit } from '@/lib/champion-b
 import { cn, formatCount } from '@/lib/utils';
 import type { BuildContext, ChampionBuildTier } from '@/types/tft';
 
-export const panel = 'rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]';
-export const muted = 'text-[var(--text-muted)]';
-export const linkStyle = 'font-semibold hover:underline underline-offset-4 focus-visible:underline';
-export const inputStyle = 'min-h-10 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-label';
+export const panel = 'station-paper';
+export const muted = 'text-on-surface-muted';
+export const linkStyle = 'build-link font-bold text-[var(--route-text)] hover:underline underline-offset-4 focus-visible:underline';
+export const inputStyle = 'min-h-[var(--target)] rounded-md border-2 border-[var(--edge)] bg-[var(--bg-surface)] px-2.5 text-label';
 
 export function useBuildText() {
   const { language } = usePreferences();
@@ -75,14 +77,14 @@ export function BuildHeader({ title, set, context, boards, back, compact }: {
   const updated = age === null ? '—' : age < 60 ? relative.format(-Math.floor(age), 'minute')
     : age < 1440 ? relative.format(-Math.floor(age / 60), 'hour') : relative.format(-Math.floor(age / 1440), 'day');
   return (
-    <header className={cn('flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] py-2.5',
+    <header className={cn('flex flex-wrap items-center justify-between gap-2 py-2',
       compact && 'md:py-1')}>
       <div className="min-w-0">
-        {back && <Link href="/builds" className={cn(linkStyle, muted, 'text-caption')}>{text('Đồ theo tướng', 'Champion Builds')}</Link>}
+        {back && <Link href="/builds" className={cn(linkStyle, 'text-label')}>{text('Đồ theo tướng', 'Champion Builds')}</Link>}
         <h1 className="text-h1 font-bold leading-tight">{title}</h1>
         <p className={cn(muted, 'text-caption')}>{text('Mùa', 'Set')} {set} · {scope ? patchLabel(scope, en) : context.filters.patch}</p>
       </div>
-      <div className={cn(panel, muted, 'px-2.5 py-1.5 text-caption tabular-nums')}>
+      <div className={cn(muted, 'text-body-sm tabular-nums')}>
         <span title={lastUpdated ? new Date(lastUpdated).toLocaleString(locale, { timeZone: 'Asia/Ho_Chi_Minh' }) : undefined} suppressHydrationWarning>
           {text('Cập nhật', 'Updated')}: {updated}
         </span>
@@ -115,14 +117,14 @@ export function BuildFilterBar({ context, children, extra }: { context: BuildCon
   const wide = Boolean(extra);
   const rankHint = text('Bậc ước tính theo trung vị rank người chơi đã biết trong trận', 'Estimated from the median known rank in the lobby');
   return (
-    <div className="sticky top-12 z-20 flex min-w-0 items-center gap-2 bg-[var(--bg-page)] py-1 md:py-0.5 lg:top-14">
+    <div className="sticky top-[var(--header-h)] min-h-[var(--build-filter-h)] z-20 flex min-w-0 items-center gap-2 bg-[var(--bg-page)] py-1 md:py-0.5">
       <div className={cn('flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-none',
-        wide ? 'min-[1400px]:overflow-visible' : 'md:overflow-visible')}>
+        wide ? 'min-[1400px]:flex-wrap min-[1400px]:overflow-visible' : 'md:flex-wrap md:overflow-visible')}>
         <ScopeSelect wide={wide} name={text('Bậc xếp hạng', 'Rank')} value={filters.rank} options={rankOptions(floor).map(rank => ({
           value: rank, label: rankLabel(rank, en), hint: bandsForRank(rank, floor).includes('unknown')
             ? text('Gồm trận chưa rõ bậc', 'Includes unknown lobbies') : undefined,
         }))} onChange={rank => update({ rank }, true)} />
-        <button type="button" aria-label={rankHint} title={rankHint} className={cn(muted, 'grid size-10 shrink-0 place-items-center md:size-7')}>
+        <button type="button" aria-label={rankHint} title={rankHint} className={cn(muted, 'station-target grid shrink-0 place-items-center')}>
           <Info size={15} aria-hidden="true" />
         </button>
         <ScopeSelect wide={wide} name={text('Phiên bản', 'Patch')} value={filters.patch}
@@ -157,8 +159,7 @@ export function PlacementDelta({ value }: { value: number | null }) {
 
 export function TierCell({ tier }: { tier: ChampionBuildTier | null }) {
   if (!tier) return <span className={muted}>—</span>;
-  return <span className="inline-grid size-7 place-items-center rounded-sm font-bold text-[#12141B]"
-    style={{ backgroundColor: 'var(--tier-' + tier.toLowerCase() + ')' }}>{tier}</span>;
+  return <TierCrest tier={tier} size="sm" />;
 }
 
 export function ChampionLabel({ unit }: { unit: CatalogUnit }) {
@@ -167,9 +168,9 @@ export function ChampionLabel({ unit }: { unit: CatalogUnit }) {
   const name = en ? unit.nameEn : unit.nameVi;
   return (
     <Link href={href(unit.slug)} prefetch={false} aria-label={name}
-      className={cn(linkStyle, 'flex min-h-10 min-w-0 items-center gap-2 md:min-h-9')}>
+      className={cn(linkStyle, 'flex min-h-10 min-w-0 items-center gap-1 sm:gap-2 md:min-h-9')}>
       <ChampionIcon name={name} iconUrl={unit.iconUrl} cost={unit.cost} size="sm" compact showName={false} />
-      <span className="overflow-hidden text-ellipsis leading-tight">{name}</span>
+      <span className="leading-tight">{name}</span>
     </Link>
   );
 }
@@ -180,7 +181,7 @@ export function ItemIcons({ ids, catalog, size = 24, copy = 1, labelled = false 
   const { en } = useBuildText();
   const href = useScopeHref();
   return (
-    <span className={cn('inline-flex max-w-full items-center gap-1', labelled ? 'min-w-0' : 'flex-wrap')}>
+    <span className={cn('inline-flex items-center gap-1', labelled ? 'min-w-0 max-w-full' : 'w-max')}>
       {ids.map((id, index) => {
         const item = catalog[id];
         if (!item) return null;
@@ -190,9 +191,9 @@ export function ItemIcons({ ids, catalog, size = 24, copy = 1, labelled = false 
             className={cn(linkStyle, 'inline-flex min-w-0 items-center gap-2', labelled && 'min-h-10')}>
             <span className="relative inline-flex shrink-0">
               <ItemIcon item={id} name={name} iconUrl={item.iconUrl} size={size} showTooltip />
-              {copy > 1 && <span className="absolute -bottom-0.5 right-0 rounded-sm bg-[var(--bg-slot)] px-0.5 text-caption font-bold leading-none">x{copy}</span>}
+              {copy > 1 && <span className="absolute -bottom-0.5 right-0 rounded-xs bg-[var(--bg-slot)] px-0.5 text-caption font-bold leading-none">x{copy}</span>}
             </span>
-            {labelled && <span className="text-ellipsis overflow-hidden leading-tight">{name}</span>}
+            {labelled && <span className="leading-tight">{name}</span>}
           </Link>
         );
       })}
@@ -200,12 +201,16 @@ export function ItemIcons({ ids, catalog, size = 24, copy = 1, labelled = false 
   );
 }
 
-export function EmptyBuilds({ filtered = false }: { filtered?: boolean }) {
+export function EmptyBuilds({ filtered = false, message }: { filtered?: boolean; message?: string }) {
   const { text } = useBuildText();
-  return <p role="status" className={cn(panel, muted, 'px-3 py-5 text-body-sm')}>
-    {filtered ? text('Không có kết quả cho bộ lọc này', 'No results for these filters')
-      : text('Chưa có dữ liệu cho phiên bản này', 'No data for this patch yet')}
-  </p>;
+  return (
+    <div role="status" className={cn(panel, 'space-y-3 px-3 py-6 text-center text-body-sm')}>
+      <Cat />
+      <p>{message ?? (filtered ? text('Không có kết quả cho bộ lọc này', 'No results for these filters')
+        : text('Chưa có dữ liệu cho phiên bản này', 'No data for this patch yet'))}</p>
+      <Link href="/builds" className={linkStyle}>{text('Đồ theo tướng', 'Champion Builds')}</Link>
+    </div>
+  );
 }
 
 interface Column<T> {
@@ -239,14 +244,14 @@ export function StatsTable<T>({ name, rows, columns, rowKey, defaultSort = 'avg'
   const [page, setPage] = useState({ key: pageKey, limit: 50 });
   const limit = page.key === pageKey ? page.limit : 50;
   return (
-    <div className={panel}>
-      <table aria-label={name} className="w-full table-fixed border-collapse text-left text-label tabular-nums">
-        <thead className="sticky top-[calc(var(--navbar-height,56px)+48px)] z-10 bg-[var(--bg-elevated)]">
+    <div className={cn(panel, 'station-table schedule overflow-x-auto')}>
+      <table aria-label={name} className="build-table w-full min-w-[42rem] border-collapse text-right text-label tabular-nums">
+        <thead className="bg-[var(--board)] text-[var(--board-head)]">
           <tr>{columns.map(column => (
             <th key={column.key} scope="col" aria-sort={selected?.key === column.key ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
-              className={cn(muted, 'px-1.5 sm:px-2.5 text-caption font-semibold', column.className)}>
+              className={cn('px-2.5 py-1 text-caption font-bold whitespace-nowrap', column.className)}>
               {column.sort ? (
-                <button type="button" className="inline-flex min-h-10 items-center gap-0.5 text-left md:min-h-7"
+                <button type="button" className="station-button inline-flex items-center justify-end gap-1 hover:underline"
                   onClick={() => update({ sort: column.key, dir: selected?.key === column.key && dir === 'asc' ? 'desc' : 'asc' })}>
                   {column.label}
                   {selected?.key === column.key && (dir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
@@ -259,19 +264,19 @@ export function StatsTable<T>({ name, rows, columns, rowKey, defaultSort = 'avg'
           {ordered.slice(0, limit).map(row => {
             const rowHref = href?.(row);
             return (
-              <tr key={rowKey(row)} className={cn('h-10 border-t border-[var(--border-subtle)] hover:bg-[var(--bg-container)]',
+              <tr key={rowKey(row)} className={cn('h-11 border-t border-hairline hover:bg-[var(--route-tint)]',
                 rowHref && 'cursor-pointer', small?.(row) && muted)}
                 onClick={rowHref ? event => {
                   if (!(event.target as HTMLElement).closest('a,button')) router.push(rowHref);
                 } : undefined}>
-                {columns.map(column => <td key={column.key} className={cn('px-1.5 sm:px-2.5', column.className)}>{column.render(row)}</td>)}
+                {columns.map(column => <td key={column.key} className={cn('px-2.5 py-1', column.className)}>{column.render(row)}</td>)}
               </tr>
             );
           })}
         </tbody>
       </table>
       {ordered.length > limit && (
-        <button type="button" className="min-h-10 w-full border-t border-[var(--border-subtle)] text-label font-semibold hover:bg-[var(--bg-container)]"
+        <button type="button" className="station-button w-full border-t border-[var(--border-subtle)] text-label font-semibold hover:bg-[var(--bg-container)]"
           onClick={() => setPage({ key: pageKey, limit: limit + 50 })}>{text('Xem thêm', 'Show more')}</button>
       )}
     </div>

@@ -126,7 +126,7 @@ export function TierRowBoard<T>({
     <section
       aria-label={isEn ? 'S–D Tier Swimlanes' : 'Lưới xếp hạng S–D'}
       className={cn(
-        'flex flex-col border border-hairline bg-surface-low divide-y divide-hairline overflow-hidden rounded-lg',
+        'station-paper divide-y divide-hairline',
         className
       )}
     >
@@ -151,28 +151,17 @@ export function TierRowBoard<T>({
             key={key}
             role="region"
             aria-label={laneAriaLabel}
-            className="relative flex flex-col items-stretch sm:flex-row"
+            className="flex gap-1 px-1 py-4 sm:px-3"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-[3px]"
-              style={{
-                background:
-                  key === 'UNRANKED'
-                    ? 'var(--border-subtle)'
-                    : `var(--tier-${key.toLowerCase()})`,
-              }}
-            />
-            {/* Tier rail: token cell, label, count */}
-            <div className="w-full sm:w-24 shrink-0 border-b sm:border-b-0 sm:border-r border-hairline py-2 pl-4 pr-3 sm:py-3 flex sm:flex-col items-center sm:items-start gap-2">
+            <div className="flex w-[5.6em] shrink-0 flex-col items-center gap-1 text-center text-caption">
               {key === 'UNRANKED' ? (
-                <span className="w-7 h-7 rounded-sm border border-hairline-strong bg-surface-lowest flex items-center justify-center tabular-nums text-xs font-bold text-on-surface-subtle">
-                  —
+                <span className="w-10 h-10 rounded-full border border-hairline-strong bg-surface-lowest flex items-center justify-center tabular-nums text-xs font-bold text-on-surface-subtle">
+                  {isEn ? 'NR' : 'CXH'}
                 </span>
               ) : (
                 <TierCrest tier={key} size="md" />
               )}
-              <span className="flex sm:flex-col gap-x-1.5 text-label leading-tight">
+              <span className="flex flex-col gap-0.5">
                 <span className="font-semibold text-on-surface">{subtitle}</span>
                 <span className="tabular-nums text-on-surface-subtle">{items.length}</span>
               </span>
@@ -181,11 +170,11 @@ export function TierRowBoard<T>({
             {/* Right Swimlane Tray */}
             <div
               className={cn(
-                'flex-1 min-w-0 p-3',
+                'flex-1 min-w-0',
                 items.length === 0
                   ? 'flex items-center'
                   : trackClassName ||
-                      'flex flex-wrap gap-1 items-start content-start'
+                      'tier-stops'
               )}
             >
               {items.length === 0 ? (

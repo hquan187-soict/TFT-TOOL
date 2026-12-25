@@ -7,15 +7,21 @@ import { ChampionIcon } from '@/components/ui/ChampionIcon';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
 import { ItemIcon } from '@/components/ui/ItemIcon';
+import { usePreferences } from '@/context/PreferencesContext';
+import { StarText } from '@/components/ui/UnitStars';
 import { buttonClass } from '@/components/ui/Button';
 import { FlexResultRow } from './FlexResultRow';
 import type { StaticEntity } from '@/types/tft';
 import type { FlexCatalog } from '@/lib/flex/catalog';
 import type { FlexOptions, FlexPlan, findFlexBoards } from '@/lib/flex/solver';
 
-const panel = 'rounded-md border border-[var(--border-subtle)] bg-[var(--bg-card)]';
-const button = 'inline-flex min-h-10 md:min-h-8 items-center justify-center gap-1.5 rounded border border-[var(--border-subtle)] px-2.5 py-1 text-sm hover:border-[var(--border-strong)] focus-visible:outline focus-visible:outline-offset-2 aria-pressed:border-[var(--text-muted)] aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-[var(--text-primary)] disabled:opacity-45';
-const switchClass = "relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-[var(--border-strong)] transition-colors duration-[120ms] before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-[var(--bg-page)] before:transition-transform before:duration-[120ms] before:content-[''] checked:bg-[var(--text-primary)] checked:before:translate-x-4 focus-visible:outline focus-visible:outline-offset-2";
+const panel = 'station-paper';
+const button = buttonClass({ size: 'sm' });
+const switchClass = [
+  'relative grid h-[44px] w-[44px] shrink-0 cursor-pointer appearance-none place-items-center rounded-none',
+  'before:h-5 before:w-9 before:rounded-full before:bg-[var(--border-strong)] before:transition-colors checked:before:bg-[var(--text-primary)]',
+  'after:absolute after:left-[6px] after:h-4 after:w-4 after:rounded-full after:bg-[var(--bg-page)] after:transition-transform checked:after:translate-x-4',
+].join(' ');
 const disclosure = 'group flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-sm px-2 text-sm font-semibold hover:bg-[var(--bg-elevated)] focus-visible:outline [&::-webkit-details-marker]:hidden';
 const initial: FlexOptions = {
   level: 9, goals: { smeech: true, jazz: false }, collab: [], emblems: { count: 0 },
@@ -52,6 +58,7 @@ function groupsFor(options: FlexOptions): { id: Group; label: string }[] {
 }
 
 export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: string }) {
+  const { language, t } = usePreferences();
   const [options, setOptions] = useState(initial);
   const [collabEnabled, setCollabEnabled] = useState(false);
   const [pool, setPool] = useState<string[]>([]);
@@ -166,10 +173,10 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
   const selectedCount = emblemMode === 'exact' ? emblems.length : emblemCount;
 
   return (
-    <div className="space-y-3">
+    <div className="station-tools flex-planner space-y-3">
       <div className={panel + ' divide-y divide-[var(--border-subtle)] px-3'}>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
-          <div role="group" aria-label="Cấp độ" className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Cấp độ" className="station-segment flex">
             {levels.map((level) => <button type="button" className={button} key={level} aria-pressed={options.level === level}
               onClick={() => change({ level })}>Cấp {level}</button>)}
           </div>
@@ -228,7 +235,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
         </details>
 
         {sona && <div className="py-2">
-          <label className="inline-flex min-h-8 items-center gap-2 px-2 text-sm font-semibold">
+          <label className="inline-flex min-h-[var(--target)] items-center gap-2 px-2 text-sm font-semibold">
             <input type="checkbox" role="switch" className={switchClass} checked={collabEnabled} onChange={(event) => { invalidate(); setCollabEnabled(event.target.checked); }} />
             Nhập pool Collab {collabEnabled && <span className="text-xs font-normal tabular-nums text-[var(--text-secondary)]">{pool.length}/6</span>}
           </label>
@@ -254,10 +261,10 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
                 <CustomSelect ariaLabel="Lọc giá tướng" value={costFilter} onChange={setCostFilter} options={costOptions} fixedWidthClass="w-24" size="md" />
                 <CustomSelect ariaLabel="Lọc tộc/hệ của tướng" value={traitFilter} onChange={setTraitFilter} options={traitOptions} fixedWidthClass="w-40" size="md" />
               </div>
-              <div role="group" aria-label="Tướng khớp bộ lọc" className="grid max-h-52 grid-cols-[repeat(auto-fill,49px)] gap-1.5 overflow-y-auto p-1">
+              <div role="group" aria-label="Tướng khớp bộ lọc" className="grid max-h-52 grid-cols-[repeat(auto-fill,minmax(max(86px,5.5rem),1fr))] gap-1.5 overflow-y-auto p-1">
                 {roster.map((unit) => <EntityTrigger key={unit.id} type="unit" id={unit.id} focusable={false} showOnTouch>
                   <button type="button" aria-label={unit.name + ', ' + unit.cost + ' vàng'} aria-pressed={pickedChampion === unit.id || options.include.includes(unit.id)}
-                    className={button + ' h-[58px] w-[49px] !p-0.5'}
+                    className={button + ' w-full h-full !p-1'}
                     onClick={() => {
                       if (pickedChampion !== unit.id && !options.include.includes(unit.id)) {
                         change({
@@ -268,7 +275,7 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
                       setPickedChampion(unit.id);
                     }}>
                     <ChampionIcon name={unit.name} cost={unit.cost} iconUrl={unit.icon} size="sm" starLevel={1} isLocked={unit.locked}
-                      slotsRequired={unit.slots} className="[&>div:first-child]:hidden [&>span:last-child]:max-w-[43px]" />
+                      slotsRequired={unit.slots} className="[&>div:first-child]:hidden flex-face" />
                   </button>
                 </EntityTrigger>)}
               </div>
@@ -285,10 +292,10 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
                       exclude: options.exclude.filter((id) => id !== pickedChampion) })}>Đang cầm đồ</button>}
                 {activeChampion.locked && <button type="button" className={button} aria-pressed={options.unlocked.includes(pickedChampion)}
                   onClick={() => change({ unlocked: toggle(options.unlocked.filter((id) => !catalog.akaliIds.includes(pickedChampion) || !catalog.akaliIds.includes(id) || pickedChampion === id), pickedChampion) })}>Đã mở</button>}
-                <CustomSelect ariaLabel={'Số sao của ' + activeChampion.name} fixedWidthClass="w-16"
+                <CustomSelect ariaLabel={'Số sao của ' + activeChampion.name} fixedWidthClass="w-24"
                   value={String(options.stars[pickedChampion] ?? (pickedChampion === catalog.smeechId ? 1 : 2))}
                   onChange={(value) => change({ stars: { ...options.stars, [pickedChampion]: Number(value) } })}
-                  options={starCounts.map((stars) => ({ value: String(stars), label: stars + '★' }))} />
+                  options={starCounts.map((stars) => ({ value: String(stars), label: stars + ' ' + t('station_star') }))} />
               </div>}
             </div>
           </details>
@@ -317,22 +324,28 @@ export function FlexClient({ catalog, setId }: { catalog: FlexCatalog; setId: st
         {error ? 'Bộ tìm kiếm gặp lỗi. Hãy thử tìm lại.' : searching ? 'Đang tìm bàn và thử các đường xoay…'
           : result ? 'Cấp ' + result.options.level + ' · ' + allPlans.length + ' đội hình' + (result.data.timedOut ? ' trong thời gian tìm' : '') : ''}
       </div>
+      {searching && <div className="station-paper divide-y divide-[var(--border-subtle)]" aria-busy="true">
+        {[1, 2, 3].map(row => <div key={row} className="flex items-center gap-2 p-3">
+          <div className="h-10 w-1/4 rounded-sm bg-surface-container" />
+          <div className="h-12 flex-1 rounded-sm bg-surface-container" />
+        </div>)}
+      </div>}
       {groups.length > 1 && <div role="group" aria-label="Lọc kết quả theo tài nguyên" className="flex flex-wrap gap-1">
         {groups.map(({ id, label }) => <button type="button" key={id} className={button + ' !text-xs'} aria-pressed={group === id} onClick={() => setGroup(id)}>
           {label} <span className="tabular-nums text-[var(--text-secondary)]">{id === 'all' ? allPlans.length : allPlans.filter((plan) => groupOf(plan) === id).length}</span>
         </button>)}
       </div>}
       {result && plans.length === 0 && <p className={panel + ' p-3 text-sm'}>
-        {group !== 'all' ? 'Chưa tìm được đội hình cho lựa chọn này.' :
+        <StarText language={language} text={group !== 'all' ? 'Chưa tìm được đội hình cho lựa chọn này.' :
           result.options.goals?.smeech && !result.options.unlocked.includes(catalog.smeechId) && result.data.closestOpening < 9
             ? 'Bàn mở khóa cao nhất đạt ' + result.data.closestOpening + ' tộc/hệ. Cần 9 tộc/hệ để mở ' + smeechName + '.'
-            : 'Chưa tìm được bàn chốt có carry 4–5 vàng 2★ và đáp ứng các lựa chọn hiện tại. Thử điều chỉnh sao, tướng bắt buộc hoặc tướng đang cầm đồ.'}
+            : 'Chưa tìm được bàn chốt có carry 4–5 vàng 2★ và đáp ứng các lựa chọn hiện tại. Thử điều chỉnh sao, tướng bắt buộc hoặc tướng đang cầm đồ.'} />
       </p>}
       {result && ([false, true] as const).map((conditional) => {
         const rows = plans.filter((plan) => plan.conditional === conditional);
         if (!rows.length) return null;
-        return <section key={String(conditional)} className="space-y-1.5">
-          <h2 className="text-sm font-bold">{conditional ? 'Bài có điều kiện' : 'Bài khả thi'}</h2>
+        return <section key={String(conditional)} className="station-paper divide-y divide-[var(--border-subtle)]">
+          <h2 className="px-3 py-2 text-label font-bold text-[var(--route-text)]">{conditional ? 'Bài có điều kiện' : 'Bài khả thi'}</h2>
           {rows.map((plan) => <FlexResultRow key={[plan.usesEmblems, plan.usesCollab, plan.final.ids.toSorted().join(',')].join('/')}
             catalog={catalog} plan={plan} options={result.options} />)}
         </section>;

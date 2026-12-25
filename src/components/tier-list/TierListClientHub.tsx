@@ -37,6 +37,7 @@ import {
 import { Tabs } from '@/components/ui/Tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { buttonClass } from '@/components/ui/Button';
+import { Cat } from '@/components/ui/StationArt';
 import { CostFilter, type CostFilterValue, filterChipClass } from '@/components/ui/CostFilter';
 import { TierRowBoard } from './TierRowBoard';
 import { TierEntityTile } from './TierEntityTile';
@@ -183,7 +184,7 @@ function formatHubLastUpdated(
 export const TierListClientHub: React.FC<TierListClientHubProps> = ({
   initialData,
 }) => {
-  const { language, isMounted } = usePreferences();
+  const { language, isMounted, t } = usePreferences();
   const tooltipCtx = useOptionalEntityTooltip();
   const router = useRouter();
   const pathname = usePathname();
@@ -650,6 +651,24 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
     isMounted
   );
 
+  function clearFilters() {
+    setSearchQuery('');
+    switch (activeTab) {
+      case 'comps': setCompModeFilter('all'); break;
+      case 'units':
+        setUnitCostFilter('all');
+        setUnitUnlockOnly(false);
+        setUnitTraitFilter('all');
+        break;
+      case 'items': setItemCategoryFilter('craftable'); break;
+      case 'traits': setTraitTypeFilter('all'); break;
+      case 'augments':
+        setAugmentStageFilter('all');
+        setAugmentCategoryFilter('all');
+        break;
+    }
+  }
+
   const hasActiveSearchOrSubfilter =
     Boolean(foldedQuery) ||
     (activeTab === 'comps' && compModeFilter !== 'all') ||
@@ -660,7 +679,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
       (augmentStageFilter !== 'all' || augmentCategoryFilter !== 'all'));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-3">
       <PageHeader
         title={language === 'vi' ? `Tier list Mùa ${initialData.setNumber}` : `Set ${initialData.setNumber} tier list`}
         meta={[
@@ -734,15 +753,15 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
           }))}
           value={activeTab}
           onChange={handleTabChange}
-          className="border-b border-hairline"
+          className="pb-1"
         />
 
         {/* Streamlined Contextual Filter Strip */}
-        <div className="flex flex-col gap-2 pb-3 border-b border-hairline">
+        <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 flex-auto min-w-0 max-w-full">
               {/* Bilingual Instant Search */}
-              <div className="relative flex items-center w-full sm:w-60 h-9 md:h-8 bg-surface-lowest border border-hairline-strong rounded-md px-2.5 focus-within:border-[var(--text-muted)] transition-colors duration-100">
+              <div className="relative flex items-center w-full sm:w-72 bg-surface border-2 border-[var(--edge)] rounded-md px-2.5 focus-within:outline focus-within:outline-2 transition-colors duration-100">
                 <Search
                   className="w-3.5 h-3.5 text-on-surface-muted mr-2 shrink-0 pointer-events-none"
                   strokeWidth={1.75}
@@ -761,7 +780,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                       ? 'Tìm kiếm trong xếp hạng'
                       : 'Search in tier list'
                   }
-                  className="w-full bg-transparent border-0 p-0 text-xs text-on-surface placeholder:text-on-surface-subtle focus:outline-none pr-6"
+                  className="w-full bg-transparent border-0 p-0 text-body-sm text-on-surface placeholder:text-on-surface-subtle focus:outline-none pr-9"
                 />
                 {searchQuery && (
                   <button
@@ -770,7 +789,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                     aria-label={
                       language === 'vi' ? 'Xóa tìm kiếm' : 'Clear search'
                     }
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-sm flex items-center justify-center text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors duration-100"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 station-target rounded-sm flex items-center justify-center text-on-surface-muted hover:text-on-surface hover:bg-surface-container transition-colors duration-100"
                   >
                     <X className="w-3 h-3" strokeWidth={1.75} />
                   </button>
@@ -780,7 +799,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               {/* Contextual Filters: ĐỘI HÌNH */}
               {activeTab === 'comps' && (
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex max-w-full flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
                     language === 'vi'
@@ -838,7 +857,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               {/* Contextual Filters: TƯỚNG */}
               {activeTab === 'units' && (
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex max-w-full flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
                     language === 'vi' ? 'Lọc tướng' : 'Filter champions'
@@ -891,7 +910,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               {/* Contextual Filters: TRANG BỊ */}
               {activeTab === 'items' && (
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex max-w-full flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
                     language === 'vi'
@@ -949,7 +968,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
               {/* Contextual Filters: TỘC / HỆ */}
               {activeTab === 'traits' && (
                 <div
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex max-w-full flex-wrap items-center gap-1.5"
                   role="group"
                   aria-label={
                     language === 'vi'
@@ -1001,7 +1020,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
 
               {/* Contextual Filters: LÕI NÂNG CẤP */}
               {activeTab === 'augments' && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex max-w-full flex-wrap items-center gap-1.5">
                   <div
                     className="inline-flex items-center gap-1"
                     role="group"
@@ -1028,7 +1047,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
                   </div>
 
                   <span
-                    className="text-hairline-strong tabular-nums text-xs px-0.5 select-none"
+                    className="text-on-surface-muted tabular-nums text-xs px-0.5 select-none"
                     aria-hidden="true"
                   >
                     /
@@ -1125,7 +1144,15 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
       </section>
 
       {/* 3. Primary Workspace: S–D (& SPECIAL) Swimlanes OR Sortable Telemetry Table */}
-      {viewMode === 'grid' ? (
+      {filteredCount === 0 ? (
+        <div className="station-paper flex flex-col items-center gap-3 p-6 text-center">
+          <Cat />
+          <p role="status">{t('no_results')}</p>
+          <button type="button" className={filterChipClass(false)} onClick={clearFilters}>
+            {t('station_clear')}
+          </button>
+        </div>
+      ) : viewMode === 'grid' ? (
         <>
           {activeTab === 'comps' && (
             <TierRowBoard
@@ -1159,6 +1186,7 @@ export const TierListClientHub: React.FC<TierListClientHubProps> = ({
 
           {activeTab === 'units' && (
             <TierRowBoard
+              trackClassName="tier-stops tier-champions"
               groupedItems={groupedUnits}
               unrankedItems={unrankedUnits}
               hideEmptyTiers={hasActiveSearchOrSubfilter}

@@ -42,7 +42,7 @@ export interface PreferencesContextValue extends PreferencesState {
 const STORAGE_KEY = 'tft_user_preferences';
 
 const DEFAULT_PREFERENCES: PreferencesState = {
-  theme: 'dark',
+  theme: 'light',
   fontScale: 'md',
   fontFamily: 'tactical-hud',
   language: 'vi',
@@ -54,7 +54,7 @@ function parseStoredPreferences(raw: unknown): PreferencesState {
   if (!raw || typeof raw !== 'object') return DEFAULT_PREFERENCES;
   const parsed = raw as Partial<Record<keyof PreferencesState, unknown>>;
   return {
-    theme: parsed.theme === 'light' ? 'light' : 'dark',
+    theme: parsed.theme === 'dark' ? 'dark' : 'light',
     fontScale:
       parsed.fontScale === 'sm' || parsed.fontScale === 'md' || parsed.fontScale === 'lg'
         ? parsed.fontScale

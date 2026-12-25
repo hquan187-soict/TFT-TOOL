@@ -120,7 +120,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
   return (
     <section
       aria-label={isEn ? '5-Axis Playstyle Radar' : 'Biểu đồ lối chơi 5 trục'}
-      className="surface-card-flat min-w-0 p-3 flex flex-col gap-2.5 sm:p-4"
+      className="station-paper min-w-0 p-3 flex flex-col gap-2.5 sm:p-4"
     >
       {/* Header: Title + Archetype + Overall Grade */}
       <div className="flex items-start justify-between gap-3">
@@ -178,7 +178,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
       </div>
 
       {/* Zero-dependency 5-Axis SVG Pentagon Radar (flat recessed surface, zero nested border) */}
-      <div className="w-full rounded-sm bg-[var(--bg-slot)]/55 p-2">
+      <div className="w-full rounded-sm bg-[var(--bg-slot)] p-2">
         <svg
           viewBox="0 0 420 285"
           className="w-full h-auto max-h-[250px] select-none"
@@ -341,7 +341,7 @@ export const PlaystyleRadarCard: React.FC<PlaystyleRadarCardProps> = ({
                   textAnchor="middle"
                   fontSize={15}
                   fontWeight={800}
-                  fill={tokens.colorVar}
+                  fill="var(--text-primary)"
                   className="tabular-nums"
                 >
                   {hasData ? axis.grade : '-'}

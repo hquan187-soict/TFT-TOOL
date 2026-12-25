@@ -93,11 +93,11 @@ export const TierCrest: React.FC<TierCrestProps> = ({
     >
       <span
         aria-hidden="true"
-        className="flex shrink-0 items-center justify-center rounded-md font-bold leading-none"
+        className="flex shrink-0 items-center justify-center rounded-full font-extrabold leading-none"
         style={{
           width: px,
           height: px,
-          fontSize: Math.max(11, Math.round(px * 0.46)),
+          fontSize: Math.max(12, Math.round(px * 0.46)),
           background: `var(--tier-${key})`,
           color: `var(--tier-${key}-text)`,
         }}
@@ -107,15 +107,15 @@ export const TierCrest: React.FC<TierCrestProps> = ({
 
       {isCurated && (
         <span
-          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-sm bg-[var(--text-primary)] border border-[var(--bg-page)] pointer-events-none"
+          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-xs bg-[var(--text-primary)] border border-[var(--bg-page)] pointer-events-none"
           aria-hidden="true"
         />
       )}
 
       {showLabel && (
         <span
-          className="tabular-nums text-xs font-bold tracking-tight leading-none whitespace-nowrap"
-          style={{ color: `var(--tier-${key})` }}
+          className="tabular-nums text-label font-bold leading-none whitespace-nowrap"
+          style={{ color: 'var(--text-primary)' }}
         >
           {label ?? defaultLabel}
         </span>

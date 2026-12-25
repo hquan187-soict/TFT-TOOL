@@ -1,6 +1,8 @@
 
 'use client';
 
+import { UnitStars } from '@/components/ui/UnitStars';
+
 import { ListFilter, Search, TriangleAlert } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { filterChipClass } from '@/components/ui/CostFilter';
@@ -46,7 +48,7 @@ function ItemFilter({ catalog, selected, onChange }: {
         <ListFilter size={15} aria-hidden="true" />
         {text('Bộ lọc', 'Items')}{selected.length > 0 && ' (' + selected.length + ')'}
       </button>
-      {open && <div id={id} className={cn(panel, 'absolute right-0 z-30 mt-1 w-64 p-2 shadow-lg')}>
+      {open && <div id={id} className={cn(panel, 'absolute right-0 z-30 mt-1 w-64 p-2')}>
         <label className="relative block">
           <Search className="pointer-events-none absolute left-2 top-3 size-4" aria-hidden="true" />
           <input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list"
@@ -69,7 +71,7 @@ function ItemFilter({ catalog, selected, onChange }: {
           {visible.map((option, index) => (
             <button type="button" key={option.id} id={id + '-' + index} role="option" aria-selected={selected.includes(option.id)}
               onClick={() => toggle(option.id)}
-              className={cn('flex min-h-10 w-full items-center gap-2 rounded-sm px-2 text-left text-label hover:bg-[var(--bg-elevated)]',
+              className={cn('flex min-h-[var(--target)] w-full items-center gap-2 rounded-sm px-2 text-left text-label hover:bg-[var(--route-tint)]',
                 index === active && 'bg-[var(--bg-container)]',
                 selected.includes(option.id) && 'bg-[var(--bg-elevated)] font-bold')}>
               {option.item && <ItemIcon item={option.id} name={option.label} iconUrl={option.item.iconUrl} size={24} showTooltip />}
@@ -78,7 +80,7 @@ function ItemFilter({ catalog, selected, onChange }: {
           ))}
           {!visible.length && <p className="p-2 text-caption">{text('Không tìm thấy trang bị', 'No matching items')}</p>}
         </div>
-        {selected.length > 0 && <button type="button" className="min-h-10 px-2 text-label underline"
+        {selected.length > 0 && <button type="button" className="min-h-[var(--target)] px-2 text-label underline"
           onClick={() => onChange([])}>{text('Xóa bộ lọc', 'Clear filters')}</button>}
       </div>}
     </div>
@@ -99,7 +101,7 @@ export function DetailFilters({ context, catalog, availableStars, stars, sizes, 
   return (
     <BuildFilterBar context={context} extra={
       <>
-        {count > 0 && count < 200 && <button type="button" className="grid size-10 shrink-0 place-items-center md:size-6"
+        {count > 0 && count < 200 && <button type="button" className="station-target grid shrink-0 place-items-center"
           aria-label={lowSample} title={lowSample}><TriangleAlert size={16} aria-hidden="true" /></button>}
         <ItemFilter catalog={catalog} selected={items} onChange={next => update({ items: next.length ? next.join(',') : null })} />
       </>
@@ -108,7 +110,7 @@ export function DetailFilters({ context, catalog, availableStars, stars, sizes, 
         {availableStars.map(star => (
           <button key={star} type="button" aria-pressed={stars.includes(star)}
             aria-label={text(star + ' sao', star + ' star')} className={filterChipClass(stars.includes(star), 'px-1.5')}
-            onClick={() => update({ stars: toggleValue(stars, star).join(',') })}>{'★'.repeat(star)}</button>
+            onClick={() => update({ stars: toggleValue(stars, star).join(',') })}><UnitStars level={star} label={text(star + ' sao', star + ' star')} /></button>
         ))}
       </div>
       {isBuild && <div className="flex items-center gap-0.5" role="group" aria-label={text('Số trang bị', 'Build size')}>
@@ -116,7 +118,7 @@ export function DetailFilters({ context, catalog, availableStars, stars, sizes, 
           <button key={size} type="button" aria-pressed={sizes.includes(size)}
             aria-label={text(size + ' trang bị', size + (size === 1 ? ' item' : ' items'))}
             className={filterChipClass(sizes.includes(size), 'px-1.5')}
-            onClick={() => update({ sizes: toggleValue(sizes, size).join(',') })}>{'?'.repeat(size)}</button>
+            onClick={() => update({ sizes: toggleValue(sizes, size).join(',') })}>{text(size + ' đồ', size + (size === 1 ? ' item' : ' items'))}</button>
         ))}
       </div>}
       <button type="button" role="switch" aria-checked={artifacts} className={filterChipClass(artifacts, 'gap-1.5')}

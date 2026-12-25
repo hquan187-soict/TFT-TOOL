@@ -1,5 +1,8 @@
 'use client';
 
+import { filterChipClass } from '@/components/ui/CostFilter';
+import { StarText } from '@/components/ui/UnitStars';
+
 import { usePreferences } from '@/context/PreferencesContext';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -50,6 +53,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   const [loading, setLoading] = useState(false);
 
   // Filter state
+  const searchHint = en ? 'Search champions, traits, or comps...' : 'Tìm theo tên tướng, hệ, đội hình...';
   const [searchQuery, setSearchQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<string>('Tất Cả');
 
@@ -219,9 +223,9 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
   if (!isAuthed) {
     return (
       <div className="mx-auto flex max-w-md items-center justify-center py-4 sm:py-10">
-        <div className="w-full border border-hairline bg-surface-low p-4 sm:p-6">
+        <div className="w-full station-paper p-4 sm:p-6">
           <div className="flex items-start gap-3 mb-4">
-            <div className="h-9 w-9 shrink-0 bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-primary)]">
+            <div className="h-10 w-10 rounded-sm shrink-0 bg-[var(--route-tint)] flex items-center justify-center text-[var(--route-text)]">
               <Lock className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -238,7 +242,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             <div>
               <label
                 htmlFor="admin-key"
-                className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1.5"
+                className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5"
               >
                 {en ? 'Admin Password' : 'Mật Khẩu Admin'}
               </label>
@@ -260,7 +264,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             </div>
 
             {authError && (
-              <div className="flex items-center gap-2 text-xs text-[var(--tier-s)] bg-[var(--tier-s-bg)] border border-[var(--tier-s)]/35 px-3 py-2 rounded-md">
+              <div className="flex items-center gap-2 text-xs text-[var(--delta-bad)] bg-[var(--tier-s-bg)] border border-[var(--tier-s)] px-3 py-2 rounded-md">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{authError}</span>
               </div>
@@ -269,7 +273,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
             <button
               onClick={handleLogin}
               disabled={authLoading || !keyInput.trim()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-primary text-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-md station-button station-secondary font-bold text-sm disabled:cursor-not-allowed transition-colors"
             >
               {authLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -291,10 +295,10 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       {/* Toast notification */}
       {toast && (
         <div
-          className={`fixed top-20 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+          className={`fixed top-[calc(var(--header-h)+12px)] right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
             toast.type === 'success'
               ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-[var(--text-primary)]'
-              : 'bg-[var(--bg-elevated)] border-[var(--tier-s)]/50 text-[var(--tier-s)]'
+              : 'bg-[var(--bg-elevated)] border-[var(--tier-s)] text-[var(--delta-bad)]'
           }`}
         >
           {toast.type === 'success' ? (
@@ -313,16 +317,17 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
       />
 
       {/* ── Toolbar ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 station-paper p-3.5">
         <div className="flex items-center gap-3 flex-wrap flex-1 w-full">
           {/* Search */}
-          <div className="relative w-full min-w-0 sm:flex-1">
+          <div className="relative min-w-0 flex-[1_1_16rem]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={en ? 'Search champions, traits, or comps...' : 'Tìm theo tên tướng, hệ, đội hình...'}
+              aria-label={searchHint}
+              placeholder={searchHint}
               className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-sm placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
             />
           </div>
@@ -335,11 +340,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                 type="button"
                 onClick={() => setTierFilter(pill)}
                 aria-pressed={tierFilter === pill}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors border ${
-                  tierFilter === pill
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                }`}
+                className={filterChipClass(tierFilter === pill)}
               >
                 {pill === 'Pinned' ? (en ? 'Pinned' : 'Đã Ghim') : pill === 'Spicy' ? (en ? 'Off-Meta' : 'Bài Dị') : pill === 'SPECIAL' ? 'Special' : pill === 'Tất Cả' && en ? 'All' : pill}
               </button>
@@ -347,13 +348,13 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Refresh */}
           <button
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-semibold transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-semibold transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{en ? 'Reload' : 'Tải lại'}</span>
@@ -368,7 +369,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--tier-s-bg)] text-[var(--tier-s)] hover:opacity-90 text-xs font-semibold border border-[var(--tier-s)]/35 transition-opacity"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--tier-s-bg)] text-[var(--delta-bad)] text-xs font-semibold border border-[var(--tier-s)] transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{en ? 'Sign Out' : 'Đăng xuất'}</span>
@@ -378,7 +379,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
       {/* ── Error state ────────────────────────────────────────────────── */}
       {dataError && (
-        <div className="flex items-center gap-2 text-sm text-[var(--tier-s)] bg-[var(--tier-s-bg)] border border-[var(--tier-s)]/35 px-4 py-3 rounded-lg">
+        <div className="flex items-center gap-2 text-sm text-[var(--delta-bad)] bg-[var(--tier-s-bg)] border border-[var(--tier-s)] px-4 py-3 rounded-lg">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{dataError}</span>
         </div>
@@ -394,7 +395,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
       {/* ── Empty DB / Filtered State ─────────────────────────────────── */}
       {!loading && comps.length === 0 && !dataError && (
-        <div className="flex flex-col items-center justify-center py-12 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] gap-2">
+        <div className="flex flex-col items-center justify-center py-12 station-paper text-[var(--text-secondary)] gap-2">
           <Search className="w-8 h-8 text-[var(--text-muted)]" />
           <p className="text-sm font-medium">{en ? 'No comps are available for this set.' : 'Chưa có đội hình nào trong cơ sở dữ liệu cho mùa hiện tại.'}</p>
           <p className="text-xs text-[var(--text-muted)]">{en ? 'Run the crawler or seed the database to get started.' : 'Hãy chạy crawler hoặc seed dữ liệu mẫu để bắt đầu quản trị.'}</p>
@@ -410,8 +411,8 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
 
       {!loading && filteredComps.length > 0 && (
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start">
-          <section className="min-w-0 border border-hairline bg-surface-low" aria-labelledby="admin-queue-title">
-            <h2 id="admin-queue-title" className="border-b border-hairline px-3 py-2 font-headline text-lg font-bold text-on-surface">
+          <section className="min-w-0 station-paper overflow-hidden" aria-labelledby="admin-queue-title">
+            <h2 id="admin-queue-title" className="bg-[var(--route-tint)] px-3 py-2 text-lg font-bold text-[var(--route-text)]">
               {en ? 'Comp list' : 'Danh sách đội hình'}
             </h2>
             <ul className="max-h-56 divide-y divide-hairline overflow-y-auto lg:max-h-[70vh]">
@@ -424,7 +425,7 @@ export const AdminClient: React.FC<AdminClientProps> = ({ initialAuthed }) => {
                     className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 text-left text-xs hover:bg-surface-container aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-on-surface"
                   >
                     <TierCrest tier={comp.tier_override ?? 'B'} size={24} />
-                    <span className="break-words font-semibold">{comp.custom_name || comp.comp_signature}</span>
+                    <span className="break-words font-semibold"><StarText text={comp.custom_name || comp.comp_signature} language={language} /></span>
                     <span className="font-mono tabular-nums text-on-surface-muted">#{Number(comp.avg_placement).toFixed(2)}</span>
                   </button>
                 </li>
@@ -471,7 +472,7 @@ export function AdminHeader({ setNumber }: { setNumber: string }) {
             {en ? 'Edit localized names, tier ratings, guides, and board positions.' : 'Chỉnh sửa tên Việt hóa, xếp hạng tier, ghi chú hướng dẫn và bảng vị trí tướng.'}
           </p>
         </div>
-        <span className="px-2.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)] text-caption font-semibold text-[var(--text-secondary)] shrink-0 self-start sm:self-auto tabular-nums">
+        <span className="px-2.5 py-1 rounded-xs bg-[var(--route-tint)] text-caption font-bold text-[var(--route-text)] shrink-0 self-start sm:self-auto tabular-nums">
           {en ? 'Set' : 'Mùa'} {setNumber} · Editor
         </span>
       </div>

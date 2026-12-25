@@ -150,7 +150,7 @@ function ItemThumb({
   if (!src || failed || src.includes('placeholder')) {
     return (
       <div
-        className={`flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] ${className}`}
+        className={`flex items-center justify-center rounded-xs bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] ${className}`}
         style={{ width: size, height: size }}
       >
         {alt.slice(0, 2).toUpperCase()}
@@ -166,7 +166,7 @@ function ItemThumb({
       height={size}
       unoptimized
       onError={() => setFailed(true)}
-      className={`object-cover rounded ${className}`}
+      className={`object-cover rounded-xs ${className}`}
       style={{ width: size, height: size }}
     />
   );
@@ -429,13 +429,13 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
           setHoveredSlug(null);
         }
       }}
-      className="relative rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5"
+      className="relative border-b border-[var(--border-subtle)] pb-3"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] break-words">
             {t('wing_matrix_title')}
           </div>
         </div>
@@ -473,7 +473,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
               aria-pressed={isPinnedTile}
               className={`group relative w-full aspect-square flex items-center justify-center rounded-md bg-[var(--bg-slot)] border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)] ${
                 isPinnedTile
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] ring-1 ring-[var(--accent-primary)]/40'
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] ring-1 ring-[var(--accent-primary)]'
                   : isActiveTile
                   ? 'border-[var(--accent-border)] bg-[var(--bg-elevated)]'
                   : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
@@ -500,12 +500,12 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
             inDrawer
               ? 'mt-2 '
               : 'mt-2 lg:mt-0 lg:absolute lg:z-50 lg:top-0 lg:right-full lg:left-auto lg:mr-2.5 lg:w-[336px] '
-          }rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-xl p-2.5`}
+          }rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-2.5`}
         >
           {/* Panel Header */}
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-strong)] flex items-center justify-center shrink-0">
                 <ItemThumb
                   src={activeComponent.iconUrl}
                   alt={activeComponent.name}
@@ -515,7 +515,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-bold text-[var(--text-primary)] truncate">
+                  <span className="text-xs font-bold text-[var(--text-primary)] break-words">
                     {activeComponent.name}
                   </span>
                   {activeBaseStatLabel && (
@@ -532,7 +532,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
 
             <div className="flex items-center gap-1.5 shrink-0">
               {isPinned && (
-                <span className="px-1.5 py-0.5 rounded text-caption font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
+                <span className="px-1.5 py-0.5 rounded-xs text-caption font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)]">
                   {language === 'vi' ? 'Đã ghim' : 'Pinned'}
                 </span>
               )}
@@ -543,7 +543,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                   setPinnedSlug(null);
                   setHoveredSlug(null);
                 }}
-                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
+                className="p-1 rounded-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-slot)] transition-colors"
                 aria-label={t('btn_close')}
               >
                 <X className="w-3.5 h-3.5" />
@@ -567,7 +567,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                     {standardRecipes.map((recipe) => (
                       <div
                         key={recipe.id}
-                        className="flex items-center gap-2 px-1.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
+                        className="flex items-center gap-2 px-1.5 py-1 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
                       >
                         <EntityTrigger
                           type="item"
@@ -597,7 +597,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                               fallbackName={recipe.name}
                               iconUrl={recipe.iconUrl}
                               size={22}
-                              roundedClassName="rounded-[3px]"
+                              roundedClassName="rounded-xs"
                             />
                           ) : (
                             <ItemThumb
@@ -608,7 +608,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                             />
                           )}
                           <div className="min-w-0 flex-1">
-                            <div className="text-caption font-semibold text-[var(--text-primary)] truncate">
+                            <div className="text-caption font-semibold text-[var(--text-primary)] break-words">
                               {recipe.name}
                             </div>
                           </div>
@@ -628,7 +628,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                     {emblemRecipes.map((recipe) => (
                       <div
                         key={recipe.id}
-                        className="flex items-center gap-2 px-1.5 py-1 rounded bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
+                        className="flex items-center gap-2 px-1.5 py-1 rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)]"
                       >
                         <EntityTrigger
                           type="item"
@@ -658,7 +658,7 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                               fallbackName={recipe.name}
                               iconUrl={recipe.iconUrl}
                               size={22}
-                              roundedClassName="rounded-[3px]"
+                              roundedClassName="rounded-xs"
                             />
                           ) : (
                             <ItemThumb
@@ -669,10 +669,10 @@ export const HoverItemMatrixWidget: React.FC<HoverItemMatrixWidgetProps> = ({
                             />
                           )}
                           <div className="min-w-0 flex-1 flex items-center justify-between gap-1.5">
-                            <span className="text-caption font-semibold text-[var(--text-primary)] truncate">
+                            <span className="text-caption font-semibold text-[var(--text-primary)] break-words">
                               {recipe.name}
                             </span>
-                            <span className="shrink-0 px-1.5 py-0.5 rounded text-caption font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
+                            <span className="shrink-0 px-1.5 py-0.5 rounded-xs text-caption font-semibold bg-[var(--accent-subtle)] text-[var(--accent-primary)]">
                               {recipe.isUncategorizedEmblem
                                 ? language === 'vi'
                                   ? 'Ấn'

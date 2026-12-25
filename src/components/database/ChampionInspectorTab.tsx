@@ -1,5 +1,6 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Tabs } from '@/components/ui/Tabs';
@@ -237,8 +238,8 @@ function AkaliPairCallout({
           </div>
 
           <span
-            className="text-caption tabular-nums font-bold px-1.5 py-0.5 rounded-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
-            style={{ color: 'var(--tier-s)' }}
+            className="text-caption tabular-nums font-bold px-1.5 py-0.5 rounded-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+            style={{ color: 'var(--delta-bad)' }}
           >
             VS
           </span>
@@ -338,7 +339,7 @@ function UnlockableGuideCard({
         <div className="flex items-start gap-2.5 min-w-0">
           <EntityTrigger type="unit" id={item.championId} focusable={false}>
             <div
-              className={`relative w-11 h-11 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border group-hover:scale-105 transition-transform ${
+              className={`relative w-11 h-11 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0 champion-cost-border ${
                 isCost7 ? 'cost-7-prismatic' : ''
               }`}
               style={{ border: `2px solid ${borderColor}` }}
@@ -356,7 +357,7 @@ function UnlockableGuideCard({
               ) : (
                 <div
                   className="w-full h-full flex items-center justify-center text-xs font-bold bg-[var(--bg-slot)]"
-                  style={{ color: borderColor }}
+                  style={{ color: 'var(--text-primary)' }}
                 >
                   {displayName.slice(0, 2).toUpperCase()}
                 </div>
@@ -373,13 +374,13 @@ function UnlockableGuideCard({
             >
               <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[var(--text-primary)] group-hover:text-[var(--text-primary)] transition-colors min-w-0">
                 <UnlockCrestIcon size={12} />
-                <span className="truncate">{displayName}</span>
+                <span className="whitespace-normal">{displayName}</span>
               </span>
               <span
-                className="inline-flex items-center gap-0.5 text-caption tabular-nums font-bold px-1.5 py-0.5 rounded-sm shrink-0"
+                className="inline-flex items-center gap-0.5 text-caption tabular-nums font-bold px-1.5 py-0.5 rounded-xs shrink-0"
                 style={{
-                  color: borderColor,
-                  backgroundColor: `${borderColor}18`,
+                  color: 'var(--text-primary)',
+                  backgroundColor: `color-mix(in srgb, ${borderColor} 9%, transparent)`,
                 }}
               >
                 <CoinIcon size={10} />
@@ -387,9 +388,9 @@ function UnlockableGuideCard({
               </span>
               {item.slotsRequired === 2 && (
                 <span
-                  className="text-caption tabular-nums font-bold px-1.5 py-0.5 rounded-sm shrink-0"
+                  className="text-caption tabular-nums font-bold px-1.5 py-0.5 rounded-xs shrink-0"
                   style={{
-                    color: 'var(--cost-7)',
+                    color: 'var(--text-primary)',
                     backgroundColor: 'var(--cost-7-bg)',
                   }}
                 >
@@ -401,7 +402,7 @@ function UnlockableGuideCard({
             <div className="flex items-center gap-1 flex-wrap mt-1">
               {displayTraits.map((tr, idx) => (
                 <EntityTrigger key={`${tr}-${idx}`} type="trait" id={item.traits[idx] || tr} focusable={false}>
-                  <span className="text-caption font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-sm">
+                  <span className="text-caption font-medium text-[var(--text-secondary)] bg-[var(--bg-slot)] px-1.5 py-0.5 rounded-xs">
                     {tr}
                   </span>
                 </EntityTrigger>
@@ -411,21 +412,21 @@ function UnlockableGuideCard({
         </div>
 
         <span
-          className={`shrink-0 text-caption font-bold px-1.5 py-0.5 rounded-sm border ${badge.badgeClass}`}
+          className="shrink-0 text-caption font-bold px-1.5 py-0.5 rounded-xs border border-[var(--route-text)] bg-[var(--route-tint)] text-[var(--route-text)]"
         >
           {badge.label}
         </span>
       </div>
 
       <div
-        className={`border-l-2 px-2.5 py-1.5 text-caption leading-snug ${
+        className={`rounded-sm px-2.5 py-1.5 text-caption leading-snug ${
           isAkali
-            ? 'border-[var(--tier-s)] bg-[var(--tier-s-bg)] text-[var(--text-primary)]'
-            : 'border-[var(--text-muted)] bg-[var(--bg-slot)]/70 text-[var(--text-secondary)]'
+            ? 'bg-[var(--tier-s-bg)] text-[var(--text-primary)]'
+            : 'bg-[var(--bg-slot)] text-[var(--text-secondary)]'
         }`}
       >
         <span className="font-semibold text-[var(--text-primary)]">{t('db_champ_condition_label')} </span>
-        {displayCondition}
+        <StarText text={displayCondition} language={language} />
       </div>
     </div>
   );
@@ -528,7 +529,7 @@ function CompactChampion({ champion, isEn, onSelect }: {
   const role = deriveChampionRole(champion, parseChampionTelemetry(champion, isEn ? 'en' : 'vi'), isEn);
   return (
     <button type="button" onClick={onSelect} aria-haspopup="dialog"
-      className="flex min-h-[76px] min-w-0 items-center gap-2.5 rounded-md border border-hairline bg-surface-low px-2.5 py-2 text-left hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+      className="flex min-h-[76px] min-w-0 items-center gap-2.5 bg-surface-low px-2.5 py-2 text-left hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
       <span style={{ borderColor: getCostBorderColor(champion.cost) }}
         className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border-2 bg-surface-container text-on-surface">
         {champion.icon_url && !imageFailed ? (
@@ -624,11 +625,11 @@ function ChampionGridTile({
             onSelect();
           }
         }}
-        className={`relative h-[116px] w-full overflow-hidden cursor-pointer group select-none ${
+        className={`relative min-h-[116px] w-full overflow-hidden cursor-pointer group select-none ${
           isCost7 ? 'cost-7-prismatic' : ''
         }`}
         style={{
-          backgroundColor: '#11141D',
+          backgroundColor: 'var(--board)',
           borderBottom: `2px solid ${borderColor}`,
         }}
       >
@@ -638,44 +639,35 @@ function ChampionGridTile({
             alt={displayName}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-            className="object-cover object-[center_20%] transition-transform duration-300 group-hover:scale-[1.04]"
+            className="object-cover object-[center_20%]"
             unoptimized
             onError={() => setImgErr(true)}
           />
         ) : (
           <div
-            className="absolute inset-0 flex items-center justify-center text-2xl font-bold tracking-tight"
-            style={{
-              background: `radial-gradient(circle at 70% 35%, ${borderColor}26, #11141D 72%)`,
-              color: `${borderColor}88`,
-            }}
+            className="absolute inset-0 flex items-center justify-center text-2xl font-bold"
+            style={{ color: 'var(--board-head)' }}
           >
             {displayName.slice(0, 2).toUpperCase()}
           </div>
         )}
 
-        {/* Smooth dark bottom vignette gradient for crisp white text in Dark & Light modes */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0d1017]/95 via-[#0d1017]/60 to-[#0d1017]/30"
-        />
 
-        {/* Banner Overlay Content */}
-        <div className="relative z-10 h-full p-3 flex flex-col justify-between">
+        <div className="relative z-10 min-h-[116px] p-2 flex flex-col gap-5 justify-between">
           {/* Top Row: Name (left) + Cost / Unlock / 2Ô Pills (right) */}
           <div className="flex items-start justify-between gap-2">
             <EntityTrigger
               type="unit"
               id={champion.id}
               focusable={false}
-              className="min-w-0 max-w-[65%]"
+              className="min-w-0 max-w-[65%] rounded-sm bg-[var(--board)] px-2 py-1"
             >
               <div className="min-w-0">
-                <h3 className="font-semibold text-base text-white leading-tight drop-shadow-sm truncate group-hover:text-[#F5C518] transition-colors">
+                <h3 className="font-semibold text-base text-[var(--board-head)] leading-tight group-hover:text-[var(--board-text)] transition-colors">
                   {displayName}
                 </h3>
                 {!isEn && nameEn && nameEn !== champion.name && (
-                  <span className="block text-caption tabular-nums text-white/70 leading-tight truncate">
+                  <span className="block text-caption tabular-nums text-[var(--board-head)] leading-tight">
                     {nameEn}
                   </span>
                 )}
@@ -685,8 +677,8 @@ function ChampionGridTile({
             <div className="flex items-center gap-1 shrink-0">
               {twoSlot && (
                 <span
-                  className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-caption tabular-nums font-bold border border-teal-300/40 text-teal-200"
-                  style={{ backgroundColor: 'rgba(13, 16, 23, 0.80)' }}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-caption tabular-nums font-bold border border-[var(--cost-7)] text-[var(--board-head)]"
+                  style={{ backgroundColor: 'var(--board)' }}
                   title={t('db_champ_2slots_full')}
                 >
                   {t('db_champ_2slots')}
@@ -694,19 +686,19 @@ function ChampionGridTile({
               )}
               {unlockable && (
                 <span
-                  className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm border border-[#F5C451]/45"
-                  style={{ backgroundColor: 'rgba(13, 16, 23, 0.82)' }}
+                  className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-xs border border-[var(--accent-solid)]"
+                  style={{ backgroundColor: 'var(--board)' }}
                   title={mechanic?.tooltip || t('db_champ_locked_badge')}
                 >
                   <UnlockCrestIcon size={13} />
                 </span>
               )}
               <span
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-caption tabular-nums font-bold border"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-caption tabular-nums font-bold border"
                 style={{
-                  backgroundColor: 'rgba(13, 16, 23, 0.82)',
-                  borderColor: `${borderColor}88`,
-                  color: isCost7 ? '#5EEAD4' : '#FFFFFF',
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: `color-mix(in srgb, ${borderColor} 53%, transparent)`,
+                  color: 'var(--text-primary)',
                 }}
               >
                 <CoinIcon size={11} />
@@ -716,7 +708,7 @@ function ChampionGridTile({
           </div>
 
           {/* Bottom Row: Trait Pills (left) + Range & Role (right) */}
-          <div className="flex items-end justify-between gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="flex items-center gap-1 flex-wrap min-w-0">
               {displayTraits.slice(0, 3).map((traitLabel, tIdx) => {
                 const rawTrait = rawTraits[tIdx] || traitLabel;
@@ -729,8 +721,8 @@ function ChampionGridTile({
                     focusable={false}
                   >
                     <span
-                      className="inline-flex items-center gap-1 text-caption font-medium px-1.5 py-0.5 rounded-sm border border-white/15 text-white/95 whitespace-nowrap"
-                      style={{ backgroundColor: 'rgba(13, 16, 23, 0.78)' }}
+                      className="inline-flex items-center gap-1 text-caption font-medium px-1.5 py-0.5 rounded-xs border border-[var(--board-on)] text-[var(--board-head)] whitespace-nowrap"
+                      style={{ backgroundColor: 'var(--board)' }}
                     >
                       {traitIcon && (
                         <TraitIcon
@@ -748,14 +740,14 @@ function ChampionGridTile({
               })}
             </div>
 
-            <div className="text-right shrink-0 leading-tight">
-              <div className="inline-flex items-center gap-1 text-caption tabular-nums text-white/80">
+            <div className="text-right rounded-xs bg-[var(--board)] px-1.5 py-1 leading-tight">
+              <div className="inline-flex items-center gap-1 text-caption tabular-nums text-[var(--board-head)]">
                 <RangeIcon size={11} />
                 <span>
                   {isEn ? `Range ${telemetry.range}` : `Tầm đánh ${telemetry.range}`}
                 </span>
               </div>
-              <div className="text-caption font-semibold text-white/95 truncate max-w-[118px]">
+              <div className="text-caption font-semibold text-[var(--board-head)] max-w-[118px]">
                 {roleLabel}
               </div>
             </div>
@@ -799,7 +791,7 @@ function ChampionGridTile({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {abilityIconUrl && !abilityImgErr ? (
-                  <div className="w-7 h-7 rounded-sm overflow-hidden bg-[var(--bg-slot)] shrink-0">
+                  <div className="w-7 h-7 rounded-xs overflow-hidden bg-[var(--bg-slot)] shrink-0">
                     <Image
                       src={abilityIconUrl}
                       alt={telemetry.ability.name}
@@ -811,7 +803,7 @@ function ChampionGridTile({
                     />
                   </div>
                 ) : null}
-                <h4 className="text-body-sm font-semibold text-[var(--text-primary)] truncate">
+                <h4 className="text-body-sm font-semibold text-[var(--text-primary)]">
                   {telemetry.ability.name}
                 </h4>
               </div>
@@ -848,7 +840,7 @@ function ChampionGridTile({
                   <strong className="font-semibold text-[var(--text-primary)]">
                     {t('db_champ_condition_label')}{' '}
                   </strong>
-                  {mechanic.tooltip}
+                  <StarText text={mechanic.tooltip} language={language} />
                 </span>
               </div>
             )}
@@ -859,7 +851,7 @@ function ChampionGridTile({
             <div className="py-1.5 first:pt-0 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                 <HPIcon size={13} />
-                <span>{isEn ? 'Health (1★/2★/3★)' : 'Máu (1★/2★/3★)'}</span>
+                <span><StarText text={isEn ? 'Health (1★/2★/3★)' : 'Máu (1★/2★/3★)'} language={language} /></span>
               </span>
               <span className="tabular-nums font-semibold text-[var(--text-primary)]">
                 {telemetry.hpByStar[0]} / {telemetry.hpByStar[1]} / {telemetry.hpByStar[2]}
@@ -869,7 +861,7 @@ function ChampionGridTile({
             <div className="py-1.5 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
                 <ADIcon size={13} />
-                <span>{isEn ? 'Attack Damage' : 'SMCK (1★/2★/3★)'}</span>
+                <span><StarText text={isEn ? 'Attack Damage' : 'SMCK (1★/2★/3★)'} language={language} /></span>
               </span>
               <span className="tabular-nums font-semibold text-[var(--text-primary)]">
                 {telemetry.adByStar[0]} / {telemetry.adByStar[1]} / {telemetry.adByStar[2]}
@@ -1140,19 +1132,20 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
     unlockFilter !== 'all' ||
     strategicTierFilter !== 'all';
 
+  const searchHint = subView === 'unlockables' ? t('db_champ_search_unlocks') : t('db_champ_search_grid');
   return (
     <div className="space-y-4">
       {/* ── Seamless Sub-View Switcher (94 Champions Grid vs 32 Unlockables Guide) ── */}
-      <div className="surface-card p-3.5 space-y-3">
+      <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
               onClick={() => setSubView('encyclopedia')}
-              className={`flex items-center gap-2 min-h-10 md:min-h-0 px-3 py-1.5 rounded-sm text-xs font-bold border transition-colors ${
+              className={`flex items-center gap-2 station-button px-3 py-1.5 rounded-sm text-xs font-bold border transition-colors ${
                 subView === 'encyclopedia'
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                  ? 'station-active'
+                  : 'station-secondary'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -1165,10 +1158,10 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
             <button
               type="button"
               onClick={() => setSubView('unlockables')}
-              className={`flex items-center gap-2 min-h-10 md:min-h-0 px-3 py-1.5 rounded-md text-xs font-bold border transition-colors ${
+              className={`flex items-center gap-2 station-button px-3 py-1.5 rounded-md text-xs font-bold border transition-colors ${
                 subView === 'unlockables'
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                  : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                  ? 'station-active'
+                  : 'station-secondary'
               }`}
             >
               <UnlockCrestIcon size={14} />
@@ -1194,25 +1187,22 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
         {/* Search + Trait Select + Unlock Quick Filter */}
         <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-          <div className="relative flex-1 min-w-[200px]">
+          <div data-hint={searchHint} className="catalog-search relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               aria-label={isEn ? 'Search champions' : 'Tìm tướng'}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                subView === 'unlockables'
-                  ? t('db_champ_search_unlocks')
-                  : t('db_champ_search_grid')
-              }
+              placeholder={searchHint}
               className="w-full h-8 pl-8 pr-8 bg-[var(--bg-slot)] border border-[var(--border-subtle)] rounded-md text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
             />
             {search && (
               <button
                 type="button"
+                aria-label={isEn ? 'Clear search' : 'Xóa tìm kiếm'}
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1249,7 +1239,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
 
           {/* Unlockable / Strategic Tier Pills */}
           {subView === 'encyclopedia' ? (
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() =>
@@ -1257,10 +1247,10 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                     prev === 'unlockable' ? 'all' : 'unlockable'
                   )
                 }
-                className={`inline-flex items-center gap-1.5 h-10 md:h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
                   unlockFilter === 'unlockable'
-                    ? 'bg-[var(--tier-a-bg)] text-[var(--tier-a)] border-[var(--tier-a)]/40'
-                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                    ? 'station-active'
+                    : 'station-secondary'
                 }`}
               >
                 <UnlockCrestIcon size={12} />
@@ -1275,8 +1265,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                 }
                 className={`h-8 px-2.5 rounded-md text-xs font-semibold border transition-colors ${
                   unlockFilter === 'standard'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                    : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                    ? 'station-active'
+                    : 'station-secondary'
                 }`}
               >
                 {t('db_champ_filter_standard', {
@@ -1285,7 +1275,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-1 shrink-0 flex-wrap">
+            <div className="flex items-center gap-1 flex-wrap">
               {(
                 [
                   { id: 'all', label: t('db_champ_tier_all') },
@@ -1300,8 +1290,8 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                   onClick={() => setStrategicTierFilter(tier.id)}
                   className={`h-8 px-2.5 rounded-md text-caption font-semibold border transition-colors ${
                     strategicTierFilter === tier.id
-                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--text-muted)]'
-                      : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                      ? 'station-active'
+                      : 'station-secondary'
                   }`}
                 >
                   {tier.label}
@@ -1373,18 +1363,17 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               );
               if (itemsInTier.length === 0) return null;
 
-              const badge = getUnlockCategoryBadge(tier.id, language);
 
               return (
                 <section key={tier.id} className="space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-1">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
+                        <h2 className="text-sm font-bold text-[var(--text-primary)]">
                           {isEn ? tier.titleEn : tier.titleVi}
                         </h2>
                         <span
-                          className={`text-caption tabular-nums font-bold px-2 py-0.5 rounded border ${badge.badgeClass}`}
+                          className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-xs border border-[var(--route-text)] bg-[var(--route-tint)] text-[var(--route-text)]"
                         >
                           {t('db_champ_units_count', { count: itemsInTier.length })}
                         </span>
@@ -1395,7 +1384,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                  <div className="catalog-details grid gap-3">
                     {itemsInTier.map((item) => (
                       <UnlockableGuideCard
                         key={item.championId}
@@ -1435,7 +1424,7 @@ export const ChampionInspectorTab: React.FC<ChampionInspectorTabProps> = ({
               </button>
             </div>
           ) : (
-            <div className={`grid gap-2 sm:grid-cols-2 ${showDetails ? 'xl:grid-cols-3' : 'md:grid-cols-3 xl:grid-cols-4'}`}>
+            <div className={showDetails ? 'catalog-details grid gap-3' : 'catalog-roster station-paper grid overflow-hidden'}>
               {filteredChampions.map((champ) => showDetails ? (
                 <ChampionGridTile
                   key={champ.id}

@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+
 import { useState } from 'react';
 import Image from 'next/image';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -15,26 +17,26 @@ function DamageTypeBadge({
   switch (type) {
     case 'physical':
       return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-orange-500/15 text-orange-800 dark:text-orange-300 border border-orange-500/30 whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-xs bg-[var(--orange-tint)] text-on-surface border border-hairline whitespace-nowrap">
           {label}
         </span>
       );
     case 'true':
       return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
           {label}
         </span>
       );
     case 'utility':
       return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-xs bg-[var(--green-tint)] text-on-surface border border-hairline whitespace-nowrap">
           {label}
         </span>
       );
     case 'magic':
     default:
       return (
-        <span className="text-caption font-bold px-2 py-0.5 rounded-sm bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-500/30 whitespace-nowrap">
+        <span className="text-caption font-bold px-2 py-0.5 rounded-xs bg-[var(--blue-tint)] text-on-surface border border-hairline whitespace-nowrap">
           {label}
         </span>
       );
@@ -60,7 +62,7 @@ export function ChampionAbilityCard({ telemetry, compact = false }: {
     <section className={compact ? "" : "surface-card rounded-sm overflow-hidden"}>
       <div className={compact ? "flex flex-wrap items-center gap-2 p-2" : "px-4 py-3 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap"}>
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0">
+          <div className="w-10 h-10 rounded-sm overflow-hidden bg-[var(--bg-slot)] border border-[var(--border-strong)] shrink-0">
             {!abilityImgErr && telemetry.ability.icon_url ? (
               <Image
                 src={telemetry.ability.icon_url}
@@ -82,7 +84,7 @@ export function ChampionAbilityCard({ telemetry, compact = false }: {
             <div className="text-caption font-bold text-[var(--text-muted)]">
               {t('db_drawer_ability')}
             </div>
-            <h2 className="text-sm font-bold text-[var(--text-primary)] truncate">
+            <h2 className="text-sm font-bold text-[var(--text-primary)]">
               {telemetry.ability.name}
             </h2>
           </div>
@@ -93,7 +95,7 @@ export function ChampionAbilityCard({ telemetry, compact = false }: {
             type={telemetry.ability.damageType}
             label={dmgTypeLabel}
           />
-          <span className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
+          <span className="text-caption tabular-nums font-bold px-2 py-0.5 rounded-xs bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)] whitespace-nowrap">
             {telemetry.manaStart}/{telemetry.manaMax}{' '}
             {t('db_champ_mana_short')}
           </span>
@@ -102,12 +104,12 @@ export function ChampionAbilityCard({ telemetry, compact = false }: {
     
       <div className={compact ? "space-y-2 p-2 pt-0" : "p-4 space-y-3"}>
         <p className="text-xs sm:text-body-sm text-[var(--text-primary)] leading-relaxed">
-          {telemetry.ability.description}
+          <StarText text={telemetry.ability.description} language={language} />
         </p>
     
         {!compact && telemetry.ability.scaling &&
           telemetry.ability.scaling.length > 0 && (
-            <div className="rounded-sm bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+            <div className="rounded-xs bg-[var(--bg-slot)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
               {telemetry.ability.scaling.map((row, idx) => (
                 <div
                   key={idx}

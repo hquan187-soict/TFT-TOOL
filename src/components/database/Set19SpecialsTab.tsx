@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+import { filterChipClass } from '@/components/ui/CostFilter';
 import { officialItemByName } from '@/lib/assets/official-art';
 import { findSetEquipment } from '@/lib/data/catalog/equipment';
 import { useMemo, useState } from 'react';
@@ -73,14 +75,14 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('db_tab_specials')}>
         {(['all', ...GROUPS] as const).map((value) => (
-          <button key={value} type="button" aria-pressed={group === value} onClick={() => setGroup(value)} className={`rounded-md border px-2.5 py-1.5 text-caption font-medium leading-none transition-colors ${group === value ? 'border-[var(--text-muted)] bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}`}>{label(value)}</button>
+          <button key={value} type="button" aria-pressed={group === value} onClick={() => setGroup(value)} className={filterChipClass(group === value)}>{label(value)}</button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
         <p className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-8 text-center text-sm text-[var(--text-secondary)]">{t('db_specials_empty')}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        <div className="station-paper grid grid-cols-1 gap-px overflow-hidden lg:grid-cols-2">
           {filtered.map((item) => {
             const entry = item.apiNameMatch ? entitiesById.get(item.apiNameMatch) : undefined;
             const en = language === 'en';
@@ -89,7 +91,7 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
             const icon = localIcons.includes(item.id) ? `/icon/${item.id}.png` : officialItemByName(item.nameEn)?.url ?? entry?.icon_url;
             const stats = en ? entry?.mechanics.stat_bonuses_en : entry?.stats.statBonuses;
             return (
-              <article key={item.id} className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <article key={item.id} className="min-w-0 bg-[var(--bg-surface)] p-3">
                 <div className="flex gap-3">
                   <SpecialIcon key={icon} group={item.group} src={icon} name={name} />
                   <div className="min-w-0 flex-1">
@@ -99,7 +101,7 @@ export function Set19SpecialsTab({ entities, localIcons }: { entities: StaticEnt
                       <span className="text-[var(--text-muted)]">{label(item.group)}</span>
                     </div>
                     {stats?.length ? <p className="mt-1 text-xs text-[var(--text-muted)]">{stats.join(' · ')}</p> : null}
-                    <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{description}</p>
+                    <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]"><StarText text={description} language={language} /></p>
                     {(language === 'en' ? item.activationEn : item.activationVi) && (
                       <p className="mt-1 text-caption leading-4 text-[var(--text-muted)]">{language === 'en' ? item.activationEn : item.activationVi}</p>
                     )}

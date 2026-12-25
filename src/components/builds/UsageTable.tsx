@@ -25,21 +25,18 @@ export function UsageTable({ rows, mode, items, units = {}, filtered = false }: 
   return (
     <StatsTable name={label} rows={rows} rowKey={row => row.key} href={mode === 'build' ? undefined : rowHref}
       small={row => row.counts[0] < 10} columns={[
-        { key: 'name', label, className: 'w-[42%] sm:w-[29%]', sort: mode === 'build' ? undefined : row => {
+        { key: 'name', label, className: 'w-[29%]', sort: mode === 'build' ? undefined : row => {
           const entity = mode === 'champion' ? units[row.key] : items[row.itemIds[0]];
           return entity ? en ? entity.nameEn : entity.nameVi : null;
         }, render: row => mode === 'champion' ? (units[row.key] && <ChampionLabel unit={units[row.key]} />)
           : <ItemIcons ids={row.itemIds} catalog={items} copy={'copy' in row ? row.copy : 1} labelled={mode === 'item'} /> },
-        { key: 'tier', label: text('Bậc', 'Tier'), className: 'w-[12%] sm:w-[9%]',
+        { key: 'tier', label: text('Bậc', 'Tier'), className: 'w-[9%]',
           sort: row => row.tier === null ? null : 'SABCD'.indexOf(row.tier), render: row => <TierCell tier={row.tier} /> },
-        { key: 'avg', label: text('Hạng TB', 'Avg place'), className: 'w-[21%] sm:w-[14%]',
-          sort: row => row.avg, render: row => <>
-            <Average value={row.avg} />
-            <div className="sm:hidden"><PlacementDelta value={row.delta} /></div>
-          </> },
-        { key: 'delta', label: text('Biến động', 'Placement Δ'), className: 'hidden w-[15%] sm:table-cell',
+        { key: 'avg', label: text('Hạng TB', 'Avg place'), className: 'w-[14%]',
+          sort: row => row.avg, render: row => <Average value={row.avg} /> },
+        { key: 'delta', label: text('Biến động', 'Placement Δ'), className: 'w-[15%]',
           sort: row => row.delta, render: row => <PlacementDelta value={row.delta} /> },
-        { key: 'win', label: text('Tỷ lệ thắng', 'Win rate'), className: 'hidden w-[13%] sm:table-cell',
+        { key: 'win', label: text('Tỷ lệ thắng', 'Win rate'), className: 'w-[13%]',
           sort: row => row.counts[3] / row.counts[0], render: row => <span title={text('Tỷ lệ top 4', 'Top 4 rate') + ' ' + percentage(row.counts[2] / row.counts[0])}>
             {percentage(row.counts[3] / row.counts[0])}
           </span> },

@@ -1,5 +1,7 @@
 'use client';
 
+import type { StationLine } from '@/components/ui/StationArt';
+
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,6 +9,8 @@ import { GripHorizontal, Minimize2, PanelsTopLeft, X } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import { ACTIVE_SET_ID, IS_SET_19 } from '@/lib/config/set';
 import type { FloatingToolsData } from '@/app/api/floating-tools/route';
+import { FlexClient } from '@/components/flex/FlexClient';
+import { makeFlexCatalog } from '@/lib/flex/catalog';
 import { CollabFlexClient } from '@/components/collab/CollabFlexClient';
 import { AugmentDirectoryTab } from '@/components/database/AugmentDirectoryTab';
 import { Set19RewardsTab } from '@/components/database/Set19RewardsTab';
@@ -15,6 +19,7 @@ import {
   findFloatingToolsDock,
   fitFloatingTools,
   FLOATING_TOOLS_DOCK_MIN_WIDTH,
+  FLOATING_TOOLS_MIN_WIDTH,
   type FloatingToolsBounds,
   type FloatingToolsSide,
 } from './floating-tools-bounds';
@@ -32,6 +37,11 @@ interface ActiveGesture {
 }
 const emptyUnits: string[] = [];
 
+function FloatingFlex() {
+  const [catalog] = useState(makeFlexCatalog);
+  return <FlexClient catalog={catalog} setId={ACTIVE_SET_ID} />;
+}
+
 function viewportSize() {
   return { width: document.documentElement.clientWidth, height: window.innerHeight };
 }
@@ -41,13 +51,14 @@ function initialBounds() {
   const width = 480;
   return fitFloatingTools({
     x: viewport.width - Math.min(760, width + 120) - 8,
-    y: 88,
+    y: (document.querySelector('.station-header')?.getBoundingClientRect().bottom ?? 0) + 12,
     width,
     height: Math.min(560, Math.round(viewport.height * 0.66)),
   }, viewport);
 }
 
-export default function FloatingTools({ active, dockSide, onDockChange, onSelect, onClose }: {
+export default function FloatingTools({ line, active, dockSide, onDockChange, onSelect, onClose }: {
+  line: StationLine;
   active: FloatingTool;
   dockSide: FloatingToolsSide | null;
   onDockChange: (side: FloatingToolsSide | null) => void;
@@ -67,7 +78,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
   const gesture = useRef<ActiveGesture | null>(null);
   const moveHandle = useRef<HTMLButtonElement>(null);
   const activeButton = useRef<HTMLButtonElement>(null);
-  const source = active === 'collab' ? 'collab' : 'reference';
+  const source = active === 'flex' ? null : active === 'collab' ? 'collab' : 'reference';
 
   useEffect(() => {
     setVisited((previous) => previous.has(active) ? previous : new Set([...previous, active]));
@@ -75,6 +86,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
   }, [active]);
 
   useEffect(() => {
+    if (!source) return;
     const controller = new AbortController();
     const requestedAt = Date.now();
     function refreshWhenFocused() {
@@ -182,6 +194,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
   const reference = data.reference?.source === 'reference' ? data.reference.payload : null;
   const title = isEn ? 'Floating reference' : 'Cửa sổ tra cứu';
   const moveLabel = isEn ? 'Move window (arrow keys)' : 'Di chuyển cửa sổ (phím mũi tên)';
+  const mobile = window.innerWidth < FLOATING_TOOLS_MIN_WIDTH;
   const dockingAvailable = window.innerWidth >= FLOATING_TOOLS_DOCK_MIN_WIDTH;
   const dockHint = isEn ? 'Drag to either edge to dock. Keyboard: Home or End.' : 'Kéo sát mép để ghim. Bàn phím: Home hoặc End.';
   const resizeLabel = isEn ? 'Resize window (arrow keys)' : 'Đổi kích thước (phím mũi tên)';
@@ -193,29 +206,30 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
       {snapSide && <div aria-hidden data-reference-preview={snapSide} />}
       <section
         id="floating-tools"
+        data-line={line}
         data-reference-dock={dockSide ?? undefined}
         role="dialog"
         aria-labelledby={titleId}
-        aria-modal={false}
-        className={`floating-tools-window fixed z-[90] flex flex-col overflow-hidden border-[var(--border-strong)] bg-[var(--bg-page)] ${dockSide ? '' : 'rounded-lg border shadow-[0_16px_48px_rgba(0,0,0,0.48)]'}`}
-        style={dockSide ? undefined : { left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }}
+        aria-modal={mobile}
+        className={`floating-tools-window fixed z-[90] flex flex-col overflow-hidden border-[var(--border-strong)] bg-[var(--bg-surface)] ${dockSide ? '' : 'rounded-lg border-2'}`}
+        style={dockSide || mobile ? undefined : { left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }}
       >
-        <header className="flex h-11 shrink-0 items-center border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5">
-          <button
+        <header className="flex min-h-12 shrink-0 items-center border-b border-[var(--border-subtle)] bg-[var(--route-tint)] text-[var(--route-text)] px-1.5">
+          {mobile ? <span id={titleId} className="flex-1 px-2 text-body font-bold">{title}</span> : <button
             ref={moveHandle}
             type="button"
             aria-label={moveLabel}
             title={dockingAvailable ? dockHint : moveLabel}
             aria-keyshortcuts={dockingAvailable ? 'Home End' : undefined}
-            className="flex h-full min-w-0 flex-1 touch-none select-none items-center gap-2 px-2 text-left hover:bg-[var(--bg-slot)] cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+            className="flex min-h-11 min-w-0 flex-1 touch-none select-none items-center gap-2 px-2 text-left hover:bg-[var(--bg-slot)] cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
             onPointerDown={(event) => startGesture(event, 'move')}
             onKeyDown={(event) => adjustWithKeys(event, 'move')}
             {...pointerHandlers}
           >
             <PanelsTopLeft size={16} className="shrink-0 text-[var(--accent-primary)]" aria-hidden />
-            <span id={titleId} className="min-w-0 flex-1 text-sm font-bold text-[var(--text-primary)]">{title}</span>
+            <span id={titleId} className="min-w-0 flex-1 text-body font-bold">{title}</span>
             <GripHorizontal size={18} className="text-[var(--text-muted)]" aria-hidden />
-          </button>
+          </button>}
           {dockSide && <button
             type="button"
             onClick={() => {
@@ -224,15 +238,15 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
             }}
             aria-label={restoreLabel}
             title={restoreLabel}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-slot)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--accent-primary)]"
+            className="station-target grid shrink-0 place-items-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-slot)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--accent-primary)]"
           >
             <Minimize2 size={15} aria-hidden />
           </button>}
-          <button type="button" onClick={onClose} aria-label={closeLabel} title={t('btn_close')} className="grid h-9 w-9 shrink-0 place-items-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-slot)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--accent-primary)]">
+          <button type="button" onClick={onClose} aria-label={closeLabel} title={t('btn_close')} className="station-target grid shrink-0 place-items-center rounded-sm text-[var(--text-secondary)] hover:bg-[var(--bg-slot)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-[var(--accent-primary)]">
             <X size={17} aria-hidden />
           </button>
         </header>
-        <div role="group" aria-label={isEn ? 'Reference tools' : 'Nhóm tra cứu'} className="grid shrink-0 auto-cols-fr grid-flow-col border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1">
+        <div role="group" aria-label={isEn ? 'Reference tools' : 'Nhóm tra cứu'} className="grid shrink-0 grid-cols-5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1">
           {floatingTools.map(({ id, icon: Icon, ...labels }) => (
             <button
               key={id}
@@ -240,7 +254,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
               type="button"
               onClick={() => onSelect(id)}
               aria-pressed={id === active}
-              className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent px-0.5 py-1 text-center text-caption font-semibold leading-tight text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] aria-pressed:border-[var(--accent-primary)] aria-pressed:text-[var(--accent-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent px-0.5 py-1 text-center text-caption font-semibold leading-tight [overflow-wrap:anywhere] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] aria-pressed:bg-[var(--route-tint)] aria-pressed:border-[var(--accent-primary)] aria-pressed:text-[var(--accent-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
             >
               <Icon size={14} aria-hidden />
               {labels[language]}
@@ -248,7 +262,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
           ))}
         </div>
 
-        {!data[source] && (
+        {source && !data[source] && (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-auto p-3 text-center text-sm text-[var(--text-secondary)]" role="status">
             {failed === source
               ? (isEn ? 'Unable to load the reference.' : 'Không tải được dữ liệu tra cứu.')
@@ -257,6 +271,11 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
           </div>
         )}
 
+        {visited.has('flex') && (
+          <div hidden={active !== 'flex'} className="floating-tool-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
+            <FloatingFlex />
+          </div>
+        )}
         {collab && visited.has('collab') && (
           <div hidden={active !== 'collab'} className="floating-tool-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
             <CollabFlexClient {...collab} activeSetId={ACTIVE_SET_ID} initialUnitIds={emptyUnits} embedded />
@@ -269,7 +288,7 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
         )}
         {reference && visited.has('augments') && (
           <div hidden={active !== 'augments'} className="floating-tool-content min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
-            {IS_SET_19 && <button type="button" onClick={() => setShowAugmentOdds(!showAugmentOdds)} aria-pressed={showAugmentOdds} className="mb-2 min-h-9 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-slot)] px-2.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]">
+            {IS_SET_19 && <button type="button" onClick={() => setShowAugmentOdds(!showAugmentOdds)} aria-pressed={showAugmentOdds} className="station-button station-secondary mb-2 rounded-md px-2.5 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]">
               {showAugmentOdds ? (isEn ? 'Back to augment search' : 'Trở lại tra lõi') : (isEn ? 'Augment reward odds' : 'Tỉ lệ thưởng từ lõi')}
             </button>}
             <div hidden={showAugmentOdds}><AugmentDirectoryTab augments={reference.augments} initialSearch="" embedded /></div>
@@ -285,8 +304,8 @@ export default function FloatingTools({ active, dockSide, onDockChange, onSelect
           </div>
         )}
 
-        {!dockSide && <footer className="flex h-6 shrink-0 justify-end border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <button type="button" aria-label={resizeLabel} title={resizeLabel} className="grid h-full w-10 touch-none cursor-nwse-resize place-items-center bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]" onPointerDown={(event) => startGesture(event, 'resize')} onKeyDown={(event) => adjustWithKeys(event, 'resize')} {...pointerHandlers}>
+        {!dockSide && !mobile && <footer className="flex h-[var(--target)] shrink-0 justify-end border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <button type="button" aria-label={resizeLabel} title={resizeLabel} className="grid h-full w-11 touch-none cursor-nwse-resize place-items-center bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]" onPointerDown={(event) => startGesture(event, 'resize')} onKeyDown={(event) => adjustWithKeys(event, 'resize')} {...pointerHandlers}>
             <span aria-hidden className="floating-resize-mark" />
           </button>
         </footer>}

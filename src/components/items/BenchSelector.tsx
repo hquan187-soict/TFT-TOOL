@@ -41,8 +41,8 @@ function ComponentButton({
       aria-label={isEn ? `Add ${name}` : `Thêm ${name}`}
       className={`group flex min-w-0 flex-col items-center gap-1 px-0.5 py-1 sm:p-1.5 rounded-sm border transition-colors duration-150 select-none ${
         disabled
-          ? 'border-transparent bg-[var(--bg-slot)] opacity-45 cursor-not-allowed'
-          : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] hover:bg-[var(--bg-elevated)] hover:border-[var(--text-muted)] cursor-pointer'
+          ? 'border-transparent bg-[var(--bg-slot)] border-dashed cursor-not-allowed'
+          : 'border-[var(--edge)] bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] hover:border-[var(--text-muted)] cursor-pointer'
       }`}
     >
       <EntityTrigger
@@ -85,9 +85,9 @@ function BenchSlot({
       <div
         role="img"
         aria-label={isEn ? `Empty bench slot ${index + 1}` : `Ô chờ trống ${index + 1}`}
-        className="h-9 rounded-sm sm:h-12 border border-dashed border-[var(--border-subtle)] bg-[var(--bg-slot)] flex items-center justify-center select-none"
+        className="h-14 rounded-sm border border-dashed border-[var(--edge)] bg-[var(--bg-surface)] flex items-center justify-center select-none"
       >
-        <span className="text-caption tabular-nums text-[var(--text-muted)] opacity-60">
+        <span className="text-caption tabular-nums text-[var(--text-muted)]">
           {index + 1}
         </span>
       </div>
@@ -106,7 +106,7 @@ function BenchSlot({
         onRemove(index);
       }}
       aria-label={isEn ? `Remove ${name}` : `Bỏ ${name}`}
-      className="relative group h-9 rounded-sm sm:h-12 border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--delta-bad)] flex items-center justify-center transition-colors cursor-pointer select-none"
+      className="relative group h-14 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--delta-bad)] flex items-center justify-center transition-colors cursor-pointer select-none"
     >
       <EntityTrigger
         type="item"
@@ -126,11 +126,11 @@ function BenchSlot({
 
       <span
         aria-hidden="true"
-        className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-sm border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+        className="absolute top-0 right-0 w-4 h-4 rounded-xs border flex items-center justify-center z-10"
         style={{
           backgroundColor: 'var(--delta-bad)',
           borderColor: 'var(--bg-surface)',
-          color: '#ffffff',
+          color: 'var(--bg-surface)',
         }}
       >
         <X size={9} />
@@ -145,12 +145,47 @@ export function BenchSelector({
   onRemove,
   onClear,
 }: BenchSelectorProps) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const isEn = language === 'en';
   const isFull = bench.length >= MAX_BENCH_SLOTS;
 
   return (
-    <div className="surface-card-flat p-3 space-y-3 sm:p-4">
+    <div className="station-paper p-3 space-y-3 sm:p-4">
+      {/* ── 8-Slot Bench Strip (Hàng chờ mảnh đồ) ── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-title font-bold text-[var(--route-text)]">
+              {isEn ? 'Component bench (8 slots)' : 'Băng ghế mảnh đồ (8 ô)'}
+            </span>
+            <span className="text-caption text-[var(--text-muted)]">
+              {t('bench_remove_hint')}
+            </span>
+          </div>
+          {bench.length > 0 && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="station-button station-secondary rounded-md px-2 shrink-0 flex items-center gap-1 text-caption font-bold text-[var(--text-muted)] hover:text-[var(--delta-bad)] transition-colors cursor-pointer"
+            >
+              <Trash2 size={11} />
+              {isEn ? 'Clear all' : 'Xóa tất cả'}
+            </button>
+          )}
+        </div>
+
+        <div className="bench-slots grid grid-cols-4 gap-2 p-2.5 bg-[var(--route-tint)] rounded-md">
+          {Array.from({ length: MAX_BENCH_SLOTS }, (_, idx) => (
+            <BenchSlot
+              key={`bench-slot-${idx}`}
+              compId={bench[idx]}
+              index={idx}
+              onRemove={onRemove}
+              isEn={isEn}
+            />
+          ))}
+        </div>
+      </div>
       {/* ── Section Label ── */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -160,7 +195,7 @@ export function BenchSelector({
           <p className="text-caption text-[var(--text-muted)] mt-0.5">
             {isEn
               ? 'Click a component to add (max 8 slots, duplicates allowed) · Includes Spatula & Frying Pan Emblems'
-              : 'Click để thêm vào băng ghế (tối đa 8 mảnh, cho phép trùng) · Hỗ trợ Xẻng Vàng & Chảo Vàng'}
+              : 'Chọn để thêm vào băng ghế (tối đa 8 mảnh, cho phép trùng) · Hỗ trợ Xẻng Vàng & Chảo Vàng'}
           </p>
         </div>
         <div
@@ -176,8 +211,8 @@ export function BenchSelector({
         </div>
       </div>
 
-      {/* ── 10 Base Component Grid (5 cols on mobile, 10 on desktop) ── */}
-      <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
+      {/* ── 10 Base Component Grid ── */}
+      <div className="bench-parts grid grid-cols-5 gap-1.5">
         {TFT_BASE_COMPONENTS.map((comp) => (
           <ComponentButton
             key={comp.id}
@@ -187,44 +222,6 @@ export function BenchSelector({
             isEn={isEn}
           />
         ))}
-      </div>
-
-      {/* ── 8-Slot Bench Strip (Hàng chờ mảnh đồ) ── */}
-      <div className="hairline-divider pt-3.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-caption font-semibold text-[var(--text-secondary)]">
-              {isEn ? 'Component bench (8 slots)' : 'Băng ghế mảnh đồ (8 ô)'}
-            </span>
-            <span className="text-caption text-[var(--text-muted)] hidden sm:inline">
-              {isEn
-                ? 'Click or right-click a slot to remove'
-                : 'Click hoặc chuột phải ô để xóa mảnh'}
-            </span>
-          </div>
-          {bench.length > 0 && (
-            <button
-              type="button"
-              onClick={onClear}
-              className="flex items-center gap-1 text-caption font-medium text-[var(--text-muted)] hover:text-[var(--delta-bad)] transition-colors cursor-pointer"
-            >
-              <Trash2 size={11} />
-              {isEn ? 'Clear all' : 'Xóa tất cả'}
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 p-1.5 bg-[var(--bg-slot)] rounded-sm">
-          {Array.from({ length: MAX_BENCH_SLOTS }, (_, idx) => (
-            <BenchSlot
-              key={`bench-slot-${idx}`}
-              compId={bench[idx]}
-              index={idx}
-              onRemove={onRemove}
-              isEn={isEn}
-            />
-          ))}
-        </div>
       </div>
     </div>
   );

@@ -72,8 +72,8 @@ function sanitizeCleanDescription(raw?: string): string {
 function getTierBadgeStyle(tier: TelemetryTier): React.CSSProperties {
   const lower = tier.toLowerCase();
   return {
-    color: `var(--tier-${lower})`,
-    backgroundColor: `var(--tier-${lower}-bg)`,
+    color: `var(--tier-${lower}-text)`,
+    backgroundColor: `var(--tier-${lower})`,
     borderColor: `var(--tier-${lower})`,
   };
 }
@@ -132,22 +132,22 @@ function EntryThumb({
   }, [src]);
 
   const borderCls = isPrismaticQuest
-    ? 'border-[var(--accent-primary)]/60'
+    ? 'border-[var(--accent-primary)]'
     : isHeroAugment
-    ? 'border-amber-500/60'
+    ? 'border-[var(--trait-gold)]'
     : 'border-[var(--border-subtle)]';
 
   if (!src || failed || src.includes('placeholder') || /\.(tex|dds)$/i.test(src)) {
     return (
       <div
-        className={`w-6 h-6 rounded bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderCls}`}
+        className={`w-6 h-6 rounded-xs bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 ${borderCls}`}
       >
         <Hexagon
           className={`w-3.5 h-3.5 ${
             isPrismaticQuest
               ? 'text-[var(--accent-primary)]'
               : isHeroAugment
-              ? 'text-amber-500'
+              ? 'text-[var(--orange-text)]'
               : 'text-[var(--text-muted)]'
           }`}
           strokeWidth={1.75}
@@ -158,7 +158,7 @@ function EntryThumb({
 
   return (
     <div
-      className={`w-6 h-6 rounded bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 overflow-hidden ${borderCls}`}
+      className={`w-6 h-6 rounded-xs bg-[var(--bg-slot)] border flex items-center justify-center shrink-0 overflow-hidden ${borderCls}`}
     >
       <Image
         src={src}
@@ -423,13 +423,13 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
         return {
           label: '2',
           className:
-            'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/35',
+            'bg-[var(--tier-b-bg)] text-[var(--text-primary)] border-[var(--tier-b)]',
         };
       case '3':
         return {
           label: '3',
           className:
-            'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35',
+            'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]',
         };
       default:
         return null;
@@ -439,13 +439,13 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
   return (
     <section
       aria-label={t('wing_augment_title')}
-      className="relative rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5"
+      className="relative border-b border-[var(--border-subtle)] pb-3"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Hexagon className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" strokeWidth={1.75} />
-          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] tracking-tight truncate">
+          <div role="presentation" className="text-caption font-bold text-[var(--text-primary)] break-words">
             {t('wing_augment_title')}
           </div>
         </div>
@@ -481,7 +481,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
             type="button"
             onClick={() => setQuery('')}
             aria-label={t('btn_close')}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <X className="w-3 h-3" />
           </button>
@@ -505,9 +505,9 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
               setSpecialFilter('all');
               setBrowseAll(true);
             }}
-            className={`px-2 py-0.5 rounded text-caption font-semibold border transition-colors ${
+            className={`px-2 py-0.5 rounded-xs text-caption font-semibold border transition-colors ${
               isAllBrowseActive
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40 font-bold'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)] font-bold'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
           >
@@ -522,9 +522,9 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
               setBrowseAll(false);
               setSpecialFilter((prev) => (prev === 'quest' ? 'all' : 'quest'));
             }}
-            className={`px-2 py-0.5 rounded text-caption font-bold border transition-colors ${
+            className={`px-2 py-0.5 rounded-xs text-caption font-bold border transition-colors ${
               specialFilter === 'quest'
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/50'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
           >
@@ -537,9 +537,9 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
               setBrowseAll(false);
               setSpecialFilter((prev) => (prev === 'hero' ? 'all' : 'hero'));
             }}
-            className={`px-2 py-0.5 rounded text-caption font-bold border transition-colors ${
+            className={`px-2 py-0.5 rounded-xs text-caption font-bold border transition-colors ${
               specialFilter === 'hero'
-                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/50'
+                ? 'bg-[var(--orange-tint)] text-[var(--orange-text)] border-[var(--trait-gold)]'
                 : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
           >
@@ -557,7 +557,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                     setBrowseAll(false);
                     setTierFilter((prev) => (prev === tierVal ? 'all' : tierVal));
                   }}
-                  className={`px-2 py-0.5 rounded text-caption font-bold border transition-colors ${
+                  className={`px-2 py-0.5 rounded-xs text-caption font-bold border transition-colors ${
                     active
                       ? 'border-current'
                       : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -590,12 +590,12 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                   setBrowseAll(false);
                   setRarityFilter((prev) => (prev === item.key ? 'all' : item.key));
                 }}
-                className={`py-0.5 px-1.5 rounded text-caption font-bold border transition-colors text-center ${
+                className={`py-0.5 px-1.5 rounded-xs text-caption font-bold border transition-colors text-center ${
                   active
                     ? item.key === '3'
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
+                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]'
                       : item.key === '2'
-                      ? 'bg-[var(--tier-b-bg)] text-[var(--tier-b)] border-[var(--tier-b)]/40'
+                      ? 'bg-[var(--tier-b-bg)] text-[var(--text-primary)] border-[var(--tier-b)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)]'
                     : 'bg-[var(--bg-slot)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                 }`}
@@ -626,7 +626,7 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
               setSpecialFilter('all');
               setBrowseAll(false);
             }}
-            className="inline-flex items-center px-2.5 py-1 rounded text-caption font-semibold bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)]/50 transition-colors cursor-pointer"
+            className="inline-flex items-center px-2.5 py-1 rounded-xs text-caption font-semibold bg-[var(--bg-elevated)] text-[var(--accent-primary)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
           >
             {language === 'en' ? 'Reset' : 'Đặt lại'}
           </button>
@@ -638,9 +638,9 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
             const badge = getRarityBadge(entry);
 
             const rowHighlightClass = entry.isPrismaticQuest
-              ? 'bg-[var(--accent-subtle)]/40 border-[var(--accent-primary)]/50 hover:border-[var(--accent-primary)]'
+              ? 'bg-[var(--accent-subtle)] border-[var(--accent-primary)] hover:border-[var(--accent-primary)]'
               : entry.isHeroAugment
-              ? 'bg-amber-500/10 border-amber-500/45 hover:border-amber-500/70'
+              ? 'bg-[var(--orange-tint)] border-[var(--trait-gold)] hover:border-[var(--trait-gold)]'
               : 'bg-[var(--bg-slot)] border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]';
 
             return (
@@ -664,25 +664,25 @@ export const QuickAugmentTierWidget: React.FC<QuickAugmentTierWidgetProps> = ({
                   />
 
                   <div className="min-w-0 flex-1">
-                    <div className="text-caption font-semibold text-[var(--text-primary)] truncate">
+                    <div className="text-caption font-semibold text-[var(--text-primary)] break-words">
                       {displayName}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
                     {entry.isPrismaticQuest && specialFilter !== 'quest' && (
-                      <span className="px-1 py-0.5 rounded text-caption font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/40">
+                      <span className="px-1 py-0.5 rounded-xs text-caption font-bold border bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]">
                         {t('wing_augment_quest')}
                       </span>
                     )}
                     {entry.isHeroAugment && specialFilter !== 'hero' && (
-                      <span className="px-1 py-0.5 rounded text-caption font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/45">
+                      <span className="px-1 py-0.5 rounded-xs text-caption font-bold border bg-[var(--orange-tint)] text-[var(--orange-text)] border-[var(--trait-gold)]">
                         {t('wing_augment_hero')}
                       </span>
                     )}
                     {badge && !entry.isPrismaticQuest && (
                       <span
-                        className={`px-1 py-0.5 rounded text-caption font-semibold border tabular-nums ${badge.className}`}
+                        className={`px-1 py-0.5 rounded-xs text-caption font-semibold border tabular-nums ${badge.className}`}
                       >
                         {badge.label}
                       </span>

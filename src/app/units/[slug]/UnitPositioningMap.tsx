@@ -31,8 +31,8 @@ export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
             <div key={row} className="grid w-[93.33%] grid-cols-7 gap-0.5"
               style={{ marginTop: row ? '-3%' : 0, marginLeft: row % 2 ? '6.67%' : 0 }}>
               {Array.from({ length: COLS }, (_, col) => (
-                <span key={col} className="hex-cell aspect-[1/1.12]"
-                  style={{ backgroundColor: row === suggestedRow ? 'var(--text-muted)' : 'var(--bg-highest)' }} />
+                <span key={col} className="unit-hex"
+                  style={{ backgroundColor: row === suggestedRow ? 'var(--route-tint)' : 'var(--bg-container)' }} />
               ))}
             </div>
           ))}
@@ -100,19 +100,18 @@ export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
                     onFocus={() => setHover(key)}
                     onBlur={() => setHover(null)}
                     aria-label={`${isEn ? 'Row' : 'Hàng'} ${r + 1}, ${isEn ? 'col' : 'cột'} ${c + 1}: ${cell ? (cell.pickRate * 100).toFixed(1) : '0'}%`}
-                    className="hex-cell aspect-[1/1.12] min-w-0 flex items-center justify-center text-caption tabular-nums font-bold hover:brightness-125 focus-visible:brightness-125 cursor-default"
+                    className="unit-hex grid place-items-center text-caption tabular-nums font-bold"
                     style={{
                       backgroundColor: cell
-                        ? `color-mix(in srgb, var(--accent-gold) ${pct}%, var(--bg-highest))`
-                        : 'var(--bg-highest)',
-                      color: cell
-                        ? cell.intensity > 0.55
-                          ? 'var(--accent-gold-text)'
-                          : 'var(--text-primary)'
-                        : 'var(--text-muted)',
+                        ? `color-mix(in srgb, var(--accent-gold) ${pct}%, var(--bg-container))`
+                        : 'var(--bg-container)',
                     }}
                   >
-                    {cell && hover === key ? `${(cell.pickRate * 100).toFixed(0)}%` : ''}
+                    {cell && hover === key && (
+                      <span className="rounded-xs bg-[var(--board)] px-1 text-[var(--board-head)]">
+                        {(cell.pickRate * 100).toFixed(0)}%
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -125,13 +124,12 @@ export const UnitPositioningMap: React.FC<UnitPositioningMapProps> = ({
         <span>{isEn ? 'Backline' : 'Hàng sau'}</span>
         <span className="flex items-center gap-1.5 normal-case">
           <span>{isEn ? 'Rare' : 'Ít'}</span>
-          <span
-            className="w-16 h-1"
-            style={{
-              background:
-                'linear-gradient(90deg, var(--bg-highest), var(--accent-gold))',
-            }}
-          />
+          <span aria-hidden="true" className="flex gap-px">
+            {[10, 35, 65, 90].map(pct => (
+              <span key={pct} className="h-2 w-4 rounded-xs"
+                style={{ background: `color-mix(in srgb, var(--accent-gold) ${pct}%, var(--bg-container))` }} />
+            ))}
+          </span>
           <span>{isEn ? 'Common' : 'Nhiều'}</span>
         </span>
       </div>

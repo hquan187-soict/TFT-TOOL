@@ -203,20 +203,20 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       : 'text-on-surface-subtle';
 
   const cardSurfaceClass = cn(
-    'w-full flex flex-col items-center gap-1.5 rounded-md p-1.5 transition-colors duration-[120ms] hover:bg-[var(--bg-container)]',
+    'w-full flex flex-col items-center gap-1.5 rounded-md py-1 transition-colors duration-[120ms] hover:bg-[var(--bg-container)]',
     adminMode && isSelectedForAdmin && 'bg-[var(--bg-elevated)] ring-2 ring-[var(--text-primary)]'
   );
 
   const tileBody = (
     <>
-      <div className="relative w-12 h-12 shrink-0">
+      <div className="tier-stop relative w-12 h-12 shrink-0">
         {emblemVisual ? (
           <EmblemCompositeIcon
             emblemIdOrName={emblemVisual.id}
             fallbackName={displayName}
             iconUrl={item.iconUrl}
             size={48}
-            roundedClassName="rounded-sm"
+            roundedClassName="rounded-xs"
             className="!w-full !h-full"
           />
         ) : isTrait ? (
@@ -242,7 +242,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
                 onError={() => setImgError(true)}
               />
             ) : (
-              <span className="font-headline text-xs font-bold uppercase tracking-tight text-on-surface-muted select-none">
+              <span className="font-headline text-xs font-bold text-on-surface-muted select-none">
                 {getMonogram(displayName)}
               </span>
             )}
@@ -252,7 +252,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
         {/* Unlockable Champion Lock Indicator (Top-Left) */}
         {isLockedUnit && (
           <span
-            className="absolute -top-1.5 -left-1.5 z-10 w-4 h-4 rounded-sm bg-surface-lowest border border-hairline-strong text-on-surface-muted flex items-center justify-center pointer-events-none"
+            className="absolute -top-1.5 -left-1.5 z-10 w-4 h-4 rounded-xs bg-surface-lowest border border-hairline-strong text-on-surface-muted flex items-center justify-center pointer-events-none"
             aria-label={isEn ? 'Unlockable champion' : 'Tướng mở khóa'}
           >
             <Lock className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
@@ -263,9 +263,9 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
         {isUnit && unitSlotsRequired > 1 ? (
           <span
             className={cn(
-              'absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-sm bg-surface-highest border tabular-nums text-caption font-bold leading-none pointer-events-none',
+              'absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-xs bg-surface-highest border tabular-nums text-caption font-bold leading-none pointer-events-none',
               isCost7
-                ? 'border-cost-7 text-cost-7'
+                ? 'border-cost-7 text-on-surface'
                 : 'border-hairline-strong text-on-surface'
             )}
             aria-label={
@@ -278,7 +278,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           </span>
         ) : isCost7 ? (
           <span
-            className="absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-sm bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-cost-7 pointer-events-none"
+            className="absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-xs bg-surface-lowest border border-cost-7 tabular-nums text-caption font-bold leading-none text-on-surface pointer-events-none"
             aria-label="7g"
           >
             {isEn ? '7g' : '7V'}
@@ -291,9 +291,9 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           props.item.filterCategory !== 'craftable' && (
             <span
               className={cn(
-                'absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-sm bg-surface-lowest border tabular-nums text-micro font-bold leading-none pointer-events-none',
+                'absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-xs bg-surface-lowest border tabular-nums text-micro font-bold leading-none pointer-events-none',
                 props.item.filterCategory === 'radiant_special' &&
-                  'border-secondary text-secondary',
+                  'border-secondary text-on-surface',
                 props.item.filterCategory !== 'radiant_special' &&
                   'border-hairline-strong text-on-surface-muted'
               )}
@@ -324,7 +324,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           (props.item.category === 'prismatic_quest' ||
             props.item.isPrismaticQuest) && (
             <span
-              className="absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-sm border border-trait-prismatic bg-surface-lowest text-on-surface tabular-nums text-caption font-bold leading-none pointer-events-none"
+              className="absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-xs border border-trait-prismatic bg-surface-lowest text-on-surface tabular-nums text-caption font-bold leading-none pointer-events-none"
               aria-label={isEn ? 'Prismatic Quest' : 'Nhiệm Vụ Kim Cương'}
             >
               Q
@@ -338,7 +338,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
           (props.item.category === 'hero_augment' ||
             props.item.isHeroAugment) && (
             <span
-              className="absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-sm border border-hairline-strong bg-surface-lowest text-on-surface tabular-nums text-caption font-bold leading-none pointer-events-none"
+              className="absolute -top-1.5 -right-1.5 z-10 px-1 py-px rounded-xs border border-hairline-strong bg-surface-lowest text-on-surface tabular-nums text-caption font-bold leading-none pointer-events-none"
               aria-label={isEn ? 'Hero Augment' : 'Lõi Anh Hùng'}
             >
               H
@@ -347,7 +347,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
 
         {/* Unit #1 BiS Mini-Icon */}
         {isUnit && unitTopBis && (
-          <div className="absolute -bottom-1 -right-1 z-10 w-[18px] h-[18px] rounded-sm overflow-hidden bg-surface-lowest border border-hairline-strong flex items-center justify-center pointer-events-none">
+          <div className="absolute -bottom-1 -right-1 z-10 w-[18px] h-[18px] rounded-xs overflow-hidden bg-surface-lowest border border-hairline-strong flex items-center justify-center pointer-events-none">
             {!bisImgError && unitTopBis.iconUrl ? (
               <Image
                 src={unitTopBis.iconUrl}
@@ -359,7 +359,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
                 onError={() => setBisImgError(true)}
               />
             ) : (
-              <span className="tabular-nums text-caption font-bold uppercase text-on-surface-muted leading-none">
+              <span className="tabular-nums text-caption font-bold text-on-surface-muted leading-none">
                 {getMonogram(bisName).slice(0, 1)}
               </span>
             )}
@@ -368,7 +368,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       </div>
 
       {/* 2-Line Clamped Localized Name */}
-      <span className="line-clamp-2 w-full text-center text-caption font-semibold leading-tight text-on-surface">
+      <span className="w-full text-center text-caption font-semibold leading-tight text-on-surface">
         {displayName}
       </span>
 
@@ -387,7 +387,7 @@ export const TierEntityTile: React.FC<TierEntityTileProps> = (props) => {
       focusable={!adminMode && !isUnit}
       ariaLabel={displayName}
       className={cn(
-        'w-[4.75rem] shrink-0 relative hover:z-20 focus-within:z-20',
+        'w-full shrink-0 relative hover:z-20 focus-within:z-20',
         className
       )}
     >

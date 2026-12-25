@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText, UnitStars } from '@/components/ui/UnitStars';
+
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { TraitEffectTier } from '@/types/tft';
@@ -53,7 +55,7 @@ function UnitMiniAvatar({
   if (!isUsableImageUrl(src) || failed) {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
+        className={`inline-flex items-center justify-center rounded-xs bg-[var(--bg-slot)] text-caption font-bold text-[var(--text-muted)] shrink-0 ${className}`}
         style={{ width: size, height: size }}
       >
         {alt.slice(0, 2).toUpperCase()}
@@ -80,7 +82,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
   activeCount,
 }) => {
   const { resolverIndex, getTelemetry, getUnitsByTrait } = useEntityTooltip();
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
 
   const resolved = resolveTrait(entityId, {
     index: resolverIndex,
@@ -90,7 +92,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
   if (!resolved) {
     return (
       <div className="w-[300px] rounded-sm p-3.5 text-xs text-[var(--text-secondary)]">
-        <div className="font-semibold text-[var(--text-primary)] truncate">
+        <div className="font-semibold text-[var(--text-primary)] break-words">
           {entityId}
         </div>
         <p className="mt-1 text-caption text-[var(--text-muted)]">
@@ -181,7 +183,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
   return (
     <div className="w-[300px] rounded-sm p-3.5 space-y-2.5 text-[var(--text-primary)]">
       {/* Header: Icon + Name + Active Count + Optional Avg Place */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--line-blue)]">
         <div className="flex items-center gap-2 min-w-0">
           <TraitIcon
             iconUrl={resolved.iconUrl || codexTrait?.icon_url}
@@ -192,11 +194,11 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
+              <h4 className="text-sm font-bold text-[var(--text-primary)] break-words">
                 {resolved.name}
               </h4>
               {typeof activeCount === 'number' && (
-                <span className="px-1.5 py-0.5 rounded-[6px] bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/35 text-caption font-bold tabular-nums shrink-0">
+                <span className="px-1.5 py-0.5 rounded-xs bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)] text-caption font-bold tabular-nums shrink-0">
                   {activeCount}
                 </span>
               )}
@@ -206,7 +208,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
         {telemetry && (
           <div className="text-right shrink-0">
-            <div className="text-caption uppercase text-[var(--text-muted)]">
+            <div className="text-caption text-[var(--text-muted)]">
               {language === 'en' ? 'Avg' : 'TB'}
             </div>
             <div
@@ -222,19 +224,19 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
 
       {/* Set 19 Special Mechanics Callouts */}
       {isKda && (
-        <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-caption flex items-center gap-1.5 text-purple-700 dark:text-purple-300 font-semibold">
-          <span>★</span>
+        <div className="p-2 rounded-lg bg-[var(--blue-tint)] border border-[var(--cost-4)] text-caption flex items-center gap-1.5 text-[var(--blue-text)] font-semibold">
+          <UnitStars level={1} label={t('station_star')} />
           <span>
             {language === 'vi'
-              ? 'Tính theo Tổng Cấp Sao (★) trên sàn đấu'
-              : 'Counts total Star Levels (★) on board'}
+              ? 'Tính theo Tổng Cấp Sao trên sàn đấu'
+              : 'Counts total Star Levels on board'}
           </span>
         </div>
       )}
 
       {isPrismaticQuestTrait && (
-        <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-caption space-y-0.5">
-          <div className="font-bold text-cyan-700 dark:text-cyan-300 flex items-center gap-1 text-caption uppercase">
+        <div className="p-2 rounded-lg bg-[var(--blue-tint)] border border-[var(--trait-prism)] text-caption space-y-0.5">
+          <div className="font-bold text-[var(--blue-text)] flex items-center gap-1 text-caption">
             <span>✦</span>
             <span>
               {language === 'vi'
@@ -251,8 +253,8 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       )}
 
       {isGuFeng && (
-        <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-caption space-y-0.5">
-          <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 text-caption uppercase">
+        <div className="p-2 rounded-lg bg-[var(--green-tint)] border border-[var(--line-green)] text-caption space-y-0.5">
+          <div className="font-bold text-[var(--green-text)] flex items-center gap-1 text-caption">
             <ScrollText className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>
               {language === 'vi'
@@ -271,7 +273,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
       {/* Trait Description */}
       {cleanDesc && (
         <p className="text-caption leading-relaxed text-[var(--text-secondary)]">
-          {cleanDesc}
+          <StarText text={cleanDesc} language={language} />
         </p>
       )}
 
@@ -291,16 +293,16 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
             return (
               <div
                 key={tier.minUnits}
-                className={`flex items-start gap-2 px-2 py-1 rounded-sm text-caption leading-snug transition-colors ${
+                className={`flex items-start gap-2 px-2 py-1 rounded-xs text-caption leading-snug transition-colors ${
                   isTierActive
                     ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-border)] font-semibold'
                     : hasActiveContext
-                    ? 'text-[var(--text-muted)] opacity-70'
+                    ? 'text-[var(--text-muted)]'
                     : 'text-[var(--text-secondary)]'
                 }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-sm tabular-nums text-caption font-bold shrink-0 ${
+                  className={`inline-flex items-center justify-center min-w-[22px] px-1 py-0.5 rounded-xs tabular-nums text-caption font-bold shrink-0 ${
                     isTierActive
                       ? 'bg-[var(--bg-container)] text-[var(--accent-primary)]'
                       : 'bg-[var(--bg-slot)] text-[var(--text-muted)]'
@@ -309,7 +311,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                   {tier.minUnits}
                 </span>
                 <span className="min-w-0 flex-1">
-                  {tierDesc ||
+                  {tierDesc ? <StarText text={tierDesc} language={language} /> :
                     (language === 'en'
                       ? `${tier.minUnits} units`
                       : `Mốc ${tier.minUnits} tướng`)}
@@ -332,7 +334,7 @@ export const TraitTooltipCard: React.FC<TraitTooltipCardProps> = ({
                 <div
                   key={unit.id}
                   title={`${unitName} (${unit.cost}g)`}
-                  className={`relative w-7 h-7 rounded-[6px] border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
+                  className={`relative w-7 h-7 rounded-xs border-2 overflow-hidden bg-[var(--bg-slot)] champion-cost-border ${
                     isCost7 ? 'cost-7-prismatic champion-cost-7' : ''
                   }`}
                   style={isCost7 ? undefined : { borderColor }}

@@ -97,7 +97,7 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
   const badgePill = (
     <span
       className={cn(
-        'inline-flex items-center rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-container)] select-none whitespace-nowrap',
+        'inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-container)] select-none whitespace-nowrap',
         sizeCfg.chipClasses,
         !showName && !hasCount && 'pr-0.5',
         !interactive && className
@@ -114,7 +114,7 @@ export const TraitBadge: React.FC<TraitBadgeProps> = ({
       {hasCount && (
         <span
           className={cn(
-            'font-semibold tabular-nums leading-none',
+            'font-bold tabular-nums leading-none',
             isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
           )}
         >

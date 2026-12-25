@@ -1,5 +1,7 @@
 'use client';
 
+import { StarText } from '@/components/ui/UnitStars';
+
 import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { TierCrest } from '@/components/ui/TierCrest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,11 +49,11 @@ function renderSpecialItemBadge(spec: Set19Special, label: string): React.ReactN
   const id = spec.id;
   const Icon =
     id === 'beast-scroll' || id === 'heavenly-scroll' ? (
-      <ScrollText className="w-3 h-3 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+      <ScrollText className="w-3 h-3 text-[var(--orange-text)]" aria-hidden="true" />
     ) : id === 'bard-horn' ? (
-      <Music className="w-3 h-3 text-amber-600 dark:text-[#F5C518]" aria-hidden="true" />
+      <Music className="w-3 h-3 text-[var(--orange-text)]" aria-hidden="true" />
     ) : id === 'record-contract' ? (
-      <Disc3 className="w-3 h-3 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+      <Disc3 className="w-3 h-3 text-[var(--blue-text)]" aria-hidden="true" />
     ) : (
       <Zap className="w-3 h-3 text-[var(--accent-primary)]" aria-hidden="true" />
     );
@@ -59,7 +61,7 @@ function renderSpecialItemBadge(spec: Set19Special, label: string): React.ReactN
   return (
     <span
       title={label}
-      className="w-[18px] h-[18px] rounded-[3px] bg-[var(--bg-slot)] border border-[var(--border-strong)] inline-flex items-center justify-center shrink-0"
+      className="w-[18px] h-[18px] rounded-xs bg-[var(--bg-slot)] border border-[var(--border-strong)] inline-flex items-center justify-center shrink-0"
     >
       {Icon}
     </span>
@@ -91,7 +93,7 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({
     <div className="flex flex-col items-center min-w-0 w-full">
       <div
         className={cn(
-          'relative rounded-md overflow-hidden bg-[var(--bg-elevated)] shrink-0',
+          'relative rounded-sm overflow-hidden bg-[var(--bg-elevated)] shrink-0',
           compact ? 'w-9 h-9' : 'w-10 h-10'
         )}
         style={{ border: `2px solid ${borderColor}` }}
@@ -120,7 +122,7 @@ const PinnedUnitTile: React.FC<PinnedUnitTileProps> = ({
             style={
               unit.is_carry
                 ? {
-                    color: 'var(--tier-a)',
+                    color: 'var(--orange-text)',
                     backgroundColor: 'var(--bg-page)',
                   }
                 : {
@@ -227,7 +229,7 @@ export const PinnedCompsWidget: React.FC = () => {
             className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0"
             strokeWidth={1.75}
           />
-          <div role="presentation" className="text-xs font-bold tracking-tight text-[var(--text-primary)] truncate">
+          <div role="presentation" className="text-xs font-bold text-[var(--text-primary)] break-words">
             {t('wing_pinned_title')}
           </div>
         </div>
@@ -242,7 +244,7 @@ export const PinnedCompsWidget: React.FC = () => {
       {/* Empty State */}
       {!activeComp ? (
         <div className="rounded-md bg-[var(--bg-slot)] border border-[var(--border-subtle)] p-3.5 text-center space-y-1.5">
-          <div className="w-7 h-7 mx-auto rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]">
+          <div className="w-7 h-7 mx-auto rounded-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]">
             <Pin className="w-3.5 h-3.5" strokeWidth={1.75} />
           </div>
           <p className="text-xs font-semibold text-[var(--text-primary)]">
@@ -257,12 +259,12 @@ export const PinnedCompsWidget: React.FC = () => {
           {/* 1 / 2 / 3 Switcher Tabs */}
           {pinnedComps.length > 1 && (
             <Tabs
-              variant="segmented"
+              variant="ticket"
               ariaLabel={t('wing_pinned_title')}
               items={pinnedComps.map((comp, idx) => ({
                 value: String(idx),
                 label: idx + 1,
-                title: comp.custom_name || comp.comp_name,
+                title: (comp.custom_name || comp.comp_name).replaceAll('\u2605', ' ' + t('station_star')),
               }))}
               value={String(safeIndex)}
               onChange={(v) => setActiveIndex(Number(v))}
@@ -291,14 +293,14 @@ export const PinnedCompsWidget: React.FC = () => {
                     <TierCrest tier={activeComp.tier} size="xs" />
                     <div className="min-w-0">
                       <div
-                        className="text-xs font-bold text-[var(--text-primary)] truncate leading-snug"
-                        title={compTitle}
+                        className="text-xs font-bold text-[var(--text-primary)] break-words leading-snug"
+                        title={compTitle.replaceAll('\u2605', ' ' + t('station_star'))}
                       >
-                        {compTitle}
+                        <StarText text={compTitle} language={language} />
                       </div>
                       {rollBadge && (
-                        <span className="inline-block mt-0.5 text-caption font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded px-1.5 py-0.5 tabular-nums truncate max-w-full">
-                          {rollBadge}
+                        <span className="inline-block mt-0.5 text-caption font-semibold text-[var(--text-secondary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xs px-1.5 py-0.5 tabular-nums truncate max-w-full">
+                          <StarText text={rollBadge} language={language} />
                         </span>
                       )}
                     </div>
@@ -309,7 +311,7 @@ export const PinnedCompsWidget: React.FC = () => {
                     onClick={() => unpinComp(activeComp.signature)}
                     title={t('wing_pinned_unpin')}
                     aria-label={t('wing_pinned_unpin')}
-                    className="w-6 h-6 rounded-md inline-flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
+                    className="w-6 h-6 rounded-xs inline-flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] transition-colors"
                   >
                     <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
@@ -370,9 +372,9 @@ export const PinnedCompsWidget: React.FC = () => {
                             {unit.is_carry ? (
                               <span
                                 aria-label="Carry"
-                                className="text-caption font-bold uppercase px-1 py-0.5 rounded shrink-0 leading-none"
+                                className="text-caption font-bold px-1 py-0.5 rounded-xs shrink-0 leading-none"
                                 style={{
-                                  color: 'var(--tier-a)',
+                                  color: 'var(--orange-text)',
                                   backgroundColor: 'var(--tier-a-bg)',
                                 }}
                               >
@@ -381,7 +383,7 @@ export const PinnedCompsWidget: React.FC = () => {
                             ) : unit.is_main_tank ? (
                               <span
                                 aria-label="Tank"
-                                className="text-caption font-bold uppercase px-1 py-0.5 rounded shrink-0 leading-none"
+                                className="text-caption font-bold px-1 py-0.5 rounded-xs shrink-0 leading-none"
                                 style={{
                                   color: 'var(--accent-primary)',
                                   backgroundColor: 'var(--accent-subtle)',
@@ -451,7 +453,7 @@ export const PinnedCompsWidget: React.FC = () => {
                   onClick={() => handleCopyPlannerCode(activeComp.signature, teamPlannerCode)}
                   disabled={!teamPlannerCode}
                   title={t(teamPlannerCode ? 'wing_pinned_copy_code' : 'team_planner_code_unavailable')}
-                  className={`w-full h-8 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                  className={`w-full h-8 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:cursor-not-allowed ${
                     isCopied
                       ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--border-strong)]'
                       : 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'

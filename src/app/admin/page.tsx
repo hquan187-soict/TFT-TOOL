@@ -9,7 +9,7 @@ export default async function AdminPage() {
   const setNumber = activeSetId.replace(/\D/g, '') || '19';
 
   return (
-    <div className="space-y-4">
+    <div className="station-tools space-y-4 [overflow-wrap:anywhere]">
       <AdminHeader setNumber={setNumber} />
 
       {/* ── Admin Client Shell ───────────────────────────────────────── */}

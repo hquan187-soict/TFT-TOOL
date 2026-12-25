@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, ChevronRight, Clock3 } from 'lucide-react';
 import type {
   DailyTier,
   PatchChange,
@@ -28,6 +28,8 @@ function mapDailyTierToCrest(tier: DailyTier): Exclude<TierRating, 'Spicy'> | 'S
 }
 
 export interface MetaChangelogStripProps {
+  children: React.ReactNode;
+  facts: React.ReactNode;
   shifts: DailyTierShiftItem[];
   listDate?: string | null;
   language: SupportedLanguage;
@@ -75,6 +77,8 @@ const ShiftArrowBadge: React.FC<{ direction: 'up' | 'down' }> = ({
 };
 
 export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
+  children,
+  facts,
   shifts,
   listDate,
   language,
@@ -91,9 +95,6 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
     releases.find((r) => r.label === selectedLabel) ?? currentRelease;
   const isCurrentSelected = selectedRelease?.label === currentRelease?.label;
 
-  if (shifts.length === 0 && !currentRelease) {
-    return null;
-  }
   const currentSummary = currentRelease
     ? summarizeRelease(currentRelease, isEn)
     : '';
@@ -105,151 +106,56 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
       })
     : null;
 
-  return (
-    <section
-      aria-label={isEn ? 'Meta Changelog' : 'Biến động bản'}
-      className="bg-surface-low border border-hairline rounded-sm"
+  const detailsButton = (
+    <button
+      type="button"
+      onClick={() => setIsOpen((prev) => !prev)}
+      aria-expanded={isOpen}
+      className="inline-flex items-center gap-1 whitespace-nowrap font-bold hover:underline"
     >
-      {/* Slim Single-Line Meta Changelog Ticker */}
-      <div className="min-h-[38px] px-3 py-1 flex items-center justify-between gap-2 flex-nowrap">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
-          <span className="text-caption font-semibold text-on-surface-muted shrink-0 whitespace-nowrap">
-            <span className="sm:hidden">{isEn ? 'Patch:' : 'Meta:'}</span>
-            <span className="hidden sm:inline">
-              {isEn ? 'Patch Shifts:' : 'Biến động bản:'}
-            </span>
-          </span>
+      {isOpen ? (isEn ? 'Collapse' : 'Thu gọn') : isEn ? 'Patch details' : 'Xem chi tiết'}
+      <ChevronDown size={15} className={cn(isOpen && 'rotate-180')} aria-hidden />
+    </button>
+  );
 
-          <span
-            className="inline-block h-3.5 w-px bg-hairline shrink-0"
-            aria-hidden="true"
-          />
-
-          {currentRelease && (
-            <span
-              className="inline-flex items-center h-6 px-1.5 rounded-sm border border-hairline-strong bg-surface-lowest text-caption font-bold tabular-nums text-on-surface shrink-0"
-              title={isEn ? 'Current patch' : 'Phiên bản hiện tại'}
-            >
-              {currentRelease.label}
-            </span>
-          )}
-          {currentSummary && (
-            <span className="hidden lg:inline text-caption text-on-surface-muted whitespace-nowrap shrink-0 tabular-nums">
-              {currentSummary}
-            </span>
-          )}
-
-          {/* Reversible Shift Filter Chips */}
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto scrollbar-none pr-1">
-            {previewShifts.map((shift, idx) => {
-              const shortTitle = (isEn ? shift.nameEn : shift.nameVi)
-                .split('&')[0]
-                .trim();
-              const isActive = activeShiftSignature === shift.compSignature;
-              const isUp = shift.direction === 'up';
+  return (
+    <>
+      <div className="meta-station">
+        {children}
+        {previewShifts.length > 0 && (
+          <section className="departures" aria-label={isEn ? 'Meta Changelog' : 'Biến động bản'}>
+            <header>
+              <h2 className="flex items-center gap-1.5">
+                <Clock3 size={20} aria-hidden />
+                {isEn ? 'Patch shifts' : 'Biến động bản'}
+              </h2>
+              <span>{currentRelease?.label}</span>
+              {detailsButton}
+            </header>
+            {previewShifts.map((shift) => {
+              const name = isEn ? shift.nameEn : shift.nameVi;
+              const active = shift.compSignature === activeShiftSignature;
               return (
                 <button
-                  key={shift.compSignature}
                   type="button"
+                  key={shift.compSignature}
                   onClick={() => onSelectShift?.(shift)}
-                  aria-pressed={isActive}
-                  className={cn(
-                    idx === 0
-                      ? 'inline-flex'
-                      : idx === 1
-                        ? 'hidden md:inline-flex'
-                        : 'hidden lg:inline-flex',
-                    'items-center gap-1.5 h-10 md:h-7 px-2 rounded-sm border text-xs transition-colors duration-100 shrink-0 cursor-pointer',
-                    isActive
-                      ? 'bg-[var(--bg-elevated)] border-[var(--text-muted)] text-on-surface'
-                      : 'bg-surface-lowest border-hairline text-on-surface hover:bg-surface-container hover:border-hairline-strong'
-                  )}
-                  title={
-                    isActive
-                      ? isEn
-                        ? 'Click again to clear filter'
-                        : 'Bấm lần nữa để hủy lọc'
-                      : `${isEn ? shift.nameEn : shift.nameVi}: ${shift.fromTier} → ${shift.toTier}`
-                  }
+                  aria-pressed={active}
+                  title={active
+                    ? isEn ? 'Click again to clear filter' : 'Bấm lần nữa để hủy lọc'
+                    : `${name}: ${shift.fromTier} → ${shift.toTier}`}
                 >
                   <ShiftArrowBadge direction={shift.direction} />
-                  <span
-                    className={cn(
-                      'font-semibold truncate',
-                      idx === 0
-                        ? 'max-w-[116px] sm:max-w-[136px]'
-                        : 'max-w-[136px]'
-                    )}
-                  >
-                    {shortTitle}
-                  </span>
-                  <span
-                    className={cn(
-                      'tabular-nums text-caption font-bold whitespace-nowrap shrink-0',
-                      isActive
-                        ? 'text-on-surface'
-                        : isUp
-                          ? 'text-delta-good'
-                          : 'text-delta-bad'
-                    )}
-                  >
-                    {shift.fromTier}→{shift.toTier}
-                  </span>
+                  {name}
+                  <b className="ml-auto whitespace-nowrap">{shift.fromTier} → {shift.toTier}</b>
                 </button>
               );
             })}
-          </div>
-        </div>
-
-        {/* AI Meta Link + Expand Details Button */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Link
-            href="/ai-meta"
-            prefetch={true}
-            className="hidden sm:inline-flex items-center gap-1.5 h-10 md:h-7 px-2.5 rounded-sm bg-surface-lowest hover:bg-surface-container border border-hairline hover:border-hairline-strong text-xs font-semibold text-on-surface-muted hover:text-on-surface transition-colors duration-100 whitespace-nowrap"
-            title={
-              isEn
-                ? 'Open AI Meta Insights (LightGBM)'
-                : 'Mở phân tích AI Meta (LightGBM)'
-            }
-          >
-            <span>AI Meta</span>
-            <span className="text-caption font-semibold text-on-surface-subtle">
-              BETA
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setIsOpen((prev) => !prev)}
-            aria-expanded={isOpen}
-            className="inline-flex items-center gap-1 h-10 md:h-7 px-2.5 rounded-sm bg-surface-container hover:bg-surface-high border border-hairline-strong text-xs font-semibold text-on-surface transition-colors duration-100 whitespace-nowrap cursor-pointer"
-          >
-            <span className="sm:hidden">
-              {isOpen ? (isEn ? 'Hide' : 'Ẩn') : isEn ? 'Details' : 'Chi tiết'}
-            </span>
-            <span className="hidden sm:inline">
-              {isOpen
-                ? isEn
-                  ? 'Collapse'
-                  : 'Thu gọn'
-                : isEn
-                  ? 'Patch details'
-                  : 'Xem chi tiết'}
-            </span>
-            <ChevronDown
-              className={cn(
-                'w-3.5 h-3.5 text-on-surface-muted transition-transform duration-100',
-                isOpen && 'rotate-180'
-              )}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+          </section>
+        )}
       </div>
-
-      {/* Expanded Tier Shifts Drawer */}
       {isOpen && (
-        <div className="border-t border-hairline bg-surface-lowest p-3.5 sm:px-4 space-y-3">
+        <div className="border-b border-hairline py-3 space-y-3">
           {releases.length > 0 && (
             <div
               role="tablist"
@@ -294,14 +200,6 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                   {dateLabel}
                 </span>
               )}
-              <Link
-                href="/ai-meta"
-                prefetch={true}
-                className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-low border border-hairline text-xs font-semibold text-on-surface"
-              >
-                <span>AI Meta</span>
-                <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-              </Link>
             </div>
           </div>
 
@@ -319,7 +217,7 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
                     aria-pressed={isActive}
                     onClick={() => onSelectShift?.(shift)}
                     className={cn(
-                      'text-xs font-semibold transition-colors duration-100 text-left truncate block max-w-full cursor-pointer',
+                      'text-xs font-semibold transition-colors duration-100 text-left block max-w-full cursor-pointer',
                       isActive
                         ? 'text-on-surface underline underline-offset-4'
                         : 'text-on-surface hover:underline underline-offset-4'
@@ -358,7 +256,16 @@ export const MetaChangelogStrip: React.FC<MetaChangelogStripProps> = ({
           )}
         </div>
       )}
-    </section>
+      <div className="meta-facts">
+        <span>{facts}</span>
+        {currentRelease && !previewShifts.length && detailsButton}
+        {currentSummary && <span>{currentSummary}</span>}
+        <Link href="/ai-meta" prefetch title={isEn ? 'Open AI Meta Insights (LightGBM)' : 'Mở phân tích AI Meta (LightGBM)'}
+          className="inline-flex items-center gap-1 text-accent-primary hover:underline">
+          AI Meta BETA <ArrowUpRight size={14} aria-hidden />
+        </Link>
+      </div>
+    </>
   );
 };
 
@@ -586,11 +493,11 @@ const PatchChangeRow: React.FC<{
           width={20}
           height={20}
           loading="lazy"
-          className={cn('w-5 h-5 shrink-0 object-cover', entity.cost ? 'rounded-sm border-2' : 'rounded-sm')}
+          className={cn('w-5 h-5 shrink-0 object-cover', entity.cost ? 'rounded-xs border-2' : 'rounded-xs')}
           style={entity.cost ? { borderColor: getCostBorderColor(entity.cost) } : undefined}
         />
       )}
-      <span className="text-xs font-semibold text-on-surface truncate">{entity.name}</span>
+      <span className="text-xs font-semibold text-on-surface [overflow-wrap:anywhere]">{entity.name}</span>
     </span>
   );
 
@@ -599,7 +506,7 @@ const PatchChangeRow: React.FC<{
       <DirectionMark direction={change.direction} isEn={isEn} />
       {/* Name and stat stack on phones so the stat label stays readable. */}
       <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2">
-        <span className="sm:w-[28%] min-w-0 shrink-0">
+        <span className="sm:w-[35%] min-w-0 shrink-0">
           {entity.tooltipType && change.entityId ? (
             <EntityTrigger type={entity.tooltipType} id={change.entityId} className="inline-flex items-center min-w-0 max-w-full align-middle">
               {nameNode}
@@ -608,11 +515,11 @@ const PatchChangeRow: React.FC<{
             nameNode
           )}
         </span>
-        <span className="flex-1 min-w-0 text-xs text-on-surface-muted truncate pl-[26px] sm:pl-0" title={change.statLabelEn}>
+        <span className="flex-1 min-w-0 text-xs text-on-surface-muted [overflow-wrap:anywhere] pl-[26px] sm:pl-0" title={change.statLabelEn}>
           {isEn ? change.statLabelEn : change.statLabelVi}
         </span>
       </span>
-      <span className="shrink-0 text-xs tabular-nums whitespace-nowrap text-right">
+      <span className="max-w-[38%] text-xs tabular-nums text-right [overflow-wrap:anywhere]">
         {change.before ? (
           <>
             <span className="text-on-surface-subtle">{change.before}</span>

@@ -102,11 +102,11 @@ export function Set19DisconnectedMap({
   return (
     <div className="space-y-3">
       {/* ── Compact Header & Quick Champion Picker Strip ── */}
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4 space-y-3">
+      <div className="station-paper p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] tracking-tight">
+              <h2 className="text-sm sm:text-base font-semibold text-[var(--text-primary)]">
                 {isEn
                   ? 'Disconnected Orb Positions — Set 19'
                   : 'Vị trí báu vật kết nối gián đoạn — Mùa 19'}
@@ -129,7 +129,7 @@ export function Set19DisconnectedMap({
             <button
               type="button"
               onClick={() => setSelectedId(null)}
-              className="inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              className="station-button inline-flex items-center gap-1 self-start sm:self-center shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>{isEn ? 'Clear selection' : 'Bỏ chọn'}</span>
@@ -157,7 +157,7 @@ export function Set19DisconnectedMap({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => toggleSelect(unit.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
+                  className={`station-button inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
                     isSelected
                       ? 'border-[var(--text-muted)] bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-slot)] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
@@ -169,7 +169,7 @@ export function Set19DisconnectedMap({
                     width={20}
                     height={20}
                     unoptimized
-                    className="h-5 w-5 shrink-0 rounded-sm border object-cover"
+                    className="h-5 w-5 shrink-0 rounded-xs border object-cover"
                     style={{
                       borderColor: isSelected
                         ? 'var(--text-primary)'
@@ -259,14 +259,14 @@ export function Set19DisconnectedMap({
                   width={36}
                   height={36}
                   unoptimized
-                  className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-sm border-2 object-cover"
+                  className="h-7 w-7 sm:h-9 sm:w-9 shrink-0 rounded-xs border-2 object-cover"
                   style={{ borderColor: oneCostBorder }}
                 />
                 <div className="text-left min-w-0">
-                  <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+                  <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                     {selectedUnit.name}
                   </div>
-                  <div className="text-caption sm:text-caption tabular-nums text-[var(--text-primary)] font-semibold">
+                  <div className="text-caption tabular-nums text-[var(--text-primary)] font-semibold">
                     #{selectedUnit.index + 1} / 14 · 1g
                   </div>
                 </div>
@@ -286,7 +286,7 @@ export function Set19DisconnectedMap({
               </div>
 
               {neighborPair && (
-                <p className="text-caption sm:text-caption leading-snug text-[var(--text-secondary)]">
+                <p className="text-caption leading-snug text-[var(--text-secondary)]">
                   {isEn
                     ? `Between ${neighborPair.prev.name} & ${neighborPair.next.name}`
                     : `Nằm giữa ${neighborPair.prev.name} và ${neighborPair.next.name}`}
@@ -296,7 +296,7 @@ export function Set19DisconnectedMap({
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-caption sm:text-caption font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                className="station-button inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-caption font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>{isEn ? 'Reset' : 'Xem tất cả'}</span>
@@ -340,7 +340,7 @@ export function Set19DisconnectedMap({
               }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-200 ${
                 isSelected ? 'z-30 scale-110' : 'z-20 hover:z-30'
-              } ${isDimmed ? 'opacity-35 hover:opacity-85' : 'opacity-100'}`}
+              } ${isDimmed ? '[&_img]:opacity-50 hover:[&_img]:opacity-100' : 'opacity-100'}`}
             >
               <EntityTrigger
                 type="unit"
@@ -352,10 +352,10 @@ export function Set19DisconnectedMap({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => toggleSelect(unit.id)}
-                  className="group flex flex-col items-center gap-1 focus-visible:outline-none"
+                  className="station-button group flex flex-col items-center gap-1 focus-visible:outline"
                 >
                   <span
-                    className={`relative block rounded-sm p-0.5 transition-shadow ${
+                    className={`relative block rounded-sm p-0.5 transition-colors ${
                       isSelected
                         ? 'ring-2 ring-[var(--text-muted)] bg-[var(--bg-elevated)]'
                         : 'group-hover:ring-2 group-hover:ring-[var(--border-strong)]'
@@ -375,7 +375,7 @@ export function Set19DisconnectedMap({
                       }}
                     />
                     {isSelected && (
-                      <span className="absolute -right-1 -top-1 rounded-sm border border-[var(--text-muted)] bg-[var(--bg-surface)] px-1 py-0.2 text-micro tabular-nums font-bold text-[var(--text-primary)]">
+                      <span className="absolute -right-1 -top-1 rounded-xs border border-[var(--text-muted)] bg-[var(--bg-surface)] px-1 py-0.2 text-micro tabular-nums font-bold text-[var(--text-primary)]">
                         {unit.clock}
                       </span>
                     )}

@@ -71,7 +71,7 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
 
   const body = (
     <>
-      <span className="relative h-14 w-14">
+      <span className="tier-stop relative w-12 h-12">
         <span
           className={cn(
             'flex h-full w-full items-center justify-center overflow-hidden rounded-md border-2 bg-[var(--bg-slot)]',
@@ -94,13 +94,13 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
           )}
         </span>
         {mainTrait && (
-          <span className="absolute -bottom-1 -right-1 rounded-md bg-[var(--bg-page)] p-px">
+          <span className="absolute -bottom-1 -right-1 rounded-xs bg-[var(--bg-page)] p-px">
             <TraitIcon iconUrl={mainTrait.iconUrl} name={isEn ? mainTrait.nameEn : mainTrait.nameVi} size={20} style={mainTrait.style} variant="hex" />
           </span>
         )}
         {comp.unlockCount > 0 && (
           <span
-            className="absolute -left-1 -top-1 inline-flex items-center gap-0.5 rounded-sm border border-hairline-strong bg-[var(--bg-page)] px-0.5 text-caption font-semibold leading-none text-on-surface-muted"
+            className="absolute -left-1 -top-1 inline-flex items-center gap-0.5 rounded-xs border border-hairline-strong bg-[var(--bg-page)] px-0.5 text-caption font-semibold leading-none text-on-surface-muted"
             aria-label={isEn ? `${comp.unlockCount} unlocks` : `${comp.unlockCount} tướng mở khóa`}
           >
             <Lock className="h-2.5 w-2.5" strokeWidth={2} aria-hidden="true" />
@@ -108,14 +108,14 @@ export const TierCompTile: React.FC<TierCompTileProps> = ({
           </span>
         )}
       </span>
-      <span className="line-clamp-2 w-full text-center text-caption font-semibold leading-tight text-on-surface">
+      <span className="w-full text-center text-caption font-semibold leading-tight text-on-surface">
         {displayName}
       </span>
     </>
   );
 
   const tileClass = cn(
-    'flex w-[4.75rem] flex-col items-center gap-1.5 rounded-md p-1.5 transition-colors duration-[120ms] hover:bg-[var(--bg-container)]',
+    'flex w-full flex-col items-center gap-1.5 rounded-md py-1 transition-colors duration-[120ms] hover:bg-[var(--bg-container)]',
     adminMode && isSelectedForAdmin && 'bg-[var(--bg-elevated)] ring-2 ring-[var(--text-primary)]',
     className
   );

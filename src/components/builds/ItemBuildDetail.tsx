@@ -35,7 +35,7 @@ export function ItemBuildDetail({ item, items, units, set, context, boards, usag
     <div className="space-y-2">
       <BuildHeader title={text('Số liệu trang bị ' + name, name + ' item stats')} set={set} context={context} boards={boards} back />
       <div className="grid items-start gap-2 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className={cn(panel, 'space-y-2 p-3 lg:sticky lg:top-16')}>
+        <aside className={cn(panel, 'space-y-2 p-3 lg:sticky lg:top-[calc(var(--header-h)+8px)]')}>
           <div className="flex items-center gap-2">
             <ItemIcon item={item.id} name={name} iconUrl={item.iconUrl} size={48} showTooltip />
             <div className="min-w-0">
@@ -46,7 +46,7 @@ export function ItemBuildDetail({ item, items, units, set, context, boards, usag
             </div>
           </div>
           {bonuses.length > 0 && <ul className="flex flex-wrap gap-1">
-            {bonuses.map((bonus, index) => <li key={index} className="rounded-sm bg-[var(--bg-elevated)] px-1.5 py-0.5 text-caption">{bonus}</li>)}
+            {bonuses.map((bonus, index) => <li key={index} className="rounded-xs bg-[var(--bg-slot)] px-1.5 py-0.5 text-caption">{bonus}</li>)}
           </ul>}
           {description && <p className="text-body-sm leading-relaxed">{description}</p>}
           <div className="border-t border-[var(--border-subtle)] pt-2">
@@ -56,7 +56,7 @@ export function ItemBuildDetail({ item, items, units, set, context, boards, usag
         <div className="min-w-0 space-y-2">
           <section className={cn(panel, 'px-2.5 py-2')}>
             <h2 className="text-title font-bold">{text('Tướng dùng trang bị tốt nhất', 'Best champions for this item')}</h2>
-            {top.length > 0 ? <ul className="grid gap-x-3 sm:grid-cols-2 xl:grid-cols-3">
+            {top.length > 0 ? <ul className="grid gap-x-3 grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
               {top.map(row => <li key={row.key} className="flex min-w-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] text-label">
                 <ChampionLabel unit={units[row.key]} />
                 <div className="shrink-0 text-right tabular-nums">

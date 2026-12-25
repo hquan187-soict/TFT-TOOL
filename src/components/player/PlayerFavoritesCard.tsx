@@ -70,7 +70,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
       aria-label={
         isEn ? 'Signature Champions & Traits' : 'Tướng tủ & tộc hệ chủ đạo'
       }
-      className="surface-card-flat min-w-0 p-3 space-y-3 sm:p-4"
+      className="station-paper min-w-0 p-3 space-y-3 sm:p-4"
     >
       {/* Left Column: Top 5 Signature Champions */}
       <div className="space-y-2 min-w-0">
@@ -119,8 +119,8 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                     </EntityTrigger>
 
                     <div className="min-w-0 text-left">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-on-surface leading-tight break-words">
+                      <div className="flex flex-wrap items-center gap-x-1.5">
+                        <span className="min-w-0 text-xs font-bold text-on-surface leading-tight break-words">
                           {displayName}
                         </span>
                         <span className="text-caption tabular-nums text-[var(--text-muted)] shrink-0">
@@ -158,7 +158,7 @@ export const PlayerFavoritesCard: React.FC<PlayerFavoritesCardProps> = ({
                       </div>
                       <div
                         className="text-xs font-bold"
-                        style={{ color: 'var(--tier-b)' }}
+                        style={{ color: 'var(--text-primary)' }}
                       >
                         {unit.winRate.toFixed(0)}%
                       </div>

@@ -23,25 +23,25 @@ export function formatPercent(n: number): string {
 }
 
 /**
- * Returns the hex border color for a given champion cost (1g-7g)
+ * Returns the CSS border color for a given champion cost (1g-7g)
  */
 export function getCostBorderColor(cost: number): string {
   switch (cost) {
     case 1:
-      return '#64748b';
+      return 'var(--cost-1)';
     case 2:
-      return '#22c55e';
+      return 'var(--cost-2)';
     case 3:
-      return '#3b82f6';
+      return 'var(--cost-3)';
     case 4:
-      return '#a855f7';
+      return 'var(--cost-4)';
     case 5:
     case 6:
-      return '#eab308';
+      return 'var(--cost-5)';
     case 7:
-      return '#2dd4bf';
+      return 'var(--cost-7)';
     default:
-      return '#eab308';
+      return 'var(--cost-5)';
   }
 }
 
@@ -51,19 +51,19 @@ export function getCostBorderColor(cost: number): string {
 export function getCostBorderClass(cost: number): string {
   switch (cost) {
     case 1:
-      return 'border-[#64748b]';
+      return 'border-cost-1';
     case 2:
-      return 'border-[#22c55e]';
+      return 'border-cost-2';
     case 3:
-      return 'border-[#3b82f6]';
+      return 'border-cost-3';
     case 4:
-      return 'border-[#a855f7]';
+      return 'border-cost-4';
     case 5:
     case 6:
-      return 'border-[#eab308]';
+      return 'border-cost-5';
     case 7:
-      return 'border-[#2dd4bf]';
+      return 'border-cost-7';
     default:
-      return 'border-[#eab308]';
+      return 'border-cost-5';
   }
 }

@@ -1,6 +1,8 @@
 
 'use client';
 
+import { UnitStars } from '@/components/ui/UnitStars';
+
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
@@ -72,7 +74,7 @@ function Recommendations({ title, summary, rows, items }: RecommendationProps) {
   return (
     <section className={cn(panel, 'min-w-0 px-2.5 py-2')}>
       <h2 className="text-title font-bold">{title}</h2>
-      {summary && <p className={cn(muted, 'mb-1 line-clamp-2 min-h-8 text-caption')} title={typeof summary === 'string' ? summary : undefined}>{summary}</p>}
+      {summary && <p className={cn(muted, 'mb-1 min-h-8 text-caption')} title={typeof summary === 'string' ? summary : undefined}>{summary}</p>}
       {rows.length > 0 ? (
         <table className="w-full table-fixed text-right text-caption tabular-nums">
           <thead className={muted}>
@@ -84,7 +86,7 @@ function Recommendations({ title, summary, rows, items }: RecommendationProps) {
             </tr>
           </thead>
           <tbody>{rows.map(row => (
-            <tr key={row.key} className="h-7 border-t border-[var(--border-subtle)]">
+            <tr key={row.key} className="h-9 border-t border-[var(--border-subtle)]">
               <td className="text-left"><ItemIcons ids={row.itemIds} catalog={items} size={20} /></td>
               <td><Average value={row.avg} /></td>
               <td><PlacementDelta value={row.delta} /></td>
@@ -149,7 +151,7 @@ function ChampionSidebar({ unit, traits, merged, current, previous, suggestedRow
         <Tabs ariaLabel={name} value={tab} onChange={setTab} fill items={[
           { value: 'ability', label: text('Kỹ năng', 'Ability') },
           { value: 'stats', label: text('Số liệu', 'Stats') },
-        ]} className="mx-2 border-y border-[var(--border-subtle)]" />
+        ]} variant="segmented" className="my-1" />
         <div role="tabpanel" aria-label={tab === 'ability' ? text('Kỹ năng', 'Ability') : text('Số liệu', 'Stats')}>
           {tab === 'ability' ? <ChampionAbilityCard telemetry={telemetry} compact /> :
             <dl className="grid grid-cols-2 gap-2 p-2.5 text-caption">
@@ -173,9 +175,9 @@ function ChampionSidebar({ unit, traits, merged, current, previous, suggestedRow
           const stats = merged.stars[star];
           const share = merged.counts[0] ? (stats?.[0] ?? 0) / merged.counts[0] : null;
           return <div key={star} className="grid grid-cols-[3rem_1fr_3rem_3rem] items-center gap-1 py-0.5 text-caption tabular-nums">
-            <span>{'★'.repeat(star)}</span>
-            <span className="h-1.5 rounded-sm bg-[var(--bg-elevated)]" aria-hidden="true">
-              <span className="block h-full rounded-sm bg-[var(--text-muted)]" style={{ width: (share ?? 0) * 100 + '%' }} />
+            <span><UnitStars level={star} label={text(star + ' sao', star + ' star')} /></span>
+            <span className="h-1.5 rounded-xs bg-[var(--bg-slot)]" aria-hidden="true">
+              <span className="block h-full rounded-xs bg-[var(--route)]" style={{ width: (share ?? 0) * 100 + '%' }} />
             </span>
             <span className={cn(muted, 'text-right')}>{share === null ? '—' : percentage(share)}</span>
             <span className="text-right"><Average value={stats ? average(stats) : null} /></span>
@@ -217,11 +219,11 @@ export function ChampionBuildDetail({ set, context, unit, items, traits, merged,
   const suggestion = typeof range === 'number' && range >= 1
     ? ([0, 1, 2, 3] as const)[Math.min(3, Math.floor(range) - 1)] : null;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <BuildHeader title={name} set={set} context={context} boards={boards} back />
       <div className="grid items-start gap-2 lg:grid-cols-[280px_minmax(0,1fr)]">
         <div className="min-w-0 space-y-2 lg:col-start-2 lg:row-start-1">
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Recommendations title={text('Lối chơi đề xuất', 'Recommended builds')} rows={recommendations} items={items}
               summary={recommendations[0] && text(
                 'Bộ trang bị đề xuất cho ' + name + ' gồm ' + names(recommendations[0].itemIds) + '.',
@@ -232,7 +234,7 @@ export function ChampionBuildDetail({ set, context, unit, items, traits, merged,
           </div>
           <Tabs items={TABS.map(([value, vi, english]) => ({ value, label: text(vi, english) }))}
             value={tab} onChange={value => update({ tab: value, sort: null, dir: null })} ariaLabel={text('Phân tích trang bị', 'Build analytics')}
-            className="border-b border-[var(--border-subtle)]" />
+            variant="ticket" className="catalog-tabs" />
           <div role="tabpanel" aria-label={text(TABS.find(item => item[0] === tab)![1], TABS.find(item => item[0] === tab)![2])}>
             {tab === 'builds' || tab === 'items' ? <>
               <DetailFilters context={context} catalog={items} stars={stars} sizes={sizes} artifacts={filters.artifacts}
@@ -261,7 +263,7 @@ export function ChampionBuildDetail({ set, context, unit, items, traits, merged,
             </div>}
           </div>
         </div>
-        <div className="min-w-0 lg:sticky lg:top-16 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-h)+8px)] lg:col-start-1 lg:row-start-1">
           <ChampionSidebar unit={unit} traits={traits} merged={merged} current={{ counts: merged.counts, matches }}
             previous={previous} suggestedRow={suggestion} />
         </div>

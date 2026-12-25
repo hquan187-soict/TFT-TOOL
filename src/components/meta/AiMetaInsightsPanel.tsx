@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Info, RefreshCw } from 'lucide-react';
 import type { AiCompTier, StaticEntity } from '@/types/tft';
 import { EntityTrigger } from '@/components/ui/EntityTrigger';
+import { CompListLoading } from '@/components/comps/HomeLoading';
 import { AiMetaCompRow } from './AiMetaCompRow';
 import { formatSampleScope } from '@/components/comps/CompLiveDetails';
 import { createEntityResolverIndex } from '@/lib/adapters/entity-resolver';
@@ -151,16 +152,17 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
   return (
     <section aria-label={en ? 'AI meta analysis' : 'Phân tích meta AI'} className="flex flex-col gap-4">
       <PageHeader
+        className="relative [&_h1]:text-[1.75rem]"
         title={en ? 'AI meta analysis' : 'AI phân tích meta'}
         meta={metaFacts.length > 0 ? metaFacts.join(' · ') : en ? 'Ranked games analysed by AI' : 'Trận xếp hạng do AI phân tích'}
         actions={<>
           {parsed && (
-            <details className="group relative">
+            <details>
               <summary className={cn(buttonClass({ variant: 'ghost', size: 'md' }), 'list-none [&::-webkit-details-marker]:hidden')}>
                 <Info className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {en ? 'About the model' : 'Về mô hình'}
               </summary>
-              <dl className="absolute right-0 top-full z-30 mt-1 grid w-72 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--dropdown-bg)] p-3 text-label shadow-[var(--shadow-popover)]">
+              <dl className="absolute [overflow-wrap:anywhere] right-0 top-full z-30 mt-1 grid w-72 max-w-full grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--dropdown-bg)] p-3 text-label shadow-[var(--shadow-popover)]">
                 <dt className="text-[var(--text-muted)]">{en ? 'Model' : 'Mô hình'}</dt>
                 <dd className="text-[var(--text-primary)]">{parsed.modelName}</dd>
                 <dt className="text-[var(--text-muted)]">{en ? 'Source' : 'Nguồn'}</dt>
@@ -209,11 +211,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
       />
 
       {isLoading && !parsed ? (
-        <div className="flex flex-col gap-px" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="h-[84px] animate-pulse rounded-sm bg-[var(--bg-surface)]" />
-          ))}
-        </div>
+        <div aria-busy><CompListLoading /></div>
       ) : error && !parsed ? (
         <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] px-4 py-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-2.5 text-body-sm">
@@ -254,20 +252,20 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             )}
 
             {effectiveTab === 'comps' && (
-              <div className="flex items-center gap-1" role="group" aria-label={en ? 'Filter by tier' : 'Lọc theo hạng'}>
+              <div className="ai-tiers station-segment flex max-w-full overflow-x-auto" role="group" aria-label={en ? 'Filter by tier' : 'Lọc theo hạng'}>
                 {TIER_FILTERS.map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setTierFilter(t)}
                     aria-pressed={tierFilter === t}
-                    className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-2 text-label font-semibold text-[var(--text-secondary)] transition-colors duration-[120ms] hover:text-[var(--text-primary)] aria-pressed:border-[var(--border-strong)] aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-[var(--text-primary)]"
+                    className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-2 text-body-sm font-semibold text-text-secondary hover:bg-surface-hover aria-pressed:bg-accent-subtle"
                   >
                     {t === 'ALL' ? (
                       en ? 'All' : 'Tất cả'
                     ) : (
                       <>
-                        <span aria-hidden="true" className="h-2 w-2 rounded-sm" style={{ background: `var(--tier-${t === 'Spicy' ? 'special' : t.toLowerCase()})` }} />
+                        <span aria-hidden="true" className="hidden sm:block h-2 w-2 rounded-xs" style={{ background: `var(--tier-${t === 'Spicy' ? 'special' : t.toLowerCase()})` }} />
                         {t === 'Spicy' ? (en ? 'Spicy' : 'Bài dị') : t}
                       </>
                     )}
@@ -278,7 +276,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
           </div>
 
           {effectiveTab === 'comps' ? (
-            <div className="comp-list border-t border-[var(--border-subtle)]">
+            <div className="comp-list">
               <h2 className="sr-only">{en ? 'AI comps' : 'Đội hình AI'}</h2>
               {displayedComps.length === 0 && (
                 <p className="px-3 py-4 text-body-sm text-[var(--text-muted)]">{en ? 'No comps in this tier.' : 'Chưa có đội hình ở hạng này.'}</p>
@@ -297,17 +295,17 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <ol className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--border-subtle)] md:grid-cols-2">
+              <ol className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border-2 border-border-strong bg-[var(--border-subtle)] md:grid-cols-2">
                 {displayedUnits.map((unit, unitIdx) => (
-                  <li key={`${unit.rank}-${unit.rawId}-${unitIdx}`} className="flex items-center gap-3 bg-[var(--bg-page)] px-3 py-2">
+                  <li key={`${unit.rank}-${unit.rawId}-${unitIdx}`} className="flex items-center gap-3 bg-surface px-3 py-2">
                     <span className="w-6 shrink-0 text-right text-body-sm font-semibold tabular-nums text-[var(--text-muted)]">{unit.rank}</span>
                     <EntityTrigger type="unit" id={unit.characterId} ariaLabel={en ? unit.nameEn : unit.nameVi} className="shrink-0">
                       <ChampionIcon name={en ? unit.nameEn : unit.nameVi} cost={unit.cost} iconUrl={unit.iconUrl} starLevel={1} size="sm" showName={false} />
                     </EntityTrigger>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-body-sm font-semibold text-[var(--text-primary)]">{en ? unit.nameEn : unit.nameVi}</span>
-                        <span className="flex shrink-0 items-center gap-2.5 text-caption tabular-nums text-[var(--text-secondary)]">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <span className="text-body-sm font-semibold text-[var(--text-primary)]">{en ? unit.nameEn : unit.nameVi}</span>
+                        <span className="flex flex-wrap items-center gap-x-2.5 text-caption tabular-nums text-[var(--text-secondary)]">
                           {hasExtraMetrics.avg && unit.avgPlacement !== null && (
                             <span title={en ? 'Average placement' : 'Hạng trung bình'} className={avgPlacementTone(unit.avgPlacement) === 'good' ? 'text-[var(--delta-good)]' : avgPlacementTone(unit.avgPlacement) === 'bad' ? 'text-[var(--delta-bad)]' : undefined}>
                               {en ? 'Avg' : 'Hạng TB'} {unit.avgPlacement.toFixed(2)}
@@ -331,7 +329,7 @@ export const AiMetaInsightsPanel: React.FC<AiMetaInsightsPanelProps> = ({
                           <div className="h-full rounded-full bg-[var(--text-secondary)]" style={{ width: `${unit.normalizedScore}%` }} />
                         </div>
                         {unit.traitsVi.length > 0 && (
-                          <span className="max-w-[140px] truncate text-caption text-[var(--text-muted)]">
+                          <span className="max-w-[65%] text-caption text-[var(--text-muted)]">
                             {(en ? unit.traitsEn : unit.traitsVi).join(' · ')}
                           </span>
                         )}

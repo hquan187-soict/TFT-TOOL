@@ -669,7 +669,7 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
   }, [metaComps, craftableItems, bench, itemTelemetryMap]);
 
   return (
-    <div className="space-y-4">
+    <div className="station-tools item-workshop space-y-4">
       <PageHeader
         title={isEn ? 'Item flex' : 'Xoay theo mảnh đồ'}
         meta={patchLabel ? `${isEn ? 'Patch' : 'Bản'} ${patchLabel}` : undefined}
@@ -699,14 +699,14 @@ export const ItemFlexClient: React.FC<ItemFlexClientProps> = ({
           />
 
           {/* ── Craftable Items + Comp Matcher ───────────────────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-4 items-start">
+          <div className="workshop-results">
             <CompMatcher
               topComps={topComps}
               benchLength={bench.length}
               activeSetId={activeSetId}
               itemTelemetryMap={itemTelemetryMap}
             />
-            <div className="order-first min-w-0 lg:order-none">
+            <div className="min-w-0">
               <CraftableItems
                 items={craftableItems}
                 benchLength={bench.length}

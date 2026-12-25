@@ -51,7 +51,7 @@ export function BoardObjectTile({
     type === 'rakan_clone'
       ? 'var(--cost-7)'
       : type === 'dummy_sacrificial'
-        ? '#D83E44'
+        ? 'var(--delta-bad)'
         : type === 'beach_instrument' || type === 'rock_statue'
           ? 'var(--accent-gold)'
           : 'var(--border-strong)';
@@ -77,9 +77,7 @@ export function BoardObjectTile({
             height={62}
             unoptimized
             draggable={false}
-            className={`h-full w-full object-cover ${
-              type === 'rakan_clone' ? 'opacity-55' : ''
-            }`}
+            className="h-full w-full object-cover"
           />
         ) : (
           <svg
@@ -109,7 +107,7 @@ export function BoardObjectTile({
           strokeLinejoin="round"
         />
       </svg>
-      <span className="pointer-events-none absolute inset-x-1 bottom-2 z-10 bg-surface-lowest border-y border-hairline px-0.5 text-center tabular-nums text-micro font-bold leading-tight text-on-surface truncate">
+      <span className="studio-object-name pointer-events-none absolute inset-x-1 bottom-2 z-10 bg-surface-lowest border-y border-hairline px-0.5 text-center tabular-nums text-micro font-bold leading-tight text-on-surface truncate">
         {label}
       </span>
       {type === 'rakan_clone' && clone && clone.items.length > 0 && (

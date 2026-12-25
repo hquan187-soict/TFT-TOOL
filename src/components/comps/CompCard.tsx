@@ -28,7 +28,6 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { iconButtonClass } from '@/components/ui/Button';
 import { avgPlacementTone } from '@/components/ui/StatCell';
 import { Toast } from '@/components/ui/Toast';
-import { getSet19UnitArt } from '@/lib/data/set19-unit-art';
 import { deriveCompTier } from '@/lib/comps/comp-tier';
 import { CompRow, type CompRowStat } from '@/components/comps/CompRow';
 import { CompUnitPortrait } from '@/components/comps/CompUnitPortrait';
@@ -39,7 +38,6 @@ export interface CompCardProps {
   comp: MetaComp;
   defaultExpanded?: boolean;
   forceExpanded?: boolean;
-  priority?: boolean;
   isSpicy?: boolean;
   isHotMeta?: boolean;
   suppressEditorialBadge?: boolean;
@@ -123,7 +121,6 @@ export const CompCard: React.FC<CompCardProps> = ({
   comp,
   defaultExpanded = false,
   forceExpanded = false,
-  priority = false,
   isSpicy,
   isHotMeta = false,
   suppressEditorialBadge = false,
@@ -262,16 +259,6 @@ export const CompCard: React.FC<CompCardProps> = ({
     return (activeOnly.length > 0 ? activeOnly : visibleTraits).slice(0, 6);
   }, [visibleTraits]);
 
-  const splashUrl = useMemo(() => {
-    const units = comp.core_units ?? [];
-    const carry =
-      units.find((unit) => unit.is_carry) ??
-      [...units].sort((a, b) => (b.bis_items?.length ?? 0) - (a.bis_items?.length ?? 0))[0];
-    if (!carry) return undefined;
-    const id = resolveUnit(carry.champion_id, { index: resolverIndex })?.id ?? carry.champion_id;
-    return getSet19UnitArt(id, 'background');
-  }, [comp.core_units, resolverIndex]);
-
   // Team Planner code & /builder URL
   const teamPlannerCode = useMemo(
     () =>
@@ -352,11 +339,10 @@ export const CompCard: React.FC<CompCardProps> = ({
   const stats: CompRowStat[] = [
     { label: isEn ? 'Avg place' : 'Hạng TB', value: rank ? avgNum.toFixed(2) : null, tone: avgPlacementTone(avgNum) },
     { label: 'Top 4', value: rank ? `${top4Num.toFixed(1)}%` : null },
-    { label: isEn ? 'Win' : 'Thắng', value: rank ? `${winRateNum.toFixed(1)}%` : null, extra: true },
+    { label: isEn ? 'Win' : 'Thắng', value: rank ? `${winRateNum.toFixed(1)}%` : null },
     {
       label: hasTotalGames ? (isEn ? 'Pick' : 'Tỉ lệ chọn') : (isEn ? 'Games' : 'Trận'),
       value: rank ? pickRateStr : null,
-      extra: true,
     },
   ];
 
@@ -388,13 +374,13 @@ export const CompCard: React.FC<CompCardProps> = ({
           (peakStatusLabel || statusPill || liveDifficulty) && (
             <>
               {peakStatusLabel && (
-                <span className="inline-flex items-center whitespace-nowrap rounded-sm border border-[var(--border-subtle)] px-1.5 text-caption font-semibold text-[var(--text-secondary)]">
+                <span className="inline-flex items-center whitespace-nowrap rounded-xs border border-[var(--border-subtle)] px-1.5 text-caption font-semibold text-[var(--text-secondary)]">
                   {peakStatusLabel}
                 </span>
               )}
               {liveDifficulty && <DifficultyBadge difficulty={liveDifficulty} language={language} />}
               {statusPill && (
-                <span className={cn('whitespace-nowrap rounded-sm border px-1.5 text-caption font-semibold', statusPill.className)}>
+                <span className={cn('whitespace-nowrap rounded-xs border px-1.5 text-caption font-semibold', statusPill.className)}>
                   {statusPill.label}
                 </span>
               )}
@@ -402,7 +388,6 @@ export const CompCard: React.FC<CompCardProps> = ({
           )
         }
         traits={topTraits}
-        priority={priority}
         units={(comp.core_units ?? []).map((unit, idx) => (
           <CompUnitPortrait
             key={`${unit.champion_id}-${idx}`}
@@ -412,7 +397,6 @@ export const CompCard: React.FC<CompCardProps> = ({
             resolveByIconUrl={resolveByIconUrl}
           />
         ))}
-        splashUrl={splashUrl}
         stats={stats}
         statsTitle={rank ? undefined : isEn ? 'No ranked data for this patch yet' : 'Chưa có dữ liệu rank cho bản này'}
         actions={
@@ -450,7 +434,7 @@ export const CompCard: React.FC<CompCardProps> = ({
       <Toast open={copiedCodeToast && Boolean(teamPlannerCode)}>
         <Check className="h-4 w-4 shrink-0 text-[var(--delta-good)]" strokeWidth={1.75} aria-hidden="true" />
         <span>{t('copied_team_planner')}</span>
-        <code className="truncate rounded-sm bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
+        <code className="break-all rounded-xs bg-[var(--bg-slot)] px-1.5 py-0.5 font-mono text-caption text-[var(--text-secondary)]">
           {teamPlannerCode}
         </code>
       </Toast>
